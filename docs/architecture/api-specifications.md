@@ -1,5 +1,8 @@
 # API Specifications
 
+**Version:** 2.0
+**Updated:** 2025-11-04 (Tabbed Step 1 flow redesign)
+
 ## Base URL
 ```
 http://localhost:3001/api
@@ -19,52 +22,139 @@ None required (internal tool, YOLO mode)
 
 ---
 
-## Endpoint 1: Get Headlines
+## Endpoint 1: Generate Performance Report (Step 0)
 
-**Endpoint:** `GET /api/headlines`
+**Endpoint:** `POST /api/generate-report`
 
-**Query Parameters:**
-| Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `filter` | string | No | `all` | Filter type: `all`, `low_performers`, `high_performers` |
-| `limit` | number | No | `1000` | Max results |
+**Purpose:** Triggers report generation based on user-configured thresholds (Step 0 → Step 1 transition)
 
-**Request Example:**
-```bash
-GET /api/headlines?filter=low_performers&limit=50
+**Request Body:**
+```json
+{
+  "thresholds": {
+    "lowPerformers": {
+      "minOpportunities": 1000,
+      "maxEfficiency": 60
+    },
+    "highPerformers": {
+      "minOpportunities": 1000,
+      "minEfficiency": 80
+    }
+  }
+}
 ```
 
 **Response (200 OK):**
 ```json
 {
-  "headlines": [
-    {
-      "id": "hl_001",
-      "text": "Buy Now and Save 20%",
-      "impressions": 1250,
-      "impression_opportunities": 3125,
-      "efficiency_metric": 40.0,
-      "category": "Offer"
-    }
-  ],
-  "count": 50,
-  "filter": "low_performers"
+  "success": true,
+  "reportGenerated": true
 }
 ```
 
 **Error Responses:**
-- `400 Bad Request`: Invalid filter parameter
-- `500 Internal Server Error`: Data loading failure
+- `400 Bad Request`: Invalid threshold values
+- `500 Internal Server Error`: Report generation failure
 
 **Implementation Notes:**
-- Low performers: `efficiency_metric < 60%`
-- High performers: `efficiency_metric > 80%`
-- Sort by `efficiency_metric` ascending (worst first) for low performers
-- Load from `backend/src/data/headlines.json` (in-memory cache)
+- Validates threshold inputs (minOpportunities > 0, efficiency 0-100%)
+- Stores thresholds in backend session/memory for subsequent GET /api/performance-report call
+- Optionally pre-generates report data in background (or defer to GET endpoint)
+- Returns immediately (report data fetched via GET /api/performance-report)
 
 ---
 
-## Endpoint 2: Generate Suggestion
+## Endpoint 2: Get Performance Report (Step 1)
+
+**Endpoint:** `GET /api/performance-report`
+
+**Purpose:** Fetches aggregated performance data for tabbed report display
+
+**Query Parameters:**
+None (uses thresholds from POST /api/generate-report)
+
+**Request Example:**
+```bash
+GET /api/performance-report
+```
+
+**Response (200 OK):**
+```json
+{
+  "lowPerformers": {
+    "categories": [
+      {
+        "category": "Offer",
+        "impressions": 125000,
+        "opportunities": 312500,
+        "efficiency": 40.0
+      },
+      {
+        "category": "CTA",
+        "impressions": 98000,
+        "opportunities": 245000,
+        "efficiency": 40.0
+      }
+    ],
+    "assets": [
+      {
+        "id": "hl_001",
+        "category": "Offer",
+        "text": "Buy Now and Save 20%",
+        "impressions": 1250,
+        "opportunities": 3125,
+        "efficiency": 40.0
+      },
+      {
+        "id": "hl_002",
+        "category": "CTA",
+        "text": "Click Here for Savings",
+        "impressions": 980,
+        "opportunities": 2450,
+        "efficiency": 40.0
+      }
+    ],
+    "count": 65
+  },
+  "highPerformers": {
+    "categories": [
+      {
+        "category": "Urgency",
+        "impressions": 210000,
+        "opportunities": 245000,
+        "efficiency": 85.7
+      }
+    ],
+    "assets": [
+      {
+        "id": "hl_150",
+        "category": "Urgency",
+        "text": "Limited Time: Save Big Today!",
+        "impressions": 2100,
+        "opportunities": 2450,
+        "efficiency": 85.7
+      }
+    ],
+    "count": 23
+  }
+}
+```
+
+**Error Responses:**
+- `400 Bad Request`: No thresholds configured (user didn't complete Step 0)
+- `500 Internal Server Error`: Data loading or aggregation failure
+
+**Implementation Notes:**
+- **Low Performers:** `efficiency < thresholds.lowPerformers.maxEfficiency` AND `opportunities >= thresholds.lowPerformers.minOpportunities`
+- **High Performers:** `efficiency >= thresholds.highPerformers.minEfficiency` AND `opportunities >= thresholds.highPerformers.minOpportunities`
+- **Category Aggregation:** Group assets by category, sum impressions/opportunities, calculate avg efficiency
+- **Asset Sorting:** Sort low performers by efficiency ascending (worst first), high performers by efficiency descending (best first)
+- Load from `backend/src/data/headlines.json` (in-memory cache)
+- Efficiency calculation: `(impressions / opportunities) × 100`
+
+---
+
+## Endpoint 3: Generate Suggestion (Step 2)
 
 **Endpoint:** `POST /api/suggestions`
 
@@ -113,7 +203,7 @@ Output only the headline text, no explanation.
 
 ---
 
-## Endpoint 3: Generate Variants
+## Endpoint 4: Generate Variants (Step 2 - Path C)
 
 **Endpoint:** `POST /api/variants`
 
@@ -164,7 +254,7 @@ Output as JSON array: ["variant1", "variant2", ...]
 
 ---
 
-## Endpoint 4: Brainstorm (Streaming)
+## Endpoint 5: Brainstorm (Streaming) (Path D)
 
 **Endpoint:** `POST /api/brainstorm`
 
