@@ -48,3 +48,39 @@ export async function fetchPerformanceReport(): Promise<PerformanceReport> {
 
   return response.json();
 }
+
+/**
+ * Fetch a suggestion for a headline
+ * @param originalHeadline - The original headline text
+ * @param category - The category of the headline
+ * @param context - Optional context for the suggestion
+ * @returns The suggested replacement text
+ * @throws Error if the API call fails
+ */
+export async function fetchSuggestion(
+  originalHeadline: string,
+  category: string,
+  context?: string
+): Promise<string> {
+  const response = await fetch(`${API_URL}/api/suggestions`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      original_headline: originalHeadline,
+      category,
+      context,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(
+      errorData.message || `Failed to fetch suggestion: ${response.status} ${response.statusText}`
+    );
+  }
+
+  const data = await response.json();
+  return data.suggestion;
+}

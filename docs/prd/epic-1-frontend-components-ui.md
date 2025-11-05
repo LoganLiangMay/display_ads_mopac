@@ -51,7 +51,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 
 ## Stories
 
-### Story 3.1: Setup React Project & State Management
+### Story 1.1: Setup React Project & State Management
 
 **As a** frontend engineer,
 **I want** to scaffold the React project with TypeScript and basic state management,
@@ -92,7 +92,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 
 ---
 
-### Story 3.2: Build Configure Thresholds Component (Step 0)
+### Story 1.2: Build Configure Thresholds Component (Step 0)
 
 **As a** user,
 **I want** to configure what "low" and "high" performance means,
@@ -122,6 +122,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 - Show loading spinner during API call
 
 **Component Structure:**
+
 ```typescript
 <ConfigureThresholds
   defaultThresholds={defaultThresholds}
@@ -134,7 +135,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 
 ---
 
-### Story 3.3: Build Tabbed Report Component with Category & Asset Views (Step 1)
+### Story 1.3: Build Tabbed Report Component with Category & Asset Views (Step 1)
 
 **As a** user,
 **I want** to toggle between Low/High Performers and between Category/Asset views,
@@ -167,9 +168,15 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
   ```tsx
   <TabGroup activeTab={currentTab} onChange={(tab) => setCurrentTab(tab)}>
     <Tab label="Low Performers (65)" value="lowPerformers">
-      <SubtabGroup activeSubtab={currentView} onChange={(view) => setCurrentView(view)}>
+      <SubtabGroup
+        activeSubtab={currentView}
+        onChange={(view) => setCurrentView(view)}
+      >
         <Subtab label="Category View" value="category">
-          <CategoryViewTable data={categoryData} onClick={(cat) => filterAssetView(cat)} />
+          <CategoryViewTable
+            data={categoryData}
+            onClick={(cat) => filterAssetView(cat)}
+          />
         </Subtab>
         <Subtab label="Asset View" value="asset">
           <AssetViewTable
@@ -196,6 +203,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 - Display loading skeleton while data loads
 
 **Component Structure:**
+
 ```typescript
 <TabbedPerformanceReport
   performanceData={performanceData}
@@ -203,11 +211,13 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
   currentView={currentView}
   selectedCategory={selectedCategory}
   selectedHeadlines={selectedHeadlines}
-  onTabChange={(tab) => dispatch({type: 'SET_TAB', tab})}
-  onViewChange={(view) => dispatch({type: 'SET_VIEW', view})}
-  onCategoryClick={(category) => dispatch({type: 'FILTER_CATEGORY', category})}
-  onSelectionChange={(ids) => dispatch({type: 'SET_SELECTED', ids})}
-  onNext={() => dispatch({type: 'NEXT_STEP'})}
+  onTabChange={(tab) => dispatch({ type: "SET_TAB", tab })}
+  onViewChange={(view) => dispatch({ type: "SET_VIEW", view })}
+  onCategoryClick={(category) =>
+    dispatch({ type: "FILTER_CATEGORY", category })
+  }
+  onSelectionChange={(ids) => dispatch({ type: "SET_SELECTED", ids })}
+  onNext={() => dispatch({ type: "NEXT_STEP" })}
 />
 ```
 
@@ -215,7 +225,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 
 ---
 
-### Story 3.4: Build Replacement Selection Panel (Step 2)
+### Story 1.4: Build Replacement Selection Panel (Step 2)
 
 **As a** user,
 **I want** to see suggested replacements for selected losers,
@@ -241,6 +251,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 - Generate Variants/Brainstorm buttons open respective views
 
 **Component Structure:**
+
 ```typescript
 <ReplacementPanel
   selectedHeadlines={selectedHeadlines}
@@ -249,7 +260,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
   onCreateTest={(headlineId, suggestion) => handleCreateTest()}
   onGenerateVariants={(headlineId) => handleVariants()}
   onBrainstorm={(headlineId) => handleBrainstorm()}
-  onBack={() => dispatch({type: 'PREV_STEP'})}
+  onBack={() => dispatch({ type: "PREV_STEP" })}
 />
 ```
 
@@ -257,7 +268,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 
 ---
 
-### Story 3.5: Build Confirmation Modal Component (Step 3)
+### Story 1.5: Build Confirmation Modal Component (Step 3)
 
 **As a** user,
 **I want** to see confirmation when I apply or test a headline,
@@ -280,6 +291,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 - Animate modal entrance/exit (fade + scale)
 
 **Component Structure:**
+
 ```typescript
 <ConfirmationModal
   isOpen={isModalOpen}
@@ -293,7 +305,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 
 ---
 
-### Story 3.6: Build Conversational Chat Component (Path D - Inline Panel)
+### Story 1.6: Build Conversational Chat Component (Path D - Inline Panel)
 
 **As a** user,
 **I want** to describe what I need in a headline via chat,
@@ -321,6 +333,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 - Show "AI is thinking..." loading indicator while waiting
 
 **Component Structure:**
+
 ```typescript
 <ChatModal
   isOpen={isChatOpen}
@@ -339,15 +352,18 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 ## Dependencies
 
 **Blocks:**
+
 - Epic 4 (Flow Logic) - needs components to wire together
 - Epic 5 (LLM Integration) - co-worker needs components to integrate prompts
 - Epic 6 (Brainstorm Feature) - needs chat component for streaming
 
 **Blocked By:**
+
 - Epic 1 (Mock Data) - needs data to display in table
 - Epic 2 (Backend API) - needs endpoints to fetch from
 
 **Works In Parallel With:**
+
 - Epic 5 & 6 can start once components are scaffolded and pushed to master
 
 ---
@@ -357,6 +373,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 **Primary Risk:** Component structure doesn't support streaming/LLM integration, requiring refactor.
 
 **Mitigation:**
+
 - Design components with props for async data loading
 - Include loading states and error boundaries
 - Use callback props for actions (onApply, onSendMessage) to allow future integration
@@ -364,6 +381,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 - Review component API with co-worker before pushing to master
 
 **Rollback Plan:**
+
 - Components are stateless and composable, easy to refactor if needed
 - Use feature branches for complex components, merge incrementally
 
@@ -391,6 +409,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 ## Integration Points
 
 **Connects To:**
+
 - Epic 1: Table displays mock headlines data
 - Epic 2: Components call API endpoints for data
 - Epic 4: Components wired together in multi-step flow
@@ -404,6 +423,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 When components are pushed to master, your co-worker can:
 
 1. **Epic 5 (LLM Integration):**
+
    - Integrate OpenAI calls in `ReplacementPanel` component
    - Wire up `onApply`, `onGenerateVariants` handlers to API endpoints
    - Test prompt quality with actual UI
@@ -414,6 +434,7 @@ When components are pushed to master, your co-worker can:
    - Handle SSE chunks and update conversation history
 
 **Component Props to Use:**
+
 - `onApply(headlineId, suggestion)` - ready for API integration
 - `onSendMessage(message)` - ready for streaming
 - `suggestions` prop - populate with LLM responses
