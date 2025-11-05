@@ -5,7 +5,8 @@
 
 import { Router, Request, Response } from 'express';
 import { getHeadlines, getHeadlinesCount, isDataLoaded } from '../services/headlines.service';
-import { setThresholds, validateThresholds } from '../services/reportState.service';
+import { setThresholds, validateThresholds, hasThresholds } from '../services/reportState.service';
+import { generatePerformanceReport } from '../services/performanceReport.service';
 
 const router = Router();
 
@@ -92,6 +93,55 @@ router.post('/generate-report', (req: Request, res: Response) => {
     res.status(400).json({
       error: errorMessage,
       code: 'VALIDATION_ERROR'
+    });
+  }
+});
+
+/**
+ * GET /api/performance-report
+ * Returns aggregated performance data for low and high performers
+ */
+router.get('/performance-report', (req: Request, res: Response) => {
+  const startTime = Date.now();
+
+  try {
+    // Check if thresholds have been configured
+    if (!hasThresholds()) {
+      const latency = Date.now() - startTime;
+      const timestamp = new Date().toISOString();
+      console.error(`[${timestamp}] GET /api/performance-report 400 ${latency}ms - Thresholds not configured`);
+
+      res.status(400).json({
+        error: 'Thresholds not configured. Please submit thresholds via POST /api/generate-report first',
+        code: 'THRESHOLDS_REQUIRED'
+      });
+      return;
+    }
+
+    // Generate performance report
+    const report = generatePerformanceReport();
+
+    // Send response
+    res.json(report);
+
+    // Log request performance
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.log(`[${timestamp}] GET /api/performance-report 200 ${latency}ms`);
+
+    // Warn if latency exceeds target
+    if (latency >= 100) {
+      console.warn(`⚠️  Performance report latency (${latency}ms) exceeds target of <100ms`);
+    }
+
+  } catch (error) {
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.error(`[${timestamp}] GET /api/performance-report 500 ${latency}ms`);
+    console.error('Error:', error);
+
+    res.status(500).json({
+      error: 'Failed to generate performance report'
     });
   }
 });
