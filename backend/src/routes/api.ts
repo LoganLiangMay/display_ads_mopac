@@ -5,6 +5,7 @@
 
 import { Router, Request, Response } from 'express';
 import { getHeadlines, getHeadlinesCount, isDataLoaded } from '../services/headlines.service';
+import { setThresholds, validateThresholds } from '../services/reportState.service';
 
 const router = Router();
 
@@ -48,6 +49,49 @@ router.get('/headlines', (req: Request, res: Response) => {
 
     res.status(500).json({
       error: 'Failed to load headlines data'
+    });
+  }
+});
+
+/**
+ * POST /api/generate-report
+ * Accepts user-configured thresholds and stores them in backend memory
+ */
+router.post('/generate-report', (req: Request, res: Response) => {
+  const startTime = Date.now();
+
+  try {
+    // Extract thresholds from request body
+    const { thresholds } = req.body;
+
+    // Validate thresholds
+    validateThresholds(thresholds);
+
+    // Store thresholds in memory
+    setThresholds(thresholds);
+
+    // Send success response
+    res.json({
+      success: true,
+      reportGenerated: true
+    });
+
+    // Log request performance
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.log(`[${timestamp}] POST /api/generate-report 200 ${latency}ms`);
+
+  } catch (error) {
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    const errorMessage = error instanceof Error ? error.message : 'Invalid threshold values';
+
+    console.error(`[${timestamp}] POST /api/generate-report 400 ${latency}ms`);
+    console.error('Validation error:', errorMessage);
+
+    res.status(400).json({
+      error: errorMessage,
+      code: 'VALIDATION_ERROR'
     });
   }
 });
