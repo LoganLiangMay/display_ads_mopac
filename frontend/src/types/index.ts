@@ -19,10 +19,23 @@ export interface CategoryData {
 export interface HeadlineData {
   id: string;
   category: string;
+  adId: string;
+  adGroup: string;
   text: string;
   impressions: number;
   opportunities: number;
   efficiency: number;
+  hasRichMetrics: boolean;
+  // Rich Metrics (optional)
+  clicks?: number | null;
+  conversions?: number | null;
+  ctr?: number | null;
+  cvr?: number | null;
+  cpc?: number | null;
+  cpa?: number | null;
+  revenue?: number | null;
+  spend?: number | null;
+  roas?: number | null;
 }
 
 // Asset data structure with rich metrics support (Story 3.5.6 / Epic 3.6)
@@ -30,6 +43,8 @@ export interface Asset {
   id: string;
   text: string;
   category: string;
+  adId: string;
+  adGroup: string;
   impressions: number;
   opportunities: number;  // expected_impressions from backend
   efficiency: number;      // efficiency_metric from backend

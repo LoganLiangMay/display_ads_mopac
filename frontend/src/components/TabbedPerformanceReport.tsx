@@ -30,10 +30,11 @@ export default function TabbedPerformanceReport({
   onNext,
 }: TabbedPerformanceReportProps) {
   const { state } = useAppContext();
-  // According to Epic 3.6: Use mock data from AppContext, no API calls
-  const performanceData = state.performanceData;
+  // Epic 3.6: Use assets from AppContext
+  const assets = state.assets;
+  const performanceData = state.performanceData; // Keep for backward compatibility
   const [activeFilters, setActiveFilters] = useState<Filter[]>([]);
-  const loading = state.loadingPerformanceReport;
+  const loading = state.loadingPerformanceReport || assets.length === 0;
 
   const handleCategoryClick = (category: string) => {
     onCategoryClick(category);
@@ -52,7 +53,7 @@ export default function TabbedPerformanceReport({
     setActiveFilters([]);
   };
 
-  if (loading) {
+  if (loading && assets.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
@@ -65,22 +66,29 @@ export default function TabbedPerformanceReport({
     );
   }
 
-  if (!performanceData) {
+  if (assets.length === 0 && !performanceData) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
           <p className="text-gray-600">
-            No performance data available. Please configure thresholds first.
+            No assets available. Please complete category definition first.
           </p>
         </div>
       </div>
     );
   }
 
-  const currentData =
-    currentTab === "lowPerformers"
+  // Apply filters to assets (Story 3.5.5 integration)
+  // For now, pass all assets to CategoryViewTable which will aggregate them
+  // TODO: Implement actual filtering logic based on activeFilters
+  const filteredAssets = assets;
+
+  // For backward compatibility with old structure
+  const currentData = performanceData
+    ? currentTab === "lowPerformers"
       ? performanceData.lowPerformers
-      : performanceData.highPerformers;
+      : performanceData.highPerformers
+    : null;
 
   return (
     <div className="min-h-screen bg-white">
@@ -98,10 +106,10 @@ export default function TabbedPerformanceReport({
         >
           <TabsList className="mb-6 border-b border-gray-200">
             <TabsTrigger value="lowPerformers">
-              Low Performers ({performanceData.lowPerformers.count})
+              Low Performers ({performanceData?.lowPerformers.count || assets.length})
             </TabsTrigger>
             <TabsTrigger value="highPerformers">
-              High Performers ({performanceData.highPerformers.count})
+              High Performers ({performanceData?.highPerformers.count || 0})
             </TabsTrigger>
           </TabsList>
 
@@ -124,20 +132,20 @@ export default function TabbedPerformanceReport({
                 onAddFilter={handleAddFilter}
                 onRemoveFilter={handleRemoveFilter}
                 onClearAllFilters={handleClearAllFilters}
-                filteredCount={currentData.categories.length}
-                totalCount={currentData.categories.length}
+                filteredCount={filteredAssets.length}
+                totalCount={assets.length}
               />
 
               <TabsContent value="category">
                 <CategoryViewTable
-                  data={currentData.categories}
+                  assets={filteredAssets}
                   onCategoryClick={handleCategoryClick}
                 />
               </TabsContent>
 
               <TabsContent value="asset">
                 <AssetViewTable
-                  data={currentData.assets}
+                  data={currentData?.assets || filteredAssets}
                   selectedIds={selectedHeadlines}
                   filteredCategory={selectedCategory}
                   onSelectionChange={onSelectionChange}
@@ -167,20 +175,20 @@ export default function TabbedPerformanceReport({
                 onAddFilter={handleAddFilter}
                 onRemoveFilter={handleRemoveFilter}
                 onClearAllFilters={handleClearAllFilters}
-                filteredCount={currentData.categories.length}
-                totalCount={currentData.categories.length}
+                filteredCount={filteredAssets.length}
+                totalCount={assets.length}
               />
 
               <TabsContent value="category">
                 <CategoryViewTable
-                  data={currentData.categories}
+                  assets={filteredAssets}
                   onCategoryClick={handleCategoryClick}
                 />
               </TabsContent>
 
               <TabsContent value="asset">
                 <AssetViewTable
-                  data={currentData.assets}
+                  data={currentData?.assets || filteredAssets}
                   selectedIds={selectedHeadlines}
                   filteredCategory={selectedCategory}
                   onSelectionChange={onSelectionChange}

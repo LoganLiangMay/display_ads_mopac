@@ -21,8 +21,36 @@ export interface ColumnConfig {
 
 /**
  * Base columns always visible regardless of rich metrics availability
+ * Story 3.5.9: Added Ad ID, Ad Group, and Category columns
  */
 const BASE_COLUMNS: ColumnConfig[] = [
+  {
+    id: 'adId',
+    header: 'Ad ID',
+    accessor: 'adId',
+    width: 120,
+    sortable: true,
+    format: 'text',
+    align: 'left'
+  },
+  {
+    id: 'adGroup',
+    header: 'Ad Group',
+    accessor: 'adGroup',
+    width: 150,
+    sortable: true,
+    format: 'text',
+    align: 'left'
+  },
+  {
+    id: 'category',
+    header: 'Category',
+    accessor: 'category',
+    width: 130,
+    sortable: true,
+    format: 'text',
+    align: 'left'
+  },
   {
     id: 'text',
     header: 'Asset Text',

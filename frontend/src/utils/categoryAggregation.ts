@@ -1,4 +1,4 @@
-import { Asset } from '../types';
+import type { Asset } from '../types';
 
 /**
  * Aggregated category data structure for Category View

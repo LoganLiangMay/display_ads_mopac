@@ -21,6 +21,11 @@ type Action =
   | { type: 'TOGGLE_SIDEBAR' }
   | { type: 'ADD_CHAT_MESSAGE'; payload: Message }
   | { type: 'CLEAR_CHAT_HISTORY' }
+  // Filter actions (Story 3.6.3)
+  | { type: 'ADD_FILTER'; payload: import('../types').Filter }
+  | { type: 'REMOVE_FILTER'; payload: string }
+  | { type: 'UPDATE_FILTER'; payload: { filterId: string; updates: Partial<import('../types').Filter> } }
+  | { type: 'CLEAR_ALL_FILTERS' }
   // Epic 3.6 actions
   | { type: 'SET_CATEGORY_SOURCE'; payload: 'ai' | 'custom' }
   | { type: 'LOAD_AI_CATEGORIES' }
@@ -183,10 +188,17 @@ function appReducer(state: AppState, action: Action): AppState {
       };
 
     case 'LOAD_AI_CATEGORIES':
+      // Revert assets back to their AI-assigned categories
+      const assetsWithAICategories = state.assets.map(asset => ({
+        ...asset,
+        category: state.categoryAssignments[asset.id] || asset.category
+      }));
+
       return {
         ...state,
         categorySource: 'ai',
         aiCategories: state.aiCategories, // Already loaded from mock data
+        assets: assetsWithAICategories,
       };
 
     case 'SET_CUSTOM_CATEGORIES':
@@ -211,11 +223,18 @@ function appReducer(state: AppState, action: Action): AppState {
         }
       });
 
+      // Update assets with new category assignments
+      const updatedAssetsWithCustomCategories = state.assets.map(asset => ({
+        ...asset,
+        category: customCategoryAssignments[asset.id] || 'Other'
+      }));
+
       return {
         ...state,
         categorySource: 'custom',
         customCategories: action.payload,
         categoryAssignments: customCategoryAssignments,
+        assets: updatedAssetsWithCustomCategories,
       };
 
     case 'NEXT_STEP':
@@ -231,11 +250,44 @@ function appReducer(state: AppState, action: Action): AppState {
       };
 
     case 'LOAD_MOCK_DATA':
+      // Store original AI category assignments for later reference
+      const originalCategoryAssignments = { ...action.payload.categoryAssignments };
+
       return {
         ...state,
         assets: action.payload.assets,
         aiCategories: action.payload.aiCategories,
-        categoryAssignments: action.payload.categoryAssignments,
+        categoryAssignments: originalCategoryAssignments,
+        categorySource: 'ai', // Set default to AI
+      };
+
+    // Filter actions (Story 3.6.3)
+    case 'ADD_FILTER':
+      return {
+        ...state,
+        activeFilters: [...state.activeFilters, action.payload],
+      };
+
+    case 'REMOVE_FILTER':
+      return {
+        ...state,
+        activeFilters: state.activeFilters.filter(f => f.id !== action.payload),
+      };
+
+    case 'UPDATE_FILTER':
+      return {
+        ...state,
+        activeFilters: state.activeFilters.map(f =>
+          f.id === action.payload.filterId
+            ? { ...f, ...action.payload.updates }
+            : f
+        ),
+      };
+
+    case 'CLEAR_ALL_FILTERS':
+      return {
+        ...state,
+        activeFilters: [],
       };
 
     default:
@@ -359,11 +411,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       clearChatHistory: () =>
         dispatch({ type: 'CLEAR_CHAT_HISTORY' }),
 
-      // Filter actions (stubs - not implemented)
-      addFilter: () => {},
-      removeFilter: () => {},
-      updateFilter: () => {},
-      clearAllFilters: () => {},
+      // Filter actions (Story 3.6.3)
+      addFilter: (filter) =>
+        dispatch({ type: 'ADD_FILTER', payload: filter }),
+
+      removeFilter: (filterId) =>
+        dispatch({ type: 'REMOVE_FILTER', payload: filterId }),
+
+      updateFilter: (filterId, updates) =>
+        dispatch({ type: 'UPDATE_FILTER', payload: { filterId, updates } }),
+
+      clearAllFilters: () =>
+        dispatch({ type: 'CLEAR_ALL_FILTERS' }),
 
       // Epic 3.6 actions
       setCategorySource: (source) =>
