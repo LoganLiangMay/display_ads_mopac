@@ -82,7 +82,7 @@ This document defines the complete technical architecture for the Ad Copy Optimi
 │                        │                                     │
 │  ┌─────────────────────┴──────────────────────────────────┐ │
 │  │              Data Layer                                 │ │
-│  │  headlines.json (1000 mock records, in-memory)          │ │
+│  │  headlines.json (2000 mock records, in-memory)          │ │
 │  └─────────────────────────────────────────────────────────┘ │
 └────────────────────────┼─────────────────────────────────────┘
                          │ HTTPS
@@ -208,7 +208,7 @@ copycleanup/
 │   │   ├── middleware/
 │   │   │   └── errorHandler.ts
 │   │   ├── data/
-│   │   │   └── headlines.json           # 1000 mock headlines
+│   │   │   └── headlines.json           # 2000 mock headlines (50% with rich metrics)
 │   │   └── server.ts                    # Express app
 │   ├── scripts/
 │   │   └── generateMockData.ts          # Data generation script
@@ -334,7 +334,7 @@ None required (internal tool, YOLO mode)
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
 | `filter` | string | No | `all` | Filter type: `all`, `low_performers`, `high_performers` |
-| `limit` | number | No | `1000` | Max results |
+| `limit` | number | No | `2000` | Max results |
 
 **Request Example:**
 ```bash
