@@ -7,7 +7,9 @@ import { Router, Request, Response } from 'express';
 import { getHeadlines, getHeadlinesCount, isDataLoaded } from '../services/headlines.service';
 import { setThresholds, validateThresholds, hasThresholds } from '../services/reportState.service';
 import { generatePerformanceReport } from '../services/performanceReport.service';
-import { generateSuggestion, generateVariants } from '../services/openai.service';
+import { generateSuggestion, generateVariants, generateBrainstormStream } from '../services/openai.service';
+import { sanitizeUserMessage } from '../utils/sanitizeUserMessage';
+import { extractSuggestions } from '../utils/extractSuggestions';
 
 const router = Router();
 
@@ -273,6 +275,117 @@ router.post('/variants', async (req: Request, res: Response) => {
     res.status(statusCode).json({
       error: errorMessage
     });
+  }
+});
+
+/**
+ * POST /api/brainstorm
+ * Generates conversational brainstorming responses with streaming
+ */
+router.post('/brainstorm', async (req: Request, res: Response) => {
+  const startTime = Date.now();
+
+  try {
+    // Extract request body fields
+    const { conversation_history, user_message } = req.body;
+
+    // Validate required fields
+    if (!user_message || typeof user_message !== 'string') {
+      res.status(400).json({
+        error: 'user_message is required',
+        code: 'MISSING_FIELD'
+      });
+      return;
+    }
+
+    if (!Array.isArray(conversation_history)) {
+      res.status(400).json({
+        error: 'conversation_history must be an array',
+        code: 'INVALID_TYPE'
+      });
+      return;
+    }
+
+    // Sanitize user input
+    const sanitizedMessage = sanitizeUserMessage(user_message);
+
+    // Set SSE headers
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+
+    // Call streaming service
+    const stream = generateBrainstormStream(conversation_history, sanitizedMessage);
+
+    let fullResponse = '';
+    let firstChunkTime: number | null = null;
+
+    // Stream chunks to client
+    for await (const chunk of stream) {
+      // Track time to first token
+      if (firstChunkTime === null) {
+        firstChunkTime = Date.now();
+        const ttft = firstChunkTime - startTime;
+        if (ttft >= 2000) {
+          console.warn(`⚠️  Brainstorm TTFT (${ttft}ms) exceeds target of <2s`);
+        }
+      }
+
+      fullResponse += chunk;
+
+      // Send text chunk to client
+      res.write(`event: message\n`);
+      res.write(`data: ${JSON.stringify({ type: 'text', content: chunk })}\n\n`);
+    }
+
+    // Extract suggestions from complete response
+    const suggestions = extractSuggestions(fullResponse);
+
+    // Send suggestions event
+    res.write(`event: suggestions\n`);
+    res.write(`data: ${JSON.stringify({ suggestions })}\n\n`);
+
+    // Send done event
+    res.write(`event: done\n`);
+    res.write(`data: {}\n\n`);
+
+    res.end();
+
+    // Log success
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.log(`[${timestamp}] POST /api/brainstorm 200 ${latency}ms`);
+
+    // Warn if latency exceeds target
+    if (latency >= 5000) {
+      console.warn(`⚠️  Brainstorm total latency (${latency}ms) exceeds target of <5s`);
+    }
+
+  } catch (error) {
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+
+    // Determine status code based on error type
+    let statusCode = 500;
+    if (errorMessage.includes('rate limit')) {
+      statusCode = 503;
+    }
+
+    console.error(`[${timestamp}] POST /api/brainstorm ${statusCode} ${latency}ms`);
+    console.error('Error:', errorMessage);
+
+    // Send error event (if headers already sent, we're streaming)
+    if (!res.headersSent) {
+      res.status(statusCode).json({
+        error: errorMessage
+      });
+    } else {
+      res.write(`event: error\n`);
+      res.write(`data: ${JSON.stringify({ error: errorMessage })}\n\n`);
+      res.end();
+    }
   }
 });
 
