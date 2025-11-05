@@ -150,12 +150,14 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
    - No checkboxes (read-only)
    - Click row to filter Asset View by that category
    - Help text: "💡 Click a category to filter Asset View..."
-4. **Asset View** shows individual selection table:
-   - Columns: Checkbox | Category | Asset Text | Impr. | Opp. | Efficiency
+4. **Asset View** shows individual asset instance selection table:
+   - Each row = one asset in one ad (granular ledger for surgical optimization)
+   - Columns: Checkbox | Ad ID | Ad Group | Category | Asset Text | Impr. | Opp. | Efficiency
    - Multi-select checkboxes
    - "X headline(s) selected" counter
    - "Next" button enabled only when ≥1 selected
    - Filtered by category if user clicked from Category View
+   - **Key differentiator:** Google doesn't provide this granular ad-level view
 5. Fetches data from GET /api/performance-report on mount
 6. Shows loading spinner while fetching
 7. Tab switching preserves selections

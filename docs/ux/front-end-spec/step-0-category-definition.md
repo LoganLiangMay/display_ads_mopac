@@ -1,17 +1,18 @@
 # Step 0: Category Definition (NEW)
 
-**Version:** 4.0
+**Version:** 5.0
 **Updated:** 2025-11-05
-**Changes:** Complete redesign - removed filter builder, added 3-path category selection (AI, Default, Custom)
+**Changes:** Removed Default Categories option (industry-specific), kept AI and Custom only (2-path selection)
 
 ---
 
 ## Purpose
 
-Allow users to define how their assets should be categorized using one of three approaches:
-1. **AI-Powered** - Let LLM automatically categorize based on content analysis
-2. **Default Categories** - Use proven 10-category system
-3. **Custom Categories** - Manually define business-specific categories
+Allow users to define how their assets should be categorized using one of two approaches:
+1. **AI-Powered** (Recommended) - Let LLM automatically categorize based on content analysis
+2. **Custom Categories** - Manually define business-specific categories
+
+**Note:** Default Categories option was removed as categories vary significantly by industry and business model.
 
 This replaces the previous "Filter Builder" approach. Filtering now happens in-table at Step 1.
 
@@ -36,7 +37,9 @@ This replaces the previous "Filter Builder" approach. Filtering now happens in-t
 
 ### 2. Section Layout
 
-Two distinct choice cards stacked vertically with 20px spacing between them.
+Two distinct choice cards stacked vertically with 20px spacing between them:
+- **Option A:** AI Categories (Recommended) - Blue border, top position
+- **Option B:** Custom Categories - Gray border, below Option A
 
 ---
 
@@ -74,7 +77,7 @@ Two distinct choice cards stacked vertically with 20px spacing between them.
 - Background: Google blue (#1a73e8)
 - Size: 180px width, 40px height
 - Border radius: 4px
-- Position: Bottom of card, left-aligned
+- Position: Bottom-right of card (aligned with Generate Report button in Option B)
 - Hover: Darker blue (#1557b0)
 
 **Loading State (when clicked):**

@@ -13,14 +13,20 @@
 ## Design Reference
 
 This epic implements the updated UI flows shown in:
-- `docs/ux/front-end-spec/step-0-category-definition.md` - NEW: Category definition with AI/Default/Custom options
-- `docs/ux/front-end-spec/step-1-performance-report-v4.md` - NEW: In-table filtering, expandable categories
+- `docs/ux/designs/Step 0 category definition.png` - Category definition with AI/Custom options
+- `docs/ux/designs/Step 1 Category View + Filters.png` - In-table filtering with filter chips
+- `docs/ux/designs/Step 1 Category View - Expanded.png` - Expandable category drill-down
+- `docs/ux/designs/Step 1 Asset View.png` - Asset selection with multi-select
+- `docs/ux/designs/Step 2 Bulk Replacement Panel.png` - Bulk replacement view
+- `docs/ux/front-end-spec/step-0-category-definition.md` - Detailed Step 0 spec
+- `docs/ux/front-end-spec/step-1-performance-report-v4.md` - Detailed Step 1 spec
+- `docs/ux/front-end-spec/step-1-filter-design-v5.md` - Filter design spec
 - `docs/ux/front-end-spec/user-flows-v4.md` - Updated user flows
-- `docs/ux/designs/` - Frame0 wireframes (to be created)
 
 **Key UI Changes:**
-- NEW Step 0: 3-path category selection (AI, Default, Custom)
+- NEW Step 0: 2-path category selection (AI, Custom) - Default categories removed
 - Removed Filter Builder (filtering now in-table at Step 1)
+- Google Ads-style filter chips with dropdown modals
 - In-table column filtering with real-time feedback
 - Expanded table columns for rich metrics (CTR, CPC, CPA, ROAS, etc.)
 - Category aggregation view with expandable drill-down rows
@@ -39,9 +45,9 @@ This epic implements the updated UI flows shown in:
 **ADDED:**
 - Category Definition as Step 0 (foundational to tool)
 - AI-powered categorization option
-- Default category system (10 proven categories)
 - Custom category input (user-defined)
-- In-table filtering at Step 1 (simpler, more flexible)
+- In-table filtering at Step 1 with Google Ads-style filter chips
+- Filter dropdown modals with operator selection (>, <, ≥, ≤, =)
 
 ### Rich Metrics Context
 
@@ -60,10 +66,10 @@ This requires our UI to adapt to two different data scenarios:
 ### Primary Changes
 
 **Step 0: Category Definition**
-- 3-path category selection system
+- 2-path category selection system (AI or Custom)
 - AI-powered categorization with LLM
-- Default 10-category system
 - Custom category input (3-15 categories)
+- Note: Default categories removed (too industry-specific)
 
 **Step 1: Performance Report**
 - Show ALL assets by default (no pre-filtering)
@@ -116,22 +122,26 @@ This requires our UI to adapt to two different data scenarios:
 ### Story 3.5.1: Step 0 - Category Selection UI
 
 **As a** user,
-**I want** to choose how my assets are categorized (AI, Default, or Custom),
+**I want** to choose how my assets are categorized (AI or Custom),
 **so that** I can organize my data in a way that makes sense for my business.
 
 **Acceptance Criteria:**
 
-1. Page displays 3 distinct option cards:
-   - Option A: "Let AI Decide" (recommended badge, blue border)
-   - Option B: "Use Default Categories" (10 category preview)
-   - Option C: "Define Custom Categories" (input fields)
+1. Page displays 2 distinct option cards:
+   - Option A: "Let AI Decide" (recommended badge, blue border, top position)
+   - Option B: "Define Custom Categories" (input fields, gray border)
 2. Each card has clear title, description, and action button
-3. Cards follow visual hierarchy: AI (recommended) > Default > Custom
+3. Cards follow visual hierarchy: AI (recommended) > Custom
 4. Info box below cards explains categories can be edited later
 5. Only one option can be selected at a time
 6. Mobile responsive (cards stack vertically on small screens)
+7. Action buttons aligned on right side of cards
 
-**Design Reference:** `docs/ux/front-end-spec/step-0-category-definition.md`
+**Design Reference:**
+- `docs/ux/designs/Step 0 category definition.png`
+- `docs/ux/front-end-spec/step-0-category-definition.md`
+
+**Note:** Default Categories option removed (varies by industry)
 
 **Estimated Effort:** 2-3 hours
 
@@ -151,7 +161,7 @@ This requires our UI to adapt to two different data scenarios:
    - Array of discovered categories (e.g., ["Discount", "CTA", "Urgency", ...])
    - Asset-to-category assignments { assetId: categoryName }
 4. On success: Navigate to Step 1 with `categorySource=ai` param
-5. On error: Display error message with "Retry" and "Use Default" fallback options
+5. On error: Display error message with "Retry" button
 6. API timeout handled gracefully (show timeout message after 10s)
 7. Loading state dismisses on success or error
 
@@ -166,26 +176,13 @@ This requires our UI to adapt to two different data scenarios:
 
 ---
 
-### Story 3.5.3: Default Categories System
+### Story 3.5.3: Default Categories System ❌ REMOVED
 
-**As a** user,
-**I want** to use a proven 10-category system without customization,
-**so that** I can start analyzing immediately with best practices.
+**Status:** ❌ REMOVED - NOT TO BE IMPLEMENTED
 
-**Acceptance Criteria:**
+**Reason for Removal:** Categories are highly industry-specific (e.g., hotel vs e-commerce vs SaaS). A "default" set would not apply universally. Users should either use AI categorization (Story 3.5.2) or define custom categories (Story 3.5.4).
 
-1. "Use Default Categories" button instantly navigates to Step 1
-2. No API call required (client-side assignment)
-3. Default categories displayed in preview:
-   - "Discount" "CTA" "Availability" "Amenities" "Location"
-   - "Value Prop" "Urgency" "Social Proof" "Feature" "Brand"
-4. Category tags use light blue background (#e8f0fe), blue text (#1a73e8)
-5. Assets pre-tagged with default categories (or tagged client-side on load)
-6. Navigate to Step 1 with `categorySource=default` param
-
-**Design Reference:** `docs/ux/front-end-spec/step-0-category-definition.md` (Option B section)
-
-**Estimated Effort:** 2 hours
+**This story should be skipped. Proceed to Story 3.5.4.**
 
 ---
 
@@ -224,35 +221,37 @@ This requires our UI to adapt to two different data scenarios:
 
 ---
 
-### Story 3.5.5: In-Table Filtering UI
+### Story 3.5.5: In-Table Filtering UI (Google Ads-Style Dropdown)
 
 **As a** user,
-**I want** to apply filters directly in the table interface,
-**so that** I can quickly narrow down assets without pre-committing to filter criteria.
+**I want** to apply filters using a Google Ads-style dropdown interface,
+**so that** I can quickly narrow down assets using a familiar, scalable pattern.
 
 **Acceptance Criteria:**
 
 1. Filter bar displays below view tabs (Category/Asset) and above table
-2. Filter bar contains inline inputs:
-   - Efficiency (dropdown): "All" | "< 40%" | "< 50%" | "< 60%" | "< 70%" | "> 70%"
-   - Clicks (numeric input): "Min clicks"
-   - CTR (numeric input): "Min CTR %"
-   - ROAS (numeric input): "Min ROAS"
-   - Category (multi-select dropdown): All categories from Step 0
-3. Filters apply in real-time with 300ms debounce on text inputs
-4. Result count updates: "Showing X of Y assets"
-5. Active filter chips displayed below filter bar (light blue, with X icon to remove)
-6. "Clear Filters" button (right-aligned) removes all active filters
-7. Filters persist when switching between Category View and Asset View
-8. Multiple filters use AND logic (all criteria must match)
-9. Empty state shown if no assets match filters:
-   - Icon: Magnifying glass (🔍)
-   - Message: "No assets match your filters"
-   - Button: "Clear Filters"
+2. Filter bar contains a single **"+ Add filter" button** (pill-shaped, white background, gray border)
+3. Clicking "+ Add filter" opens a dropdown menu showing all available metrics:
+   - Efficiency, Clicks, Conversions, CTR, CVR, CPC, CPA, ROAS, Revenue, Spend, Category
+4. Selecting a metric from dropdown opens operator/value configuration:
+   - Operator dropdown: <, ≤, >, ≥, = (for numeric metrics)
+   - Value input field with unit suffix (%, $)
+   - "Apply" and "Cancel" buttons
+5. After applying, filter appears as a **blue chip** below "+ Add filter" button:
+   - Format: "Efficiency < 60% ✕", "Clicks > 100 ✕"
+   - Light blue background (#e8f0fe), blue text (#1a73e8)
+   - X icon to remove
+6. Result count updates: "Showing X of Y assets"
+7. "Clear all" link (right-aligned) removes all active filters
+8. Filters persist when switching between Category View and Asset View
+9. Multiple filters use AND logic (all criteria must match)
+10. Empty state shown if no assets match filters
 
-**Design Reference:** `docs/ux/front-end-spec/step-1-performance-report-v4.md` (Filter Bar section)
+**Design Reference:**
+- `docs/ux/designs/Step 1 Category View + Filters.png`
+- `docs/ux/front-end-spec/step-1-filter-design-v5.md`
 
-**Estimated Effort:** 4-5 hours
+**Estimated Effort:** 5-6 hours
 
 ---
 
@@ -278,7 +277,10 @@ This requires our UI to adapt to two different data scenarios:
 - Consider virtualization if table performance degrades with expanded columns
 - Ensure responsive design handles additional columns gracefully
 
-**Design Reference:** `docs/ux/front-end-spec/step-1-performance-report-v4.md`
+**Design Reference:**
+- `docs/ux/designs/Step 1 Category View + Filters.png`
+- `docs/ux/designs/Step 1 Asset View.png`
+- `docs/ux/front-end-spec/step-1-performance-report-v4.md`
 
 **Estimated Effort:** 3-4 hours
 
@@ -310,7 +312,9 @@ This requires our UI to adapt to two different data scenarios:
 - Handle null/undefined rich metrics gracefully in calculations
 - Consider showing weighted averages based on impressions
 
-**Design Reference:** `docs/ux/front-end-spec/step-1-performance-report-v4.md` (Category View section)
+**Design Reference:**
+- `docs/ux/designs/Step 1 Category View + Filters.png`
+- `docs/ux/front-end-spec/step-1-performance-report-v4.md`
 
 **Estimated Effort:** 3-4 hours
 
@@ -341,7 +345,9 @@ This requires our UI to adapt to two different data scenarios:
 - Maintain expand state in component state or context
 - Consider lazy-loading nested assets if performance is an issue
 
-**Design Reference:** `docs/ux/front-end-spec/step-1-performance-report-v4.md` (Expanded Category View section)
+**Design Reference:**
+- `docs/ux/designs/Step 1 Category View - Expanded.png`
+- `docs/ux/front-end-spec/step-1-performance-report-v4.md`
 
 **Estimated Effort:** 3-4 hours
 
@@ -350,14 +356,18 @@ This requires our UI to adapt to two different data scenarios:
 ### Story 3.5.9: Asset View with Multi-Select
 
 **As a** user,
-**I want** to view and select individual assets for optimization,
-**so that** I can choose exactly which assets to replace.
+**I want** to view and select individual asset instances by ad and ad group for optimization,
+**so that** I can surgically remove underperforming instances while keeping high-performing ones.
+
+**Strategic Context:**
+Asset View provides a granular ledger that Google Ads does not offer. Each row represents a specific asset instance within a specific ad (within a specific ad group), enabling surgical optimization instead of blunt instrument removal.
 
 **Acceptance Criteria:**
 
-1. "Asset View" tab shows individual assets instead of category aggregates
-2. Table columns: Checkbox | Category | Asset Text | Imp | Opp | Efficiency | Rich Metrics (if available)
-3. Checkbox column allows multi-select:
+1. "Asset View" tab shows individual asset instances (not aggregates)
+2. Each row represents one asset in one ad (same asset text may appear multiple times across different ads/ad groups)
+3. Table columns: Checkbox | Ad ID | Ad Group | Category | Asset Text | Imp | Opp | Efficiency | Rich Metrics (if available)
+4. Checkbox column allows multi-select:
    - Header checkbox: Select/deselect all visible rows
    - Individual checkboxes: Select individual assets
    - Shift+click: Select range of rows
@@ -371,7 +381,9 @@ This requires our UI to adapt to two different data scenarios:
    - "Next" button (enabled when selections > 0)
 9. "Next" button navigates to Step 2 with selected asset IDs
 
-**Design Reference:** `docs/ux/front-end-spec/step-1-performance-report-v4.md` (Asset View section)
+**Design Reference:**
+- `docs/ux/designs/Step 1 Asset View.png`
+- `docs/ux/front-end-spec/step-1-performance-report-v4.md`
 
 **Estimated Effort:** 3-4 hours
 
@@ -400,9 +412,8 @@ This requires our UI to adapt to two different data scenarios:
 
 ## Definition of Done
 
-- [ ] Step 0: Category Definition page implemented with 3 options (AI, Default, Custom)
+- [ ] Step 0: Category Definition page implemented with 2 options (AI, Custom)
 - [ ] AI categorization API integration functional
-- [ ] Default categories system works instantly (no API call)
 - [ ] Custom category input with validation implemented
 - [ ] In-table filtering UI functional with real-time updates
 - [ ] Adaptive table columns render based on `hasRichMetrics` flag
@@ -437,10 +448,14 @@ This requires our UI to adapt to two different data scenarios:
 
 ---
 
-## Frame0 Wireframes (To Be Created)
+## Frame0 Wireframes ✅ COMPLETED
 
-1. Step 0: Category Definition - 3-path selection
-2. Step 1: Category View with in-table filters
-3. Step 1: Expanded category drill-down
-4. Step 1: Asset View with multi-select
-5. Step 1: Filter bar and active filter chips
+All wireframes have been created and are available in `docs/ux/designs/`:
+
+1. ✅ Step 0 category definition.png - 2-path selection (AI, Custom)
+2. ✅ Step 1 Category View + Filters.png - Category view with filter chips
+3. ✅ Step 1 Category View - Expanded.png - Expandable category drill-down
+4. ✅ Step 1 Asset View.png - Asset view with multi-select
+5. ✅ Step 2 Bulk Replacement Panel.png - Bulk replacement view
+6. ✅ Step 3.png - Confirmation/next steps
+7. ✅ AI chat sidebar.png - AI chat integration

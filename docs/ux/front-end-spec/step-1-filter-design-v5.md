@@ -1,14 +1,14 @@
 # Step 1: Filter Design (Google-Style Pattern)
 
-**Version:** 5.0
+**Version:** 6.0
 **Updated:** 2025-11-05
-**Changes:** Simplified to Google-style filter chips with operator modals
+**Changes:** Changed to Google Ads-style dropdown pattern (single "+ Add filter" button with dropdown menu)
 
 ---
 
-## Filter Pattern: Google-Style Filter Chips
+## Filter Pattern: Google Ads-Style Dropdown
 
-Instead of inline filter inputs, use **filter buttons/chips** that open modals for configuration.
+Instead of inline filter inputs or multiple filter buttons, use a **single "+ Add filter" dropdown button** that reveals all available filter options. This matches the Google Ads UI pattern.
 
 ---
 
@@ -21,13 +21,13 @@ Instead of inline filter inputs, use **filter buttons/chips** that open modals f
 - Full width
 
 **Contents:**
-- Row of filter chip buttons (left-aligned)
+- Single "+ Add filter" dropdown button (left-aligned)
 - "Clear all" link (right-aligned, only visible when filters active)
-- Active filter chips displayed below button row
+- Active filter chips displayed below button
 
 ---
 
-## Filter Chip Buttons (Before Filtering)
+## "+ Add filter" Button
 
 **Visual Style:**
 - White background
@@ -38,17 +38,43 @@ Instead of inline filter inputs, use **filter buttons/chips** that open modals f
 - Gray text (#5f6368)
 - Plus icon (+) on left
 - Hover: Light gray background (#f8f9fa)
+- Label: "+ Add filter"
 
-**Available Filters:**
-1. **+ Efficiency**
-2. **+ Clicks**
-3. **+ Conversions**
-4. **+ CTR**
-5. **+ CPC**
-6. **+ ROAS**
-7. **+ Category**
+---
 
-**Layout:** Horizontal row with 8px spacing between chips
+## Filter Dropdown Menu
+
+**Trigger:** Click "+ Add filter" button
+
+**Dropdown Container:**
+- White background (#ffffff)
+- 1px gray border (#dadce0)
+- Border radius: 4px
+- Width: 150px
+- Shadow: 0 2px 8px rgba(0,0,0,0.1)
+- Positioned below "+ Add filter" button
+
+**Available Filter Options:**
+1. Efficiency
+2. Clicks
+3. Conversions
+4. CTR
+5. CVR
+6. CPC
+7. CPA
+8. ROAS
+9. Revenue
+10. Spend
+11. Category
+
+**Each Menu Item:**
+- Height: 32px
+- Padding: 8px 12px
+- Hover: Light gray background (#f8f9fa)
+- Text: 14px, #202124
+- Click behavior: Select metric → Configure operator & value → Appears as blue chip
+
+**Layout:** Vertical list, single column
 
 ---
 
@@ -76,23 +102,15 @@ Instead of inline filter inputs, use **filter buttons/chips** that open modals f
 
 ---
 
-## Filter Modal (Numeric Metrics)
+## Filter Configuration (After Selecting Metric)
 
-**Trigger:** User clicks "+ Efficiency" (or any numeric filter chip)
+**Trigger:** User selects a metric from "+ Add filter" dropdown (e.g., "Clicks")
 
-**Modal:**
-- Overlay: Semi-transparent (#00000080)
-- Container: White, 400px width, centered
-- Border radius: 8px
-- Shadow: 0 4px 12px rgba(0,0,0,0.15)
+**Configuration Pattern:** Inline popover or small modal
 
 **Contents:**
 
-1. **Header**
-   - Title: "Filter by [Metric Name]" (18px, bold)
-   - Close button (X icon, top right)
-
-2. **Operator Dropdown**
+1. **Operator Dropdown**
    - Label: "Operator" (12px, gray)
    - Options:
      - "Less than (<)"
@@ -100,47 +118,51 @@ Instead of inline filter inputs, use **filter buttons/chips** that open modals f
      - "Greater than (>)"
      - "Greater than or equal to (≥)"
      - "Equal to (=)"
-   - Default: "Less than (<)"
-   - Width: Full width (368px)
+   - Default: "Greater than (>)"
+   - Width: 200px
    - Height: 40px
 
-3. **Value Input**
+2. **Value Input**
    - Label: "Value" (12px, gray)
    - Text input (numeric)
    - Placeholder: "Enter value"
-   - Width: Full width (368px)
+   - Width: 200px
    - Height: 40px
    - Unit suffix displayed (e.g., "%" for CTR, "$" for CPC)
 
-4. **Footer Actions**
+3. **Footer Actions**
    - "Cancel" button (secondary, gray)
-   - "Apply Filter" button (primary, blue)
+   - "Apply" button (primary, blue)
    - Horizontal layout, right-aligned
 
 **Example Flow:**
 ```
-User clicks "+ Clicks"
+User clicks "+ Add filter"
   ↓
-Modal opens: "Filter by Clicks"
+Dropdown opens with all metric options
+  ↓
+User selects "Clicks"
+  ↓
+Configuration popover appears
   ↓
 User selects "Greater than (>)"
   ↓
 User enters "100"
   ↓
-User clicks "Apply Filter"
+User clicks "Apply"
   ↓
-Modal closes, chip appears: "Clicks > 100 ✕"
+Popover closes, chip appears: "Clicks > 100 ✕"
   ↓
 Table updates with filtered results
 ```
 
 ---
 
-## Filter Modal (Category)
+## Filter Configuration (Category)
 
-**Trigger:** User clicks "+ Category"
+**Trigger:** User selects "Category" from "+ Add filter" dropdown
 
-**Modal:** Same layout as numeric filters
+**Configuration Pattern:** Same as numeric filters
 
 **Contents:**
 
@@ -204,32 +226,33 @@ Table updates with filtered results
 
 ## Benefits of This Pattern
 
-✅ **Simpler Initial State:** Clean button row instead of cluttered inline inputs
-✅ **Google-Native:** Matches Google Ads, Gmail, Google Drive filter patterns
-✅ **Flexibility:** Easy to add/remove filters without taking up space
+✅ **Cleaner Initial State:** Single "+ Add filter" button instead of multiple chip buttons
+✅ **Google Ads-Native:** Matches the exact filter pattern in Google Ads UI
+✅ **Scalability:** Can add unlimited metrics to dropdown without cluttering the UI
 ✅ **Clear Active State:** Blue chips clearly show what's being filtered
 ✅ **Operator Support:** Users can choose ">" or "<" for any metric
-✅ **Scalable:** More filter options can be added without UI crowding
+✅ **Discoverable:** All filter options visible in one dropdown menu
 
 ---
 
-## Comparison: Old vs New
+## Comparison: v4 vs v5 vs v6
 
-| Aspect | Old (Inline Inputs) | New (Filter Chips) |
-|--------|---------------------|-------------------|
-| **Initial Load** | Multiple visible inputs | Clean button row |
-| **Active Filters** | Filled inputs | Blue chips with labels |
-| **Operator Selection** | Fixed ("Min Clicks") | Flexible (>, <, ≥, ≤, =) |
-| **Space Usage** | Always visible (56px height) | Collapses when unused |
-| **Clarity** | Implicit filtering | Explicit chips |
-| **Familiarity** | Custom pattern | Google-standard pattern |
+| Aspect | v4 (Inline Inputs) | v5 (Multiple Filter Buttons) | v6 (Dropdown - Current) |
+|--------|-------------------|------------------------------|------------------------|
+| **Initial Load** | Multiple visible inputs | Row of "+ Metric" buttons | Single "+ Add filter" button |
+| **Filter Selection** | Direct input | Click individual button | Dropdown menu |
+| **Active Filters** | Filled inputs | Blue chips with labels | Blue chips with labels |
+| **Operator Selection** | Fixed ("Min Clicks") | Flexible (>, <, ≥, ≤, =) | Flexible (>, <, ≥, ≤, =) |
+| **Space Usage** | Always visible (56px) | Grows with # of options | Always compact |
+| **Scalability** | Limited | Limited by horizontal space | Unlimited (vertical scroll) |
+| **Familiarity** | Custom | Gmail/Drive pattern | **Google Ads pattern** |
 
 ---
 
-**Document Status:** ✅ Ready for Frame0 Wireframe Update
+**Document Status:** ✅ Complete - Frame0 Wireframe Updated
 
-**Next Steps:**
-1. Update Frame0 wireframe to show filter chip buttons
-2. Create modal wireframe for numeric filter configuration
-3. Update screen specs document with this new pattern
-4. Update Epic 3.5 stories to reflect operator selection feature
+**Completed:**
+1. ✅ Updated Frame0 wireframe with "+ Add filter" dropdown
+2. ✅ Dropdown shows all 11 metric options (Efficiency, Clicks, Conversions, CTR, CVR, CPC, CPA, ROAS, Revenue, Spend, Category)
+3. ✅ Active filter chips displayed (blue background, X to remove)
+4. ✅ Result count and "Clear all" link implemented

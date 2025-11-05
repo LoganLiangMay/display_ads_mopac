@@ -4,7 +4,7 @@
 
 **FR1:** System shall automatically identify low-performing headlines (efficiency metric < 60%) without requiring users to set custom thresholds.
 
-**FR2:** System shall display low-performing headlines in a sortable, multi-select table showing: asset text, impressions, impression opportunities, and efficiency metric (%).
+**FR2:** System shall display low-performing headlines in a sortable, multi-select table showing: asset text, ad ID, ad group, impressions, impression opportunities, and efficiency metric (%). Each row represents a specific asset instance within a specific ad (within a specific ad group), enabling surgical optimization (removing underperforming instances while preserving high-performing ones).
 
 **FR3:** Users shall be able to select one or more low-performing headlines and proceed to the replacement screen.
 
