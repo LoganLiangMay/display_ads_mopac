@@ -17,10 +17,11 @@
 
 ### 👥 Team Handoffs
 - **[UX_HANDOFF.md](./UX_HANDOFF.md)** — For UX Designer (wireframes, UX spec, design checklist)
-- **[ARCHITECT_HANDOFF.md](./ARCHITECT_HANDOFF.md)** — For Architect (system design, API specs, state management)
+- **[ARCHITECTURE_SUMMARY.md](./ARCHITECTURE_SUMMARY.md)** — For Engineers (complete architecture, validated specs)
 
 ### 📖 Quick Reference
 - **[PRD_SUMMARY.md](./PRD_SUMMARY.md)** — One-page summary of key facts & metrics
+- **[docs/architecture.md](./docs/architecture.md)** — Complete technical architecture (38 KB)
 
 ---
 
@@ -67,21 +68,28 @@ AI-powered tool that:
 ├── README.md (this file)
 ├── HANDOFF_STATUS.md (project status)
 ├── PRD_SUMMARY.md (quick reference)
+├── ARCHITECTURE_SUMMARY.md (engineering handoff)
 ├── UX_HANDOFF.md (for UX Designer)
-├── ARCHITECT_HANDOFF.md (for Architect)
 │
 └── docs/
     ├── prd.md (Main PRD entry point)
+    ├── architecture.md (Complete technical architecture - 38 KB)
     │
-    └── prd/ (9 sharded PRD documents)
-        ├── index.md (Navigation by role)
-        ├── goals-and-background-context.md
-        ├── requirements.md (FR/NFR)
-        ├── user-interface-design-goals.md
-        ├── technical-assumptions.md
-        ├── epic-list.md
-        ├── epic-details.md (All 19 user stories)
-        └── next-steps.md
+    ├── prd/ (9 sharded PRD documents)
+    │   ├── index.md (Navigation by role)
+    │   ├── goals-and-background-context.md
+    │   ├── requirements.md (FR/NFR)
+    │   ├── user-interface-design-goals.md
+    │   ├── technical-assumptions.md
+    │   ├── epic-list.md
+    │   ├── epic-details.md (All 19 user stories)
+    │   └── next-steps.md
+    │
+    └── architecture/ (4 supporting architecture docs)
+        ├── component-hierarchy.md (React components & props)
+        ├── streaming-implementation.md (SSE guide)
+        ├── state-management.md (Context API patterns)
+        └── validation-report.md (Validated against official docs)
 ```
 
 ---
@@ -99,21 +107,23 @@ AI-powered tool that:
 3. Read: `docs/prd/epic-details.md` (Epic 3 & 4 for UI requirements)
 4. Deliver: Wireframes, UX spec, design checklist
 
-### For Architect
-1. Read: `ARCHITECT_HANDOFF.md` (complete instructions)
-2. Reference: `docs/prd/technical-assumptions.md`
-3. Read: `docs/prd/epic-details.md` (all stories have technical requirements)
-4. Deliver: Architecture diagram, API specs, state management, deployment plan
+### For Engineering Team
+1. Read: `ARCHITECTURE_SUMMARY.md` (complete architecture overview)
+2. Reference: `docs/architecture.md` (main technical doc)
+3. Detailed specs: `docs/architecture/` (component hierarchy, streaming, state management)
+4. Start: Backend (Epic 1, 2) + Frontend (Epic 3, 4) in parallel
 
 ### For Frontend Engineers
-1. Read: `docs/prd/epic-details.md` (Epic 3 & 4 stories)
-2. Reference: Architecture doc + UX spec
-3. Build: React components following UX spec
+1. Read: `docs/architecture/component-hierarchy.md` (React components & props)
+2. Read: `docs/architecture/state-management.md` (Context API patterns)
+3. Reference: `docs/prd/epic-details.md` (Epic 3 & 4 stories)
+4. Build: React 18 + TypeScript + Vite + shadcn/ui components
 
 ### For Backend Engineers
-1. Read: `docs/prd/epic-details.md` (Epic 2, 5, 6 stories)
-2. Reference: Architecture doc + API specs
-3. Build: Express endpoints + OpenAI integration
+1. Read: `docs/architecture.md` (Section 6: API Specifications)
+2. Read: `docs/architecture/streaming-implementation.md` (SSE guide)
+3. Reference: `docs/prd/epic-details.md` (Epic 2, 5, 6 stories)
+4. Build: Express + OpenAI SDK v4 + SSE streaming
 
 ### For Data Engineers
 1. Read: `docs/prd/epic-details.md` (Epic 1 stories)
@@ -124,28 +134,42 @@ AI-powered tool that:
 
 ## ✅ What's Complete
 
+**Product Planning:**
 - [x] Project brief finalized
 - [x] BMAD-compliant PRD created
 - [x] PRD sharded into 9 focused documents
 - [x] 6 epics defined with 19 user stories
 - [x] 11 Functional Requirements (FR1-FR11)
 - [x] 9 Non-Functional Requirements (NFR1-NFR9)
+
+**Technical Architecture:**
+- [x] Complete system architecture (React 18 + Express + OpenAI)
+- [x] 4 API endpoints fully specified
+- [x] Component hierarchy with props & TypeScript types
+- [x] React Context API state management patterns
+- [x] SSE streaming implementation guide
+- [x] Architecture validated against official docs (React v18.3.1, OpenAI v4.104.0, Express)
+- [x] Mock data schema (1000 headlines)
+
+**Team Handoffs:**
 - [x] UX handoff document created
-- [x] Architecture handoff document created
+- [x] Architecture summary for engineers
 - [x] Quick reference guides prepared
 
 ---
 
 ## 🎯 Next Steps
 
-### Phase 1: Design (Now - Parallel)
-- **UX Designer** → Create wireframes & UX spec (using `UX_HANDOFF.md`)
-- **Architect** → Create technical design (using `ARCHITECT_HANDOFF.md`)
+### Phase 1: Design (✅ Complete)
+- ✅ **UX handoff** → Ready for wireframes & UX spec (using `UX_HANDOFF.md`)
+- ✅ **Architecture** → Complete technical design (see `ARCHITECTURE_SUMMARY.md`)
 
-### Phase 2: Engineering (2025-11-05 morning)
-- **6 teams** execute epics in parallel
-- **Input:** UX spec + Architecture doc + Epic stories
-- **Timeline:** 12-20 hours to launch
+### Phase 2: Engineering (2025-11-05 - READY TO START)
+- **Backend team** → Epics 1, 2, 5 (Mock data + API + OpenAI)
+- **Frontend team** → Epics 3, 4 (Components + Flow)
+- **Full-stack** → Epic 6 (Brainstorm streaming feature)
+- **Input:** `ARCHITECTURE_SUMMARY.md` + `docs/architecture.md` + Epic stories
+- **Timeline:** 15-21 hours to launch
 
 ### Phase 3: Demo (2025-11-05 evening)
 - Live demo of all 4 replacement paths
@@ -198,8 +222,8 @@ AI-powered tool that:
 | Role | Owner | Phase |
 |------|-------|-------|
 | **Product Manager** | John | ✅ PRD Complete |
-| **UX Designer** | TBD | 🔄 Design Phase |
-| **Architect** | TBD | 🔄 Design Phase |
+| **UX Designer** | TBD | 🔄 Wireframes Needed |
+| **Architect** | Winston | ✅ Architecture Complete |
 | **Frontend Lead** | TBD | ⏳ Engineering Phase |
 | **Backend Lead** | TBD | ⏳ Engineering Phase |
 | **Data Engineer** | TBD | ⏳ Engineering Phase |
@@ -223,8 +247,10 @@ AI-powered tool that:
 
 - **For detailed PRD:** Start with `docs/prd.md` → `docs/prd/index.md`
 - **For UX focus:** Read `docs/prd/user-interface-design-goals.md`
-- **For tech focus:** Read `docs/prd/technical-assumptions.md` & `epic-details.md`
-- **For quick summary:** See `PRD_SUMMARY.md`
+- **For architecture:** Read `docs/architecture.md` (complete technical blueprint)
+- **For implementation:** See `docs/architecture/` (streaming, components, state)
+- **For validation:** See `docs/architecture/validation-report.md`
+- **For quick summary:** See `PRD_SUMMARY.md` + `ARCHITECTURE_SUMMARY.md`
 
 ---
 
@@ -237,6 +263,19 @@ AI-powered tool that:
 
 ---
 
-**Status:** ✅ **Planning Complete - Ready for Design & Engineering**
+**Status:** ✅ **PRD & Architecture Complete - Ready for Engineering**
+
+---
+
+**What's Ready:**
+- ✅ Complete PRD (6 epics, 19 stories)
+- ✅ Full technical architecture (validated against official docs)
+- ✅ API specifications (4 endpoints)
+- ✅ Component hierarchy (React 18 + TypeScript)
+- ✅ State management patterns (Context API)
+- ✅ Streaming implementation (SSE)
+- 🔄 UX wireframes (in progress)
+
+**Start Building:** Use `ARCHITECTURE_SUMMARY.md` as your engineering handoff guide
 
 For questions or clarifications, refer to the relevant handoff document or PRD section.
