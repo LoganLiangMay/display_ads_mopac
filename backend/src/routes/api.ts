@@ -7,7 +7,7 @@ import { Router, Request, Response } from 'express';
 import { getHeadlines, getHeadlinesCount, isDataLoaded } from '../services/headlines.service';
 import { setThresholds, validateThresholds, hasThresholds } from '../services/reportState.service';
 import { generatePerformanceReport } from '../services/performanceReport.service';
-import { generateSuggestion } from '../services/openai.service';
+import { generateSuggestion, generateVariants } from '../services/openai.service';
 
 const router = Router();
 
@@ -203,6 +203,71 @@ router.post('/suggestions', async (req: Request, res: Response) => {
     }
 
     console.error(`[${timestamp}] POST /api/suggestions ${statusCode} ${latency}ms`);
+    console.error('Error:', errorMessage);
+
+    res.status(statusCode).json({
+      error: errorMessage
+    });
+  }
+});
+
+/**
+ * POST /api/variants
+ * Generates 5 alternative headlines for the given original
+ */
+router.post('/variants', async (req: Request, res: Response) => {
+  const startTime = Date.now();
+
+  try {
+    // Extract request body fields with default value
+    const { original_headline, variants_count = 5 } = req.body;
+
+    // Validate required fields
+    if (!original_headline) {
+      res.status(400).json({
+        error: 'original_headline is required',
+        code: 'MISSING_FIELD'
+      });
+      return;
+    }
+
+    // Validate variants_count (service only supports 5)
+    if (variants_count !== 5) {
+      res.status(400).json({
+        error: 'variants_count must be 5 (only 5 variants supported)',
+        code: 'INVALID_VARIANTS_COUNT'
+      });
+      return;
+    }
+
+    // Call OpenAI service to generate variants
+    const result = await generateVariants(original_headline, variants_count);
+
+    // Send response
+    res.json(result);
+
+    // Log request performance
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.log(`[${timestamp}] POST /api/variants 200 ${latency}ms`);
+
+    // Warn if latency exceeds target
+    if (latency >= 5000) {
+      console.warn(`⚠️  Variants latency (${latency}ms) exceeds target of <5s`);
+    }
+
+  } catch (error) {
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+
+    // Determine status code based on error type
+    let statusCode = 500;
+    if (errorMessage.includes('rate limit')) {
+      statusCode = 503;
+    }
+
+    console.error(`[${timestamp}] POST /api/variants ${statusCode} ${latency}ms`);
     console.error('Error:', errorMessage);
 
     res.status(statusCode).json({
