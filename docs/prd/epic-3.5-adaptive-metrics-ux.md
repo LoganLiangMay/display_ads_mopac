@@ -1,4 +1,4 @@
-# Epic 4.5: Adaptive Metrics & Multi-View UX
+# Epic 3.5: Adaptive Metrics & Multi-View UX
 
 **Status:** Ready for Development
 **Created:** 2025-11-05
@@ -6,6 +6,22 @@
 **Type:** Frontend/UX Enhancement
 **Sprint Duration:** 8-12 hours
 **Dependencies:** Epic 2 (Mock Data with Rich Metrics)
+
+---
+
+## Design Reference
+
+This epic implements the updated UI flows shown in:
+- `docs/ux/designs/Step 0 Filter Builder.png` - Filter configuration UI
+- `docs/ux/designs/Step 1 Asset View.png` - Individual asset table with rich metrics
+- `docs/ux/designs/Step 1 Category View.png` - Category aggregation view with expandable drill-down
+- `docs/ux/designs/Step 2 Bulk Replacement Panel.png` - Related bulk actions UI
+- `docs/ux/designs/Step 4.png` - Final confirmation/export flow
+
+**Key UI Changes:**
+- Expanded table columns for rich metrics (CTR, CPC, CPA, ROAS, etc.)
+- Category aggregation view with expandable rows
+- Adaptive column rendering based on metric availability
 
 ---
 
@@ -69,7 +85,7 @@ This requires our UI to adapt to two different data scenarios:
 
 ## Stories
 
-### Story 4.5.1: Adaptive Table Column Rendering
+### Story 3.5.1: Adaptive Table Column Rendering
 
 **As a** user,
 **I want** the results table to show additional performance metrics when available,
@@ -90,11 +106,13 @@ This requires our UI to adapt to two different data scenarios:
 - Consider virtualization if table performance degrades with expanded columns
 - Ensure responsive design handles additional columns gracefully
 
+**Design Reference:** `docs/ux/designs/Step 1 Asset View.png`
+
 **Estimated Effort:** 3-4 hours
 
 ---
 
-### Story 4.5.2: Category Aggregation View
+### Story 3.5.2: Category Aggregation View
 
 **As a** user,
 **I want** to view performance metrics aggregated by category,
@@ -119,11 +137,13 @@ This requires our UI to adapt to two different data scenarios:
 - Handle null/undefined rich metrics gracefully in calculations
 - Consider showing weighted averages based on impressions
 
+**Design Reference:** `docs/ux/designs/Step 1 Category View.png`
+
 **Estimated Effort:** 3-4 hours
 
 ---
 
-### Story 4.5.3: Expandable Category Drill-Down
+### Story 3.5.3: Expandable Category Drill-Down
 
 **As a** user,
 **I want** to expand category rows to see individual assets within that category,
@@ -145,11 +165,13 @@ This requires our UI to adapt to two different data scenarios:
 - Maintain expand state in component state or context
 - Consider lazy-loading nested assets if performance is an issue
 
+**Design Reference:** `docs/ux/designs/Step 1 Category View.png`
+
 **Estimated Effort:** 2-3 hours
 
 ---
 
-### Story 4.5.4: User-Defined Category Management (Future Enhancement)
+### Story 3.5.4: User-Defined Category Management (Future Enhancement)
 
 **As a** user,
 **I want** to create, edit, and assign custom categories to assets,
@@ -180,7 +202,7 @@ This requires our UI to adapt to two different data scenarios:
 ## Dependencies
 
 **Blocks:**
-- None (enhances existing functionality)
+- Epic 4 (Flow Logic & State Management) - state management depends on these UI patterns
 
 **Blocked By:**
 - Epic 2 (Mock Data Infrastructure) - requires expanded schema with `hasRichMetrics` flag and rich metric fields
@@ -209,6 +231,7 @@ This requires our UI to adapt to two different data scenarios:
 - [ ] Performance benchmarks met (< 500ms render, < 3 click drill-down)
 - [ ] Manual testing confirms UX flows work end-to-end
 - [ ] No console errors or warnings
+- [ ] Implementation matches designs in `docs/ux/designs/`
 
 ---
 
@@ -219,7 +242,8 @@ This requires our UI to adapt to two different data scenarios:
 - Does not fundamentally change the product, just enhances presentation layer
 - Category aggregation is the core value proposition of the tool
 - Expandable rows add significant UX value for understanding category composition
-- Story 4.5.4 (Category Management) is optional and may be deferred to post-MVP
+- Story 3.5.4 (Category Management) is optional and may be deferred to post-MVP
+- **IMPORTANT:** All UI implementation must match the designs referenced above
 
 ---
 

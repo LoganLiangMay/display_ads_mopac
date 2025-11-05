@@ -87,6 +87,10 @@ export interface AppState {
   conversationHistory: Message[];
   brainstormSuggestions: string[];
 
+  // AI Sidebar state
+  isSidebarOpen: boolean;
+  chatMessages: Message[];
+
   // UI state
   isConfirmationModalOpen: boolean;
   confirmationAction: 'apply' | 'test' | null;
@@ -109,4 +113,7 @@ export interface AppActions {
   setBrainstormSuggestions: (suggestions: string[]) => void;
   openConfirmationModal: (action: 'apply' | 'test', headlineId: string) => void;
   closeConfirmationModal: () => void;
+  toggleSidebar: () => void;
+  addChatMessage: (message: Message) => void;
+  clearChatHistory: () => void;
 }

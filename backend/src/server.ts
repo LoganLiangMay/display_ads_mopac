@@ -1,6 +1,10 @@
 import dotenv from 'dotenv';
 import path from 'path';
+import express, { Express } from 'express';
+import cors from 'cors';
 import { validateApiKey } from './services/openai.service';
+import { loadHeadlines, getHeadlinesCount } from './services/headlines.service';
+import apiRoutes from './routes/api';
 
 // Load environment variables from project root
 dotenv.config({ path: path.join(__dirname, '../..', '.env') });
@@ -34,9 +38,37 @@ async function startServer(): Promise<void> {
     // Validate environment before starting
     validateEnvironment();
 
-    // TODO: Initialize Express server in future story
-    console.log('🚀 Server ready to start');
-    console.log('   Note: Express server initialization pending (future story)');
+    // Load headlines data before starting server
+    try {
+      loadHeadlines();
+      const count = getHeadlinesCount();
+      console.log('✅ Headlines data loaded successfully');
+      console.log(`   Loaded ${count} headlines`);
+    } catch (error) {
+      console.error('❌ Failed to load headlines:', error instanceof Error ? error.message : error);
+      process.exit(1);
+    }
+
+    // Initialize Express app
+    const app: Express = express();
+    const PORT = process.env.PORT || 3001;
+
+    // Middleware
+    app.use(cors());
+    app.use(express.json());
+
+    // Register routes
+    app.use('/api', apiRoutes);
+
+    // Health check endpoint
+    app.get('/health', (req, res) => {
+      res.json({ status: 'ok', message: 'Server is running' });
+    });
+
+    // Start server
+    app.listen(PORT, () => {
+      console.log(`🚀 Server running on http://localhost:${PORT}`);
+    });
 
   } catch (error) {
     console.error('❌ Server startup failed:', error);
