@@ -10,6 +10,7 @@ type Action =
   | { type: 'SET_CURRENT_VIEW'; payload: 'category' | 'asset' }
   | { type: 'SET_SELECTED_CATEGORY'; payload: string | null }
   | { type: 'TOGGLE_HEADLINE_SELECTION'; payload: string }
+  | { type: 'SET_SELECTED_HEADLINES'; payload: string[] }
   | { type: 'SET_SUGGESTION'; payload: { headlineId: string; suggestion: string } }
   | { type: 'SET_LOADING_SUGGESTION'; payload: { headlineId: string; loading: boolean } }
   | { type: 'ADD_MESSAGE'; payload: Message }
@@ -28,6 +29,7 @@ const initialState: AppState = {
   currentView: 'category',
   currentStep: 0,
   performanceData: null,
+  loadingPerformanceReport: false,
   selectedCategory: null,
   selectedHeadlines: [],
   suggestions: {},
@@ -65,6 +67,9 @@ function appReducer(state: AppState, action: Action): AppState {
           ? state.selectedHeadlines.filter((id) => id !== action.payload)
           : [...state.selectedHeadlines, action.payload],
       };
+
+    case 'SET_SELECTED_HEADLINES':
+      return { ...state, selectedHeadlines: action.payload };
 
     case 'SET_SUGGESTION':
       return {
@@ -161,6 +166,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       toggleHeadlineSelection: (id) =>
         dispatch({ type: 'TOGGLE_HEADLINE_SELECTION', payload: id }),
+
+      setSelectedHeadlines: (ids) =>
+        dispatch({ type: 'SET_SELECTED_HEADLINES', payload: ids }),
 
       setSuggestion: (headlineId, suggestion) =>
         dispatch({ type: 'SET_SUGGESTION', payload: { headlineId, suggestion } }),

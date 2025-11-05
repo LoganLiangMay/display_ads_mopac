@@ -1,4 +1,4 @@
-import { useState, FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import type { ThresholdConfig } from '../types';
 
 interface ConfigureThresholdsProps {
@@ -93,40 +93,44 @@ export default function ConfigureThresholds({
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <div className="w-full max-w-2xl bg-white rounded-lg shadow-md p-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">
-          Configure Performance Thresholds
-        </h1>
-        <p className="text-gray-600 mb-6">
-          Define what "low" and "high" performance means for your ad headlines
-        </p>
-
-        {/* Info Box */}
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-          <h3 className="text-sm font-semibold text-blue-900 mb-2">
-            📊 Efficiency Formula
-          </h3>
-          <p className="text-sm text-blue-800 mb-2">
-            Efficiency is calculated as:
-          </p>
-          <code className="block bg-blue-100 text-blue-900 px-3 py-2 rounded text-sm font-mono">
-            (Impressions / Opportunities) × 100
-          </code>
-          <p className="text-sm text-blue-700 mt-2">
-            This shows how often your headline gets shown when it has the chance.
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+            Configure Performance Thresholds
+          </h1>
+          <p className="text-gray-600">
+            Define what makes a headline a low performer or high performer
           </p>
         </div>
 
         <form onSubmit={handleSubmit}>
+          {/* Info Box */}
+          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
+            <div className="flex items-start gap-2">
+              <span className="text-xl">💡</span>
+              <div>
+                <h3 className="text-sm font-semibold text-gray-900 mb-1">
+                  What is Efficiency?
+                </h3>
+                <p className="text-sm text-gray-800 mb-1">
+                  <strong>Efficiency = (Impressions / Opportunities) × 100</strong>
+                </p>
+                <p className="text-sm text-gray-700">
+                  Lower efficiency means your headline isn't being shown when it could be.
+                </p>
+              </div>
+            </div>
+          </div>
+
           {/* Low Performers Section */}
-          <div className="mb-6 border border-red-200 rounded-lg p-5 bg-red-50">
-            <h2 className="text-xl font-semibold text-red-700 mb-4 flex items-center gap-2">
-              <span>🔴</span> Low Performers
+          <div className="mb-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+              <span className="text-red-500">🔴</span> Low Performers
             </h2>
 
             <div className="space-y-4">
               <div>
                 <label htmlFor="lowMinOpp" className="block text-sm font-medium text-gray-700 mb-1">
-                  Minimum Opportunities
+                  Min Impression Opportunities
                 </label>
                 <input
                   type="number"
@@ -134,7 +138,7 @@ export default function ConfigureThresholds({
                   value={lowMinOpp}
                   onChange={(e) => handleFieldChange('lowMinOpp', e.target.value)}
                   disabled={loading}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-red-500 focus:border-red-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
                   min="1"
                   step="1"
                 />
@@ -145,7 +149,7 @@ export default function ConfigureThresholds({
 
               <div>
                 <label htmlFor="lowMaxEff" className="block text-sm font-medium text-gray-700 mb-1">
-                  Maximum Efficiency %
+                  Max Efficiency Threshold (%)
                 </label>
                 <input
                   type="number"
@@ -153,7 +157,7 @@ export default function ConfigureThresholds({
                   value={lowMaxEff}
                   onChange={(e) => handleFieldChange('lowMaxEff', e.target.value)}
                   disabled={loading}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-red-500 focus:border-red-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
                   min="0"
                   max="100"
                   step="0.1"
@@ -166,15 +170,15 @@ export default function ConfigureThresholds({
           </div>
 
           {/* High Performers Section */}
-          <div className="mb-6 border border-green-200 rounded-lg p-5 bg-green-50">
-            <h2 className="text-xl font-semibold text-green-700 mb-4 flex items-center gap-2">
-              <span>🟢</span> High Performers
+          <div className="mb-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+              <span className="text-green-500">🟢</span> High Performers
             </h2>
 
             <div className="space-y-4">
               <div>
                 <label htmlFor="highMinOpp" className="block text-sm font-medium text-gray-700 mb-1">
-                  Minimum Opportunities
+                  Min Impression Opportunities
                 </label>
                 <input
                   type="number"
@@ -182,7 +186,7 @@ export default function ConfigureThresholds({
                   value={highMinOpp}
                   onChange={(e) => handleFieldChange('highMinOpp', e.target.value)}
                   disabled={loading}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:border-green-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
                   min="1"
                   step="1"
                 />
@@ -193,7 +197,7 @@ export default function ConfigureThresholds({
 
               <div>
                 <label htmlFor="highMinEff" className="block text-sm font-medium text-gray-700 mb-1">
-                  Minimum Efficiency %
+                  Min Efficiency Threshold (%)
                 </label>
                 <input
                   type="number"
@@ -201,7 +205,7 @@ export default function ConfigureThresholds({
                   value={highMinEff}
                   onChange={(e) => handleFieldChange('highMinEff', e.target.value)}
                   disabled={loading}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:border-green-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
                   min="0"
                   max="100"
                   step="0.1"

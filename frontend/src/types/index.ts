@@ -8,6 +8,36 @@ export interface Headline {
   efficiency: number;
 }
 
+// Performance Report data structures
+export interface CategoryData {
+  category: string;
+  impressions: number;
+  opportunities: number;
+  efficiency: number;
+}
+
+export interface HeadlineData {
+  id: string;
+  category: string;
+  text: string;
+  impressions: number;
+  opportunities: number;
+  efficiency: number;
+}
+
+export interface PerformanceReport {
+  lowPerformers: {
+    categories: CategoryData[];
+    assets: HeadlineData[];
+    count: number;
+  };
+  highPerformers: {
+    categories: CategoryData[];
+    assets: HeadlineData[];
+    count: number;
+  };
+}
+
 // Threshold configuration
 export interface ThresholdConfig {
   lowPerformers: {
@@ -41,8 +71,8 @@ export interface AppState {
   currentStep: 0 | 1 | 2 | 3;
 
   // Data state
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  performanceData: any; // Will be populated by Epic 2
+  performanceData: PerformanceReport | null;
+  loadingPerformanceReport: boolean;
   selectedCategory: string | null;
   selectedHeadlines: string[];
 
@@ -71,6 +101,7 @@ export interface AppActions {
   setCurrentView: (view: 'category' | 'asset') => void;
   setSelectedCategory: (category: string | null) => void;
   toggleHeadlineSelection: (id: string) => void;
+  setSelectedHeadlines: (ids: string[]) => void;
   setSuggestion: (headlineId: string, suggestion: string) => void;
   addMessage: (message: Message) => void;
   setLoadingSuggestion: (headlineId: string, loading: boolean) => void;

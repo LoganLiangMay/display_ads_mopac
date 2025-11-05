@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useAppContext } from './contexts/AppContext'
 import ConfigureThresholds from './components/ConfigureThresholds'
+import TabbedPerformanceReport from './components/TabbedPerformanceReport'
 import { generateReport } from './api/client'
 import type { ThresholdConfig } from './types'
 
@@ -35,19 +36,17 @@ function App() {
       )}
 
       {state.currentStep === 1 && (
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-          <div className="text-center">
-            <h1 className="text-4xl font-bold text-blue-600 mb-4">
-              Step 1: Tabbed Performance Report
-            </h1>
-            <p className="text-gray-600 mb-2">
-              This view will be implemented in the next story
-            </p>
-            <p className="text-sm text-gray-500">
-              Current step: {state.currentStep} | Tab: {state.currentTab}
-            </p>
-          </div>
-        </div>
+        <TabbedPerformanceReport
+          currentTab={state.currentTab}
+          currentView={state.currentView}
+          selectedCategory={state.selectedCategory}
+          selectedHeadlines={state.selectedHeadlines}
+          onTabChange={actions.setCurrentTab}
+          onViewChange={actions.setCurrentView}
+          onCategoryClick={actions.setSelectedCategory}
+          onSelectionChange={actions.setSelectedHeadlines}
+          onNext={() => actions.setCurrentStep(2)}
+        />
       )}
 
       {error && (

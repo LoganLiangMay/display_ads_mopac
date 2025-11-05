@@ -1,8 +1,9 @@
 # Component Hierarchy & Props Specification
 
 **Project:** Marin Software - Ad Copy Optimization Tool
-**Version:** 1.0
+**Version:** 2.0
 **Date:** 2025-11-04
+**Updated:** 2025-11-04 (Tabbed Step 1 flow redesign)
 
 ---
 
@@ -15,23 +16,37 @@
 
       <StepIndicator currentStep={currentStep} />
 
-      {currentStep === 2 && (
-        <LowPerformersTable
-          headlines={headlines}
-          selectedIds={selectedHeadlineIds}
-          onSelectionChange={toggleHeadlineSelection}
-          onNext={() => goToStep(3)}
-          loading={loadingHeadlines}
+      {currentStep === 0 && (
+        <ConfigureThresholds
+          defaultThresholds={defaultThresholds}
+          onGenerateReport={(thresholds) => handleGenerateReport(thresholds)}
+          loading={isGeneratingReport}
         />
       )}
 
-      {currentStep === 3 && (
+      {currentStep === 1 && (
+        <TabbedPerformanceReport
+          performanceData={performanceData}
+          currentTab={currentTab}
+          currentView={currentView}
+          selectedCategory={selectedCategory}
+          selectedHeadlines={selectedHeadlines}
+          onTabChange={(tab) => setCurrentTab(tab)}
+          onViewChange={(view) => setCurrentView(view)}
+          onCategoryClick={(category) => handleCategoryClick(category)}
+          onSelectionChange={(ids) => setSelectedHeadlines(ids)}
+          onNext={() => goToStep(2)}
+          loading={loadingPerformanceReport}
+        />
+      )}
+
+      {currentStep === 2 && (
         <ReplacementPanel
           selectedHeadlines={getSelectedHeadlines()}
           suggestions={suggestions}
           loadingSuggestions={loadingSuggestions}
           variants={variants}
-          onBack={() => goToStep(2)}
+          onBack={() => goToStep(1)}
           onApply={(headlineId, suggestion) => handleApply(headlineId, suggestion)}
           onCreateTest={(headlineId, suggestion) => handleCreateTest(headlineId, suggestion)}
           onGenerateVariants={(headlineId) => handleGenerateVariants(headlineId)}
@@ -90,19 +105,19 @@
 
 ### 2. `<StepIndicator />`
 
-**Purpose:** Visual indicator of current step (2 → 3 → 4)
+**Purpose:** Visual indicator of current step (0 → 1 → 2 → 3)
 
 **Props:**
 ```typescript
 interface StepIndicatorProps {
-  currentStep: 2 | 3 | 4;
+  currentStep: 0 | 1 | 2 | 3;
 }
 ```
 
 **UI:**
 ```
-Step 2: Select Low Performers → Step 3: Choose Replacements → Step 4: Confirm
-  [●]                            [ ]                           [ ]
+Step 0: Configure → Step 1: Analyze Performance → Step 2: Choose Replacements → Step 3: Confirm
+  [●]                [ ]                           [ ]                           [ ]
 ```
 
 **Notes:**
@@ -111,91 +126,365 @@ Step 2: Select Low Performers → Step 3: Choose Replacements → Step 4: Confir
 
 ---
 
-### 3. `<LowPerformersTable />`
+### 3. `<ConfigureThresholds />`
 
-**Purpose:** Display low-performing headlines with multi-select
+**Purpose:** Configure performance thresholds (Step 0)
 
 **Props:**
 ```typescript
-interface LowPerformersTableProps {
-  headlines: Headline[];
-  selectedIds: string[];
-  onSelectionChange: (selectedIds: string[]) => void;
-  onNext: () => void;
+interface ConfigureThresholdsProps {
+  defaultThresholds?: ThresholdConfig;
+  onGenerateReport: (thresholds: ThresholdConfig) => void;
   loading: boolean;
+}
+
+interface ThresholdConfig {
+  lowPerformers: {
+    minOpportunities: number;
+    maxEfficiency: number;
+  };
+  highPerformers: {
+    minOpportunities: number;
+    minEfficiency: number;
+  };
 }
 ```
 
 **Component Structure:**
 ```tsx
-<div className="low-performers-container">
-  <h2>Low-Performing Headlines</h2>
-  <p>Select headlines to optimize ({selectedIds.length} selected)</p>
+<div className="configure-thresholds-container max-w-2xl mx-auto">
+  <h2>Configure Performance Thresholds</h2>
 
-  {loading ? (
-    <LoadingSpinner />
-  ) : (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead><Checkbox /></TableHead>
-          <TableHead>Asset Text</TableHead>
-          <TableHead>Impressions</TableHead>
-          <TableHead>Opportunities</TableHead>
-          <TableHead>Efficiency (%)</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {headlines.map(headline => (
-          <TableRow key={headline.id}>
-            <TableCell>
-              <Checkbox
-                checked={selectedIds.includes(headline.id)}
-                onCheckedChange={() => handleToggle(headline.id)}
-              />
-            </TableCell>
-            <TableCell>{headline.text}</TableCell>
-            <TableCell>{headline.impressions.toLocaleString()}</TableCell>
-            <TableCell>{headline.impression_opportunities.toLocaleString()}</TableCell>
-            <TableCell className="text-red-600 font-semibold">
-              {headline.efficiency_metric.toFixed(1)}%
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  )}
+  <InfoBox className="mb-6">
+    <p>Efficiency Formula: (Impressions / Opportunities) × 100</p>
+  </InfoBox>
 
-  <Button
-    onClick={onNext}
-    disabled={selectedIds.length === 0}
-  >
-    Next: View Replacements →
-  </Button>
+  <Form onSubmit={handleSubmit}>
+    <Section title="🔴 Low Performers" variant="danger">
+      <FormField label="Min Opportunities" name="lowMinOpp" type="number" />
+      <FormField label="Max Efficiency %" name="lowMaxEff" type="number" />
+    </Section>
+
+    <Section title="🟢 High Performers" variant="success">
+      <FormField label="Min Opportunities" name="highMinOpp" type="number" />
+      <FormField label="Min Efficiency %" name="highMinEff" type="number" />
+    </Section>
+
+    <Button type="submit" disabled={!isValid || loading}>
+      {loading ? 'Generating Report...' : 'Generate Report'}
+    </Button>
+  </Form>
 </div>
 ```
 
 **Behavior:**
-- Fetches `GET /api/headlines?filter=low_performers` on mount
-- Multi-select checkboxes (select-all header checkbox optional)
-- Sort by efficiency ascending (worst first)
-- Next button only enabled when ≥1 selected
+- Validates inputs (positive integers, efficiency 0-100%)
+- Calls `POST /api/generate-report` on submit
+- Navigates to Step 1 on success
 
 **shadcn/ui Components Used:**
-- `Table`, `TableHeader`, `TableRow`, `TableHead`, `TableBody`, `TableCell`
-- `Checkbox`
+- `Form`, `FormField`, `Input`, `Button`
+
+---
+
+### 4. `<TabbedPerformanceReport />`
+
+**Purpose:** Display performance data with two-level tab navigation (Step 1)
+
+**Props:**
+```typescript
+interface TabbedPerformanceReportProps {
+  performanceData: PerformanceReport | null;
+  currentTab: 'lowPerformers' | 'highPerformers';
+  currentView: 'category' | 'asset';
+  selectedCategory: string | null;
+  selectedHeadlines: string[];
+  onTabChange: (tab: 'lowPerformers' | 'highPerformers') => void;
+  onViewChange: (view: 'category' | 'asset') => void;
+  onCategoryClick: (category: string) => void;
+  onSelectionChange: (ids: string[]) => void;
+  onNext: () => void;
+  loading: boolean;
+}
+
+interface PerformanceReport {
+  lowPerformers: {
+    categories: CategoryData[];
+    assets: HeadlineData[];
+    count: number;
+  };
+  highPerformers: {
+    categories: CategoryData[];
+    assets: HeadlineData[];
+    count: number;
+  };
+}
+
+interface CategoryData {
+  category: string;
+  impressions: number;
+  opportunities: number;
+  efficiency: number;
+}
+
+interface HeadlineData {
+  id: string;
+  category: string;
+  text: string;
+  impressions: number;
+  opportunities: number;
+  efficiency: number;
+}
+```
+
+**Component Structure:**
+```tsx
+<div className="tabbed-performance-report">
+  {loading ? (
+    <LoadingSpinner />
+  ) : (
+    <>
+      <TabGroup value={currentTab} onValueChange={onTabChange}>
+        <TabsList>
+          <TabsTrigger value="lowPerformers">
+            Low Performers ({performanceData?.lowPerformers.count || 0})
+          </TabsTrigger>
+          <TabsTrigger value="highPerformers">
+            High Performers ({performanceData?.highPerformers.count || 0})
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="lowPerformers">
+          <SubtabGroup value={currentView} onValueChange={onViewChange}>
+            <SubtabsList>
+              <SubtabsTrigger value="category">Category View</SubtabsTrigger>
+              <SubtabsTrigger value="asset">Asset View</SubtabsTrigger>
+            </SubtabsList>
+
+            <SubtabsContent value="category">
+              <CategoryViewTable
+                data={performanceData?.lowPerformers.categories || []}
+                onCategoryClick={onCategoryClick}
+              />
+            </SubtabsContent>
+
+            <SubtabsContent value="asset">
+              <AssetViewTable
+                data={filterAssetData(performanceData?.lowPerformers.assets || [], selectedCategory)}
+                selectedIds={selectedHeadlines}
+                onSelectionChange={onSelectionChange}
+                filteredCategory={selectedCategory}
+              />
+            </SubtabsContent>
+          </SubtabGroup>
+        </TabsContent>
+
+        <TabsContent value="highPerformers">
+          {/* Same subtab structure for high performers */}
+        </TabsContent>
+      </TabGroup>
+
+      <Button
+        onClick={onNext}
+        disabled={selectedHeadlines.length === 0}
+        className="mt-4"
+      >
+        Next: View Replacements →
+      </Button>
+    </>
+  )}
+</div>
+```
+
+**Behavior:**
+- Fetches `GET /api/performance-report` on mount
+- Primary tabs switch between Low/High Performers
+- Subtabs switch between Category/Asset views
+- Category click filters Asset View and switches to Asset subtab
+- Selection state preserved across tab switches
+
+**shadcn/ui Components Used:**
+- `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent`
 - `Button`
 
 ---
 
-### 4. `<ReplacementPanel />`
+### 5. `<TabGroup />` & `<SubtabGroup />`
 
-**Purpose:** Show suggestions and action buttons for selected headlines
+**Purpose:** Reusable tab components for primary and secondary navigation
+
+**Props:**
+```typescript
+// These are essentially shadcn/ui Tabs components with custom styling
+// TabGroup: Primary tabs (bold, larger)
+// SubtabGroup: Secondary tabs (lighter, smaller)
+```
+
+**Notes:**
+- Both use shadcn/ui `Tabs` component under the hood
+- Different styling via Tailwind classes
+- TabGroup: `text-lg font-semibold`
+- SubtabGroup: `text-sm font-normal`
+
+---
+
+### 6. `<CategoryViewTable />`
+
+**Purpose:** Display aggregate category performance data (read-only)
+
+**Props:**
+```typescript
+interface CategoryViewTableProps {
+  data: CategoryData[];
+  onCategoryClick: (category: string) => void;
+}
+```
+
+**Component Structure:**
+```tsx
+<div className="category-view-table">
+  <p className="text-sm text-blue-600 mb-3">
+    💡 Click a category to filter Asset View...
+  </p>
+
+  <Table>
+    <TableHeader>
+      <TableRow>
+        <TableHead>Category</TableHead>
+        <TableHead>Impressions</TableHead>
+        <TableHead>Opportunities</TableHead>
+        <TableHead>Efficiency</TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody>
+      {data.map((row) => (
+        <TableRow
+          key={row.category}
+          onClick={() => onCategoryClick(row.category)}
+          className="cursor-pointer hover:bg-gray-50"
+        >
+          <TableCell className="font-medium">{row.category}</TableCell>
+          <TableCell>{row.impressions.toLocaleString()}</TableCell>
+          <TableCell>{row.opportunities.toLocaleString()}</TableCell>
+          <TableCell className="font-semibold">
+            {row.efficiency.toFixed(1)}%
+          </TableCell>
+        </TableRow>
+      ))}
+    </TableBody>
+  </Table>
+</div>
+```
+
+**Behavior:**
+- Read-only (no checkboxes)
+- Entire row is clickable
+- Hover state indicates clickability
+- Clicking row calls `onCategoryClick(category)`
+
+**shadcn/ui Components Used:**
+- `Table`, `TableHeader`, `TableRow`, `TableHead`, `TableBody`, `TableCell`
+
+---
+
+### 7. `<AssetViewTable />`
+
+**Purpose:** Display individual headlines with multi-select (selectable)
+
+**Props:**
+```typescript
+interface AssetViewTableProps {
+  data: HeadlineData[];
+  selectedIds: string[];
+  onSelectionChange: (ids: string[]) => void;
+  filteredCategory: string | null;
+}
+```
+
+**Component Structure:**
+```tsx
+<div className="asset-view-table">
+  <div className="mb-3 flex justify-between items-center">
+    <p className="text-sm font-medium">
+      {selectedIds.length} headline(s) selected
+    </p>
+    {filteredCategory && (
+      <Badge variant="outline">
+        Filtered by: {filteredCategory}
+        <button onClick={() => clearFilter()}>✕</button>
+      </Badge>
+    )}
+  </div>
+
+  <Table>
+    <TableHeader>
+      <TableRow>
+        <TableHead className="w-12">
+          <Checkbox
+            checked={isAllSelected}
+            onCheckedChange={handleSelectAll}
+          />
+        </TableHead>
+        <TableHead>Category</TableHead>
+        <TableHead>Asset Text</TableHead>
+        <TableHead>Impressions</TableHead>
+        <TableHead>Opportunities</TableHead>
+        <TableHead>Efficiency</TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody>
+      {data.map((headline) => (
+        <TableRow
+          key={headline.id}
+          className={selectedIds.includes(headline.id) ? 'bg-blue-50' : ''}
+        >
+          <TableCell>
+            <Checkbox
+              checked={selectedIds.includes(headline.id)}
+              onCheckedChange={() => handleToggle(headline.id)}
+            />
+          </TableCell>
+          <TableCell>{headline.category}</TableCell>
+          <TableCell className="max-w-md truncate">{headline.text}</TableCell>
+          <TableCell>{headline.impressions.toLocaleString()}</TableCell>
+          <TableCell>{headline.opportunities.toLocaleString()}</TableCell>
+          <TableCell className="font-semibold text-red-600">
+            {headline.efficiency.toFixed(1)}%
+          </TableCell>
+        </TableRow>
+      ))}
+    </TableBody>
+  </Table>
+</div>
+```
+
+**Behavior:**
+- Multi-select checkboxes (Set<string> for IDs)
+- Select-all checkbox in header
+- Filtered by `filteredCategory` if set
+- Selected rows highlighted
+- Preserves selections across tab/view switches
+
+**Performance:**
+- Target render time: < 500ms for 200 headlines
+- Use React.memo if needed
+- Consider virtualization (react-window) for large datasets
+
+**shadcn/ui Components Used:**
+- `Table`, `TableHeader`, `TableRow`, `TableHead`, `TableBody`, `TableCell`
+- `Checkbox`
+- `Badge`
+
+---
+
+### 8. `<ReplacementPanel />`
+
+**Purpose:** Show suggestions and action buttons for selected headlines (Step 2)
 
 **Props:**
 ```typescript
 interface ReplacementPanelProps {
-  selectedHeadlines: Headline[];
+  selectedHeadlines: HeadlineData[];
   suggestions: Record<string, string>; // headlineId -> suggestion
   loadingSuggestions: Record<string, boolean>;
   variants: Record<string, string[]>; // headlineId -> variants array
@@ -211,21 +500,21 @@ interface ReplacementPanelProps {
 ```tsx
 <div className="replacement-panel grid grid-cols-2 gap-6">
 
-  {/* Left Panel: Selected Losers */}
-  <div className="selected-losers">
-    <h3>Selected Low Performers ({selectedHeadlines.length})</h3>
+  {/* Left Panel: Selected Headlines */}
+  <div className="selected-headlines">
+    <h3>Selected Headlines ({selectedHeadlines.length})</h3>
     <ul>
       {selectedHeadlines.map(headline => (
-        <li key={headline.id} className="loser-item">
+        <li key={headline.id} className="headline-item">
           <span className="text-sm text-gray-600">ID: {headline.id}</span>
           <p className="font-medium">{headline.text}</p>
           <span className="text-xs text-red-500">
-            Efficiency: {headline.efficiency_metric.toFixed(1)}%
+            Efficiency: {headline.efficiency.toFixed(1)}%
           </span>
         </li>
       ))}
     </ul>
-    <Button variant="outline" onClick={onBack}>← Back to Table</Button>
+    <Button variant="outline" onClick={onBack}>← Back to Report</Button>
   </div>
 
   {/* Right Panel: Suggestions & Actions */}
@@ -257,14 +546,14 @@ interface ReplacementPanelProps {
 
 ---
 
-### 5. `<SuggestionRow />`
+### 9. `<SuggestionRow />`
 
 **Purpose:** Display original headline, suggestion, and action buttons
 
 **Props:**
 ```typescript
 interface SuggestionRowProps {
-  headline: Headline;
+  headline: HeadlineData;
   suggestion?: string;
   loading: boolean;
   variants?: string[];
@@ -334,9 +623,9 @@ interface SuggestionRowProps {
 
 ---
 
-### 6. `<ConfirmationModal />`
+### 10. `<ConfirmationModal />`
 
-**Purpose:** Show success message after Apply or Create Test
+**Purpose:** Show success message after Apply or Create Test (Step 3)
 
 **Props:**
 ```typescript
@@ -383,14 +672,14 @@ interface ConfirmationModalProps {
 
 ---
 
-### 7. `<BrainstormChat />`
+### 11. `<BrainstormChat />`
 
-**Purpose:** Conversational chat interface with streaming AI responses
+**Purpose:** Conversational chat interface with streaming AI responses (Path D)
 
 **Props:**
 ```typescript
 interface BrainstormChatProps {
-  originalHeadline: Headline;
+  originalHeadline: HeadlineData;
   conversationHistory: Message[];
   onSendMessage: (message: string) => void;
   onApply: (suggestion: string) => void;
@@ -540,17 +829,24 @@ export function LoadingSpinner({ size = 'md' }: LoadingSpinnerProps) {
 frontend/src/components/
 ├── App.tsx
 ├── StepIndicator.tsx
-├── LowPerformersTable.tsx
-├── ReplacementPanel.tsx
-│   └── SuggestionRow.tsx (nested component)
-├── ConfirmationModal.tsx
-├── BrainstormChat.tsx
-└── ui/ (shadcn/ui components)
+├── ConfigureThresholds.tsx                 # NEW (Step 0)
+├── TabbedPerformanceReport.tsx             # NEW (Step 1)
+│   ├── TabGroup.tsx                        # NEW (Primary tabs)
+│   ├── SubtabGroup.tsx                     # NEW (Secondary tabs)
+│   ├── CategoryViewTable.tsx               # NEW (Read-only category view)
+│   └── AssetViewTable.tsx                  # NEW (Selectable asset view)
+├── ReplacementPanel.tsx                    # Step 2
+│   └── SuggestionRow.tsx                   # (nested component)
+├── ConfirmationModal.tsx                   # Step 3
+├── BrainstormChat.tsx                      # Path D
+└── ui/                                     # shadcn/ui components
     ├── button.tsx
+    ├── tabs.tsx
     ├── table.tsx
     ├── checkbox.tsx
     ├── dialog.tsx
     ├── input.tsx
+    ├── badge.tsx
     └── ...
 ```
 
@@ -561,33 +857,88 @@ frontend/src/components/
 **File:** `frontend/src/types/index.ts`
 
 ```typescript
-export interface Headline {
-  id: string;
-  text: string;
-  impressions: number;
-  impression_opportunities: number;
-  efficiency_metric: number;
-  category: 'CTA' | 'Offer' | 'Urgency' | 'Social Proof' | 'Value';
+// Thresholds (Step 0)
+export interface ThresholdConfig {
+  lowPerformers: {
+    minOpportunities: number;
+    maxEfficiency: number;
+  };
+  highPerformers: {
+    minOpportunities: number;
+    minEfficiency: number;
+  };
 }
 
+// Performance Report (Step 1)
+export interface PerformanceReport {
+  lowPerformers: {
+    categories: CategoryData[];
+    assets: HeadlineData[];
+    count: number;
+  };
+  highPerformers: {
+    categories: CategoryData[];
+    assets: HeadlineData[];
+    count: number;
+  };
+}
+
+export interface CategoryData {
+  category: string;
+  impressions: number;
+  opportunities: number;
+  efficiency: number;
+}
+
+export interface HeadlineData {
+  id: string;
+  category: string;
+  text: string;
+  impressions: number;
+  opportunities: number;
+  efficiency: number;
+}
+
+// Chat (Path D)
 export interface Message {
   role: 'user' | 'assistant';
   content: string;
 }
 
-export type Step = 2 | 3 | 4;
-
+// App State
+export type Step = 0 | 1 | 2 | 3;
+export type Tab = 'lowPerformers' | 'highPerformers';
+export type View = 'category' | 'asset';
 export type ConfirmationAction = 'apply' | 'test';
 
 export interface AppState {
+  // Step navigation
   currentStep: Step;
-  headlines: Headline[];
-  selectedHeadlineIds: string[];
+
+  // Step 0: Thresholds
+  thresholds: ThresholdConfig;
+
+  // Step 1: Performance report
+  performanceData: PerformanceReport | null;
+  loadingPerformanceReport: boolean;
+  currentTab: Tab;
+  currentView: View;
+  selectedCategory: string | null;
+  selectedHeadlines: string[];
+
+  // Step 2: Suggestions
   suggestions: Record<string, string>;
   loadingSuggestions: Record<string, boolean>;
   variants: Record<string, string[]>;
+
+  // Path D: Brainstorm
   brainstormHistory: Message[];
   activeBrainstormHeadlineId: string | null;
+  brainstormStreaming: boolean;
+  brainstormCurrentMessage: string;
+  brainstormSuggestions: string[];
+
+  // Step 3: Confirmation
   isConfirmationModalOpen: boolean;
   confirmationAction: ConfirmationAction | null;
   confirmationHeadline: string | null;
@@ -596,7 +947,35 @@ export interface AppState {
 
 ---
 
+## User Flow Summary
+
+**Step 0: Configure Thresholds**
+- User sets performance criteria
+- Submits to generate report
+- → Navigate to Step 1
+
+**Step 1: Analyze Performance (Tabbed Report)**
+- **Primary Tabs:** Low Performers / High Performers
+- **Secondary Tabs:** Category View / Asset View
+- **Category View:** Read-only aggregate data, click to filter Asset View
+- **Asset View:** Multi-select headlines with checkboxes
+- Click "Next" when ≥1 selected
+- → Navigate to Step 2
+
+**Step 2: Choose Replacements**
+- View suggestions for selected headlines
+- Actions: Apply, Create Test, Generate Variants, Brainstorm
+- **Path D (Brainstorm):** Opens chat modal for custom ideation
+- → Navigate to Step 3 on Apply/Create Test
+
+**Step 3: Confirm Action**
+- Success modal displays
+- User can continue optimizing more headlines
+
+---
+
 **End of Component Hierarchy Document**
 
-**Status:** ✅ Complete
-**Next:** Implement components in parallel with backend API development
+**Status:** ✅ Updated for Tabbed Step 1 Flow
+**Version:** 2.0
+**Next:** Update state-management-strategy.md and api-specifications.md
