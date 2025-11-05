@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Message } from '../types';
+import type { Message } from '../types/index';
 
 export function useBrainstorm() {
   const [streaming, setStreaming] = useState(false);

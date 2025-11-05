@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Input } from './ui/input';
 import { Button } from './ui/button';
 import { useBrainstorm } from '../hooks/useBrainstorm';
-import { HeadlineData, Message } from '../types';
+import type { HeadlineData, Message } from '../types/index';
 
 interface BrainstormChatProps {
   originalHeadline: HeadlineData;
