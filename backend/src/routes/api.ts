@@ -7,6 +7,7 @@ import { Router, Request, Response } from 'express';
 import { getHeadlines, getHeadlinesCount, isDataLoaded } from '../services/headlines.service';
 import { setThresholds, validateThresholds, hasThresholds } from '../services/reportState.service';
 import { generatePerformanceReport } from '../services/performanceReport.service';
+import { generateSuggestion } from '../services/openai.service';
 
 const router = Router();
 
@@ -142,6 +143,70 @@ router.get('/performance-report', (req: Request, res: Response) => {
 
     res.status(500).json({
       error: 'Failed to generate performance report'
+    });
+  }
+});
+
+/**
+ * POST /api/suggestions
+ * Generates a single AI-powered headline replacement
+ */
+router.post('/suggestions', async (req: Request, res: Response) => {
+  const startTime = Date.now();
+
+  try {
+    // Extract request body fields
+    const { original_headline, category, context } = req.body;
+
+    // Validate required fields
+    if (!original_headline) {
+      res.status(400).json({
+        error: 'original_headline is required',
+        code: 'MISSING_FIELD'
+      });
+      return;
+    }
+
+    if (!category) {
+      res.status(400).json({
+        error: 'category is required',
+        code: 'MISSING_FIELD'
+      });
+      return;
+    }
+
+    // Call OpenAI service to generate suggestion
+    const result = await generateSuggestion(original_headline, category, context);
+
+    // Send response
+    res.json(result);
+
+    // Log request performance
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.log(`[${timestamp}] POST /api/suggestions 200 ${latency}ms`);
+
+    // Warn if latency exceeds target
+    if (latency >= 5000) {
+      console.warn(`⚠️  Suggestion latency (${latency}ms) exceeds target of <5s`);
+    }
+
+  } catch (error) {
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+
+    // Determine status code based on error type
+    let statusCode = 500;
+    if (errorMessage.includes('rate limit')) {
+      statusCode = 503;
+    }
+
+    console.error(`[${timestamp}] POST /api/suggestions ${statusCode} ${latency}ms`);
+    console.error('Error:', errorMessage);
+
+    res.status(statusCode).json({
+      error: errorMessage
     });
   }
 });
