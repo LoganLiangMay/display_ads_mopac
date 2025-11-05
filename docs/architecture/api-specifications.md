@@ -99,19 +99,39 @@ GET /api/performance-report
     "assets": [
       {
         "id": "hl_001",
-        "category": "Offer",
-        "text": "Buy Now and Save 20%",
+        "category": "Discount",
+        "text": "Book Oceanfront Suite - Save 30%",
         "impressions": 1250,
         "opportunities": 3125,
-        "efficiency": 40.0
+        "efficiency": 40.0,
+        "hasRichMetrics": true,
+        "clicks": 30,
+        "conversions": 5,
+        "ctr": 2.4,
+        "cvr": 16.67,
+        "cpc": 15.50,
+        "cpa": 93.00,
+        "revenue": 1250.00,
+        "spend": 465.00,
+        "roas": 2.69
       },
       {
         "id": "hl_002",
-        "category": "CTA",
-        "text": "Click Here for Savings",
+        "category": "Amenities",
+        "text": "Downtown Hotel - Free Parking",
         "impressions": 980,
         "opportunities": 2450,
-        "efficiency": 40.0
+        "efficiency": 40.0,
+        "hasRichMetrics": false,
+        "clicks": null,
+        "conversions": null,
+        "ctr": null,
+        "cvr": null,
+        "cpc": null,
+        "cpa": null,
+        "revenue": null,
+        "spend": null,
+        "roas": null
       }
     ],
     "count": 65
@@ -128,11 +148,21 @@ GET /api/performance-report
     "assets": [
       {
         "id": "hl_150",
-        "category": "Urgency",
-        "text": "Limited Time: Save Big Today!",
+        "category": "Availability",
+        "text": "Last 2 Rooms - Book Tonight",
         "impressions": 2100,
         "opportunities": 2450,
-        "efficiency": 85.7
+        "efficiency": 85.7,
+        "hasRichMetrics": true,
+        "clicks": 84,
+        "conversions": 12,
+        "ctr": 4.0,
+        "cvr": 14.29,
+        "cpc": 18.75,
+        "cpa": 131.25,
+        "revenue": 3600.00,
+        "spend": 1575.00,
+        "roas": 2.29
       }
     ],
     "count": 23
@@ -147,6 +177,8 @@ GET /api/performance-report
 **Implementation Notes:**
 - **Low Performers:** `efficiency < thresholds.lowPerformers.maxEfficiency` AND `opportunities >= thresholds.lowPerformers.minOpportunities`
 - **High Performers:** `efficiency >= thresholds.highPerformers.minEfficiency` AND `opportunities >= thresholds.highPerformers.minOpportunities`
+- **Rich Metrics:** Each asset includes `hasRichMetrics` boolean flag. When true, rich metrics fields (clicks, conversions, ctr, cvr, cpc, cpa, revenue, spend, roas) are populated. When false, these fields are null.
+- Frontend should adapt table columns based on presence of rich metrics in returned dataset
 - **Category Aggregation:** Group assets by category, sum impressions/opportunities, calculate avg efficiency
 - **Asset Sorting:** Sort low performers by efficiency ascending (worst first), high performers by efficiency descending (best first)
 - Load from `backend/src/data/headlines.json` (in-memory cache)
