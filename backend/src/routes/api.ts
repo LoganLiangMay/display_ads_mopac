@@ -295,4 +295,54 @@ router.post('/brainstorm', async (req: Request, res: Response) => {
   }
 });
 
+/**
+ * POST /api/categorize-ai
+ * Mocked AI categorization endpoint that returns pre-assigned categories from mock data
+ */
+router.post('/categorize-ai', async (req: Request, res: Response) => {
+  const startTime = Date.now();
+
+  try {
+    // Load mock data
+    const headlinesData = require('../data/headlines.json');
+
+    // Extract unique categories from mock data
+    const categories = [...new Set(headlinesData.headlines.map((h: any) => h.category))];
+
+    // Create assignments object
+    const assignments = headlinesData.headlines.reduce((acc: any, h: any) => {
+      acc[h.id] = h.category;
+      return acc;
+    }, {});
+
+    // Add artificial delay for demo realism
+    await new Promise(resolve => setTimeout(resolve, 500));
+
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+
+    // Log success
+    console.log(`[${timestamp}] POST /api/categorize-ai 200 ${latency}ms`);
+
+    // Return response
+    res.json({
+      categories,
+      assignments,
+      latency_ms: latency
+    });
+
+  } catch (error) {
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+
+    console.error(`[${timestamp}] POST /api/categorize-ai 500 ${latency}ms`);
+    console.error('Error:', errorMessage);
+
+    res.status(500).json({
+      error: 'Failed to categorize assets'
+    });
+  }
+});
+
 export default router;
