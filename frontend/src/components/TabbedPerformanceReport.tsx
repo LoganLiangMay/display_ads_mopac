@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './ui/tabs';
 import CategoryViewTable from './CategoryViewTable';
 import AssetViewTable from './AssetViewTable';
+import FilterBar from './FilterBar';
 import { fetchPerformanceReport } from '../api/client';
-import type { PerformanceReport } from '../types';
+import type { PerformanceReport, Filter } from '../types';
 
 interface TabbedPerformanceReportProps {
   currentTab: 'lowPerformers' | 'highPerformers';
@@ -31,6 +32,7 @@ export default function TabbedPerformanceReport({
   const [performanceData, setPerformanceData] = useState<PerformanceReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [activeFilters, setActiveFilters] = useState<Filter[]>([]);
 
   useEffect(() => {
     const loadData = async () => {
@@ -52,6 +54,18 @@ export default function TabbedPerformanceReport({
   const handleCategoryClick = (category: string) => {
     onCategoryClick(category);
     onViewChange('asset');
+  };
+
+  const handleAddFilter = (filter: Filter) => {
+    setActiveFilters([...activeFilters, filter]);
+  };
+
+  const handleRemoveFilter = (filterId: string) => {
+    setActiveFilters(activeFilters.filter((f) => f.id !== filterId));
+  };
+
+  const handleClearAllFilters = () => {
+    setActiveFilters([]);
   };
 
   if (loading) {
@@ -115,6 +129,16 @@ export default function TabbedPerformanceReport({
               <TabsTrigger value="asset">Asset View</TabsTrigger>
             </TabsList>
 
+            {/* Filter Bar */}
+            <FilterBar
+              activeFilters={activeFilters}
+              onAddFilter={handleAddFilter}
+              onRemoveFilter={handleRemoveFilter}
+              onClearAllFilters={handleClearAllFilters}
+              filteredCount={currentData.categories.length}
+              totalCount={currentData.categories.length}
+            />
+
             <TabsContent value="category">
               <CategoryViewTable
                 data={currentData.categories}
@@ -142,6 +166,16 @@ export default function TabbedPerformanceReport({
               <TabsTrigger value="category">Category View</TabsTrigger>
               <TabsTrigger value="asset">Asset View</TabsTrigger>
             </TabsList>
+
+            {/* Filter Bar */}
+            <FilterBar
+              activeFilters={activeFilters}
+              onAddFilter={handleAddFilter}
+              onRemoveFilter={handleRemoveFilter}
+              onClearAllFilters={handleClearAllFilters}
+              filteredCount={currentData.categories.length}
+              totalCount={currentData.categories.length}
+            />
 
             <TabsContent value="category">
               <CategoryViewTable

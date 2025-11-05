@@ -57,6 +57,15 @@ export interface Message {
   timestamp: number;
 }
 
+// Filter types
+export interface Filter {
+  id: string;
+  metric: string;
+  operator: string;
+  value: number | string[];
+  unit?: string;
+}
+
 // App state
 export interface AppState {
   // Threshold configuration
@@ -75,6 +84,9 @@ export interface AppState {
   loadingPerformanceReport: boolean;
   selectedCategory: string | null;
   selectedHeadlines: string[];
+
+  // Filters (Story 3.5.5)
+  activeFilters: Filter[];
 
   // Suggestions state
   suggestions: Record<string, string>; // headlineId -> suggestion
@@ -116,4 +128,8 @@ export interface AppActions {
   toggleSidebar: () => void;
   addChatMessage: (message: Message) => void;
   clearChatHistory: () => void;
+  addFilter: (filter: Filter) => void;
+  removeFilter: (filterId: string) => void;
+  updateFilter: (filterId: string, updates: Partial<Filter>) => void;
+  clearAllFilters: () => void;
 }

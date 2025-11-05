@@ -35,6 +35,7 @@ const initialState: AppState = {
   loadingPerformanceReport: false,
   selectedCategory: null,
   selectedHeadlines: [],
+  activeFilters: [],
   suggestions: {},
   loadingSuggestions: {},
   variants: {},
@@ -229,6 +230,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       clearChatHistory: () =>
         dispatch({ type: 'CLEAR_CHAT_HISTORY' }),
+
+      // Filter actions (stubs - not implemented)
+      addFilter: () => {},
+      removeFilter: () => {},
+      updateFilter: () => {},
+      clearAllFilters: () => {},
     }),
     []
   );
