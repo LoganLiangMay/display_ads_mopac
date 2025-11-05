@@ -275,7 +275,7 @@ export async function generateVariants(
   }
 
   const startTime = Date.now();
-  let lastError: Error | null = null;
+  let lastError: any = null;
 
   // Try up to 2 times (initial attempt + 1 retry)
   for (let attempt = 1; attempt <= 2; attempt++) {

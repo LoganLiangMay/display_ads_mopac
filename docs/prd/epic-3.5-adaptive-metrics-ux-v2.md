@@ -116,22 +116,24 @@ This requires our UI to adapt to two different data scenarios:
 ### Story 3.5.1: Step 0 - Category Selection UI
 
 **As a** user,
-**I want** to choose how my assets are categorized (AI, Default, or Custom),
+**I want** to choose how my assets are categorized (AI or Custom),
 **so that** I can organize my data in a way that makes sense for my business.
 
 **Acceptance Criteria:**
 
-1. Page displays 3 distinct option cards:
-   - Option A: "Let AI Decide" (recommended badge, blue border)
-   - Option B: "Use Default Categories" (10 category preview)
-   - Option C: "Define Custom Categories" (input fields)
+1. Page displays 2 distinct option cards:
+   - Option A: "Let AI Decide" (recommended badge, blue border, top position)
+   - Option B: "Define Custom Categories" (input fields, gray border)
 2. Each card has clear title, description, and action button
-3. Cards follow visual hierarchy: AI (recommended) > Default > Custom
+3. Cards follow visual hierarchy: AI (recommended) > Custom
 4. Info box below cards explains categories can be edited later
 5. Only one option can be selected at a time
 6. Mobile responsive (cards stack vertically on small screens)
+7. Action buttons aligned on right side of cards
 
 **Design Reference:** `docs/ux/front-end-spec/step-0-category-definition.md`
+
+**Note:** Default Categories option removed (varies by industry)
 
 **Estimated Effort:** 2-3 hours
 
@@ -151,7 +153,7 @@ This requires our UI to adapt to two different data scenarios:
    - Array of discovered categories (e.g., ["Discount", "CTA", "Urgency", ...])
    - Asset-to-category assignments { assetId: categoryName }
 4. On success: Navigate to Step 1 with `categorySource=ai` param
-5. On error: Display error message with "Retry" and "Use Default" fallback options
+5. On error: Display error message with "Retry" button
 6. API timeout handled gracefully (show timeout message after 10s)
 7. Loading state dismisses on success or error
 
@@ -166,11 +168,11 @@ This requires our UI to adapt to two different data scenarios:
 
 ---
 
-### Story 3.5.3: Default Categories System
+### Story 3.5.3: Default Categories System ❌ REMOVED
 
-**As a** user,
-**I want** to use a proven 10-category system without customization,
-**so that** I can start analyzing immediately with best practices.
+**Status:** REMOVED - Default categories vary too much by industry
+
+**Reason for Removal:** Categories are highly industry-specific (e.g., hotel vs e-commerce vs SaaS). A "default" set would not apply universally. Users should either use AI categorization or define custom categories.
 
 **Acceptance Criteria:**
 
@@ -224,35 +226,35 @@ This requires our UI to adapt to two different data scenarios:
 
 ---
 
-### Story 3.5.5: In-Table Filtering UI
+### Story 3.5.5: In-Table Filtering UI (Google Ads-Style Dropdown)
 
 **As a** user,
-**I want** to apply filters directly in the table interface,
-**so that** I can quickly narrow down assets without pre-committing to filter criteria.
+**I want** to apply filters using a Google Ads-style dropdown interface,
+**so that** I can quickly narrow down assets using a familiar, scalable pattern.
 
 **Acceptance Criteria:**
 
 1. Filter bar displays below view tabs (Category/Asset) and above table
-2. Filter bar contains inline inputs:
-   - Efficiency (dropdown): "All" | "< 40%" | "< 50%" | "< 60%" | "< 70%" | "> 70%"
-   - Clicks (numeric input): "Min clicks"
-   - CTR (numeric input): "Min CTR %"
-   - ROAS (numeric input): "Min ROAS"
-   - Category (multi-select dropdown): All categories from Step 0
-3. Filters apply in real-time with 300ms debounce on text inputs
-4. Result count updates: "Showing X of Y assets"
-5. Active filter chips displayed below filter bar (light blue, with X icon to remove)
-6. "Clear Filters" button (right-aligned) removes all active filters
-7. Filters persist when switching between Category View and Asset View
-8. Multiple filters use AND logic (all criteria must match)
-9. Empty state shown if no assets match filters:
-   - Icon: Magnifying glass (🔍)
-   - Message: "No assets match your filters"
-   - Button: "Clear Filters"
+2. Filter bar contains a single **"+ Add filter" button** (pill-shaped, white background, gray border)
+3. Clicking "+ Add filter" opens a dropdown menu showing all available metrics:
+   - Efficiency, Clicks, Conversions, CTR, CVR, CPC, CPA, ROAS, Revenue, Spend, Category
+4. Selecting a metric from dropdown opens operator/value configuration:
+   - Operator dropdown: <, ≤, >, ≥, = (for numeric metrics)
+   - Value input field with unit suffix (%, $)
+   - "Apply" and "Cancel" buttons
+5. After applying, filter appears as a **blue chip** below "+ Add filter" button:
+   - Format: "Efficiency < 60% ✕", "Clicks > 100 ✕"
+   - Light blue background (#e8f0fe), blue text (#1a73e8)
+   - X icon to remove
+6. Result count updates: "Showing X of Y assets"
+7. "Clear all" link (right-aligned) removes all active filters
+8. Filters persist when switching between Category View and Asset View
+9. Multiple filters use AND logic (all criteria must match)
+10. Empty state shown if no assets match filters
 
-**Design Reference:** `docs/ux/front-end-spec/step-1-performance-report-v4.md` (Filter Bar section)
+**Design Reference:** `docs/ux/front-end-spec/step-1-filter-design-v5.md` (v6.0 - Dropdown Pattern)
 
-**Estimated Effort:** 4-5 hours
+**Estimated Effort:** 5-6 hours
 
 ---
 

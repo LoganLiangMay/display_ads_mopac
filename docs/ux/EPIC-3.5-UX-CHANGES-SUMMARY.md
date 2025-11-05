@@ -1,8 +1,9 @@
 # Epic 3.5 UX Changes - Summary
 
 **Date:** 2025-11-05
-**Epic:** Epic 3.5 - Category Definition & Adaptive Metrics UX (v2)
+**Epic:** Epic 3.5 - Category Definition & Adaptive Metrics UX (v3)
 **Status:** Ready for Development
+**Latest Updates:** Removed Default Categories, Changed to Google Ads dropdown pattern
 
 ---
 
@@ -22,15 +23,16 @@ This document summarizes all UX changes for Epic 3.5, including the major scope 
 - Pre-filtering applied before viewing results
 
 **NEW Approach:**
-- User chooses categorization method: **AI, Default, or Custom**
+- User chooses categorization method: **AI or Custom** (2 options)
+- **Note:** Default Categories removed (varies by industry)
 - No pre-filtering - show ALL assets first
 - Filtering happens in-table at Step 1 (simpler, more flexible)
 
 **Benefits:**
-- ✅ Faster time-to-value (AI: 3-5s, Default: instant)
+- ✅ Faster time-to-value (AI: 3-5s)
 - ✅ Less cognitive load upfront
 - ✅ Exploration-friendly (see data first, filter later)
-- ✅ Flexible categorization options
+- ✅ Industry-agnostic (no "one-size-fits-all" defaults)
 
 ---
 

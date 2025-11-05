@@ -5,6 +5,7 @@ import cors from 'cors';
 import { validateApiKey } from './services/openai.service';
 import { loadHeadlines, getHeadlinesCount } from './services/headlines.service';
 import apiRoutes from './routes/api';
+import { errorHandler } from './middleware/errorHandler';
 
 // Load environment variables from project root
 dotenv.config({ path: path.join(__dirname, '../..', '.env') });
@@ -64,6 +65,9 @@ async function startServer(): Promise<void> {
     app.get('/health', (req, res) => {
       res.json({ status: 'ok', message: 'Server is running' });
     });
+
+    // Error handler middleware (MUST be last)
+    app.use(errorHandler);
 
     // Start server
     app.listen(PORT, () => {
