@@ -236,9 +236,19 @@ Each filter input follows this pattern:
 
 ## Asset View Table
 
+### Strategic Value Proposition
+
+**Key Differentiator:** Asset View provides a granular ledger that Google Ads does not offer. Each row represents a **specific asset instance within a specific ad group**, enabling **surgical optimization**.
+
+**Surgical Optimization:**
+- Users can identify and remove underperforming asset instances while keeping high-performing ones
+- Prevents blunt instrument mistakes (e.g., removing an asset that performs well in 5% of ads but poorly in 95%)
+- Provides context-aware decision making at the ad group level
+
 ### Container
 - Same styling as Category View
-- Shows individual assets instead of aggregated categories
+- Shows individual asset instances (not aggregated)
+- Each row = one asset in one ad group
 
 ### Header Row
 - Same as Category View
@@ -250,18 +260,28 @@ Each filter input follows this pattern:
    - Google blue when checked (#1a73e8)
    - Header checkbox: Select/deselect all visible rows
 
-2. **Category** (150px, left-aligned, sortable)
+2. **Ad ID** (120px, left-aligned, sortable)
+   - Shows which ad this asset instance belongs to
+   - Typography: 13px, regular, #5f6368
+   - **Critical for surgical optimization** - same asset text may appear in multiple ads with different performance
+
+3. **Ad Group** (150px, left-aligned, sortable)
+   - Shows which ad group this asset instance belongs to
+   - Typography: 13px, medium weight, #5f6368
+   - Provides context for ad organization
+
+4. **Category** (130px, left-aligned, sortable)
    - Shows which category the asset belongs to
    - Typography: 13px, medium weight, #5f6368
 
-3. **Asset Text** (280px, left-aligned, searchable)
+5. **Asset Text** (280px, left-aligned, searchable)
    - Shows full asset text (truncated with "..." if too long)
    - Typography: 14px, regular, #202124
    - Click to expand full text in tooltip
 
-4. **Imp** (90px, right-aligned, sortable)
-5. **Opp** (90px, right-aligned, sortable)
-6. **Efficiency** (90px, center-aligned, sortable, badge)
+6. **Imp** (90px, right-aligned, sortable)
+7. **Opp** (90px, right-aligned, sortable)
+8. **Efficiency** (90px, center-aligned, sortable, badge)
 
 ### Rich Metrics Columns (Scrollable - Right Side)
 - Same 9 columns as Category View

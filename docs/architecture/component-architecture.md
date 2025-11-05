@@ -165,6 +165,8 @@ App (AppContext.Provider)
   - Consider virtualization if needed
 - **Columns:**
   - Checkbox (multi-select)
+  - Ad ID (specific ad this asset instance belongs to)
+  - Ad Group (ad group this asset instance belongs to)
   - Category
   - Asset Text (truncated if too long)
   - Impressions (formatted with commas)

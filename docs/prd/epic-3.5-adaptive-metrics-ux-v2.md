@@ -356,14 +356,18 @@ This requires our UI to adapt to two different data scenarios:
 ### Story 3.5.9: Asset View with Multi-Select
 
 **As a** user,
-**I want** to view and select individual assets for optimization,
-**so that** I can choose exactly which assets to replace.
+**I want** to view and select individual asset instances by ad and ad group for optimization,
+**so that** I can surgically remove underperforming instances while keeping high-performing ones.
+
+**Strategic Context:**
+Asset View provides a granular ledger that Google Ads does not offer. Each row represents a specific asset instance within a specific ad (within a specific ad group), enabling surgical optimization instead of blunt instrument removal.
 
 **Acceptance Criteria:**
 
-1. "Asset View" tab shows individual assets instead of category aggregates
-2. Table columns: Checkbox | Category | Asset Text | Imp | Opp | Efficiency | Rich Metrics (if available)
-3. Checkbox column allows multi-select:
+1. "Asset View" tab shows individual asset instances (not aggregates)
+2. Each row represents one asset in one ad (same asset text may appear multiple times across different ads/ad groups)
+3. Table columns: Checkbox | Ad ID | Ad Group | Category | Asset Text | Imp | Opp | Efficiency | Rich Metrics (if available)
+4. Checkbox column allows multi-select:
    - Header checkbox: Select/deselect all visible rows
    - Individual checkboxes: Select individual assets
    - Shift+click: Select range of rows

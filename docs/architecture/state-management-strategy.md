@@ -128,6 +128,8 @@ export interface CategoryData {
 export interface HeadlineData {
   id: string;
   category: string;
+  adId: string;             // Ad ID this asset instance belongs to
+  adGroup: string;          // Ad group this asset instance belongs to
   text: string;
   impressions: number;
   opportunities: number;
