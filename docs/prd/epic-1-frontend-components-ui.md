@@ -1,14 +1,14 @@
-# Epic 3: Frontend Components & UI
+# Epic 1: Frontend Components & UI
 
 **Status:** Ready for Development
-**Sprint Duration:** 12-20 hours (parallel with other epics)
+**Sprint Duration:** 15-24 hours (parallel with other epics)
 **Priority:** CRITICAL (needed for co-worker to start Epics 5 & 6)
 
 ---
 
 ## Epic Goal
 
-Build all React components needed for the 4-step user flow: low-performer table, replacement panel, modals, and brainstorm chat. This epic prioritizes getting the UI scaffolding to master so LLM integration work can proceed in parallel.
+Build all React components needed for the 4-step user flow: threshold configuration, tabbed performance report (with Category/Asset views), replacement panel, and brainstorm chat. This epic prioritizes getting the UI scaffolding to master so LLM integration work can proceed in parallel.
 
 ---
 
@@ -21,7 +21,8 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 ### What We're Building
 
 - React 18+ project with TypeScript and Vite
-- 4 main components: Low-Performers Table, Replacement Panel, Confirmation Modal, Chat Interface
+- 6 main components: Configure Thresholds Form, Tabbed Report (TabGroup + SubtabGroup), Category View Table, Asset View Table, Replacement Panel, Confirmation Modal, Chat Interface
+- Two-level tab navigation system (Primary: Low/High Performers; Secondary: Category/Asset View)
 - Basic state management (React Context or hooks)
 - UI framework (shadcn/ui or Material-UI + Tailwind CSS)
 - Component scaffolding with placeholder data/loading states
@@ -37,9 +38,12 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 ### Success Criteria
 
 - All components render without errors
+- Threshold configuration form validates inputs
+- Tab navigation (2 levels) works correctly
+- Category View displays aggregate read-only data
+- Asset View supports multi-select with checkboxes
 - Component structure supports future LLM integration
 - Loading states and placeholders in place
-- Multi-select table functional with mock data
 - Chat UI ready for streaming response integration
 - Code pushed to master for co-worker handoff
 
@@ -69,8 +73,15 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 - Create AppContext with initial state shape:
   ```typescript
   {
+    thresholds: {
+      lowPerformers: { minOpportunities: number, maxEfficiency: number },
+      highPerformers: { minOpportunities: number, minEfficiency: number }
+    },
+    currentTab: 'lowPerformers' | 'highPerformers',
+    currentView: 'category' | 'asset',
+    selectedCategory: string | null,
     selectedHeadlines: string[],
-    currentStep: 2 | 3 | 4,
+    currentStep: 0 | 1 | 2 | 3,
     suggestions: Record<string, string>,
     conversationHistory: Message[]
   }
@@ -81,38 +92,41 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 
 ---
 
-### Story 3.2: Build Low-Performers Table Component
+### Story 3.2: Build Configure Thresholds Component (Step 0)
 
 **As a** user,
-**I want** to see a table of underperforming headlines,
-**so that** I can quickly identify which ones to replace.
+**I want** to configure what "low" and "high" performance means,
+**so that** the report shows headlines that match my criteria.
 
 **Acceptance Criteria:**
 
-1. Table displays: [Checkbox] | Asset Text | Impressions | Opportunities | Efficiency (%)
-2. Fetches data from GET /api/headlines on mount
-3. Shows loading spinner while fetching
-4. Sorts by efficiency ascending (worst first)
-5. Multi-select checkboxes work correctly
-6. "Next" button enabled only when ≥1 headline selected
-7. Render time < 500ms for 200 headlines
+1. Form displays 4 input fields with default values:
+   - Low Performers: Min Opportunities (1000), Max Efficiency % (60)
+   - High Performers: Min Opportunities (1000), Min Efficiency % (80)
+2. Info box explains efficiency formula: `(Impressions / Opportunities) × 100`
+3. Form validates inputs (positive integers, efficiency 0-100%)
+4. "Generate Report" button disabled until all inputs valid
+5. Button click stores thresholds in state and navigates to Step 1
+6. Loading state shown while report is generating
 
 **Technical Notes:**
 
-- Use shadcn/ui Table component or Material-UI DataGrid
-- Implement checkbox state with Set<string> for selected IDs
-- Fetch data using fetch() or axios in useEffect
-- Display loading skeleton while data loads
-- Style table for readability (zebra striping, fixed header)
-- Add "Select All" checkbox in header (optional enhancement)
+- Use shadcn/ui Form components or React Hook Form
+- Two sections: 🔴 Low Performers, 🟢 High Performers
+- Input validation: min opportunities > 0, efficiency 0-100%
+- Info box styled with light blue background (like wireframe)
+- On submit:
+  - Store thresholds in AppContext
+  - Call POST /api/generate-report with thresholds
+  - Navigate to Step 1 on success
+- Show loading spinner during API call
 
 **Component Structure:**
 ```typescript
-<LowPerformersTable
-  headlines={headlines}
-  selectedIds={selectedHeadlines}
-  onSelectionChange={(ids) => dispatch({type: 'SET_SELECTED', ids})}
-  onNext={() => dispatch({type: 'NEXT_STEP'})}
+<ConfigureThresholds
+  defaultThresholds={defaultThresholds}
+  onGenerateReport={(thresholds) => handleGenerateReport(thresholds)}
+  loading={isLoading}
 />
 ```
 
@@ -120,7 +134,88 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 
 ---
 
-### Story 3.3: Build Replacement Selection Panel
+### Story 3.3: Build Tabbed Report Component with Category & Asset Views (Step 1)
+
+**As a** user,
+**I want** to toggle between Low/High Performers and between Category/Asset views,
+**so that** I can analyze performance strategically or select individual headlines tactically.
+
+**Acceptance Criteria:**
+
+1. **Primary tabs** display: "Low Performers (65)" | "High Performers (23)" with counts
+2. **Subtabs** within each primary tab: "Category View" | "Asset View"
+3. **Category View** shows aggregate read-only table:
+   - Columns: Category | Impr. | Opp. | Efficiency
+   - No checkboxes (read-only)
+   - Click row to filter Asset View by that category
+   - Help text: "💡 Click a category to filter Asset View..."
+4. **Asset View** shows individual selection table:
+   - Columns: Checkbox | Category | Asset Text | Impr. | Opp. | Efficiency
+   - Multi-select checkboxes
+   - "X headline(s) selected" counter
+   - "Next" button enabled only when ≥1 selected
+   - Filtered by category if user clicked from Category View
+5. Fetches data from GET /api/performance-report on mount
+6. Shows loading spinner while fetching
+7. Tab switching preserves selections
+8. Render time < 500ms for 200 headlines
+
+**Technical Notes:**
+
+- Use shadcn/ui Tabs component for primary + secondary tabs
+- Tabs component structure:
+  ```tsx
+  <TabGroup activeTab={currentTab} onChange={(tab) => setCurrentTab(tab)}>
+    <Tab label="Low Performers (65)" value="lowPerformers">
+      <SubtabGroup activeSubtab={currentView} onChange={(view) => setCurrentView(view)}>
+        <Subtab label="Category View" value="category">
+          <CategoryViewTable data={categoryData} onClick={(cat) => filterAssetView(cat)} />
+        </Subtab>
+        <Subtab label="Asset View" value="asset">
+          <AssetViewTable
+            data={assetData}
+            selectedIds={selectedHeadlines}
+            filteredCategory={selectedCategory}
+            onSelectionChange={(ids) => setSelectedHeadlines(ids)}
+          />
+        </Subtab>
+      </SubtabGroup>
+    </Tab>
+    <Tab label="High Performers (23)" value="highPerformers">
+      {/* Same subtab structure */}
+    </Tab>
+  </TabGroup>
+  ```
+- Category View: Use read-only table, no checkboxes, clickable rows
+- Asset View: Use table with checkboxes (Set<string> for IDs)
+- Clicking category row:
+  - Switches to Asset View subtab
+  - Filters table to show only that category
+  - Stores selectedCategory in state
+- Fetch data once on mount, filter client-side
+- Display loading skeleton while data loads
+
+**Component Structure:**
+```typescript
+<TabbedPerformanceReport
+  performanceData={performanceData}
+  currentTab={currentTab}
+  currentView={currentView}
+  selectedCategory={selectedCategory}
+  selectedHeadlines={selectedHeadlines}
+  onTabChange={(tab) => dispatch({type: 'SET_TAB', tab})}
+  onViewChange={(view) => dispatch({type: 'SET_VIEW', view})}
+  onCategoryClick={(category) => dispatch({type: 'FILTER_CATEGORY', category})}
+  onSelectionChange={(ids) => dispatch({type: 'SET_SELECTED', ids})}
+  onNext={() => dispatch({type: 'NEXT_STEP'})}
+/>
+```
+
+**Estimated Effort:** 5-6 hours
+
+---
+
+### Story 3.4: Build Replacement Selection Panel (Step 2)
 
 **As a** user,
 **I want** to see suggested replacements for selected losers,
@@ -162,7 +257,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 
 ---
 
-### Story 3.4: Build Confirmation Modal Component
+### Story 3.5: Build Confirmation Modal Component (Step 3)
 
 **As a** user,
 **I want** to see confirmation when I apply or test a headline,
@@ -198,7 +293,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 
 ---
 
-### Story 3.5: Build Conversational Chat Component (Path D)
+### Story 3.6: Build Conversational Chat Component (Path D - Inline Panel)
 
 **As a** user,
 **I want** to describe what I need in a headline via chat,
@@ -277,12 +372,15 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic cr
 ## Definition of Done
 
 - [ ] React project scaffolded and running on port 5173
-- [ ] All 5 components built and rendering without errors
+- [ ] All 6 stories completed (Configure Thresholds, Tabbed Report, Replacement Panel, Confirmation Modal, Chat Panel)
+- [ ] Threshold configuration form validates inputs correctly
+- [ ] Two-level tab navigation works (Primary: Low/High; Secondary: Category/Asset)
+- [ ] Category View displays aggregate read-only data, click-to-filter works
+- [ ] Asset View supports multi-select with checkboxes
 - [ ] TypeScript compilation passes with no errors
 - [ ] Components accept props for future data integration
 - [ ] Loading states and placeholders implemented
-- [ ] Multi-select table functional with mock data
-- [ ] Chat UI ready for streaming integration
+- [ ] Chat UI ready for streaming integration (inline panel, not modal)
 - [ ] Code formatted and linted (ESLint + Prettier)
 - [ ] Components pushed to master branch
 - [ ] README updated with dev setup instructions
@@ -336,5 +434,5 @@ When components are pushed to master, your co-worker can:
 
 **Epic Owner:** Frontend Engineer
 **Created:** 2025-11-04
-**Last Updated:** 2025-11-04
+**Last Updated:** 2025-11-05 (Redesigned with tabbed navigation and threshold configuration)
 **Priority:** CRITICAL - Push to master ASAP for co-worker handoff

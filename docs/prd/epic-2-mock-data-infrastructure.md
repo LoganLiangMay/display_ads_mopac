@@ -1,4 +1,4 @@
-# Epic 1: Mock Data & Infrastructure
+# Epic 2: Mock Data & Infrastructure
 
 **Status:** Ready for Development
 **Sprint Duration:** 12-20 hours (parallel with other epics)
@@ -49,12 +49,14 @@ This is a greenfield project building an Ad Copy Optimization Tool for Marin Sof
 
 **Acceptance Criteria:**
 
-1. Generated dataset includes ~1000 headlines across 4-5 categories (e.g., CTA, Offer, Urgency, Social Proof, Value)
+1. Generated dataset includes ~1000 headlines across 4-5 categories (e.g., Value Proposition, Call to Action, Feature Highlight, Urgency, Social Proof)
 2. Each headline has: id, text, impressions, impression_opportunities, efficiency_metric, category
-3. Efficiency distribution: 20% < 60% (low), 50% 60-79% (medium), 30% ≥ 80% (high)
-4. Impressions range 50-5000; impression_opportunities calculated as impressions × 1.2-2.5
-5. No duplicate headlines
-6. Data is saved as JSON file or in-memory accessible to backend
+3. Category distribution: ~200 headlines per category for aggregate reporting
+4. Efficiency distribution: 20% < 60% (low), 50% 60-79% (medium), 30% ≥ 80% (high)
+5. Impressions range 50-5000; impression_opportunities calculated as impressions × 1.2-2.5
+6. No duplicate headlines
+7. Data is saved as JSON file or in-memory accessible to backend
+8. **NEW:** Data supports both aggregate (category-level) and individual (asset-level) views
 
 **Technical Notes:**
 

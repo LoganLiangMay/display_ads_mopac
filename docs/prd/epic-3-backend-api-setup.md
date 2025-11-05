@@ -1,4 +1,4 @@
-# Epic 2: Backend API Setup
+# Epic 3: Backend API Setup
 
 **Status:** Ready for Development
 **Sprint Duration:** 12-20 hours (parallel with other epics)
@@ -21,9 +21,10 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic es
 ### What We're Building
 
 - Express.js server with TypeScript
-- 4 REST API endpoints: headlines (GET), suggestions (POST), variants (POST), brainstorm (POST with streaming)
+- 5 REST API endpoints: generate-report (POST), performance-report (GET), suggestions (POST), variants (POST), brainstorm (POST with streaming)
 - Environment configuration for OpenAI API key
 - Error handling and logging middleware
+- Support for tabbed navigation with category and asset-level data aggregation
 
 ### Technology Stack
 
@@ -35,7 +36,9 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic es
 ### Success Criteria
 
 - Express server runs on http://localhost:3001
-- All 4 endpoints functional with proper error handling
+- All 5 endpoints functional with proper error handling
+- POST /api/generate-report accepts threshold configuration and returns filtered datasets
+- GET /api/performance-report returns both category-level and asset-level data
 - OpenAI API key validated on startup
 - Response times meet requirements (< 5s per request, streaming < 2s to start)
 - CORS configured for frontend (http://localhost:5173)
@@ -70,32 +73,87 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic es
 
 ---
 
-### Story 2.2: Implement GET /api/headlines Endpoint
+### Story 2.2: Implement POST /api/generate-report Endpoint (Step 0)
 
 **As a** frontend,
-**I want** to retrieve low-performing headlines,
-**so that** I can display them in the results table.
+**I want** to submit user-configured thresholds and receive filtered performance data,
+**so that** users can define what "low" and "high" performance means.
 
 **Acceptance Criteria:**
 
-1. GET /api/headlines?filter=low_performers returns filtered data
-2. Response includes headlines with efficiency < 60%, sorted by efficiency ascending
-3. Response format: `{ headlines: [...], count: N }`
-4. Returns < 100ms latency
-5. Handles invalid filter parameter with 400 error
+1. POST /api/generate-report accepts request body:
+   ```json
+   {
+     "lowPerformers": { "minOpportunities": 1000, "maxEfficiency": 60 },
+     "highPerformers": { "minOpportunities": 1000, "minEfficiency": 80 }
+   }
+   ```
+2. Returns response with filtered datasets:
+   ```json
+   {
+     "lowPerformers": { "count": 65, "headlines": [...] },
+     "highPerformers": { "count": 23, "headlines": [...] }
+   }
+   ```
+3. Validates thresholds (opportunities > 0, efficiency 0-100%)
+4. Returns 400 error for invalid inputs
+5. Response latency < 200ms
 
 **Technical Notes:**
 
-- Load data from Epic 1 (headlines.json or in-memory)
-- Implement filtering logic for low_performers (efficiency < 60%)
-- Sort by efficiency_metric ascending (worst first)
+- Load data from Epic 2 (headlines.json)
+- Filter headlines based on user thresholds:
+  - Low: efficiency <= maxEfficiency AND opportunities >= minOpportunities
+  - High: efficiency >= minEfficiency AND opportunities >= minOpportunities
+- Store thresholds in session/memory for subsequent requests (optional)
 - Return proper HTTP status codes
 
-**Estimated Effort:** 1 hour
+**Estimated Effort:** 1-2 hours
 
 ---
 
-### Story 2.3: Implement POST /api/suggestions Endpoint
+### Story 2.3: Implement GET /api/performance-report Endpoint (Step 1)
+
+**As a** frontend,
+**I want** to retrieve both category-level aggregate data and individual asset data,
+**so that** I can populate the tabbed navigation (Category View + Asset View).
+
+**Acceptance Criteria:**
+
+1. GET /api/performance-report?type=lowPerformers|highPerformers returns:
+   ```json
+   {
+     "categoryData": [
+       { "category": "Value Proposition", "totalAssets": 32, "avgEfficiency": 42, "lowPerformersCount": 28 },
+       { "category": "Call to Action", "totalAssets": 24, "avgEfficiency": 51, "lowPerformersCount": 19 },
+       ...
+     ],
+     "assetData": [
+       { "id": "123", "category": "Value Prop", "text": "Save up to 50%...", "impressions": 2847, "opportunities": 12450, "efficiency": 27 },
+       ...
+     ],
+     "count": 65
+   }
+   ```
+2. Category data shows aggregate metrics per category
+3. Asset data shows individual headlines sorted by efficiency (worst first)
+4. Supports filtering by category: `?type=lowPerformers&category=Value+Proposition`
+5. Returns < 100ms latency
+6. Handles invalid parameters with 400 error
+
+**Technical Notes:**
+
+- Load data from Epic 2 (headlines.json or in-memory)
+- Aggregate category metrics: count assets, calculate average efficiency, count low performers
+- Filter based on type parameter (use thresholds from generate-report)
+- Support optional category filter for Asset View
+- Return both views in single response to minimize API calls
+
+**Estimated Effort:** 2 hours
+
+---
+
+### Story 2.4: Implement POST /api/suggestions Endpoint
 
 **As a** frontend (Path A),
 **I want** to generate a single replacement headline,
@@ -121,7 +179,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic es
 
 ---
 
-### Story 2.4: Implement POST /api/variants Endpoint
+### Story 2.5: Implement POST /api/variants Endpoint
 
 **As a** frontend (Path C),
 **I want** to generate 5 alternative headlines,
@@ -146,7 +204,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic es
 
 ---
 
-### Story 2.5: Implement POST /api/brainstorm Endpoint (Streaming)
+### Story 2.6: Implement POST /api/brainstorm Endpoint (Streaming)
 
 **As a** frontend (Path D),
 **I want** to engage in multi-turn conversational brainstorming,
