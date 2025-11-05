@@ -47,7 +47,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic es
 
 ## Stories
 
-### Story 2.1: Scaffold Backend & Environment
+### Story 3.1: Scaffold Backend & Environment
 
 **As a** backend engineer,
 **I want** to scaffold the Express.js project with proper environment configuration,
@@ -73,7 +73,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic es
 
 ---
 
-### Story 2.2: Implement POST /api/generate-report Endpoint (Step 0)
+### Story 3.2: Implement POST /api/generate-report Endpoint (Step 0)
 
 **As a** frontend,
 **I want** to submit user-configured thresholds and receive filtered performance data,
@@ -112,7 +112,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic es
 
 ---
 
-### Story 2.3: Implement GET /api/performance-report Endpoint (Step 1)
+### Story 3.3: Implement GET /api/performance-report Endpoint (Step 1)
 
 **As a** frontend,
 **I want** to retrieve both category-level aggregate data and individual asset data,
@@ -153,7 +153,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic es
 
 ---
 
-### Story 2.4: Implement POST /api/suggestions Endpoint
+### Story 3.4: Implement POST /api/suggestions Endpoint
 
 **As a** frontend (Path A),
 **I want** to generate a single replacement headline,
@@ -179,7 +179,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic es
 
 ---
 
-### Story 2.5: Implement POST /api/variants Endpoint
+### Story 3.5: Implement POST /api/variants Endpoint
 
 **As a** frontend (Path C),
 **I want** to generate 5 alternative headlines,
@@ -204,7 +204,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic es
 
 ---
 
-### Story 2.6: Implement POST /api/brainstorm Endpoint (Streaming)
+### Story 3.6: Implement POST /api/brainstorm Endpoint (Streaming)
 
 **As a** frontend (Path D),
 **I want** to engage in multi-turn conversational brainstorming,
@@ -235,14 +235,17 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic es
 ## Dependencies
 
 **Blocks:**
+
 - Epic 3 (Frontend Components) - needs API endpoints to fetch data
 - Epic 4 (Flow Logic) - needs API for suggestion fetching
 - Epic 6 (Brainstorm Feature) - needs streaming endpoint
 
 **Blocked By:**
+
 - Epic 1 (Mock Data) - needs data to serve via GET /api/headlines
 
 **Works In Parallel With:**
+
 - Epic 5 (LLM Integration) - prompt engineering can happen alongside endpoint scaffolding
 
 ---
@@ -252,6 +255,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic es
 **Primary Risk:** OpenAI API rate limits or errors during demo.
 
 **Mitigation:**
+
 - Implement retry logic with exponential backoff
 - Add error handling with user-friendly messages
 - Test API key validity on startup
@@ -259,6 +263,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic es
 - Consider caching responses for identical requests (optional)
 
 **Rollback Plan:**
+
 - If OpenAI API fails, serve hardcoded suggestions as fallback
 - Implement feature flag to disable LLM calls and use mock data
 
@@ -282,6 +287,7 @@ This is a greenfield project building an Ad Copy Optimization Tool. This epic es
 ## Integration Points
 
 **Connects To:**
+
 - Epic 1: Loads mock data for GET /api/headlines
 - Epic 3: Frontend components call these endpoints
 - Epic 4: Flow logic uses suggestions/variants endpoints

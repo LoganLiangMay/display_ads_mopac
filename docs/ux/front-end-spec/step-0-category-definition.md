@@ -36,7 +36,7 @@ This replaces the previous "Filter Builder" approach. Filtering now happens in-t
 
 ### 2. Section Layout
 
-Three distinct choice cards stacked vertically with 16px spacing between them.
+Two distinct choice cards stacked vertically with 20px spacing between them.
 
 ---
 
@@ -84,7 +84,7 @@ Three distinct choice cards stacked vertically with 16px spacing between them.
 
 ---
 
-### 4. Option B: Default Categories
+### 4. Option B: Custom Categories
 
 **Container:**
 - White background (#ffffff), 8px border radius
@@ -93,34 +93,12 @@ Three distinct choice cards stacked vertically with 16px spacing between them.
 - Full width (752px)
 
 **Icon:**
-- Clipboard emoji: 📋 (24px)
+- Pencil emoji: ✏️ (24px)
 - Position: Left of title, vertically centered
 
-**Title:** "Use Default Categories" (20px, bold, #202124)
+**Title:** "Define Custom Categories" (20px, bold, #202124)
 **Description:**
-"Start with our proven 10-category system used by successful ad optimizers." (14px, #5f6368, line-height: 1.5)
-
-**Category Preview:**
-- **Container:** Light gray background (#f9fafb), 8px border radius, padding: 12px, margin-top: 12px
-- **Layout:** Inline tags, wrap to multiple rows
-- **Category Tags:** (repeated for each)
-  - Background: #e8f0fe (light blue)
-  - Text: #1a73e8 (Google blue), 13px, medium weight
-  - Padding: 6px 12px, 16px border radius
-  - Margin: 4px between tags
-  - Examples: "Discount" "CTA" "Availability" "Amenities" "Location" "Value Prop" "Urgency" "Social Proof" "Feature" "Brand"
-
-**Action Button:**
-- Label: "Use Default Categories" (14px, white, bold)
-- Background: #34a853 (Google green)
-- Size: 200px width, 40px height
-- Border radius: 4px
-- Position: Bottom of card, left-aligned
-- Hover: Darker green (#2d8e47)
-
----
-
-### 5. Option C: Custom Categories
+"Create your own categories tailored to your specific business needs. You'll define 5-10 category names, and our AI will automatically assign your assets to these categories." (14px, #5f6368, line-height: 1.5)
 
 **Container:**
 - White background (#ffffff), 8px border radius

@@ -17,7 +17,10 @@ type Action =
   | { type: 'ADD_VARIANT'; payload: { headlineId: string; variant: string } }
   | { type: 'SET_BRAINSTORM_SUGGESTIONS'; payload: string[] }
   | { type: 'OPEN_CONFIRMATION_MODAL'; payload: { action: 'apply' | 'test'; headlineId: string } }
-  | { type: 'CLOSE_CONFIRMATION_MODAL' };
+  | { type: 'CLOSE_CONFIRMATION_MODAL' }
+  | { type: 'TOGGLE_SIDEBAR' }
+  | { type: 'ADD_CHAT_MESSAGE'; payload: Message }
+  | { type: 'CLEAR_CHAT_HISTORY' };
 
 // Initial state
 const initialState: AppState = {
@@ -37,6 +40,8 @@ const initialState: AppState = {
   variants: {},
   conversationHistory: [],
   brainstormSuggestions: [],
+  isSidebarOpen: true,
+  chatMessages: [],
   isConfirmationModalOpen: false,
   confirmationAction: null,
   confirmationHeadline: null,
@@ -129,6 +134,31 @@ function appReducer(state: AppState, action: Action): AppState {
         confirmationHeadline: null,
       };
 
+    case 'TOGGLE_SIDEBAR':
+      console.log(`🔄 Sidebar toggled: ${state.isSidebarOpen ? 'closed' : 'open'}`);
+      return {
+        ...state,
+        isSidebarOpen: !state.isSidebarOpen,
+      };
+
+    case 'ADD_CHAT_MESSAGE':
+      console.log(
+        `${action.payload.role === 'user' ? '💬' : '🤖'} ${
+          action.payload.role === 'user' ? 'User' : 'AI'
+        } message added: "${action.payload.content.substring(0, 50)}..."`
+      );
+      return {
+        ...state,
+        chatMessages: [...state.chatMessages, action.payload],
+      };
+
+    case 'CLEAR_CHAT_HISTORY':
+      console.log('🧹 Chat history cleared');
+      return {
+        ...state,
+        chatMessages: [],
+      };
+
     default:
       return state;
   }
@@ -190,6 +220,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       closeConfirmationModal: () =>
         dispatch({ type: 'CLOSE_CONFIRMATION_MODAL' }),
+
+      toggleSidebar: () =>
+        dispatch({ type: 'TOGGLE_SIDEBAR' }),
+
+      addChatMessage: (message) =>
+        dispatch({ type: 'ADD_CHAT_MESSAGE', payload: message }),
+
+      clearChatHistory: () =>
+        dispatch({ type: 'CLEAR_CHAT_HISTORY' }),
     }),
     []
   );
