@@ -25,6 +25,27 @@ export interface HeadlineData {
   efficiency: number;
 }
 
+// Asset data structure with rich metrics support (Story 3.5.6)
+export interface Asset {
+  id: string;
+  text: string;
+  category: string;
+  impressions: number;
+  opportunities: number;
+  efficiency: number;
+  hasRichMetrics: boolean;
+  // Rich Metrics (optional, null when hasRichMetrics: false)
+  clicks?: number | null;
+  conversions?: number | null;
+  ctr?: number | null; // Click-Through Rate (%)
+  cvr?: number | null; // Conversion Rate (%)
+  cpc?: number | null; // Cost Per Click ($)
+  cpa?: number | null; // Cost Per Acquisition ($)
+  revenue?: number | null;
+  spend?: number | null;
+  roas?: number | null; // Return on Ad Spend
+}
+
 export interface PerformanceReport {
   lowPerformers: {
     categories: CategoryData[];

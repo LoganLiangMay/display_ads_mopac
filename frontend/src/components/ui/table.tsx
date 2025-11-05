@@ -2,6 +2,8 @@ interface TableProps {
   children?: React.ReactNode;
   className?: string;
   onClick?: () => void;
+  style?: React.CSSProperties;
+  colSpan?: number;
 }
 
 export function Table({ children, className = '' }: TableProps) {
@@ -35,14 +37,14 @@ export function TableRow({ children, className = '', onClick }: TableProps) {
   );
 }
 
-export function TableHead({ children, className = '' }: TableProps) {
+export function TableHead({ children, className = '', style }: TableProps) {
   return (
-    <th className={`px-4 py-2 text-left text-sm font-medium text-gray-700 ${className}`}>
+    <th className={`px-4 py-2 text-left text-sm font-medium text-gray-700 ${className}`} style={style}>
       {children}
     </th>
   );
 }
 
-export function TableCell({ children, className = '' }: TableProps) {
-  return <td className={`px-4 py-3 text-sm ${className}`}>{children}</td>;
+export function TableCell({ children, className = '', colSpan }: TableProps) {
+  return <td className={`px-4 py-3 text-sm ${className}`} colSpan={colSpan}>{children}</td>;
 }

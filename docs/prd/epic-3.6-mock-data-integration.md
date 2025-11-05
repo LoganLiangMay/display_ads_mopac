@@ -20,10 +20,12 @@ Connect Epic 3.5 UI components with mock data and client-side state management t
 ### The Problem
 
 Epic 3.5 built the UI components for:
+
 - Step 0: Category Definition (AI/Custom selection)
 - Step 1: Performance Report (Category/Asset views, filtering, multi-select)
 
 However, these components need:
+
 - State management to track user interactions (filters, selections, view switching)
 - Mock data to populate tables and demonstrate functionality
 - NO real backend API calls (demo environment)
@@ -31,6 +33,7 @@ However, these components need:
 ### The Solution
 
 Create a lightweight React Context-based state management system that:
+
 1. Provides pre-loaded mock data (assets, categories, metrics)
 2. Handles client-side state for filters, selections, and navigation
 3. Simulates AI categorization instantly (no API call)
@@ -43,17 +46,20 @@ Create a lightweight React Context-based state management system that:
 ### What We're Building
 
 **Story 3.6.1: AppContext with Mock Data & State Management**
+
 - React Context API setup with useReducer
 - Mock asset data (500-1000 assets with rich metrics)
 - Mock category data (AI-generated categories)
 - State actions: filters, selections, view switching, category assignment
 
 **Story 3.6.2: Step 0 Mock Categorization Wiring**
+
 - "Use AI Categories" button → instantly loads mock categories (no API call)
 - "Define Custom Categories" form → validates and stores in context
 - Navigate to Step 1 with mock data loaded
 
 **Story 3.6.3: Step 1 Filter & View State Wiring**
+
 - Filter state management (add/remove/clear filters)
 - Apply filters client-side to mock data
 - View switching (Category ↔ Asset) with state persistence
@@ -83,27 +89,30 @@ Create a lightweight React Context-based state management system that:
 **Acceptance Criteria:**
 
 1. **AppContext Created:**
+
    - File: `frontend/src/context/AppContext.tsx`
    - Uses React Context API + useReducer
    - Exports: `<AppProvider>`, `useAppState()`, `useAppActions()`
 
 2. **Mock Data Included:**
+
    - 500-1000 mock assets with full metrics (efficiency, clicks, conversions, CTR, CVR, CPC, CPA, ROAS, revenue, spend)
    - Mix of `hasRichMetrics: true` (80%) and `hasRichMetrics: false` (20%)
    - 8-12 pre-defined AI categories (e.g., "Discount", "CTA", "Urgency", "Value Prop", "Social Proof", "Scarcity", "Feature", "Benefit")
    - Asset-to-category assignments already populated
 
 3. **State Shape:**
+
    ```typescript
    interface AppState {
      // Step 0 State
-     categorySource: 'ai' | 'custom' | null;
+     categorySource: "ai" | "custom" | null;
      customCategories: string[];
      aiCategories: string[];
      categoryAssignments: Record<string, string>; // assetId → category name
 
      // Step 1 State
-     currentView: 'category' | 'asset';
+     currentView: "category" | "asset";
      activeFilters: Filter[];
      selectedAssetIds: Set<string>;
      expandedCategories: Set<string>;
@@ -139,13 +148,14 @@ Create a lightweight React Context-based state management system that:
    interface Filter {
      id: string;
      metric: string;
-     operator: '<' | '≤' | '>' | '≥' | '=';
+     operator: "<" | "≤" | ">" | "≥" | "=";
      value: number | string[];
-     unit?: '%' | '$';
+     unit?: "%" | "$";
    }
    ```
 
 4. **Actions Implemented:**
+
    - `setCategorySource(source: 'ai' | 'custom')`
    - `setCustomCategories(categories: string[])`
    - `loadAICategories()` - instantly loads mock AI categories
@@ -160,6 +170,7 @@ Create a lightweight React Context-based state management system that:
    - `prevStep()`
 
 5. **AppProvider Wraps App:**
+
    - `frontend/src/App.tsx` wrapped with `<AppProvider>`
 
 6. **No External Dependencies:**
@@ -174,6 +185,7 @@ Create a lightweight React Context-based state management system that:
 - Use TypeScript for type safety
 
 **Mock Data Generation:**
+
 - Use realistic Google Ads asset text (headlines like "50% Off Today Only", "Free Shipping on Orders Over $50")
 - Vary efficiency from 10% to 95%
 - Rich metrics correlate realistically (high CTR → higher efficiency)
@@ -192,6 +204,7 @@ Create a lightweight React Context-based state management system that:
 **Acceptance Criteria:**
 
 1. **"Use AI Categories" Button:**
+
    - Clicking button dispatches `loadAICategories()` action
    - Instantly loads pre-defined mock categories (no delay, no API call)
    - Shows brief "Loading..." state (200ms) for realism
@@ -199,6 +212,7 @@ Create a lightweight React Context-based state management system that:
    - Mock categories appear in Step 1 Category View
 
 2. **"Define Custom Categories" Form:**
+
    - Form inputs bound to local state
    - "Generate Report" button dispatches `setCustomCategories(categories)`
    - Validates categories (no duplicates, 1-15 categories, non-empty)
@@ -207,6 +221,7 @@ Create a lightweight React Context-based state management system that:
    - Navigates to Step 1 with `categorySource='custom'`
 
 3. **Mock AI Categorization Logic:**
+
    - Pre-assign all 500-1000 mock assets to AI categories in mock data
    - No actual LLM call
    - Instant transition to Step 1
@@ -225,6 +240,7 @@ Create a lightweight React Context-based state management system that:
 - Navigation uses `dispatch({ type: 'NEXT_STEP' })`
 
 **Component Files to Update:**
+
 - `frontend/src/pages/CategorySelectionPage.tsx`
 - `frontend/src/components/AICategorizationCard.tsx` (if separate)
 - `frontend/src/components/CustomCategoryForm.tsx` (if separate)
@@ -242,6 +258,7 @@ Create a lightweight React Context-based state management system that:
 **Acceptance Criteria:**
 
 1. **Filter State Management:**
+
    - FilterBar component uses `useAppActions()` to dispatch filter actions
    - `addFilter()` → filter chip appears, table updates
    - `removeFilter()` → chip removed, table updates
@@ -250,18 +267,21 @@ Create a lightweight React Context-based state management system that:
    - Filter logic uses AND combination (all filters must match)
 
 2. **Filtered Data Computation:**
+
    - Create selector function: `getFilteredAssets(state: AppState): Asset[]`
    - Use `useMemo` to recompute only when filters or assets change
    - Filter happens in-memory (no API call)
    - Performance: <100ms for 1000 assets
 
 3. **View Switching:**
+
    - Tab buttons dispatch `toggleView('category')` or `toggleView('asset')`
    - View state persists in context
    - Filters remain active when switching views
    - Selected assets remain selected when switching views
 
 4. **Category View:**
+
    - Compute aggregated metrics per category using filtered assets
    - Use `useMemo` to aggregate: average efficiency, total clicks, etc.
    - Category aggregation logic in utility: `aggregateByCategory(assets: Asset[], categoryAssignments: Record<string, string>)`
@@ -269,6 +289,7 @@ Create a lightweight React Context-based state management system that:
    - Expanded state persists in context
 
 5. **Asset View:**
+
    - Display individual asset rows
    - Multi-select checkboxes dispatch `toggleAssetSelection(assetId)`
    - Selected IDs stored in context: `selectedAssetIds: Set<string>`
@@ -292,20 +313,27 @@ Create a lightweight React Context-based state management system that:
   - `frontend/src/utils/aggregateByCategory.ts`
 
 **Filter Logic (Client-Side):**
+
 ```typescript
 function filterAssets(assets: Asset[], filters: Filter[]): Asset[] {
-  return assets.filter(asset => {
-    return filters.every(filter => {
+  return assets.filter((asset) => {
+    return filters.every((filter) => {
       const value = asset[filter.metric.toLowerCase()];
       if (value === null || value === undefined) return false;
 
       switch (filter.operator) {
-        case '<': return value < filter.value;
-        case '≤': return value <= filter.value;
-        case '>': return value > filter.value;
-        case '≥': return value >= filter.value;
-        case '=': return value === filter.value;
-        default: return true;
+        case "<":
+          return value < filter.value;
+        case "≤":
+          return value <= filter.value;
+        case ">":
+          return value > filter.value;
+        case "≥":
+          return value >= filter.value;
+        case "=":
+          return value === filter.value;
+        default:
+          return true;
       }
     });
   });
@@ -313,6 +341,7 @@ function filterAssets(assets: Asset[], filters: Filter[]): Asset[] {
 ```
 
 **Component Files to Update:**
+
 - `frontend/src/pages/PerformanceReportPage.tsx`
 - `frontend/src/components/TabbedPerformanceReport.tsx`
 - `frontend/src/components/FilterBar.tsx`
@@ -327,12 +356,15 @@ function filterAssets(assets: Asset[], filters: Filter[]): Asset[] {
 ## Dependencies
 
 **Blocks:**
+
 - Demo readiness (can show fully interactive Epic 3.5 UI)
 
 **Blocked By:**
+
 - Epic 3.5 (UI components must exist first)
 
 **Parallel Work:**
+
 - Epic 3.9 (Real API Integration) - can be built later to replace mock data
 
 ---
@@ -383,6 +415,7 @@ function filterAssets(assets: Asset[], filters: Filter[]): Asset[] {
 ## Future Work (Epic 3.9: Real API Integration)
 
 After demo, Epic 3.9 will:
+
 - Replace `loadAICategories()` with real `POST /api/categorize-ai`
 - Replace custom categorization with real `POST /api/categorize-custom`
 - Add loading states for actual network requests
