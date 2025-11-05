@@ -176,3 +176,72 @@ export function getVisibleColumns(assets: Asset[]): ColumnConfig[] {
   // Return expanded columns (base + rich metrics)
   return [...BASE_COLUMNS, ...RICH_METRICS_COLUMNS];
 }
+
+/**
+ * Base columns for Category View (replaces Asset Text with Category + # Assets)
+ */
+const CATEGORY_BASE_COLUMNS: ColumnConfig[] = [
+  {
+    id: 'category',
+    header: 'Category',
+    accessor: 'category',
+    width: 250,
+    sortable: true,
+    format: 'text',
+    align: 'left'
+  },
+  {
+    id: 'assetCount',
+    header: '# Assets',
+    accessor: 'assetCount',
+    width: 80,
+    sortable: true,
+    format: 'number',
+    align: 'right'
+  },
+  {
+    id: 'impressions',
+    header: 'Imp',
+    accessor: 'impressions',
+    width: 90,
+    sortable: true,
+    tooltip: 'Impressions',
+    format: 'number',
+    align: 'right'
+  },
+  {
+    id: 'opportunities',
+    header: 'Opp',
+    accessor: 'opportunities',
+    width: 90,
+    sortable: true,
+    tooltip: 'Impression Opportunities',
+    format: 'number',
+    align: 'right'
+  },
+  {
+    id: 'efficiency',
+    header: 'Efficiency',
+    accessor: 'efficiency',
+    width: 90,
+    sortable: true,
+    format: 'percentage',
+    align: 'center'
+  }
+];
+
+/**
+ * Get columns for Category View table
+ * Returns category-specific base columns + rich metrics if available
+ *
+ * @param hasRichMetrics - Whether any category has rich metrics
+ * @returns Array of column configurations for category view
+ */
+export function getCategoryViewColumns(hasRichMetrics: boolean): ColumnConfig[] {
+  if (!hasRichMetrics) {
+    return CATEGORY_BASE_COLUMNS;
+  }
+
+  // Return category base columns + rich metrics columns
+  return [...CATEGORY_BASE_COLUMNS, ...RICH_METRICS_COLUMNS];
+}

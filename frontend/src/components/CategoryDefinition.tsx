@@ -1,37 +1,40 @@
 import React, { useState } from "react";
 import { Button } from "./ui/button";
 import { CustomCategoryInput } from "./CustomCategoryInput";
+import { useAppContext } from "../contexts/AppContext";
 
-interface CategoryDefinitionProps {
-  onAICategorizationStart?: () => void;
-  onCustomCategorizationSubmit?: (categories: string[]) => void;
-}
+export function CategoryDefinition() {
+  const { state, actions } = useAppContext();
 
-export function CategoryDefinition({
-  onAICategorizationStart,
-  onCustomCategorizationSubmit,
-}: CategoryDefinitionProps) {
-  // State management
-  const [selectedOption, setSelectedOption] = useState<"ai" | "custom" | null>(
-    null
-  );
+  // Local loading state for UI feedback
   const [isLoading, setIsLoading] = useState(false);
 
   const handleAIClick = async () => {
-    setSelectedOption("ai");
     setIsLoading(true);
-    console.log("AI Categorization started");
-    if (onAICategorizationStart) {
-      onAICategorizationStart();
-    }
+
+    // Fake 200ms delay for realism
+    await new Promise(resolve => setTimeout(resolve, 200));
+
+    // Load AI categories and navigate to Step 1
+    actions.loadAICategories();
+    actions.nextStep();
+
+    setIsLoading(false);
+    console.log("✅ AI Categories loaded, navigated to Step 1");
   };
 
   const handleCustomSubmit = async (categories: string[]) => {
-    setSelectedOption("custom");
-    console.log("Custom Categorization submitted:", categories);
-    if (onCustomCategorizationSubmit) {
-      await onCustomCategorizationSubmit(categories);
-    }
+    setIsLoading(true);
+
+    // Fake 200ms delay for realism
+    await new Promise(resolve => setTimeout(resolve, 200));
+
+    // Set custom categories (triggers categorization in reducer)
+    actions.setCustomCategories(categories);
+    actions.nextStep();
+
+    setIsLoading(false);
+    console.log("✅ Custom categories set, navigated to Step 1");
   };
 
   return (
@@ -48,15 +51,7 @@ export function CategoryDefinition({
 
       {/* Option A: AI Categories (Recommended) */}
       <div
-        className={`relative bg-white rounded-lg border-2 ${
-          selectedOption === "ai"
-            ? "border-[#1a73e8]"
-            : selectedOption === "custom"
-            ? "border-[#e0e0e0] opacity-50"
-            : "border-[#1a73e8]"
-        } p-6 mb-5 shadow-sm transition-all ${
-          selectedOption === "custom" ? "pointer-events-none" : ""
-        }`}
+        className="relative bg-white rounded-lg border-2 border-[#1a73e8] p-6 mb-5 shadow-sm transition-all"
       >
         {/* Recommended Badge */}
         <div className="absolute top-4 right-4 bg-[#e8f0fe] text-[#1a73e8] text-[10px] font-bold uppercase px-3 py-1 rounded-xl">
@@ -88,11 +83,11 @@ export function CategoryDefinition({
         <div className="flex justify-end">
           <Button
             onClick={handleAIClick}
-            disabled={isLoading && selectedOption === "ai"}
+            disabled={isLoading}
             className="w-[180px] h-[40px] bg-[#1a73e8] hover:bg-[#1557b0] text-white font-bold text-[14px] rounded"
             aria-label="Use AI Categories"
           >
-            {isLoading && selectedOption === "ai" ? (
+            {isLoading ? (
               <span className="flex items-center">
                 <svg
                   className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
@@ -114,33 +109,18 @@ export function CategoryDefinition({
                     d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                   ></path>
                 </svg>
-                Analyzing assets...
+                Loading...
               </span>
             ) : (
               "Use AI Categories"
             )}
           </Button>
         </div>
-
-        {/* Loading Message */}
-        {isLoading && selectedOption === "ai" && (
-          <p className="text-[13px] text-[#5f6368] text-right mt-2">
-            Analyzing assets...
-          </p>
-        )}
       </div>
 
       {/* Option B: Custom Categories */}
       <div
-        className={`relative rounded-lg border ${
-          selectedOption === "custom"
-            ? "border-[#1a73e8] border-2"
-            : selectedOption === "ai"
-            ? "border-[#e0e0e0] opacity-50"
-            : "border-[#e0e0e0]"
-        } mb-6 transition-all ${
-          selectedOption === "ai" ? "pointer-events-none" : ""
-        }`}
+        className="relative rounded-lg border border-[#e0e0e0] mb-6 transition-all"
       >
         <div className="p-6">
           {/* Description */}

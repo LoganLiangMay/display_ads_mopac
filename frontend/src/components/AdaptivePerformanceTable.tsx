@@ -19,21 +19,25 @@ interface AdaptivePerformanceTableProps {
   onSort?: (column: string, direction: SortDirection) => void;
   currentSortColumn?: string;
   currentSortDirection?: SortDirection;
+  customColumns?: ColumnConfig[]; // Optional custom columns for category view
+  onRowClick?: (asset: Asset) => void; // Optional row click handler
 }
 
 function AdaptivePerformanceTableComponent({
   assets,
   onSort,
   currentSortColumn,
-  currentSortDirection
+  currentSortDirection,
+  customColumns,
+  onRowClick
 }: AdaptivePerformanceTableProps) {
   const [sortColumn, setSortColumn] = useState<string>(currentSortColumn || 'efficiency');
   const [sortDirection, setSortDirection] = useState<SortDirection>(currentSortDirection || 'desc');
   const [hasOverflow, setHasOverflow] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Memoize column configuration (recalculate only when assets change)
-  const columns = useMemo(() => getVisibleColumns(assets), [assets]);
+  // Memoize column configuration (use custom columns if provided, otherwise determine from assets)
+  const columns = useMemo(() => customColumns || getVisibleColumns(assets), [customColumns, assets]);
 
   // Check if we have rich metrics columns
   const hasRichMetrics = columns.length > 4;

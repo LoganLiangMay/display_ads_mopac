@@ -1,73 +1,66 @@
-import { useState, useEffect } from 'react'
-import { useAppContext } from '@/contexts/AppContext'
-import ConfigureThresholds from './ConfigureThresholds'
-import TabbedPerformanceReport from './TabbedPerformanceReport'
-import ReplacementPanel from './ReplacementPanel'
-import { BrainstormChat } from './BrainstormChat'
-import { CategoryDefinition } from './CategoryDefinition'
-import { generateReport, fetchPerformanceReport } from '@/api/client'
-import type { ThresholdConfig, PerformanceReport, HeadlineData } from '@/types'
+import { useState } from "react";
+import { useAppContext } from "@/contexts/AppContext";
+import ConfigureThresholds from "./ConfigureThresholds";
+import TabbedPerformanceReport from "./TabbedPerformanceReport";
+import ReplacementPanel from "./ReplacementPanel";
+import { BrainstormChat } from "./BrainstormChat";
+import { CategoryDefinition } from "./CategoryDefinition";
+import type { ThresholdConfig, HeadlineData } from "@/types";
 
 export default function AppRouter() {
-  const { state, actions } = useAppContext()
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [performanceData, setPerformanceData] = useState<PerformanceReport | null>(null)
-  const [brainstormHeadlineId, setBrainstormHeadlineId] = useState<string | null>(null)
+  const { state, actions } = useAppContext();
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [brainstormHeadlineId, setBrainstormHeadlineId] = useState<
+    string | null
+  >(null);
 
-  // Load performance data when needed for Step 2
-  useEffect(() => {
-    const loadPerformanceData = async () => {
-      if (state.currentStep === 2 && !performanceData) {
-        try {
-          const data = await fetchPerformanceReport()
-          setPerformanceData(data)
-        } catch (err) {
-          console.error('Error loading performance data:', err)
-        }
-      }
-    }
-
-    loadPerformanceData()
-  }, [state.currentStep, performanceData])
-
+  // According to Epic 3.6: No API calls - use mock data from AppContext
   const handleGenerateReport = async (thresholds: ThresholdConfig) => {
-    setIsLoading(true)
-    setError(null)
+    setIsLoading(true);
+    setError(null);
 
     try {
-      await generateReport(thresholds)
-      actions.setThresholds(thresholds)
-      actions.setCurrentStep(1)
+      // Store thresholds and move to Step 1 (no API call per Epic 3.6)
+      actions.setThresholds(thresholds);
+      actions.setCurrentStep(1);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to generate report')
-      console.error('Error generating report:', err)
+      setError(
+        err instanceof Error ? err.message : "Failed to generate report"
+      );
+      console.error("Error generating report:", err);
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
-  // Get selected headlines data
+  // Get selected headlines data from AppContext performanceData
   const getSelectedHeadlines = (): HeadlineData[] => {
-    if (!performanceData) return []
+    if (!state.performanceData) return [];
 
     return state.selectedHeadlines
-      .map(id => {
+      .map((id) => {
         return (
-          performanceData.lowPerformers.assets.find(h => h.id === id) ||
-          performanceData.highPerformers.assets.find(h => h.id === id)
-        )
+          state.performanceData!.lowPerformers.assets.find(
+            (h) => h.id === id
+          ) ||
+          state.performanceData!.highPerformers.assets.find((h) => h.id === id)
+        );
       })
-      .filter((h): h is HeadlineData => h !== undefined)
-  }
+      .filter((h): h is HeadlineData => h !== undefined);
+  };
 
   return (
     <>
       {/* TEMPORARY: Testing CategoryDefinition component (Story 3.5.1) */}
       {state.currentStep === -1 && (
         <CategoryDefinition
-          onAICategorizationStart={() => console.log('AI Categorization started')}
-          onCustomCategorizationSubmit={(cats) => console.log('Custom categories:', cats)}
+          onAICategorizationStart={() =>
+            console.log("AI Categorization started")
+          }
+          onCustomCategorizationSubmit={(cats) =>
+            console.log("Custom categories:", cats)
+          }
         />
       )}
 
@@ -99,17 +92,17 @@ export default function AppRouter() {
           loadingSuggestions={state.loadingSuggestions}
           onBack={() => actions.setCurrentStep(1)}
           onApply={(headlineId) => {
-            actions.openConfirmationModal('apply', headlineId)
+            actions.openConfirmationModal("apply", headlineId);
           }}
           onCreateTest={(headlineId) => {
-            actions.openConfirmationModal('test', headlineId)
+            actions.openConfirmationModal("test", headlineId);
           }}
           onGenerateVariants={(headlineId) => {
-            console.log('Generate variants for:', headlineId)
+            console.log("Generate variants for:", headlineId);
             // Future: Story 1.5
           }}
           onBrainstorm={(headlineId) => {
-            setBrainstormHeadlineId(headlineId)
+            setBrainstormHeadlineId(headlineId);
           }}
           onDone={() => actions.setCurrentStep(1)}
           setSuggestion={actions.setSuggestion}
@@ -118,21 +111,21 @@ export default function AppRouter() {
       )}
 
       {/* Brainstorm Chat Modal */}
-      {brainstormHeadlineId && performanceData && (
+      {brainstormHeadlineId && state.performanceData && (
         <BrainstormChat
           originalHeadline={
-            getSelectedHeadlines().find(h => h.id === brainstormHeadlineId)!
+            getSelectedHeadlines().find((h) => h.id === brainstormHeadlineId)!
           }
           onClose={() => setBrainstormHeadlineId(null)}
           onApply={(suggestion) => {
-            actions.setSuggestion(brainstormHeadlineId, suggestion)
-            setBrainstormHeadlineId(null)
-            actions.openConfirmationModal('apply', brainstormHeadlineId)
+            actions.setSuggestion(brainstormHeadlineId, suggestion);
+            setBrainstormHeadlineId(null);
+            actions.openConfirmationModal("apply", brainstormHeadlineId);
           }}
           onCreateTest={(suggestion) => {
-            actions.setSuggestion(brainstormHeadlineId, suggestion)
-            setBrainstormHeadlineId(null)
-            actions.openConfirmationModal('test', brainstormHeadlineId)
+            actions.setSuggestion(brainstormHeadlineId, suggestion);
+            setBrainstormHeadlineId(null);
+            actions.openConfirmationModal("test", brainstormHeadlineId);
           }}
         />
       )}
@@ -144,5 +137,5 @@ export default function AppRouter() {
         </div>
       )}
     </>
-  )
+  );
 }

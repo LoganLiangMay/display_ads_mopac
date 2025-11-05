@@ -1,6 +1,6 @@
-import { createContext, useContext, useReducer, useMemo } from 'react';
+import { createContext, useContext, useReducer, useMemo, useEffect } from 'react';
 import type { ReactNode } from 'react';
-import type { AppState, AppActions, ThresholdConfig, Message } from '../types';
+import type { AppState, AppActions, ThresholdConfig, Message, Asset } from '../types';
 
 // Action types
 type Action =
@@ -20,7 +20,14 @@ type Action =
   | { type: 'CLOSE_CONFIRMATION_MODAL' }
   | { type: 'TOGGLE_SIDEBAR' }
   | { type: 'ADD_CHAT_MESSAGE'; payload: Message }
-  | { type: 'CLEAR_CHAT_HISTORY' };
+  | { type: 'CLEAR_CHAT_HISTORY' }
+  // Epic 3.6 actions
+  | { type: 'SET_CATEGORY_SOURCE'; payload: 'ai' | 'custom' }
+  | { type: 'LOAD_AI_CATEGORIES' }
+  | { type: 'SET_CUSTOM_CATEGORIES'; payload: string[] }
+  | { type: 'NEXT_STEP' }
+  | { type: 'PREV_STEP' }
+  | { type: 'LOAD_MOCK_DATA'; payload: { assets: any[]; aiCategories: string[]; categoryAssignments: Record<string, string> } };
 
 // Initial state
 const initialState: AppState = {
@@ -30,11 +37,18 @@ const initialState: AppState = {
   },
   currentTab: 'lowPerformers',
   currentView: 'category',
-  currentStep: -1, // TEMPORARY: Set to -1 to test CategoryDefinition (Story 3.5.1)
+  currentStep: 0, // Start at Step 0 (Category Definition)
   performanceData: null,
   loadingPerformanceReport: false,
   selectedCategory: null,
   selectedHeadlines: [],
+  // Epic 3.6 state
+  categorySource: null,
+  aiCategories: [],
+  customCategories: [],
+  categoryAssignments: {},
+  assets: [],
+  // Filters
   activeFilters: [],
   suggestions: {},
   loadingSuggestions: {},
@@ -46,6 +60,7 @@ const initialState: AppState = {
   isConfirmationModalOpen: false,
   confirmationAction: null,
   confirmationHeadline: null,
+  isLoading: false,
 };
 
 // Reducer function
@@ -160,6 +175,69 @@ function appReducer(state: AppState, action: Action): AppState {
         chatMessages: [],
       };
 
+    // Epic 3.6 actions
+    case 'SET_CATEGORY_SOURCE':
+      return {
+        ...state,
+        categorySource: action.payload,
+      };
+
+    case 'LOAD_AI_CATEGORIES':
+      return {
+        ...state,
+        categorySource: 'ai',
+        aiCategories: state.aiCategories, // Already loaded from mock data
+      };
+
+    case 'SET_CUSTOM_CATEGORIES':
+      // Categorize assets based on custom categories (keyword matching)
+      const customCategoryAssignments: Record<string, string> = {};
+
+      state.assets.forEach(asset => {
+        const assetTextLower = asset.text.toLowerCase();
+        let matched = false;
+
+        for (const category of action.payload) {
+          const categoryKeyword = category.toLowerCase();
+          if (assetTextLower.includes(categoryKeyword)) {
+            customCategoryAssignments[asset.id] = category;
+            matched = true;
+            break;
+          }
+        }
+
+        if (!matched) {
+          customCategoryAssignments[asset.id] = 'Other';
+        }
+      });
+
+      return {
+        ...state,
+        categorySource: 'custom',
+        customCategories: action.payload,
+        categoryAssignments: customCategoryAssignments,
+      };
+
+    case 'NEXT_STEP':
+      return {
+        ...state,
+        currentStep: Math.min(state.currentStep + 1, 3) as -1 | 0 | 1 | 2 | 3,
+      };
+
+    case 'PREV_STEP':
+      return {
+        ...state,
+        currentStep: Math.max(state.currentStep - 1, 0) as -1 | 0 | 1 | 2 | 3,
+      };
+
+    case 'LOAD_MOCK_DATA':
+      return {
+        ...state,
+        assets: action.payload.assets,
+        aiCategories: action.payload.aiCategories,
+        categoryAssignments: action.payload.categoryAssignments,
+      };
+
     default:
       return state;
   }
@@ -177,6 +255,56 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 // Provider component
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(appReducer, initialState);
+
+  // Load mock data from backend on mount
+  useEffect(() => {
+    async function loadMockData() {
+      try {
+        const response = await fetch('http://localhost:3001/api/headlines');
+        const data = await response.json();
+
+        // Transform backend data to frontend Asset format
+        const assets: Asset[] = data.headlines.map((hl: any) => ({
+          id: hl.id,
+          text: hl.text,
+          category: hl.category,
+          impressions: hl.impressions,
+          opportunities: hl.expected_impressions,
+          efficiency: hl.efficiency_metric,
+          hasRichMetrics: hl.hasRichMetrics,
+          clicks: hl.clicks ?? null,
+          conversions: hl.conversions ?? null,
+          ctr: hl.ctr ?? null,
+          cvr: hl.cvr ?? null,
+          cpc: hl.cpc ?? null,
+          cpa: hl.cpa ?? null,
+          revenue: hl.revenue ?? null,
+          spend: hl.spend ?? null,
+          roas: hl.roas ?? null,
+        }));
+
+        // Extract unique AI categories
+        const aiCategories = Array.from(new Set(data.headlines.map((hl: any) => hl.category as string)));
+
+        // Build category assignments map
+        const categoryAssignments: Record<string, string> = {};
+        data.headlines.forEach((hl: any) => {
+          categoryAssignments[hl.id] = hl.category;
+        });
+
+        dispatch({
+          type: 'LOAD_MOCK_DATA',
+          payload: { assets, aiCategories, categoryAssignments },
+        });
+
+        console.log(`✅ Loaded ${assets.length} assets with ${aiCategories.length} AI categories`);
+      } catch (error) {
+        console.error('❌ Failed to load mock data:', error);
+      }
+    }
+
+    loadMockData();
+  }, []);
 
   const actions = useMemo<AppActions>(
     () => ({
@@ -236,6 +364,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
       removeFilter: () => {},
       updateFilter: () => {},
       clearAllFilters: () => {},
+
+      // Epic 3.6 actions
+      setCategorySource: (source) =>
+        dispatch({ type: 'SET_CATEGORY_SOURCE', payload: source }),
+
+      loadAICategories: () =>
+        dispatch({ type: 'LOAD_AI_CATEGORIES' }),
+
+      setCustomCategories: (categories) =>
+        dispatch({ type: 'SET_CUSTOM_CATEGORIES', payload: categories }),
+
+      nextStep: () =>
+        dispatch({ type: 'NEXT_STEP' }),
+
+      prevStep: () =>
+        dispatch({ type: 'PREV_STEP' }),
     }),
     []
   );

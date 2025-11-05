@@ -25,14 +25,14 @@ export interface HeadlineData {
   efficiency: number;
 }
 
-// Asset data structure with rich metrics support (Story 3.5.6)
+// Asset data structure with rich metrics support (Story 3.5.6 / Epic 3.6)
 export interface Asset {
   id: string;
   text: string;
   category: string;
   impressions: number;
-  opportunities: number;
-  efficiency: number;
+  opportunities: number;  // expected_impressions from backend
+  efficiency: number;      // efficiency_metric from backend
   hasRichMetrics: boolean;
   // Rich Metrics (optional, null when hasRichMetrics: false)
   clicks?: number | null;
@@ -89,7 +89,7 @@ export interface Filter {
 
 // App state
 export interface AppState {
-  // Threshold configuration
+  // Threshold configuration (OLD - Epic 1-2)
   thresholds: {
     lowPerformers: { minOpportunities: number; maxEfficiency: number };
     highPerformers: { minOpportunities: number; minEfficiency: number };
@@ -98,13 +98,20 @@ export interface AppState {
   // Navigation
   currentTab: 'lowPerformers' | 'highPerformers';
   currentView: 'category' | 'asset';
-  currentStep: -1 | 0 | 1 | 2 | 3; // TEMPORARY: -1 for CategoryDefinition testing (Story 3.5.1)
+  currentStep: -1 | 0 | 1 | 2 | 3; // -1 = CategoryDefinition, 0 = Step 0, 1 = Step 1, etc.
 
-  // Data state
+  // Data state (OLD - Epic 1-2)
   performanceData: PerformanceReport | null;
   loadingPerformanceReport: boolean;
   selectedCategory: string | null;
   selectedHeadlines: string[];
+
+  // Epic 3.6 - Category-based state (NEW)
+  categorySource: 'ai' | 'custom' | null;
+  aiCategories: string[];
+  customCategories: string[];
+  categoryAssignments: Record<string, string>; // assetId -> category name
+  assets: Asset[];
 
   // Filters (Story 3.5.5)
   activeFilters: Filter[];
@@ -128,12 +135,14 @@ export interface AppState {
   isConfirmationModalOpen: boolean;
   confirmationAction: 'apply' | 'test' | null;
   confirmationHeadline: string | null;
+  isLoading: boolean;
 }
 
 // App actions
 export interface AppActions {
+  // OLD Epic 1-2 actions
   setThresholds: (thresholds: ThresholdConfig) => void;
-  setCurrentStep: (step: 0 | 1 | 2 | 3) => void;
+  setCurrentStep: (step: -1 | 0 | 1 | 2 | 3) => void;
   setCurrentTab: (tab: 'lowPerformers' | 'highPerformers') => void;
   setCurrentView: (view: 'category' | 'asset') => void;
   setSelectedCategory: (category: string | null) => void;
@@ -153,4 +162,11 @@ export interface AppActions {
   removeFilter: (filterId: string) => void;
   updateFilter: (filterId: string, updates: Partial<Filter>) => void;
   clearAllFilters: () => void;
+
+  // NEW Epic 3.6 actions
+  setCategorySource: (source: 'ai' | 'custom') => void;
+  loadAICategories: () => void;
+  setCustomCategories: (categories: string[]) => void;
+  nextStep: () => void;
+  prevStep: () => void;
 }
