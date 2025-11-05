@@ -3,6 +3,7 @@ import { useAppContext } from '@/contexts/AppContext'
 import ConfigureThresholds from './ConfigureThresholds'
 import TabbedPerformanceReport from './TabbedPerformanceReport'
 import ReplacementPanel from './ReplacementPanel'
+import { BrainstormChat } from './BrainstormChat'
 import { generateReport, fetchPerformanceReport } from '@/api/client'
 import type { ThresholdConfig, PerformanceReport, HeadlineData } from '@/types'
 
@@ -11,6 +12,7 @@ export default function AppRouter() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [performanceData, setPerformanceData] = useState<PerformanceReport | null>(null)
+  const [brainstormHeadlineId, setBrainstormHeadlineId] = useState<string | null>(null)
 
   // Load performance data when needed for Step 2
   useEffect(() => {
@@ -98,12 +100,31 @@ export default function AppRouter() {
             // Future: Story 1.5
           }}
           onBrainstorm={(headlineId) => {
-            console.log('Brainstorm for:', headlineId)
-            // Future: Story 1.6
+            setBrainstormHeadlineId(headlineId)
           }}
           onDone={() => actions.setCurrentStep(1)}
           setSuggestion={actions.setSuggestion}
           setLoadingSuggestion={actions.setLoadingSuggestion}
+        />
+      )}
+
+      {/* Brainstorm Chat Modal */}
+      {brainstormHeadlineId && performanceData && (
+        <BrainstormChat
+          originalHeadline={
+            getSelectedHeadlines().find(h => h.id === brainstormHeadlineId)!
+          }
+          onClose={() => setBrainstormHeadlineId(null)}
+          onApply={(suggestion) => {
+            actions.setSuggestion(brainstormHeadlineId, suggestion)
+            setBrainstormHeadlineId(null)
+            actions.openConfirmationModal('apply', brainstormHeadlineId)
+          }}
+          onCreateTest={(suggestion) => {
+            actions.setSuggestion(brainstormHeadlineId, suggestion)
+            setBrainstormHeadlineId(null)
+            actions.openConfirmationModal('test', brainstormHeadlineId)
+          }}
         />
       )}
 
