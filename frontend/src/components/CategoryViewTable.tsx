@@ -2,12 +2,20 @@
  * Category View Table Component
  * Displays aggregated performance metrics by category
  * Story 3.5.7: Category Aggregation View
+ * Story 3.5.8: Expandable Category Drill-Down
+ * Story 3.6.3: Added expand/collapse functionality
  */
 
-import React, { useMemo } from 'react';
-import { AdaptivePerformanceTable } from './AdaptivePerformanceTable';
-import { aggregateByCategory, type AggregatedCategory } from '../utils/categoryAggregation';
+import React, { useMemo, useCallback } from 'react';
+import { useAppContext } from '../contexts/AppContext';
+import { ExpandIcon } from './ExpandIcon';
+import { ExpandedCategoryView } from './ExpandedCategoryView';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from './ui/table';
+import { ColumnHeader } from './ColumnHeader';
+import { aggregateByCategory } from '../utils/categoryAggregation';
 import { getCategoryViewColumns } from '../utils/tableColumns';
+import { formatMetricValue } from '../utils/formatMetrics';
+import { sortAssets, type SortDirection } from '../utils/sortAssets';
 import EmptyFilterState from './EmptyFilterState';
 import type { Asset } from '../types';
 
@@ -24,11 +32,15 @@ export default function CategoryViewTable({
   assets,
   onCategoryClick,
   filteredCategory,
-  sortColumn,
-  sortDirection,
+  sortColumn = 'assetCount',
+  sortDirection = 'desc',
   onSort
 }: CategoryViewTableProps) {
-  // Aggregate assets by category (memoized to recalculate only when assets change)
+  // Access expand/collapse state from context
+  const { state, actions } = useAppContext();
+  const expandedCategories = state.expandedCategories;
+
+  // Aggregate assets by category
   const aggregatedCategories = useMemo(() => aggregateByCategory(assets), [assets]);
 
   // Check if any category has rich metrics
@@ -37,52 +49,63 @@ export default function CategoryViewTable({
     [aggregatedCategories]
   );
 
-  // Get column configuration for category view
+  // Get column configuration
   const columns = useMemo(() => getCategoryViewColumns(hasRichMetrics), [hasRichMetrics]);
 
-  // Transform AggregatedCategory[] to Asset[] format for the table
-  // This allows us to reuse AdaptivePerformanceTable component
+  // Transform and sort category rows
   const categoryRows = useMemo(() => {
-    return aggregatedCategories.map((cat) => {
-      // Transform to Asset-like structure with all fields the table expects
-      // Include assetCount and richMetricsCount for rich metrics indicator rendering
-      return {
-        id: cat.category, // Use category name as ID
-        text: cat.category, // Not used in category view, but required by Asset interface
-        category: cat.category,
-        assetCount: cat.assetCount, // Custom field for category view
-        richMetricsCount: cat.richMetricsCount, // Custom field for rich metrics indicator
-        impressions: cat.impressions,
-        opportunities: cat.opportunities,
-        efficiency: cat.efficiency,
-        hasRichMetrics: cat.richMetricsCount > 0,
-        clicks: cat.clicks,
-        conversions: cat.conversions,
-        ctr: cat.ctr,
-        cvr: cat.cvr,
-        cpc: cat.cpc,
-        cpa: cat.cpa,
-        revenue: cat.revenue,
-        spend: cat.spend,
-        roas: cat.roas
-      } as Asset & { assetCount: number; richMetricsCount: number };
-    });
-  }, [aggregatedCategories]);
+    const rows = aggregatedCategories.map((cat) => ({
+      id: cat.category,
+      text: cat.category,
+      category: cat.category,
+      assetCount: cat.assetCount,
+      richMetricsCount: cat.richMetricsCount,
+      impressions: cat.impressions,
+      opportunities: cat.opportunities,
+      efficiency: cat.efficiency,
+      hasRichMetrics: cat.richMetricsCount > 0,
+      clicks: cat.clicks,
+      conversions: cat.conversions,
+      ctr: cat.ctr,
+      cvr: cat.cvr,
+      cpc: cat.cpc,
+      cpa: cat.cpa,
+      revenue: cat.revenue,
+      spend: cat.spend,
+      roas: cat.roas
+    } as Asset & { assetCount: number; richMetricsCount: number }));
 
-  // Handle category row click
-  const handleRowClick = (row: Asset) => {
-    onCategoryClick(row.category);
-  };
+    return sortAssets(rows, sortColumn as keyof Asset, sortDirection as SortDirection);
+  }, [aggregatedCategories, sortColumn, sortDirection]);
 
-  // Handle empty state (no categories or all filtered out)
+  // Handle expansion toggle
+  const handleToggleExpansion = useCallback((category: string) => {
+    actions.toggleCategoryExpansion(category);
+  }, [actions]);
+
+  // Handle category row click (filter Asset View)
+  const handleCategoryClick = useCallback((category: string) => {
+    onCategoryClick(category);
+  }, [onCategoryClick]);
+
+  // Handle sort
+  const handleSort = useCallback((column: string) => {
+    if (onSort) {
+      onSort(column);
+    }
+  }, [onSort]);
+
+  // Check if category is expanded
+  const isCategoryExpanded = useCallback((category: string) => {
+    return expandedCategories.includes(category);
+  }, [expandedCategories]);
+
+  // Handle empty state
   if (aggregatedCategories.length === 0) {
     return (
       <EmptyFilterState
         message="No categories match your filters"
-        onClearFilters={() => {
-          // This will be handled by parent component
-          // For now, just show the message
-        }}
+        onClearFilters={() => {}}
       />
     );
   }
@@ -90,19 +113,94 @@ export default function CategoryViewTable({
   return (
     <div className="space-y-4">
       <div className="border border-gray-200 rounded-lg overflow-hidden">
-        <AdaptivePerformanceTable
-          assets={categoryRows}
-          customColumns={columns}
-          currentSortColumn={sortColumn || 'assetCount'} // Default sort by # Assets
-          currentSortDirection={sortDirection || 'desc'} // Descending (largest first)
-          onSort={onSort}
-          onRowClick={handleRowClick}
-        />
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {/* Expand icon column */}
+              <TableHead className="w-10"></TableHead>
+
+              {columns.map((column) => (
+                <TableHead key={column.id} className={column.className}>
+                  <ColumnHeader
+                    label={column.label}
+                    sortKey={column.id}
+                    currentSort={sortColumn}
+                    currentDirection={sortDirection as 'asc' | 'desc'}
+                    onSort={handleSort}
+                    align={column.align}
+                    tooltip={column.tooltip}
+                  />
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+
+          <TableBody>
+            {categoryRows.map((row) => {
+              const isExpanded = isCategoryExpanded(row.category);
+
+              return (
+                <React.Fragment key={row.id}>
+                  {/* Category row */}
+                  <TableRow
+                    className="hover:bg-gray-50 cursor-pointer h-16"
+                    onClick={() => handleCategoryClick(row.category)}
+                  >
+                    {/* Expand icon */}
+                    <TableCell className="p-0">
+                      <ExpandIcon
+                        isExpanded={isExpanded}
+                        onClick={() => handleToggleExpansion(row.category)}
+                      />
+                    </TableCell>
+
+                    {/* Category data cells */}
+                    {columns.map((column) => {
+                      const value = row[column.accessor as keyof typeof row];
+
+                      return (
+                        <TableCell
+                          key={column.id}
+                          className={column.cellClassName}
+                        >
+                          {column.id === 'category' ? (
+                            <div className="flex flex-col gap-0.5">
+                              <span className="font-medium">{row.category}</span>
+                              {row.richMetricsCount > 0 && row.richMetricsCount < row.assetCount && (
+                                <span className="text-xs text-gray-500">
+                                  {row.richMetricsCount}/{row.assetCount} with full metrics
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            formatMetricValue(value, column.format)
+                          )}
+                        </TableCell>
+                      );
+                    })}
+                  </TableRow>
+
+                  {/* Expanded category view */}
+                  {isExpanded && (
+                    <TableRow>
+                      <TableCell colSpan={columns.length + 1} className="p-4 bg-gray-50">
+                        <ExpandedCategoryView
+                          category={row.category}
+                          assets={assets}
+                        />
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </React.Fragment>
+              );
+            })}
+          </TableBody>
+        </Table>
       </div>
 
       <p className="text-sm text-gray-600 flex items-start gap-1 px-1">
         <span>💡</span>
-        <span>Click a category row to filter Asset View by that category</span>
+        <span>Click a category row to filter Asset View, or click the arrow to expand and see individual assets</span>
       </p>
     </div>
   );

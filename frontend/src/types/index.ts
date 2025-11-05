@@ -131,6 +131,9 @@ export interface AppState {
   // Filters (Story 3.5.5)
   activeFilters: Filter[];
 
+  // Expansion state (Story 3.5.8)
+  expandedCategories: string[]; // Array of category names that are currently expanded
+
   // Suggestions state
   suggestions: Record<string, string>; // headlineId -> suggestion
   loadingSuggestions: Record<string, boolean>;
@@ -177,6 +180,9 @@ export interface AppActions {
   removeFilter: (filterId: string) => void;
   updateFilter: (filterId: string, updates: Partial<Filter>) => void;
   clearAllFilters: () => void;
+
+  // Story 3.5.8 - Category expansion actions
+  toggleCategoryExpansion: (category: string) => void;
 
   // NEW Epic 3.6 actions
   setCategorySource: (source: 'ai' | 'custom') => void;

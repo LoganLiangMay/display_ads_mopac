@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useMemo } from "react";
 import { useAppContext } from "../contexts/AppContext";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
 import CategoryViewTable from "./CategoryViewTable";
 import AssetViewTable from "./AssetViewTable";
 import FilterBar from "./FilterBar";
+import { filterAssets } from "../utils/filterAssets";
 import type { Filter } from "../types";
 
 interface TabbedPerformanceReportProps {
@@ -29,28 +30,16 @@ export default function TabbedPerformanceReport({
   onSelectionChange,
   onNext,
 }: TabbedPerformanceReportProps) {
-  const { state } = useAppContext();
+  const { state, actions } = useAppContext();
   // Epic 3.6: Use assets from AppContext
   const assets = state.assets;
+  const activeFilters = state.activeFilters; // Story 3.6.3: Use filters from context
   const performanceData = state.performanceData; // Keep for backward compatibility
-  const [activeFilters, setActiveFilters] = useState<Filter[]>([]);
   const loading = state.loadingPerformanceReport || assets.length === 0;
 
   const handleCategoryClick = (category: string) => {
     onCategoryClick(category);
     onViewChange("asset");
-  };
-
-  const handleAddFilter = (filter: Filter) => {
-    setActiveFilters([...activeFilters, filter]);
-  };
-
-  const handleRemoveFilter = (filterId: string) => {
-    setActiveFilters(activeFilters.filter((f) => f.id !== filterId));
-  };
-
-  const handleClearAllFilters = () => {
-    setActiveFilters([]);
   };
 
   if (loading && assets.length === 0) {
@@ -78,10 +67,12 @@ export default function TabbedPerformanceReport({
     );
   }
 
-  // Apply filters to assets (Story 3.5.5 integration)
-  // For now, pass all assets to CategoryViewTable which will aggregate them
-  // TODO: Implement actual filtering logic based on activeFilters
-  const filteredAssets = assets;
+  // Story 3.6.3: Apply filters to assets using filterAssets utility
+  // Use useMemo to recompute only when filters or assets change (AC: 2)
+  const filteredAssets = useMemo(
+    () => filterAssets(assets, activeFilters),
+    [assets, activeFilters]
+  );
 
   // For backward compatibility with old structure
   const currentData = performanceData
@@ -126,12 +117,12 @@ export default function TabbedPerformanceReport({
                 <TabsTrigger value="asset">Asset View</TabsTrigger>
               </TabsList>
 
-              {/* Filter Bar */}
+              {/* Filter Bar - Story 3.6.3: Use context actions */}
               <FilterBar
                 activeFilters={activeFilters}
-                onAddFilter={handleAddFilter}
-                onRemoveFilter={handleRemoveFilter}
-                onClearAllFilters={handleClearAllFilters}
+                onAddFilter={actions.addFilter}
+                onRemoveFilter={actions.removeFilter}
+                onClearAllFilters={actions.clearAllFilters}
                 filteredCount={filteredAssets.length}
                 totalCount={assets.length}
               />
@@ -169,12 +160,12 @@ export default function TabbedPerformanceReport({
                 <TabsTrigger value="asset">Asset View</TabsTrigger>
               </TabsList>
 
-              {/* Filter Bar */}
+              {/* Filter Bar - Story 3.6.3: Use context actions */}
               <FilterBar
                 activeFilters={activeFilters}
-                onAddFilter={handleAddFilter}
-                onRemoveFilter={handleRemoveFilter}
-                onClearAllFilters={handleClearAllFilters}
+                onAddFilter={actions.addFilter}
+                onRemoveFilter={actions.removeFilter}
+                onClearAllFilters={actions.clearAllFilters}
                 filteredCount={filteredAssets.length}
                 totalCount={assets.length}
               />
