@@ -68,7 +68,7 @@ export interface AppState {
   // Navigation
   currentTab: 'lowPerformers' | 'highPerformers';
   currentView: 'category' | 'asset';
-  currentStep: 0 | 1 | 2 | 3;
+  currentStep: -1 | 0 | 1 | 2 | 3; // TEMPORARY: -1 for CategoryDefinition testing (Story 3.5.1)
 
   // Data state
   performanceData: PerformanceReport | null;

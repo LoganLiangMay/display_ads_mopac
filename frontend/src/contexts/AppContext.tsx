@@ -5,7 +5,7 @@ import type { AppState, AppActions, ThresholdConfig, Message } from '../types';
 // Action types
 type Action =
   | { type: 'SET_THRESHOLDS'; payload: ThresholdConfig }
-  | { type: 'SET_CURRENT_STEP'; payload: 0 | 1 | 2 | 3 }
+  | { type: 'SET_CURRENT_STEP'; payload: -1 | 0 | 1 | 2 | 3 }
   | { type: 'SET_CURRENT_TAB'; payload: 'lowPerformers' | 'highPerformers' }
   | { type: 'SET_CURRENT_VIEW'; payload: 'category' | 'asset' }
   | { type: 'SET_SELECTED_CATEGORY'; payload: string | null }
@@ -30,7 +30,7 @@ const initialState: AppState = {
   },
   currentTab: 'lowPerformers',
   currentView: 'category',
-  currentStep: 0,
+  currentStep: -1, // TEMPORARY: Set to -1 to test CategoryDefinition (Story 3.5.1)
   performanceData: null,
   loadingPerformanceReport: false,
   selectedCategory: null,

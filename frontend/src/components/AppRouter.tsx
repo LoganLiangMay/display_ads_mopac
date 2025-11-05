@@ -4,6 +4,7 @@ import ConfigureThresholds from './ConfigureThresholds'
 import TabbedPerformanceReport from './TabbedPerformanceReport'
 import ReplacementPanel from './ReplacementPanel'
 import { BrainstormChat } from './BrainstormChat'
+import { CategoryDefinition } from './CategoryDefinition'
 import { generateReport, fetchPerformanceReport } from '@/api/client'
 import type { ThresholdConfig, PerformanceReport, HeadlineData } from '@/types'
 
@@ -62,6 +63,14 @@ export default function AppRouter() {
 
   return (
     <>
+      {/* TEMPORARY: Testing CategoryDefinition component (Story 3.5.1) */}
+      {state.currentStep === -1 && (
+        <CategoryDefinition
+          onAICategorizationStart={() => console.log('AI Categorization started')}
+          onCustomCategorizationSubmit={(cats) => console.log('Custom categories:', cats)}
+        />
+      )}
+
       {state.currentStep === 0 && (
         <ConfigureThresholds
           onGenerateReport={handleGenerateReport}
