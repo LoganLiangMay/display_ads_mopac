@@ -1,8 +1,14 @@
-import React from 'react';
+import React, { useMemo, useState, useCallback } from 'react';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from './ui/table';
 import { Checkbox } from './ui/checkbox';
-import { Button } from './ui/button';
-import type { HeadlineData } from '../types';
+import { ColumnHeader } from './ColumnHeader';
+import { getVisibleColumns, type ColumnConfig } from '../utils/tableColumns';
+import { sortAssets, toggleSortDirection, type SortDirection } from '../utils/sortAssets';
+import { formatMetricValue } from '../utils/formatMetrics';
+import { Tooltip } from './ui/tooltip';
+import { headlinesToAssets } from '../utils/dataTransformations';
+import BulkActionsBar from './BulkActionsBar';
+import type { HeadlineData, Asset } from '../types';
 
 interface AssetViewTableProps {
   data: HeadlineData[];
@@ -13,6 +19,11 @@ interface AssetViewTableProps {
   performerType: 'low' | 'high';
 }
 
+/**
+ * AssetViewTable Component
+ * Displays individual asset instances with multi-select capabilities
+ * Story 3.5.9: Asset View with Multi-Select
+ */
 const AssetViewTable = React.memo(function AssetViewTable({
   data,
   selectedIds,
@@ -21,75 +32,248 @@ const AssetViewTable = React.memo(function AssetViewTable({
   onNext,
   performerType,
 }: AssetViewTableProps) {
+  // Default sort: Efficiency ascending (show worst performers first)
+  const [sortColumn, setSortColumn] = useState<string>('efficiency');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
+  const [lastClickedIndex, setLastClickedIndex] = useState<number | null>(null);
+
+  // Filter data by category if specified
   const filteredData = filteredCategory
     ? data.filter((item) => item.category === filteredCategory)
     : data;
 
-  const handleToggle = (id: string) => {
-    if (selectedIds.includes(id)) {
-      onSelectionChange(selectedIds.filter((selectedId) => selectedId !== id));
+  // Convert HeadlineData to Asset format for adaptive columns
+  const assetData = useMemo(() => headlinesToAssets(filteredData), [filteredData]);
+
+  // Get visible columns based on rich metrics
+  const columns = useMemo(() => getVisibleColumns(assetData), [assetData]);
+
+  // Sort assets
+  const sortedAssets = useMemo(() => {
+    return sortAssets(assetData, sortColumn as keyof Asset, sortDirection);
+  }, [assetData, sortColumn, sortDirection]);
+
+  // Handle individual checkbox toggle
+  const handleToggle = useCallback((id: string, index: number, isShiftClick: boolean) => {
+    if (isShiftClick && lastClickedIndex !== null) {
+      // Shift+click range selection
+      const start = Math.min(lastClickedIndex, index);
+      const end = Math.max(lastClickedIndex, index);
+      const rangeIds = sortedAssets.slice(start, end + 1).map(asset => asset.id);
+
+      // Add all IDs in range that aren't already selected
+      const newSelectedIds = [...new Set([...selectedIds, ...rangeIds])];
+      onSelectionChange(newSelectedIds);
     } else {
-      onSelectionChange([...selectedIds, id]);
+      // Single toggle
+      if (selectedIds.includes(id)) {
+        onSelectionChange(selectedIds.filter((selectedId) => selectedId !== id));
+      } else {
+        onSelectionChange([...selectedIds, id]);
+      }
     }
-  };
+    setLastClickedIndex(index);
+  }, [selectedIds, onSelectionChange, lastClickedIndex, sortedAssets]);
+
+  // Handle header checkbox (select all/deselect all)
+  const handleSelectAll = useCallback(() => {
+    if (selectedIds.length === sortedAssets.length) {
+      // All selected, deselect all
+      onSelectionChange([]);
+    } else {
+      // Select all visible assets
+      onSelectionChange(sortedAssets.map(asset => asset.id));
+    }
+  }, [selectedIds, sortedAssets, onSelectionChange]);
+
+  // Handle column sort
+  const handleSort = useCallback((columnId: string) => {
+    const newDirection = sortColumn === columnId
+      ? toggleSortDirection(sortDirection)
+      : 'desc';
+    setSortColumn(columnId);
+    setSortDirection(newDirection);
+  }, [sortColumn, sortDirection]);
+
+  // Handle clear selections
+  const handleClear = useCallback(() => {
+    onSelectionChange([]);
+  }, [onSelectionChange]);
+
+  // Render cell value with proper formatting
+  const renderCellValue = useCallback((asset: Asset, column: ColumnConfig) => {
+    const value = asset[column.accessor as keyof Asset];
+
+    // Handle efficiency badge with proper colors
+    if (column.id === 'efficiency' && typeof value === 'number') {
+      let badgeClasses = '';
+      if (value < 60) {
+        // Low performers: red
+        badgeClasses = 'bg-red-50 text-red-700 border-red-200';
+      } else if (value >= 60 && value <= 80) {
+        // Medium: yellow
+        badgeClasses = 'bg-yellow-50 text-yellow-700 border-yellow-200';
+      } else {
+        // High performers: green
+        badgeClasses = 'bg-green-50 text-green-700 border-green-200';
+      }
+      return (
+        <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border ${badgeClasses}`}>
+          {value.toFixed(0)}%
+        </span>
+      );
+    }
+
+    // Handle missing rich metrics
+    if (column.id !== 'text' && column.id !== 'id' && column.id !== 'category' &&
+        column.id !== 'adId' && column.id !== 'adGroup' &&
+        column.id !== 'impressions' && column.id !== 'opportunities' &&
+        column.id !== 'efficiency' && column.id !== 'hasRichMetrics') {
+      if (!asset.hasRichMetrics || value === null || value === undefined) {
+        return (
+          <Tooltip content="Rich metrics not available for this asset">
+            <span className="text-gray-400 cursor-help">--</span>
+          </Tooltip>
+        );
+      }
+    }
+
+    // Format based on column type
+    if (column.format && typeof value === 'number') {
+      return formatMetricValue(value, column.format);
+    }
+
+    // Text truncation with tooltip for Asset Text column
+    if (column.id === 'text' && typeof value === 'string' && value.length > 40) {
+      return (
+        <Tooltip content={value}>
+          <span className="cursor-help">{value}</span>
+        </Tooltip>
+      );
+    }
+
+    return value?.toString() || '--';
+  }, []);
 
   const selectedCount = selectedIds.length;
-  const efficiencyColorClass = performerType === 'low' ? 'text-red-600' : 'text-green-600';
+  const allSelected = selectedCount === sortedAssets.length && sortedAssets.length > 0;
+  const someSelected = selectedCount > 0 && selectedCount < sortedAssets.length;
 
   return (
     <div className="space-y-4">
+      {/* Result count */}
       <p className="text-sm text-gray-600 px-1">
-        {filteredData.length} {performerType} performers found (Efficiency {performerType === 'low' ? '<' : '>'} {performerType === 'low' ? '60' : '80'}%, Opportunities ≥ 1000)
+        {filteredData.length} asset{filteredData.length !== 1 ? 's' : ''} found
       </p>
 
-      <div className="border border-gray-200 rounded-lg overflow-hidden">
-        <Table>
-        <TableHeader>
-          <TableRow className="bg-gray-50">
-            <TableHead className="w-12"></TableHead>
-            <TableHead>Category</TableHead>
-            <TableHead>Asset Text</TableHead>
-            <TableHead className="text-right">Impr.</TableHead>
-            <TableHead className="text-right">Opp.</TableHead>
-            <TableHead className="text-right">Efficiency</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {filteredData.map((row) => (
-            <TableRow
-              key={row.id}
-              className={selectedIds.includes(row.id) ? 'bg-blue-50' : 'hover:bg-gray-50'}
+      {/* Category filter badge */}
+      {filteredCategory && (
+        <div className="flex items-center gap-2 px-1">
+          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-blue-50 text-blue-700 text-sm">
+            Category: {filteredCategory}
+            <button
+              onClick={() => onSelectionChange([])}
+              className="hover:text-blue-900"
+              aria-label="Clear category filter"
             >
-              <TableCell>
+              ✕
+            </button>
+          </span>
+        </div>
+      )}
+
+      {/* Table */}
+      <div className="border border-gray-200 rounded-lg overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-gray-50">
+              {/* Sticky checkbox column */}
+              <TableHead className="sticky left-0 z-20 bg-gray-50 w-12">
                 <Checkbox
-                  checked={selectedIds.includes(row.id)}
-                  onCheckedChange={() => handleToggle(row.id)}
-                  aria-label={`Select ${row.text}`}
+                  checked={allSelected}
+                  indeterminate={someSelected}
+                  onCheckedChange={handleSelectAll}
+                  aria-label="Select all assets"
                 />
-              </TableCell>
-              <TableCell className="text-gray-900">{row.category}</TableCell>
-              <TableCell className="max-w-md text-gray-900">{row.text}</TableCell>
-              <TableCell className="text-right text-gray-700">{row.impressions.toLocaleString()}</TableCell>
-              <TableCell className="text-right text-gray-700">{row.opportunities.toLocaleString()}</TableCell>
-              <TableCell className="text-right">
-                <span className={`font-medium ${efficiencyColorClass}`}>
-                  {row.efficiency.toFixed(0)}%
-                </span>
-              </TableCell>
+              </TableHead>
+              {columns.map((column, index) => {
+                // First column (Asset Text) is sticky
+                const isSticky = index === 0;
+                const stickyClasses = isSticky ? 'sticky left-12 z-20 bg-gray-50' : '';
+
+                return (
+                  <TableHead
+                    key={column.id}
+                    className={`${stickyClasses} ${column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left'}`}
+                    style={{ width: column.width, minWidth: column.width }}
+                  >
+                    <div className="truncate">
+                      <ColumnHeader
+                        label={column.header}
+                        tooltip={column.tooltip}
+                        sortable={column.sortable}
+                        sortDirection={sortColumn === column.id ? sortDirection : null}
+                        isActive={sortColumn === column.id}
+                        onSort={() => column.sortable && handleSort(column.id)}
+                      />
+                    </div>
+                  </TableHead>
+                );
+              })}
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHeader>
+          <TableBody>
+            {sortedAssets.map((asset, index) => {
+              const isSelected = selectedIds.includes(asset.id);
+              return (
+                <TableRow
+                  key={asset.id}
+                  className={`${isSelected ? 'bg-blue-50 border-l-4 border-l-blue-600' : 'hover:bg-gray-50'}`}
+                >
+                  {/* Sticky checkbox column */}
+                  <TableCell className="sticky left-0 z-10 bg-inherit w-12">
+                    <Checkbox
+                      checked={isSelected}
+                      onCheckedChange={() => handleToggle(asset.id, index, false)}
+                      onClick={(e: React.MouseEvent) => {
+                        if (e.shiftKey) {
+                          e.preventDefault();
+                          handleToggle(asset.id, index, true);
+                        }
+                      }}
+                      aria-label={`Select ${asset.text}`}
+                    />
+                  </TableCell>
+                  {columns.map((column, colIndex) => {
+                    // First column (Asset Text) is sticky
+                    const isSticky = colIndex === 0;
+                    const stickyClasses = isSticky ? 'sticky left-12 z-10 bg-inherit' : '';
+
+                    return (
+                      <TableCell
+                        key={`${asset.id}-${column.id}`}
+                        className={`${stickyClasses} ${column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left'}`}
+                        style={{ width: column.width, minWidth: column.width }}
+                      >
+                        <div className="truncate">
+                          {renderCellValue(asset, column)}
+                        </div>
+                      </TableCell>
+                    );
+                  })}
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
       </div>
 
-      <div className="flex items-center justify-between pt-4 px-1">
-        <p className="text-sm text-gray-700 font-medium">
-          {selectedCount} headline{selectedCount !== 1 ? 's' : ''} selected
-        </p>
-        <Button onClick={onNext} disabled={selectedCount === 0} size="default">
-          Next
-        </Button>
-      </div>
+      {/* Bulk Actions Bar */}
+      <BulkActionsBar
+        selectedCount={selectedCount}
+        onClear={handleClear}
+        onNext={onNext}
+      />
     </div>
   );
 });

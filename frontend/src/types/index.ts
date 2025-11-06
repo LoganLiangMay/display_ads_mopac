@@ -19,10 +19,46 @@ export interface CategoryData {
 export interface HeadlineData {
   id: string;
   category: string;
+  adId: string;
+  adGroup: string;
   text: string;
   impressions: number;
   opportunities: number;
   efficiency: number;
+  hasRichMetrics: boolean;
+  // Rich Metrics (optional)
+  clicks?: number | null;
+  conversions?: number | null;
+  ctr?: number | null;
+  cvr?: number | null;
+  cpc?: number | null;
+  cpa?: number | null;
+  revenue?: number | null;
+  spend?: number | null;
+  roas?: number | null;
+}
+
+// Asset data structure with rich metrics support (Story 3.5.6 / Epic 3.6)
+export interface Asset {
+  id: string;
+  text: string;
+  category: string;
+  adId: string;
+  adGroup: string;
+  impressions: number;
+  opportunities: number;  // expected_impressions from backend
+  efficiency: number;      // efficiency_metric from backend
+  hasRichMetrics: boolean;
+  // Rich Metrics (optional, null when hasRichMetrics: false)
+  clicks?: number | null;
+  conversions?: number | null;
+  ctr?: number | null; // Click-Through Rate (%)
+  cvr?: number | null; // Conversion Rate (%)
+  cpc?: number | null; // Cost Per Click ($)
+  cpa?: number | null; // Cost Per Acquisition ($)
+  revenue?: number | null;
+  spend?: number | null;
+  roas?: number | null; // Return on Ad Spend
 }
 
 export interface PerformanceReport {
@@ -57,9 +93,18 @@ export interface Message {
   timestamp: number;
 }
 
+// Filter types
+export interface Filter {
+  id: string;
+  metric: string;
+  operator: string;
+  value: number | string[];
+  unit?: string;
+}
+
 // App state
 export interface AppState {
-  // Threshold configuration
+  // Threshold configuration (OLD - Epic 1-2)
   thresholds: {
     lowPerformers: { minOpportunities: number; maxEfficiency: number };
     highPerformers: { minOpportunities: number; minEfficiency: number };
@@ -68,13 +113,26 @@ export interface AppState {
   // Navigation
   currentTab: 'lowPerformers' | 'highPerformers';
   currentView: 'category' | 'asset';
-  currentStep: 0 | 1 | 2 | 3;
+  currentStep: -1 | 0 | 1 | 2 | 3; // -1 = CategoryDefinition, 0 = Step 0, 1 = Step 1, etc.
 
-  // Data state
+  // Data state (OLD - Epic 1-2)
   performanceData: PerformanceReport | null;
   loadingPerformanceReport: boolean;
   selectedCategory: string | null;
   selectedHeadlines: string[];
+
+  // Epic 3.6 - Category-based state (NEW)
+  categorySource: 'ai' | 'custom' | null;
+  aiCategories: string[];
+  customCategories: string[];
+  categoryAssignments: Record<string, string>; // assetId -> category name
+  assets: Asset[];
+
+  // Filters (Story 3.5.5)
+  activeFilters: Filter[];
+
+  // Expansion state (Story 3.5.8)
+  expandedCategories: string[]; // Array of category names that are currently expanded
 
   // Suggestions state
   suggestions: Record<string, string>; // headlineId -> suggestion
@@ -95,12 +153,14 @@ export interface AppState {
   isConfirmationModalOpen: boolean;
   confirmationAction: 'apply' | 'test' | null;
   confirmationHeadline: string | null;
+  isLoading: boolean;
 }
 
 // App actions
 export interface AppActions {
+  // OLD Epic 1-2 actions
   setThresholds: (thresholds: ThresholdConfig) => void;
-  setCurrentStep: (step: 0 | 1 | 2 | 3) => void;
+  setCurrentStep: (step: -1 | 0 | 1 | 2 | 3) => void;
   setCurrentTab: (tab: 'lowPerformers' | 'highPerformers') => void;
   setCurrentView: (view: 'category' | 'asset') => void;
   setSelectedCategory: (category: string | null) => void;
@@ -116,4 +176,18 @@ export interface AppActions {
   toggleSidebar: () => void;
   addChatMessage: (message: Message) => void;
   clearChatHistory: () => void;
+  addFilter: (filter: Filter) => void;
+  removeFilter: (filterId: string) => void;
+  updateFilter: (filterId: string, updates: Partial<Filter>) => void;
+  clearAllFilters: () => void;
+
+  // Story 3.5.8 - Category expansion actions
+  toggleCategoryExpansion: (category: string) => void;
+
+  // NEW Epic 3.6 actions
+  setCategorySource: (source: 'ai' | 'custom') => void;
+  loadAICategories: () => void;
+  setCustomCategories: (categories: string[]) => void;
+  nextStep: () => void;
+  prevStep: () => void;
 }
