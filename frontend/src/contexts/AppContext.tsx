@@ -301,6 +301,7 @@ function appReducer(state: AppState, action: Action): AppState {
         aiCategories: action.payload.aiCategories,
         categoryAssignments: originalCategoryAssignments,
         categorySource: "ai", // Set default to AI
+        currentStep: 1, // Skip category definition, go straight to Step 1
       };
 
     // Filter actions (Story 3.6.3)
@@ -361,11 +362,11 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(appReducer, initialState);
 
-  // Load mock data from backend on mount
+  // Load mock data from local JSON file on mount
   useEffect(() => {
     async function loadMockData() {
       try {
-        const response = await fetch("http://localhost:3001/api/headlines");
+        const response = await fetch("/headlines.json");
         const data = await response.json();
 
         // Transform backend data to frontend Asset format
@@ -373,6 +374,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
           id: hl.id,
           text: hl.text,
           category: hl.category,
+          adId: hl.id, // Use headline ID as adId for now
+          adGroup: hl.category, // Use category as adGroup for now
           impressions: hl.impressions,
           opportunities: hl.expected_impressions,
           efficiency: hl.efficiency_metric,
@@ -397,6 +400,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const categoryAssignments: Record<string, string> = {};
         data.headlines.forEach((hl: any) => {
           categoryAssignments[hl.id] = hl.category;
+        });
+
+        console.log('📊 Loaded data:', {
+          totalAssets: assets.length,
+          categories: aiCategories,
+          sampleAssets: assets.slice(0, 5).map(a => ({ id: a.id, category: a.category, text: a.text }))
         });
 
         dispatch({

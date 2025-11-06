@@ -45,6 +45,6 @@ export function TableHead({ children, className = '', style }: TableProps) {
   );
 }
 
-export function TableCell({ children, className = '', colSpan }: TableProps) {
-  return <td className={`px-4 py-3 text-sm ${className}`} colSpan={colSpan}>{children}</td>;
+export function TableCell({ children, className = '', colSpan, style }: TableProps) {
+  return <td className={`px-4 py-3 text-sm ${className}`} colSpan={colSpan} style={style}>{children}</td>;
 }

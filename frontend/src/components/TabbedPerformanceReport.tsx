@@ -5,14 +5,11 @@ import CategoryViewTable from "./CategoryViewTable";
 import AssetViewTable from "./AssetViewTable";
 import FilterBar from "./FilterBar";
 import { filterAssets } from "../utils/filterAssets";
-import type { Filter } from "../types";
 
 interface TabbedPerformanceReportProps {
-  currentTab: "lowPerformers" | "highPerformers";
   currentView: "category" | "asset";
   selectedCategory: string | null;
   selectedHeadlines: string[];
-  onTabChange: (tab: "lowPerformers" | "highPerformers") => void;
   onViewChange: (view: "category" | "asset") => void;
   onCategoryClick: (category: string) => void;
   onSelectionChange: (ids: string[]) => void;
@@ -20,11 +17,9 @@ interface TabbedPerformanceReportProps {
 }
 
 export default function TabbedPerformanceReport({
-  currentTab,
   currentView,
   selectedCategory,
   selectedHeadlines,
-  onTabChange,
   onViewChange,
   onCategoryClick,
   onSelectionChange,
@@ -35,12 +30,19 @@ export default function TabbedPerformanceReport({
   const assets = state.assets;
   const activeFilters = state.activeFilters; // Story 3.6.3: Use filters from context
   const performanceData = state.performanceData; // Keep for backward compatibility
-  const loading = state.loadingPerformanceReport || assets.length === 0;
+  const loading = state.loadingPerformanceReport;
 
   const handleCategoryClick = (category: string) => {
     onCategoryClick(category);
     onViewChange("asset");
   };
+
+  // Story 3.6.3: Apply filters to assets using filterAssets utility
+  // Use useMemo to recompute only when filters or assets change (AC: 2)
+  const filteredAssets = useMemo(
+    () => filterAssets(assets, activeFilters),
+    [assets, activeFilters]
+  );
 
   if (loading && assets.length === 0) {
     return (
@@ -67,127 +69,66 @@ export default function TabbedPerformanceReport({
     );
   }
 
-  // Story 3.6.3: Apply filters to assets using filterAssets utility
-  // Use useMemo to recompute only when filters or assets change (AC: 2)
-  const filteredAssets = useMemo(
-    () => filterAssets(assets, activeFilters),
-    [assets, activeFilters]
-  );
-
-  // For backward compatibility with old structure
+  // For backward compatibility with old structure - always use lowPerformers data
   const currentData = performanceData
-    ? currentTab === "lowPerformers"
-      ? performanceData.lowPerformers
-      : performanceData.highPerformers
+    ? performanceData.lowPerformers
     : null;
 
   return (
     <div className="min-h-screen bg-white">
       <div className="max-w-7xl mx-auto p-6 space-y-6">
-        <h1 className="text-2xl font-bold text-gray-900">
-          Asset Performance Report
-        </h1>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-normal text-[#202124]">
+              Asset Performance Report
+            </h1>
+            <p className="text-sm text-[#5f6368] mt-1">
+              Your assets have been organized by AI into 8 categories
+            </p>
+          </div>
+          <button className="text-sm text-[#1a73e8] hover:underline font-medium">
+            Edit Categories
+          </button>
+        </div>
 
-        {/* Primary Tabs */}
+        {/* Secondary Tabs (Category/Asset View) */}
         <Tabs
-          value={currentTab}
+          value={currentView}
           onValueChange={(value) =>
-            onTabChange(value as "lowPerformers" | "highPerformers")
+            onViewChange(value as "category" | "asset")
           }
         >
-          <TabsList className="mb-6 border-b border-gray-200">
-            <TabsTrigger value="lowPerformers">
-              Low Performers ({performanceData?.lowPerformers.count || assets.length})
-            </TabsTrigger>
-            <TabsTrigger value="highPerformers">
-              High Performers ({performanceData?.highPerformers.count || 0})
-            </TabsTrigger>
+          <TabsList className="mb-4 border-b border-[#dadce0]">
+            <TabsTrigger value="category">Category View</TabsTrigger>
+            <TabsTrigger value="asset">Asset View</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="lowPerformers">
-            {/* Secondary Tabs */}
-            <Tabs
-              value={currentView}
-              onValueChange={(value) =>
-                onViewChange(value as "category" | "asset")
-              }
-            >
-              <TabsList className="mb-6 border-b border-gray-200">
-                <TabsTrigger value="category">Category View</TabsTrigger>
-                <TabsTrigger value="asset">Asset View</TabsTrigger>
-              </TabsList>
+          {/* Filter Bar - Story 3.6.3: Use context actions */}
+          <FilterBar
+            activeFilters={activeFilters}
+            onAddFilter={actions.addFilter}
+            onRemoveFilter={actions.removeFilter}
+            onClearAllFilters={actions.clearAllFilters}
+            filteredCount={filteredAssets.length}
+            totalCount={assets.length}
+          />
 
-              {/* Filter Bar - Story 3.6.3: Use context actions */}
-              <FilterBar
-                activeFilters={activeFilters}
-                onAddFilter={actions.addFilter}
-                onRemoveFilter={actions.removeFilter}
-                onClearAllFilters={actions.clearAllFilters}
-                filteredCount={filteredAssets.length}
-                totalCount={assets.length}
-              />
-
-              <TabsContent value="category">
-                <CategoryViewTable
-                  assets={filteredAssets}
-                  onCategoryClick={handleCategoryClick}
-                />
-              </TabsContent>
-
-              <TabsContent value="asset">
-                <AssetViewTable
-                  data={currentData?.assets || filteredAssets}
-                  selectedIds={selectedHeadlines}
-                  filteredCategory={selectedCategory}
-                  onSelectionChange={onSelectionChange}
-                  onNext={onNext}
-                  performerType="low"
-                />
-              </TabsContent>
-            </Tabs>
+          <TabsContent value="category">
+            <CategoryViewTable
+              assets={filteredAssets}
+              onCategoryClick={handleCategoryClick}
+            />
           </TabsContent>
 
-          <TabsContent value="highPerformers">
-            {/* Secondary Tabs */}
-            <Tabs
-              value={currentView}
-              onValueChange={(value) =>
-                onViewChange(value as "category" | "asset")
-              }
-            >
-              <TabsList className="mb-6 border-b border-gray-200">
-                <TabsTrigger value="category">Category View</TabsTrigger>
-                <TabsTrigger value="asset">Asset View</TabsTrigger>
-              </TabsList>
-
-              {/* Filter Bar - Story 3.6.3: Use context actions */}
-              <FilterBar
-                activeFilters={activeFilters}
-                onAddFilter={actions.addFilter}
-                onRemoveFilter={actions.removeFilter}
-                onClearAllFilters={actions.clearAllFilters}
-                filteredCount={filteredAssets.length}
-                totalCount={assets.length}
-              />
-
-              <TabsContent value="category">
-                <CategoryViewTable
-                  assets={filteredAssets}
-                  onCategoryClick={handleCategoryClick}
-                />
-              </TabsContent>
-
-              <TabsContent value="asset">
-                <AssetViewTable
-                  data={currentData?.assets || filteredAssets}
-                  selectedIds={selectedHeadlines}
-                  filteredCategory={selectedCategory}
-                  onSelectionChange={onSelectionChange}
-                  onNext={onNext}
-                  performerType="high"
-                />
-              </TabsContent>
-            </Tabs>
+          <TabsContent value="asset">
+            <AssetViewTable
+              data={currentData?.assets || filteredAssets}
+              selectedIds={selectedHeadlines}
+              filteredCategory={selectedCategory}
+              onSelectionChange={onSelectionChange}
+              onNext={onNext}
+              performerType="low"
+            />
           </TabsContent>
         </Tabs>
       </div>

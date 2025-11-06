@@ -22,8 +22,18 @@ export interface ColumnConfig {
 /**
  * Base columns always visible regardless of rich metrics availability
  * Story 3.5.9: Added Ad ID, Ad Group, and Category columns
+ * Asset Text is first column, followed by scrollable columns
  */
 const BASE_COLUMNS: ColumnConfig[] = [
+  {
+    id: 'text',
+    header: 'Asset Text',
+    accessor: 'text',
+    width: 280,
+    sortable: true,
+    format: 'text',
+    align: 'left'
+  },
   {
     id: 'adId',
     header: 'Ad ID',
@@ -47,15 +57,6 @@ const BASE_COLUMNS: ColumnConfig[] = [
     header: 'Category',
     accessor: 'category',
     width: 130,
-    sortable: true,
-    format: 'text',
-    align: 'left'
-  },
-  {
-    id: 'text',
-    header: 'Asset Text',
-    accessor: 'text',
-    width: 280,
     sortable: true,
     format: 'text',
     align: 'left'

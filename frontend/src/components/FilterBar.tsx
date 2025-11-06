@@ -16,17 +16,17 @@ interface FilterBarProps {
 }
 
 const AVAILABLE_METRICS = [
-  'Efficiency',
+  'Impressions',
   'Clicks',
   'Conversions',
   'CTR',
+  'ROAS',
+  'Category',
   'CVR',
   'CPC',
   'CPA',
-  'ROAS',
   'Revenue',
   'Spend',
-  'Category',
 ];
 
 export default function FilterBar({
@@ -89,12 +89,12 @@ export default function FilterBar({
                 className="fixed inset-0 z-10"
                 onClick={() => setIsDropdownOpen(false)}
               />
-              <div className="absolute top-full left-0 mt-1 w-[150px] bg-white border border-[#dadce0] rounded shadow-lg z-20">
+              <div className="absolute top-full left-0 mt-1 w-[160px] bg-white border border-[#dadce0] rounded-md shadow-lg z-20 py-1">
                 {AVAILABLE_METRICS.map((metric) => (
                   <button
                     key={metric}
                     onClick={() => handleMetricSelect(metric)}
-                    className="w-full text-left px-3 py-2 text-sm hover:bg-[#f8f9fa] first:rounded-t last:rounded-b"
+                    className="w-full text-left px-4 py-2 text-sm text-[#202124] hover:bg-[#f8f9fa] transition-colors"
                   >
                     {metric}
                   </button>

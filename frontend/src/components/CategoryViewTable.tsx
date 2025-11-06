@@ -22,7 +22,6 @@ import type { Asset } from '../types';
 interface CategoryViewTableProps {
   assets: Asset[];
   onCategoryClick: (category: string) => void;
-  filteredCategory?: string;
   sortColumn?: string;
   sortDirection?: 'asc' | 'desc';
   onSort?: (column: string) => void;
@@ -31,7 +30,6 @@ interface CategoryViewTableProps {
 export default function CategoryViewTable({
   assets,
   onCategoryClick,
-  filteredCategory,
   sortColumn = 'assetCount',
   sortDirection = 'desc',
   onSort
@@ -112,26 +110,37 @@ export default function CategoryViewTable({
 
   return (
     <div className="space-y-4">
-      <div className="border border-gray-200 rounded-lg overflow-hidden">
+      <div className="rounded-lg overflow-x-auto border border-[#dadce0]">
         <Table>
           <TableHeader>
-            <TableRow>
-              {/* Expand icon column */}
-              <TableHead className="w-10"></TableHead>
+            <TableRow className="bg-white border-b border-[#dadce0]">
+              {/* Expand icon column - sticky */}
+              <TableHead className="sticky left-0 z-20 bg-white w-12"></TableHead>
 
-              {columns.map((column) => (
-                <TableHead key={column.id} className={column.className}>
-                  <ColumnHeader
-                    label={column.label}
-                    sortKey={column.id}
-                    currentSort={sortColumn}
-                    currentDirection={sortDirection as 'asc' | 'desc'}
-                    onSort={handleSort}
-                    align={column.align}
-                    tooltip={column.tooltip}
-                  />
-                </TableHead>
-              ))}
+              {columns.map((column, index) => {
+                // First column (Category) is sticky
+                const isSticky = index === 0;
+                const stickyClasses = isSticky ? 'sticky left-12 z-20 bg-white' : '';
+
+                return (
+                  <TableHead
+                    key={column.id}
+                    className={`${stickyClasses} bg-white`}
+                    style={{ width: column.width, minWidth: column.width }}
+                  >
+                    <div className="truncate">
+                      <ColumnHeader
+                        label={column.header}
+                        tooltip={column.tooltip}
+                        sortable={column.sortable}
+                        sortDirection={sortColumn === column.id ? sortDirection : null}
+                        isActive={sortColumn === column.id}
+                        onSort={() => handleSort(column.id)}
+                      />
+                    </div>
+                  </TableHead>
+                );
+              })}
             </TableRow>
           </TableHeader>
 
@@ -143,38 +152,56 @@ export default function CategoryViewTable({
                 <React.Fragment key={row.id}>
                   {/* Category row */}
                   <TableRow
-                    className="hover:bg-gray-50 cursor-pointer h-16"
-                    onClick={() => handleCategoryClick(row.category)}
+                    className="hover:bg-[#f8f9fa] cursor-pointer border-b border-[#dadce0] transition-colors"
                   >
-                    {/* Expand icon */}
-                    <TableCell className="p-0">
-                      <ExpandIcon
-                        isExpanded={isExpanded}
-                        onClick={() => handleToggleExpansion(row.category)}
-                      />
+                    {/* Expand icon - sticky */}
+                    <TableCell className="sticky left-0 z-10 bg-inherit w-12 px-2 py-4">
+                      <div
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleToggleExpansion(row.category);
+                        }}
+                        className="cursor-pointer"
+                      >
+                        <ExpandIcon
+                          isExpanded={isExpanded}
+                          onClick={() => {}}
+                        />
+                      </div>
                     </TableCell>
 
                     {/* Category data cells */}
-                    {columns.map((column) => {
+                    {columns.map((column, colIndex) => {
                       const value = row[column.accessor as keyof typeof row];
+                      const alignClass = column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left';
+                      // First column (Category) is sticky
+                      const isSticky = colIndex === 0;
+                      const stickyClasses = isSticky ? 'sticky left-12 z-10 bg-inherit' : '';
 
                       return (
                         <TableCell
                           key={column.id}
-                          className={column.cellClassName}
+                          className={`${stickyClasses} ${alignClass} py-4`}
+                          style={{ width: column.width, minWidth: column.width }}
+                          onClick={() => handleCategoryClick(row.category)}
                         >
-                          {column.id === 'category' ? (
-                            <div className="flex flex-col gap-0.5">
-                              <span className="font-medium">{row.category}</span>
-                              {row.richMetricsCount > 0 && row.richMetricsCount < row.assetCount && (
-                                <span className="text-xs text-gray-500">
-                                  {row.richMetricsCount}/{row.assetCount} with full metrics
-                                </span>
-                              )}
-                            </div>
-                          ) : (
-                            formatMetricValue(value, column.format)
-                          )}
+                          <div className="truncate">
+                            {column.id === 'category' ? (
+                              <div className="flex flex-col gap-1">
+                                <span className="font-medium text-[#202124] truncate">{row.category}</span>
+                                {(row as Asset & { richMetricsCount?: number; assetCount?: number }).richMetricsCount &&
+                                 (row as Asset & { richMetricsCount?: number; assetCount?: number }).assetCount &&
+                                 (row as Asset & { richMetricsCount?: number; assetCount?: number }).richMetricsCount! > 0 &&
+                                 (row as Asset & { richMetricsCount?: number; assetCount?: number }).richMetricsCount! < (row as Asset & { richMetricsCount?: number; assetCount?: number }).assetCount! && (
+                                  <span className="text-xs text-[#5f6368] truncate">
+                                    {(row as Asset & { richMetricsCount?: number; assetCount?: number }).richMetricsCount}/{(row as Asset & { richMetricsCount?: number; assetCount?: number }).assetCount} with full metrics
+                                  </span>
+                                )}
+                              </div>
+                            ) : (
+                              formatMetricValue(value as number | null | undefined, column.format)
+                            )}
+                          </div>
                         </TableCell>
                       );
                     })}
@@ -182,8 +209,8 @@ export default function CategoryViewTable({
 
                   {/* Expanded category view */}
                   {isExpanded && (
-                    <TableRow>
-                      <TableCell colSpan={columns.length + 1} className="p-4 bg-gray-50">
+                    <TableRow className="bg-[#f8f9fa]">
+                      <TableCell colSpan={columns.length + 1} className="p-4 border-b border-[#dadce0]">
                         <ExpandedCategoryView
                           category={row.category}
                           assets={assets}
@@ -198,8 +225,8 @@ export default function CategoryViewTable({
         </Table>
       </div>
 
-      <p className="text-sm text-gray-600 flex items-start gap-1 px-1">
-        <span>💡</span>
+      <p className="text-sm text-[#5f6368] flex items-start gap-2 px-1">
+        <span className="text-base">💡</span>
         <span>Click a category row to filter Asset View, or click the arrow to expand and see individual assets</span>
       </p>
     </div>

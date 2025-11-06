@@ -56,10 +56,10 @@ export function TabsTrigger({ value, children, className = '' }: TabsTriggerProp
     <button
       type="button"
       onClick={() => onValueChange(value)}
-      className={`px-4 py-2 text-sm font-medium transition-all border-b-2 bg-transparent ${
+      className={`px-4 py-3 text-sm font-medium transition-all border-b-2 bg-transparent ${
         isActive
-          ? 'border-blue-500 text-blue-600'
-          : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300'
+          ? 'border-[#1a73e8] text-[#1a73e8]'
+          : 'border-transparent text-[#5f6368] hover:text-[#202124]'
       } ${className}`}
     >
       {children}

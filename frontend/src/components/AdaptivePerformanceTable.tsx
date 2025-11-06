@@ -39,8 +39,8 @@ function AdaptivePerformanceTableComponent({
   // Memoize column configuration (use custom columns if provided, otherwise determine from assets)
   const columns = useMemo(() => customColumns || getVisibleColumns(assets), [customColumns, assets]);
 
-  // Check if we have rich metrics columns
-  const hasRichMetrics = columns.length > 4;
+  // Check if we have rich metrics columns (base columns: 7, with rich metrics: 16)
+  const hasRichMetrics = columns.length > 7;
 
   // Memoize sorted asset data
   const sortedAssets = useMemo(() => {
@@ -153,7 +153,7 @@ function AdaptivePerformanceTableComponent({
       if (textValue.length > 50) {
         return (
           <Tooltip content={textValue}>
-            <span className="block truncate max-w-[280px]">{textValue}</span>
+            <span className="cursor-help">{textValue}</span>
           </Tooltip>
         );
       }
@@ -192,7 +192,8 @@ function AdaptivePerformanceTableComponent({
         <TableHeader>
           <TableRow>
             {columns.map((column, index) => {
-              const isSticky = index < 3; // First 3 columns are sticky
+              // Only first column (Asset Text) is sticky
+              const isSticky = index === 0;
               const stickyClasses = isSticky && hasRichMetrics
                 ? 'sticky left-0 bg-white z-20'
                 : '';
@@ -201,16 +202,18 @@ function AdaptivePerformanceTableComponent({
                 <TableHead
                   key={column.id}
                   className={`${getAlignmentClass(column.align)} ${stickyClasses}`}
-                  style={{ width: column.width }}
+                  style={{ width: column.width, minWidth: column.width }}
                 >
-                  <ColumnHeader
-                    label={column.header}
-                    tooltip={column.tooltip}
-                    sortable={column.sortable}
-                    sortDirection={sortColumn === column.id ? sortDirection : null}
-                    isActive={sortColumn === column.id}
-                    onSort={() => column.sortable && handleSort(column.id)}
-                  />
+                  <div className="truncate">
+                    <ColumnHeader
+                      label={column.header}
+                      tooltip={column.tooltip}
+                      sortable={column.sortable}
+                      sortDirection={sortColumn === column.id ? sortDirection : null}
+                      isActive={sortColumn === column.id}
+                      onSort={() => column.sortable && handleSort(column.id)}
+                    />
+                  </div>
                 </TableHead>
               );
             })}
@@ -231,7 +234,8 @@ function AdaptivePerformanceTableComponent({
                 className={onRowClick ? 'cursor-pointer hover:bg-gray-50' : ''}
               >
                 {columns.map((column, index) => {
-                  const isSticky = index < 3; // First 3 columns are sticky
+                  // Only first column (Asset Text) is sticky
+                  const isSticky = index === 0;
                   const stickyClasses = isSticky && hasRichMetrics
                     ? 'sticky left-0 bg-white z-10'
                     : '';
@@ -240,8 +244,11 @@ function AdaptivePerformanceTableComponent({
                     <TableCell
                       key={`${asset.id}-${column.id}`}
                       className={`${getAlignmentClass(column.align)} ${stickyClasses}`}
+                      style={{ width: column.width, minWidth: column.width }}
                     >
-                      {renderCellValue(asset, column)}
+                      <div className="truncate">
+                        {renderCellValue(asset, column)}
+                      </div>
                     </TableCell>
                   );
                 })}

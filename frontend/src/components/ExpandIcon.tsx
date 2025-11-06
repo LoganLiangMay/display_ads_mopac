@@ -12,14 +12,14 @@ export function ExpandIcon({ isExpanded, onClick }: ExpandIconProps) {
         e.stopPropagation();
         onClick();
       }}
-      className="w-10 h-full flex items-center justify-center text-gray-600 hover:text-gray-400 transition-colors cursor-pointer"
+      className="w-8 h-8 flex items-center justify-center text-[#5f6368] hover:text-[#202124] hover:bg-[#f8f9fa] rounded transition-colors cursor-pointer"
       aria-label={isExpanded ? 'Collapse category' : 'Expand category'}
       aria-expanded={isExpanded}
     >
       {isExpanded ? (
-        <ChevronDown className="w-3.5 h-3.5" />
+        <ChevronDown className="w-4 h-4" />
       ) : (
-        <ChevronRight className="w-3.5 h-3.5" />
+        <ChevronRight className="w-4 h-4" />
       )}
     </button>
   );

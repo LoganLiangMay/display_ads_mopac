@@ -5,7 +5,7 @@ import { ColumnHeader } from './ColumnHeader';
 import { getVisibleColumns, type ColumnConfig } from '../utils/tableColumns';
 import { sortAssets, toggleSortDirection, type SortDirection } from '../utils/sortAssets';
 import { formatMetricValue } from '../utils/formatMetrics';
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from './ui/tooltip';
+import { Tooltip } from './ui/tooltip';
 import { headlinesToAssets } from '../utils/dataTransformations';
 import BulkActionsBar from './BulkActionsBar';
 import type { HeadlineData, Asset } from '../types';
@@ -131,16 +131,9 @@ const AssetViewTable = React.memo(function AssetViewTable({
         column.id !== 'efficiency' && column.id !== 'hasRichMetrics') {
       if (!asset.hasRichMetrics || value === null || value === undefined) {
         return (
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="text-gray-400 cursor-help">--</span>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Rich metrics not available for this asset</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          <Tooltip content="Rich metrics not available for this asset">
+            <span className="text-gray-400 cursor-help">--</span>
+          </Tooltip>
         );
       }
     }
@@ -153,16 +146,9 @@ const AssetViewTable = React.memo(function AssetViewTable({
     // Text truncation with tooltip for Asset Text column
     if (column.id === 'text' && typeof value === 'string' && value.length > 40) {
       return (
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="block truncate max-w-[280px] cursor-help">{value}</span>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p className="max-w-sm">{value}</p>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <Tooltip content={value}>
+          <span className="cursor-help">{value}</span>
+        </Tooltip>
       );
     }
 
@@ -170,7 +156,6 @@ const AssetViewTable = React.memo(function AssetViewTable({
   }, []);
 
   const selectedCount = selectedIds.length;
-  const hasRichMetrics = columns.length > 7; // More than base columns (7: adId, adGroup, category, text, imp, opp, efficiency)
   const allSelected = selectedCount === sortedAssets.length && sortedAssets.length > 0;
   const someSelected = selectedCount > 0 && selectedCount < sortedAssets.length;
 
@@ -178,7 +163,7 @@ const AssetViewTable = React.memo(function AssetViewTable({
     <div className="space-y-4">
       {/* Result count */}
       <p className="text-sm text-gray-600 px-1">
-        {filteredData.length} {performerType} performer{filteredData.length !== 1 ? 's' : ''} found
+        {filteredData.length} asset{filteredData.length !== 1 ? 's' : ''} found
       </p>
 
       {/* Category filter badge */}
@@ -198,11 +183,12 @@ const AssetViewTable = React.memo(function AssetViewTable({
       )}
 
       {/* Table */}
-      <div className={`border border-gray-200 rounded-lg ${hasRichMetrics ? 'overflow-x-auto' : 'overflow-hidden'}`}>
+      <div className="border border-gray-200 rounded-lg overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow className="bg-gray-50">
-              <TableHead className="w-12 sticky left-0 bg-gray-50 z-20">
+              {/* Sticky checkbox column */}
+              <TableHead className="sticky left-0 z-20 bg-gray-50 w-12">
                 <Checkbox
                   checked={allSelected}
                   indeterminate={someSelected}
@@ -211,25 +197,26 @@ const AssetViewTable = React.memo(function AssetViewTable({
                 />
               </TableHead>
               {columns.map((column, index) => {
-                // First 2 columns after checkbox are sticky
-                const isSticky = index < 2 && hasRichMetrics;
-                const stickyClasses = isSticky ? 'sticky bg-gray-50 z-20' : '';
-                const leftOffset = index === 0 ? 'left-12' : index === 1 ? 'left-[182px]' : '';
+                // First column (Asset Text) is sticky
+                const isSticky = index === 0;
+                const stickyClasses = isSticky ? 'sticky left-12 z-20 bg-gray-50' : '';
 
                 return (
                   <TableHead
                     key={column.id}
-                    className={`${column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left'} ${stickyClasses} ${leftOffset}`}
-                    style={{ width: column.width }}
+                    className={`${stickyClasses} ${column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left'}`}
+                    style={{ width: column.width, minWidth: column.width }}
                   >
-                    <ColumnHeader
-                      label={column.header}
-                      tooltip={column.tooltip}
-                      sortable={column.sortable}
-                      sortDirection={sortColumn === column.id ? sortDirection : null}
-                      isActive={sortColumn === column.id}
-                      onSort={() => column.sortable && handleSort(column.id)}
-                    />
+                    <div className="truncate">
+                      <ColumnHeader
+                        label={column.header}
+                        tooltip={column.tooltip}
+                        sortable={column.sortable}
+                        sortDirection={sortColumn === column.id ? sortDirection : null}
+                        isActive={sortColumn === column.id}
+                        onSort={() => column.sortable && handleSort(column.id)}
+                      />
+                    </div>
                   </TableHead>
                 );
               })}
@@ -243,7 +230,8 @@ const AssetViewTable = React.memo(function AssetViewTable({
                   key={asset.id}
                   className={`${isSelected ? 'bg-blue-50 border-l-4 border-l-blue-600' : 'hover:bg-gray-50'}`}
                 >
-                  <TableCell className="sticky left-0 bg-inherit z-10">
+                  {/* Sticky checkbox column */}
+                  <TableCell className="sticky left-0 z-10 bg-inherit w-12">
                     <Checkbox
                       checked={isSelected}
                       onCheckedChange={() => handleToggle(asset.id, index, false)}
@@ -257,17 +245,19 @@ const AssetViewTable = React.memo(function AssetViewTable({
                     />
                   </TableCell>
                   {columns.map((column, colIndex) => {
-                    // First 2 columns after checkbox are sticky
-                    const isSticky = colIndex < 2 && hasRichMetrics;
-                    const stickyClasses = isSticky ? 'sticky bg-inherit z-10' : '';
-                    const leftOffset = colIndex === 0 ? 'left-12' : colIndex === 1 ? 'left-[182px]' : '';
+                    // First column (Asset Text) is sticky
+                    const isSticky = colIndex === 0;
+                    const stickyClasses = isSticky ? 'sticky left-12 z-10 bg-inherit' : '';
 
                     return (
                       <TableCell
                         key={`${asset.id}-${column.id}`}
-                        className={`${column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left'} ${stickyClasses} ${leftOffset}`}
+                        className={`${stickyClasses} ${column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left'}`}
+                        style={{ width: column.width, minWidth: column.width }}
                       >
-                        {renderCellValue(asset, column)}
+                        <div className="truncate">
+                          {renderCellValue(asset, column)}
+                        </div>
                       </TableCell>
                     );
                   })}

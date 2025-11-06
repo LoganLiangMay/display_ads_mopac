@@ -53,25 +53,25 @@ export function ExpandedCategoryView({
   }, []);
 
   return (
-    <div className="bg-gray-50 border border-gray-200 rounded ml-5 p-3">
-      <div className="overflow-hidden rounded-md border border-gray-200 bg-white">
-        <div className="text-xs">
-          <AdaptivePerformanceTable
-            assets={displayedAssets}
-            currentSortColumn={sortColumn}
-            currentSortDirection={sortDirection}
-            onSort={handleSort}
-          />
-        </div>
+    <div className="bg-white border border-[#e8eaed] rounded-md ml-8 overflow-hidden">
+      <div className="text-xs">
+        <AdaptivePerformanceTable
+          assets={displayedAssets}
+          currentSortColumn={sortColumn}
+          currentSortDirection={sortDirection}
+          onSort={handleSort}
+        />
       </div>
 
       {showMoreButton && (
-        <button
-          onClick={handleShowMore}
-          className="mt-3 text-sm text-blue-600 hover:underline bg-transparent px-3 py-2"
-        >
-          Show {hiddenCount} more asset{hiddenCount !== 1 ? 's' : ''}
-        </button>
+        <div className="border-t border-[#e8eaed] px-4 py-3">
+          <button
+            onClick={handleShowMore}
+            className="text-sm text-[#1a73e8] hover:underline font-medium"
+          >
+            Show {hiddenCount} more asset{hiddenCount !== 1 ? 's' : ''}
+          </button>
+        </div>
       )}
     </div>
   );
