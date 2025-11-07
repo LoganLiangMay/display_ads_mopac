@@ -1,7 +1,6 @@
 // Headline data structure
 export interface Headline {
   id: string;
-  category: string;
   assetText: string;
   impressions: number;
   opportunities: number;
@@ -9,16 +8,8 @@ export interface Headline {
 }
 
 // Performance Report data structures
-export interface CategoryData {
-  category: string;
-  impressions: number;
-  opportunities: number;
-  efficiency: number;
-}
-
 export interface HeadlineData {
   id: string;
-  category: string;
   adId: string;
   adGroup: string;
   text: string;
@@ -42,7 +33,6 @@ export interface HeadlineData {
 export interface Asset {
   id: string;
   text: string;
-  category: string;
   adId: string;
   adGroup: string;
   impressions: number;
@@ -63,12 +53,10 @@ export interface Asset {
 
 export interface PerformanceReport {
   lowPerformers: {
-    categories: CategoryData[];
     assets: HeadlineData[];
     count: number;
   };
   highPerformers: {
-    categories: CategoryData[];
     assets: HeadlineData[];
     count: number;
   };
@@ -112,27 +100,18 @@ export interface AppState {
 
   // Navigation
   currentTab: 'lowPerformers' | 'highPerformers';
-  currentView: 'category' | 'asset';
   currentStep: -1 | 0 | 1 | 2 | 3; // -1 = CategoryDefinition, 0 = Step 0, 1 = Step 1, etc.
 
   // Data state (OLD - Epic 1-2)
   performanceData: PerformanceReport | null;
   loadingPerformanceReport: boolean;
-  selectedCategory: string | null;
   selectedHeadlines: string[];
 
-  // Epic 3.6 - Category-based state (NEW)
-  categorySource: 'ai' | 'custom' | null;
-  aiCategories: string[];
-  customCategories: string[];
-  categoryAssignments: Record<string, string>; // assetId -> category name
+  // Assets
   assets: Asset[];
 
   // Filters (Story 3.5.5)
   activeFilters: Filter[];
-
-  // Expansion state (Story 3.5.8)
-  expandedCategories: string[]; // Array of category names that are currently expanded
 
   // Suggestions state
   suggestions: Record<string, string>; // headlineId -> suggestion
@@ -144,10 +123,6 @@ export interface AppState {
   // Brainstorm (Path D)
   conversationHistory: Message[];
   brainstormSuggestions: string[];
-
-  // AI Sidebar state
-  isSidebarOpen: boolean;
-  chatMessages: Message[];
 
   // UI state
   isConfirmationModalOpen: boolean;
@@ -162,8 +137,6 @@ export interface AppActions {
   setThresholds: (thresholds: ThresholdConfig) => void;
   setCurrentStep: (step: -1 | 0 | 1 | 2 | 3) => void;
   setCurrentTab: (tab: 'lowPerformers' | 'highPerformers') => void;
-  setCurrentView: (view: 'category' | 'asset') => void;
-  setSelectedCategory: (category: string | null) => void;
   toggleHeadlineSelection: (id: string) => void;
   setSelectedHeadlines: (ids: string[]) => void;
   setSuggestion: (headlineId: string, suggestion: string) => void;
@@ -173,21 +146,10 @@ export interface AppActions {
   setBrainstormSuggestions: (suggestions: string[]) => void;
   openConfirmationModal: (action: 'apply' | 'test', headlineId: string) => void;
   closeConfirmationModal: () => void;
-  toggleSidebar: () => void;
-  addChatMessage: (message: Message) => void;
-  clearChatHistory: () => void;
   addFilter: (filter: Filter) => void;
   removeFilter: (filterId: string) => void;
   updateFilter: (filterId: string, updates: Partial<Filter>) => void;
   clearAllFilters: () => void;
-
-  // Story 3.5.8 - Category expansion actions
-  toggleCategoryExpansion: (category: string) => void;
-
-  // NEW Epic 3.6 actions
-  setCategorySource: (source: 'ai' | 'custom') => void;
-  loadAICategories: () => void;
-  setCustomCategories: (categories: string[]) => void;
   nextStep: () => void;
   prevStep: () => void;
 }

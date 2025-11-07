@@ -21,15 +21,13 @@ interface ReplacementPanelProps {
  * Fetches a suggestion for a headline from the API
  */
 async function fetchSuggestion(
-  originalHeadline: string,
-  category: string
+  originalHeadline: string
 ): Promise<string> {
   const response = await fetch("/api/suggestions", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       original_headline: originalHeadline,
-      category: category,
     }),
   });
 
@@ -66,8 +64,7 @@ export default function ReplacementPanel({
         setLoadingSuggestion(headline.id, true);
         try {
           const suggestion = await fetchSuggestion(
-            headline.text,
-            headline.category
+            headline.text
           );
           setSuggestion(headline.id, suggestion);
         } catch (error) {
