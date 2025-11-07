@@ -5,26 +5,12 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { OptimizationMetric } from "@/types";
-
-// Import AVAILABLE_METRICS from BalanceSheetTable
-const AVAILABLE_METRICS: OptimizationMetric[] = [
-  "Impressions",
-  "Clicks",
-  "Conversions",
-  "CTR",
-  "ROAS",
-  "CVR",
-  "CPC",
-  "CPA",
-  "Revenue",
-  "Spend",
-];
+import { AVAILABLE_METRICS } from "@/lib/constants";
 
 interface OptimizationMetricModalProps {
   isOpen: boolean;
   onClose: () => void;
   onContinue: (metric: OptimizationMetric) => void;
-  selectedAssetIds: string[];
 }
 
 export function OptimizationMetricModal({
@@ -32,7 +18,8 @@ export function OptimizationMetricModal({
   onClose,
   onContinue,
 }: OptimizationMetricModalProps) {
-  const [selectedMetric, setSelectedMetric] = useState<OptimizationMetric>("CTR");
+  // AC4: Default selection should be ROAS per story requirements
+  const [selectedMetric, setSelectedMetric] = useState<OptimizationMetric>("ROAS");
 
   const handleContinue = () => {
     onContinue(selectedMetric);

@@ -14,6 +14,7 @@ import { Plus } from "lucide-react";
 import FilterChip from "../FilterChip";
 import FilterConfigModal from "../FilterConfigModal";
 import type { Asset, Filter } from "@/types";
+import { AVAILABLE_METRICS } from "@/lib/constants";
 
 type SortDirection = "asc" | "desc";
 
@@ -33,19 +34,6 @@ interface BalanceSheetTableProps {
   onMarkAsUnderPerformers?: (assetIds: number[]) => void;
   onSelectionChange?: (assetIds: number[]) => void;
 }
-
-const AVAILABLE_METRICS = [
-  "Impressions",
-  "Clicks",
-  "Conversions",
-  "CTR",
-  "ROAS",
-  "CVR",
-  "CPC",
-  "CPA",
-  "Revenue",
-  "Spend",
-];
 
 export function BalanceSheetTable({
   assets,

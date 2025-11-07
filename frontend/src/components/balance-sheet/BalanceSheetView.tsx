@@ -36,6 +36,8 @@ export function BalanceSheetView() {
 
   const handleModalContinue = async (metric: OptimizationMetric) => {
     try {
+      // TODO: Replace hardcoded URL with environment variable (violates coding standards)
+      // Should use: const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
       const response = await fetch("http://localhost:3001/api/suggestions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -111,7 +113,6 @@ export function BalanceSheetView() {
         isOpen={isModalOpen}
         onClose={handleModalClose}
         onContinue={handleModalContinue}
-        selectedAssetIds={selectedAssetIds.map(id => id.toString())}
       />
     </div>
   );
