@@ -1,6 +1,9 @@
-# Epic 2: Fix Existing Bugs (SECOND - STABILIZE)
+# Epic 2: Fix Existing Bugs (DEFERRED)
 
-**Epic Goal**: Stabilize codebase by fixing known bugs after cleanup, especially filtering issues.
+**Status**: DEFERRED - Stories moved to Epic 8 (Stretch Goals)
+**Reason**: UI not yet visible, bugs unknown. Will address during post-MVP bug triage (Epic 8.6-8.8).
+
+**Epic Goal**: ~~Stabilize codebase by fixing known bugs after cleanup, especially filtering issues.~~
 
 **Integration Requirements**:
 - Ensure filtering works correctly with existing schema (before new schema migration)

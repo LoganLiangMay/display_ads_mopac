@@ -88,19 +88,6 @@ export function getHeadlines(): Headline[] {
 }
 
 /**
- * Returns headlines filtered by category
- * @param category - Category to filter by
- * @returns Array of headlines matching the category
- * @throws Error if data not loaded
- */
-export function getHeadlinesByCategory(category: string): Headline[] {
-  if (!cachedHeadlines) {
-    throw new Error('Headlines data not loaded. Call loadHeadlines() first.');
-  }
-  return cachedHeadlines.filter(h => h.category === category);
-}
-
-/**
  * Returns metadata about the loaded headlines
  * @returns Metadata object
  * @throws Error if data not loaded
@@ -122,7 +109,6 @@ export interface FilterOptions {
   minEfficiency?: number;
   maxEfficiency?: number;
   hasRichMetrics?: boolean;
-  category?: string;
 }
 
 export function filterHeadlinesByThresholds(options: FilterOptions): Headline[] {
@@ -142,10 +128,6 @@ export function filterHeadlinesByThresholds(options: FilterOptions): Headline[] 
 
   if (options.hasRichMetrics !== undefined) {
     filtered = filtered.filter(h => h.hasRichMetrics === options.hasRichMetrics);
-  }
-
-  if (options.category) {
-    filtered = filtered.filter(h => h.category === options.category);
   }
 
   return filtered;

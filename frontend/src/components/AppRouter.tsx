@@ -1,6 +1,4 @@
-import { useState } from "react";
 import { useAppContext } from "@/contexts/AppContext";
-import TabbedPerformanceReport from "./TabbedPerformanceReport";
 import ReplacementPanel from "./ReplacementPanel";
 import { BrainstormChat } from "./BrainstormChat";
 import { CategoryDefinition } from "./CategoryDefinition";
@@ -9,9 +7,6 @@ import type { HeadlineData } from "@/types";
 
 export default function AppRouter() {
   const { state, actions } = useAppContext();
-  const [brainstormHeadlineId, setBrainstormHeadlineId] = useState<
-    string | null
-  >(null);
 
   // Get selected headlines data from AppContext performanceData
   const getSelectedHeadlines = (): HeadlineData[] => {
@@ -83,9 +78,6 @@ export default function AppRouter() {
           onGenerateVariants={(headlineId) => {
             console.log("Generate variants for:", headlineId);
             // Future: Story 1.5
-          }}
-          onBrainstorm={(headlineId) => {
-            setBrainstormHeadlineId(headlineId);
           }}
           onDone={() => actions.prevStep()}
           setSuggestion={actions.setSuggestion}

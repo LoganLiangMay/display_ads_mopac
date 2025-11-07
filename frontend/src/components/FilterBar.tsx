@@ -21,7 +21,6 @@ const AVAILABLE_METRICS = [
   'Conversions',
   'CTR',
   'ROAS',
-  'Category',
   'CVR',
   'CPC',
   'CPA',
