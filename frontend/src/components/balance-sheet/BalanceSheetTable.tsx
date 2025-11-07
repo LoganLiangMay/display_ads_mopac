@@ -92,9 +92,9 @@ export function BalanceSheetTable({
 
   const SortIcon = ({ active, direction }: { active: boolean; direction: SortDirection }) => {
     if (!active) {
-      return <span className="ml-1 text-gray-400">↕</span>;
+      return null;
     }
-    return <span className="ml-1">{direction === 'asc' ? '↑' : '↓'}</span>;
+    return <span className="ml-1 text-xs">{direction === 'asc' ? '(asc)' : '(desc)'}</span>;
   };
 
   const columns: Array<{ key: keyof Asset; label: string; align?: 'left' | 'right' }> = [
