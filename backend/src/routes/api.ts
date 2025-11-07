@@ -13,6 +13,7 @@ import { applySorting, SortableField, SortDirection } from '../utils/sorting';
 import { applyPagination } from '../utils/pagination';
 import { getAdContext } from '../services/ads.service';
 import { getSuggestions } from '../services/suggestions.service';
+import { scoreSemanticRelevance } from '../services/semantic.service';
 
 const router = Router();
 
@@ -246,61 +247,127 @@ router.post('/suggestions', async (req: Request, res: Response) => {
         return;
       }
 
-      // Get global suggestions sorted by optimization metric
-      // Use first selected asset's adId for de-duplication context
+      // Get all assets to look up each asset's adId
       const allAssets = getAssets();
-      const firstAsset = allAssets.find(a => a.id.toString() === assetIds[0]);
 
-      if (!firstAsset) {
-        res.status(400).json({
-          error: 'First asset not found',
-          code: 'ASSET_NOT_FOUND'
-        });
-        return;
-      }
-
-      // Get global suggestions for the ad, sorted by metric
-      const suggestionsResponse = await getSuggestions(
-        firstAsset.adId.toString(),
-        optimizationMetric as any,
-        assetIds.length * 3 // Get more suggestions than needed to ensure uniqueness
-      );
-
-      // Map each selected assetId to a unique suggestion
+      // Map each selected assetId to a suggestion deduplicated against its own ad
       const results = [];
-      const usedSuggestions = new Set<string>();
+      const usedSuggestions = new Set<string>(); // Track used suggestions globally to avoid duplicates
 
       for (let i = 0; i < assetIds.length; i++) {
         const assetId = assetIds[i];
 
-        // Find next unused suggestion
-        const suggestion = suggestionsResponse.suggestions.find(
-          s => !usedSuggestions.has(s.assetText)
-        );
+        // Find the asset to get its adId
+        const asset = allAssets.find(a => a.id.toString() === assetId);
 
-        if (suggestion) {
-          usedSuggestions.add(suggestion.assetText);
-          results.push({
-            assetId: assetId,
-            suggestion: suggestion.assetText,
-            metrics: {
-              impressions: suggestion.impressions,
-              clicks: suggestion.clicks,
-              ctr: suggestion.ctr,
-              conversions: suggestion.conversions,
-              cvr: suggestion.cvr,
-              revenue: suggestion.revenue,
-              roas: suggestion.roas,
-            }
-          });
-        } else {
-          // No more unique suggestions available
+        if (!asset) {
           results.push({
             assetId: assetId,
             suggestion: 'No suggestions available',
             metrics: null
           });
+          continue;
         }
+
+        // Get more suggestions than needed for semantic filtering
+        const suggestionsResponse = await getSuggestions(
+          asset.adId.toString(),
+          optimizationMetric as any,
+          20 // Get top 20 candidates for semantic filtering
+        );
+
+        // Filter out already-used suggestions
+        const unusedSuggestions = suggestionsResponse.suggestions.filter(
+          s => !usedSuggestions.has(s.assetText)
+        );
+
+        if (unusedSuggestions.length === 0) {
+          results.push({
+            assetId: assetId,
+            suggestion: 'No suggestions available',
+            metrics: null,
+            relevanceScore: null,
+            reasoning: null
+          });
+          continue;
+        }
+
+        // Apply semantic filtering to rank by relevance
+        const semanticScores = await scoreSemanticRelevance(
+          asset.adId.toString(),
+          unusedSuggestions.slice(0, 10) // Score top 10 candidates
+        );
+
+        // Combine performance score (normalized) with relevance score
+        // Performance weight: 60%, Relevance weight: 40%
+        const maxMetric = Math.max(...unusedSuggestions.slice(0, 10).map(s => {
+          if (optimizationMetric === 'CTR') return s.ctr;
+          if (optimizationMetric === 'ROAS') return s.roas;
+          if (optimizationMetric === 'CVR') return s.cvr;
+          if (optimizationMetric === 'Conversions') return s.conversions;
+          if (optimizationMetric === 'Revenue') return s.revenue;
+          return s.roas;
+        }));
+
+        const scoredCandidates = unusedSuggestions.slice(0, 10).map((sug, idx) => {
+          const performanceMetric = (() => {
+            if (optimizationMetric === 'CTR') return sug.ctr;
+            if (optimizationMetric === 'ROAS') return sug.roas;
+            if (optimizationMetric === 'CVR') return sug.cvr;
+            if (optimizationMetric === 'Conversions') return sug.conversions;
+            if (optimizationMetric === 'Revenue') return sug.revenue;
+            return sug.roas;
+          })();
+
+          const normalizedPerformance = maxMetric > 0 ? (performanceMetric / maxMetric) * 100 : 0;
+          const relevance = semanticScores.results[idx]?.relevanceScore || 0;
+          const combinedScore = (normalizedPerformance * 0.6) + (relevance * 0.4);
+
+          return {
+            suggestion: sug,
+            semanticScore: semanticScores.results[idx],
+            combinedScore
+          };
+        });
+
+        // Filter out low-relevance suggestions (< 50)
+        const relevantCandidates = scoredCandidates.filter(
+          c => c.semanticScore.relevanceScore >= 50
+        );
+
+        if (relevantCandidates.length === 0) {
+          // No relevant suggestions found
+          results.push({
+            assetId: assetId,
+            suggestion: 'No relevant suggestions available',
+            metrics: null,
+            relevanceScore: null,
+            reasoning: 'All candidates scored below relevance threshold (50)'
+          });
+          continue;
+        }
+
+        // Sort by combined score and pick the best
+        relevantCandidates.sort((a, b) => b.combinedScore - a.combinedScore);
+        const bestCandidate = relevantCandidates[0];
+
+        usedSuggestions.add(bestCandidate.suggestion.assetText);
+        results.push({
+          assetId: assetId,
+          suggestion: bestCandidate.suggestion.assetText,
+          metrics: {
+            impressions: bestCandidate.suggestion.impressions,
+            clicks: bestCandidate.suggestion.clicks,
+            ctr: bestCandidate.suggestion.ctr,
+            conversions: bestCandidate.suggestion.conversions,
+            cvr: bestCandidate.suggestion.cvr,
+            revenue: bestCandidate.suggestion.revenue,
+            roas: bestCandidate.suggestion.roas,
+          },
+          relevanceScore: bestCandidate.semanticScore.relevanceScore,
+          reasoning: bestCandidate.semanticScore.reasoning,
+          combinedScore: Math.round(bestCandidate.combinedScore)
+        });
       }
 
       // Send response
@@ -711,6 +778,82 @@ router.get('/debug/asset-ids', (req: Request, res: Response) => {
     });
   } catch (error) {
     res.status(500).json({ error: 'Failed to get asset IDs' });
+  }
+});
+
+/**
+ * POST /api/variations
+ * Create ad variation using find-and-replace (Story 9.6 - mock endpoint)
+ */
+router.post('/variations', async (req: Request, res: Response) => {
+  const startTime = Date.now();
+
+  try {
+    // Extract request body fields
+    const {
+      campaigns,
+      findText,
+      replaceWith,
+      targetFields,
+      matchCase,
+      matchWholeWords,
+      variationName,
+      startDate,
+      endDate,
+      experimentSplit
+    } = req.body;
+
+    // Validate required fields
+    if (!campaigns || !findText || !replaceWith || !variationName || !startDate || !endDate) {
+      res.status(400).json({
+        success: false,
+        error: 'Missing required fields: campaigns, findText, replaceWith, variationName, startDate, endDate',
+        code: 'MISSING_FIELDS'
+      });
+      return;
+    }
+
+    // Log request for debugging
+    console.log('[API] POST /api/variations - Creating ad variation:');
+    console.log('  Campaigns:', campaigns);
+    console.log('  Find:', findText);
+    console.log('  Replace:', replaceWith);
+    console.log('  Target:', targetFields);
+    console.log('  Match case:', matchCase);
+    console.log('  Match whole words:', matchWholeWords);
+    console.log('  Variation name:', variationName);
+    console.log('  Start date:', startDate);
+    console.log('  End date:', endDate);
+    console.log('  Experiment split:', experimentSplit);
+
+    // Generate mock UUID for variation ID
+    const variationId = `var-${Math.random().toString(36).substring(2, 15)}-${Date.now()}`;
+
+    // Mock success response
+    const response = {
+      success: true,
+      variationId,
+      message: 'Variation created successfully'
+    };
+
+    // Send response
+    res.json(response);
+
+    // Log request performance
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.log(`[${timestamp}] POST /api/variations 200 ${latency}ms`);
+
+  } catch (error) {
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.error(`[${timestamp}] POST /api/variations 500 ${latency}ms`);
+    console.error('Error:', error);
+
+    res.status(500).json({
+      success: false,
+      error: 'Failed to create ad variation'
+    });
   }
 });
 

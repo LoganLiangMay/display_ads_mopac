@@ -234,3 +234,64 @@ Return as a JSON object with a "headlines" array, with exactly this structure:
 
 Output only the JSON object. No explanation, no markdown formatting, no extra text.
 `.trim();
+
+/**
+ * Generate a semantic relevance scoring prompt
+ *
+ * @param targetAdId - The ad ID being evaluated
+ * @param adAssetTexts - Array of existing asset texts in the target ad
+ * @param candidates - Array of candidate suggestion texts to score
+ * @returns Formatted prompt string for OpenAI API
+ */
+export const SEMANTIC_RELEVANCE_PROMPT = (
+  targetAdId: string,
+  adAssetTexts: string[],
+  candidates: string[]
+): string => `
+You are analyzing ad copy relevance for Google Ads optimization.
+
+TARGET AD CONTEXT (Ad ID: ${targetAdId}):
+Existing headlines in this ad:
+${adAssetTexts.map((text, i) => `${i + 1}. "${text}"`).join('\n')}
+
+CANDIDATE SUGGESTIONS:
+${candidates.map((text, i) => `${i + 1}. "${text}"`).join('\n')}
+
+TASK: Score each candidate suggestion (0-100) for semantic relevance to the target ad context.
+
+Consider:
+- Product/service match: Does the suggestion fit the same product category/type as the existing ad?
+- Tone and style match: Does the suggestion match the ad's promotional style (urgency, discounts, etc.)?
+- Theme consistency: Does the suggestion align with the ad's overall theme?
+- Target audience: Would the same audience be interested in both?
+
+Scoring guidelines:
+- 80-100: Highly relevant - same product type, similar tone, fits perfectly
+- 60-79: Moderately relevant - related product/category, acceptable tone
+- 40-59: Somewhat relevant - tangentially related, tone might differ
+- 20-39: Marginally relevant - different category but same industry
+- 0-19: Not relevant - completely different product/service/tone
+
+Red flags to identify:
+- Product type mismatch (e.g., dresses vs shoes, winter vs summer items)
+- Tone mismatch (e.g., luxury vs budget, urgent vs informational)
+- Category mismatch (e.g., clothing vs electronics)
+
+Return a JSON array with exactly ${candidates.length} objects, one for each candidate in order:
+[
+  {
+    "candidateIndex": 1,
+    "score": 85,
+    "reasoning": "Highly relevant - matches product type and promotional tone",
+    "redFlags": []
+  },
+  {
+    "candidateIndex": 2,
+    "score": 45,
+    "reasoning": "Somewhat relevant - same industry but different product category",
+    "redFlags": ["Product type mismatch"]
+  }
+]
+
+Output only the JSON array. No explanation, no markdown formatting, no extra text.
+`.trim();
