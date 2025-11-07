@@ -5,7 +5,8 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "test-openai": "tsx scripts/test-openai.ts",
-    "start": "tsx src/server.ts"
+    "start": "tsx src/server.ts",
+    "generate-mock-data": "tsx scripts/generate-mock-data.ts"
   },
   "keywords": [],
   "author": "",
