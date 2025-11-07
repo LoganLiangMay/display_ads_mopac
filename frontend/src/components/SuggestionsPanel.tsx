@@ -93,29 +93,41 @@ export default function SuggestionsPanel({
   ];
 
   return (
-    <div className="flex flex-col h-full bg-white">
-      {/* Header */}
-      <div className="px-6 py-4 border-b border-gray-200">
-        <h2 className="text-lg font-semibold text-gray-900">AI Suggestions</h2>
-      </div>
+    <div className="flex flex-col h-full">
+      {/* Table with integrated header - matches BalanceSheetTable pattern */}
+      <div className="flex-1 border border-gray-200 rounded-lg flex flex-col overflow-hidden">
+        {/* Header bar - integrated into table like BalanceSheetTable */}
+        <div className="bg-white px-4 py-3 border-b border-gray-200 flex-shrink-0">
+          <h2 className="text-sm font-medium text-gray-900">
+            AI Suggestions
+          </h2>
+        </div>
 
-      {/* Table container with scrolling - matches BalanceSheetTable pattern */}
-      <div className="flex-1 overflow-auto relative px-6 py-4 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400">
-        <TooltipProvider>
-          <Table className="w-full border-collapse" style={{ minWidth: '1400px' }}>
+        {/* Scrollable table content - matches BalanceSheetTable pattern */}
+        <div className="flex-1 overflow-auto relative [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400">
+          <TooltipProvider>
+            <Table className="w-full border-collapse" style={{ minWidth: '1400px' }}>
             <TableHeader>
-              <TableRow className="bg-gray-100 border-b border-gray-300 h-12">
-                {columns.map((column) => (
+              <TableRow className="bg-white border-b-2 border-gray-200">
+                {columns.map((column, index) => (
                   <TableHead
                     key={String(column.key)}
-                    className={`px-3 py-2 text-sm font-semibold text-gray-700 ${
+                    className={`whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 ${
                       column.align === 'right'
                         ? 'text-right'
                         : column.align === 'center'
                         ? 'text-center'
                         : 'text-left'
+                    } ${
+                      index === 0
+                        ? 'sticky left-0 z-20 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10'
+                        : 'bg-white border-r border-gray-300'
                     }`}
-                    style={{ width: column.width }}
+                    style={
+                      index === 0
+                        ? { minWidth: '300px', width: '300px' }
+                        : { width: column.width }
+                    }
                   >
                     {column.label}
                   </TableHead>
@@ -142,16 +154,16 @@ export default function SuggestionsPanel({
                   return (
                     <TableRow
                       key={headline.id}
-                      className="bg-blue-50 hover:bg-blue-100 border-b border-gray-300 last:border-b-0 h-12 transition-colors"
+                      className="hover:bg-blue-100 group bg-blue-50 border-b border-gray-100 transition-colors"
                     >
-                      {columns.map((column) => {
+                      {columns.map((column, _index) => {
                         // Handle special columns
                         if (column.key === 'text') {
                           return (
                             <TableCell
                               key={`${headline.id}-${String(column.key)}`}
-                              className="px-3 py-2 text-sm text-gray-900 truncate"
-                              style={{ width: column.width, maxWidth: column.width }}
+                              className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 sticky left-0 z-10 bg-blue-50 group-hover:bg-blue-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
+                              style={{ minWidth: '300px', width: '300px' }}
                             >
                               {isLoading ? (
                                 <span className="text-gray-400">Loading...</span>
@@ -169,8 +181,8 @@ export default function SuggestionsPanel({
                           return (
                             <TableCell
                               key={`${headline.id}-campaign`}
-                              className="px-3 py-2 text-sm text-gray-900 truncate"
-                              style={{ width: column.width, maxWidth: column.width }}
+                              className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 bg-blue-50 group-hover:bg-blue-100 border-r border-gray-300"
+                              style={{ width: column.width }}
                             >
                               --
                             </TableCell>
@@ -181,7 +193,7 @@ export default function SuggestionsPanel({
                           return (
                             <TableCell
                               key={`${headline.id}-adsAffected`}
-                              className="px-3 py-2 text-sm text-gray-700 text-right"
+                              className="whitespace-nowrap px-4 py-3 text-sm text-gray-700 text-right bg-blue-50 group-hover:bg-blue-100 border-r border-gray-300"
                               style={{ width: column.width }}
                             >
                               <Tooltip content={`This replacement aggregates data from ${adsAffected} ads`}>
@@ -196,7 +208,7 @@ export default function SuggestionsPanel({
                         return (
                           <TableCell
                             key={`${headline.id}-${String(column.key)}`}
-                            className={`px-3 py-2 text-sm text-gray-900 ${
+                            className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 bg-blue-50 group-hover:bg-blue-100 border-r border-gray-300 ${
                               column.align === 'right'
                                 ? 'text-right'
                                 : column.align === 'center'
@@ -213,13 +225,14 @@ export default function SuggestionsPanel({
                   );
                 })
               )}
-            </TableBody>
-          </Table>
-        </TooltipProvider>
+              </TableBody>
+            </Table>
+          </TooltipProvider>
+        </div>
       </div>
 
       {/* Done button at bottom */}
-      <div className="border-t border-gray-200 px-6 py-4 flex-shrink-0">
+      <div className="mt-4">
         <Button onClick={onDone} className="w-full bg-blue-600 hover:bg-blue-700 text-white">
           Done
         </Button>

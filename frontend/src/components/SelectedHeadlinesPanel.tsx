@@ -184,10 +184,10 @@ export default function SelectedHeadlinesPanel({
           <Table className="w-full border-collapse"  style={{ minWidth: '1400px' }}>
             <TableHeader>
               <TableRow className="bg-white border-b-2 border-gray-200">
-                {/* Checkbox column */}
+                {/* Checkbox column - sticky */}
                 <TableHead
-                  className="whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 text-center"
-                  style={{ width: '40px' }}
+                  className="whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 text-center sticky left-0 z-30 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
+                  style={{ minWidth: '60px', width: '60px' }}
                 >
                   <div className="flex items-center justify-center">
                     <Checkbox
@@ -206,21 +206,29 @@ export default function SelectedHeadlinesPanel({
                 </TableHead>
 
                 {/* Data columns */}
-                {columns.map((column) => {
+                {columns.map((column, index) => {
                   const isSortable = column.key !== 'campaign';
                   return (
                     <TableHead
                       key={String(column.key)}
                       className={`whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 ${
-                        isSortable ? 'cursor-pointer hover:bg-gray-50' : ''
-                      } ${
                         column.align === 'right'
                           ? 'text-right'
                           : column.align === 'center'
                           ? 'text-center'
                           : 'text-left'
+                      } ${
+                        index === 0
+                          ? 'sticky left-[60px] z-20 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10'
+                          : 'bg-white border-r border-gray-300'
+                      } ${
+                        isSortable ? 'cursor-pointer hover:bg-gray-50' : ''
                       }`}
-                      style={{ width: column.width }}
+                      style={
+                        index === 0
+                          ? { minWidth: '300px', width: '300px' }
+                          : { width: column.width }
+                      }
                       onClick={isSortable ? () => handleSort(column.key as keyof HeadlineData) : undefined}
                     >
                       <div className={`flex items-center gap-1 ${
@@ -256,14 +264,12 @@ export default function SelectedHeadlinesPanel({
               sortedHeadlines.map((headline) => (
                 <TableRow
                   key={headline.id}
-                  className={`hover:bg-gray-50 group bg-white border-b border-gray-100 transition-colors ${
-                    selectedRows.has(headline.id) ? 'border-l-2 border-l-blue-600' : ''
-                  }`}
+                  className="hover:bg-gray-50 group bg-white border-b border-gray-100 transition-colors"
                 >
-                  {/* Checkbox cell */}
+                  {/* Checkbox cell - sticky */}
                   <TableCell
-                    className="px-4 py-2 text-center"
-                    style={{ width: '40px' }}
+                    className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 text-center sticky left-0 z-20 bg-white group-hover:bg-gray-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
+                    style={{ minWidth: '60px', width: '60px' }}
                   >
                     <div className="flex items-center justify-center">
                       <Checkbox
@@ -275,14 +281,22 @@ export default function SelectedHeadlinesPanel({
                   </TableCell>
 
                   {/* Data cells */}
-                  {columns.map((column) => {
+                  {columns.map((column, index) => {
                     // Handle campaign column (not in HeadlineData)
                     if (column.key === 'campaign') {
                       return (
                         <TableCell
                           key={`${headline.id}-campaign`}
-                          className="px-4 py-2 text-sm text-gray-900 truncate"
-                          style={{ width: column.width, maxWidth: column.width }}
+                          className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 ${
+                            index === 0
+                              ? 'sticky left-[60px] z-10 bg-white group-hover:bg-gray-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10'
+                              : 'bg-white group-hover:bg-gray-50 border-r border-gray-300'
+                          }`}
+                          style={
+                            index === 0
+                              ? { minWidth: '300px', width: '300px' }
+                              : { width: column.width }
+                          }
                         >
                           --
                         </TableCell>
@@ -294,14 +308,22 @@ export default function SelectedHeadlinesPanel({
                     return (
                       <TableCell
                         key={`${headline.id}-${String(column.key)}`}
-                        className={`px-4 py-2 text-sm text-gray-900 ${
+                        className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 ${
                           column.align === 'right'
                             ? 'text-right'
                             : column.align === 'center'
                             ? 'text-center'
                             : 'text-left'
-                        } ${column.key === 'text' ? 'truncate' : ''}`}
-                        style={{ width: column.width, maxWidth: column.width }}
+                        } ${
+                          index === 0
+                            ? 'sticky left-[60px] z-10 bg-white group-hover:bg-gray-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10'
+                            : 'bg-white group-hover:bg-gray-50 border-r border-gray-300'
+                        }`}
+                        style={
+                          index === 0
+                            ? { minWidth: '300px', width: '300px' }
+                            : { width: column.width }
+                        }
                       >
                         {formatValue(headline[key], key)}
                       </TableCell>

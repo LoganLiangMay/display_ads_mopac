@@ -18,6 +18,19 @@ interface FilterConfigModalProps {
 
 const OPERATORS = ['<', '≤', '>', '≥', '='];
 
+const METRIC_ABBREVIATIONS: Record<string, string> = {
+  Impressions: 'Impr.',
+  Clicks: 'Clicks',
+  Conversions: 'Conv.',
+  CTR: 'CTR',
+  ROAS: 'ROAS',
+  CVR: 'CVR',
+  CPC: 'CPC',
+  CPA: 'CPA',
+  Revenue: 'Rev.',
+  Spend: 'Spend',
+};
+
 const METRIC_UNITS: Record<string, string> = {
   Efficiency: '%',
   CTR: '%',
@@ -38,6 +51,7 @@ export default function FilterConfigModal({
   const [value, setValue] = useState('');
 
   const unit = METRIC_UNITS[metric] || '';
+  const abbreviatedMetric = METRIC_ABBREVIATIONS[metric] || metric;
 
   const handleApply = () => {
     if (value.trim()) {
@@ -55,40 +69,42 @@ export default function FilterConfigModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Filter by {metric}</DialogTitle>
+      <DialogContent className="sm:max-w-md p-6">
+        <DialogHeader className="mb-4">
+          <DialogTitle>Filter by {abbreviatedMetric}</DialogTitle>
         </DialogHeader>
-        <div className="flex flex-col gap-4 py-4">
-          <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium">Operator</label>
-            <select
-              value={operator}
-              onChange={(e) => setOperator(e.target.value)}
-              className="h-10 w-full rounded-md border border-[#dadce0] px-3 text-sm"
-            >
-              {OPERATORS.map((op) => (
-                <option key={op} value={op}>
-                  {op}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium">Value</label>
-            <div className="relative">
-              <Input
-                type="text"
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-                placeholder="Enter value"
-                className="pr-8"
-              />
-              {unit && (
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-[#5f6368]">
-                  {unit}
-                </span>
-              )}
+        <div className="flex flex-col gap-4 mb-6">
+          <div className="flex gap-2.5">
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-medium">Operator</label>
+              <select
+                value={operator}
+                onChange={(e) => setOperator(e.target.value)}
+                className="h-10 w-[70px] rounded-md border border-[#dadce0] px-3 text-sm"
+              >
+                {OPERATORS.map((op) => (
+                  <option key={op} value={op}>
+                    {op}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-medium">Value</label>
+              <div className="relative">
+                <Input
+                  type="text"
+                  value={value}
+                  onChange={(e) => setValue(e.target.value)}
+                  placeholder="Enter value"
+                  className="w-[140px] pr-8"
+                />
+                {unit && (
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-[#5f6368]">
+                    {unit}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
         </div>

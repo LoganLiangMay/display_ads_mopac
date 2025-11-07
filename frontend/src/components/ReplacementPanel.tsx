@@ -102,14 +102,14 @@ export default function ReplacementPanel({
 
       {/* Split Panel Container */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
-        <div className="flex-1 border-r border-gray-200">
+        <div className="w-[50vw] border-r border-gray-200 overflow-hidden p-6">
           <SelectedHeadlinesPanel
             headlines={selectedHeadlines}
             onBack={onBack}
           />
         </div>
 
-        <div className="flex-1">
+        <div className="w-[50vw] overflow-hidden p-6">
           <SuggestionsPanel
             headlines={selectedHeadlines}
             suggestions={suggestions}
