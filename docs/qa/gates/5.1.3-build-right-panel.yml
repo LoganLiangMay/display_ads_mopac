@@ -1,0 +1,153 @@
+# Quality Gate: Story 5.1.3 - Build Right Panel (Replacement Suggestions Table)
+# Advisory Review - Pre-Implementation
+
+schema: 1
+story: "5.1.3"
+story_title: "Build Right Panel (Replacement Suggestions Table)"
+gate: FAIL
+status_reason: "Story not implemented - prerequisites not met. Story status is 'Draft', File List is empty, and SuggestionsPanel still uses SuggestionRow layout instead of table."
+reviewer: "Quinn (Test Architect)"
+updated: "2025-11-07T00:00:00Z"
+
+waiver: { active: false }
+
+top_issues:
+  - id: "IMPL-001"
+    severity: high
+    finding: "Story marked 'Draft' but requested for review - prerequisites require 'Review' status"
+    suggested_action: "Implement story requirements before requesting QA review"
+    suggested_owner: dev
+
+  - id: "IMPL-002"
+    severity: high
+    finding: "File List section empty - no evidence of implementation"
+    suggested_action: "Complete implementation and update File List in Dev Agent Record section"
+    suggested_owner: dev
+
+  - id: "IMPL-003"
+    severity: high
+    finding: "SuggestionsPanel.tsx still uses SuggestionRow-based list layout (lines 31-41), not table layout"
+    suggested_action: "Convert SuggestionsPanel from SuggestionRow list to table layout per AC#1"
+    suggested_owner: dev
+
+  - id: "ARCH-001"
+    severity: medium
+    finding: "Data type mismatch: Current suggestions prop is Record<number, string> but table needs full metrics objects"
+    suggested_action: "Update SuggestionsPanel props to accept full ReplacementSuggestion or Asset objects with adsAffected field"
+    suggested_owner: dev
+
+  - id: "TEST-001"
+    severity: high
+    finding: "No test strategy documented - testing approach undefined for table conversion"
+    suggested_action: "Define manual testing checklist (project uses YOLO mode per testing-strategy.md)"
+    suggested_owner: dev
+
+risk_summary:
+  totals: { critical: 0, high: 3, medium: 1, low: 0 }
+  recommendations:
+    must_fix:
+      - "Complete table implementation per acceptance criteria"
+      - "Update props interface to support full metrics data"
+      - "Add # Ads column with tooltip functionality"
+      - "Apply consistent styling with left panel (Story 5.1.2)"
+    monitor:
+      - "Ensure row height alignment between panels (h-12)"
+      - "Verify adsAffected field availability in suggestion data"
+      - "Test table scrolling and responsive behavior"
+
+evidence:
+  tests_reviewed: 0
+  risks_identified: 5
+  trace:
+    ac_covered: []
+    ac_gaps: [1, 2, 3, 4, 5, 6]  # All 6 ACs not implemented yet
+
+nfr_validation:
+  security:
+    status: PASS
+    notes: "No security concerns for UI component - read-only display of suggestions"
+  performance:
+    status: CONCERNS
+    notes: "Table rendering performance not tested - should monitor with large datasets (>50 rows)"
+  reliability:
+    status: CONCERNS
+    notes: "Missing null/undefined handling for metrics - formatValue function needs error handling"
+  maintainability:
+    status: CONCERNS
+    notes: "Type safety concerns with current props structure - needs interface update"
+
+recommendations:
+  immediate:
+    - action: "Import shadcn/ui Table components (Table, TableHeader, TableBody, TableRow, TableHead, TableCell)"
+      refs: ["frontend/src/components/SuggestionsPanel.tsx"]
+
+    - action: "Copy formatValue function from BalanceSheetTable.tsx (lines 209-243) and adapt for suggestion data type"
+      refs: ["frontend/src/components/SuggestionsPanel.tsx", "frontend/src/components/balance-sheet/BalanceSheetTable.tsx:209-243"]
+
+    - action: "Add 12 table columns per AC#1 including # Ads column"
+      refs: ["frontend/src/components/SuggestionsPanel.tsx"]
+
+    - action: "Implement tooltip on # Ads column using shadcn/ui Tooltip component"
+      refs: ["frontend/src/components/SuggestionsPanel.tsx", "frontend/src/components/ui/tooltip.tsx"]
+
+    - action: "Update props interface to accept ReplacementSuggestion[] or Asset[] with adsAffected field"
+      refs: ["frontend/src/components/SuggestionsPanel.tsx", "frontend/src/types/index.ts"]
+
+    - action: "Apply styling: bg-blue-50 for suggestion rows, hover:bg-blue-50, h-12 row height"
+      refs: ["frontend/src/components/SuggestionsPanel.tsx"]
+
+  future:
+    - action: "Consider extracting table formatting logic to shared utility if BalanceSheetTable and SuggestionsPanel patterns converge"
+      refs: ["frontend/src/components/balance-sheet/BalanceSheetTable.tsx", "frontend/src/components/SuggestionsPanel.tsx"]
+
+    - action: "Consider virtualization for large suggestion lists (>100 items) to improve performance"
+      refs: ["frontend/src/components/SuggestionsPanel.tsx"]
+
+# Implementation Guidance for Developer
+
+implementation_notes: |
+  This is an advisory pre-implementation review to guide development work.
+
+  Story 5.1.3 builds on successful patterns from Stories 5.1.1 and 5.1.2:
+  - 5.1.1: Established split-panel container structure
+  - 5.1.2: Demonstrated table conversion from list layout (SelectedHeadlinesPanel)
+
+  Key Success Pattern from 5.1.2:
+  1. Import shadcn/ui Table components
+  2. Copy formatValue function from BalanceSheetTable
+  3. Define column structure with alignment rules
+  4. Apply consistent styling (h-12 row height, proper spacing)
+  5. Handle null/undefined values gracefully
+
+  Critical Difference for 5.1.3:
+  - Right panel uses bg-blue-50 (subtle blue) to distinguish suggestions from selected items
+  - Adds # Ads column showing aggregation count (adsAffected field)
+  - Tooltip on # Ads: "This replacement aggregates data from X ads"
+
+  Type Safety Considerations:
+  - Current suggestions prop: Record<number, string> (just text)
+  - Need: Full metrics objects with all 11 metrics + adsAffected
+  - Solution: Update interface to accept ReplacementSuggestion[] or create compatible structure
+  - Reference: docs/architecture/data-models.md:72-79 for ReplacementSuggestion interface
+
+  Testing Approach (YOLO Mode):
+  - Manual visual testing per story's Testing section
+  - Verify all 12 columns render correctly
+  - Test tooltip functionality on # Ads column
+  - Verify row alignment with left panel
+  - Check formatting consistency with BalanceSheetTable
+  - Test scrolling behavior
+  - Verify TypeScript build passes without errors
+
+quality_gate_criteria_applied: |
+  Gate Decision Logic:
+  1. Risk threshold: 3 high-severity issues (≥1 high → FAIL)
+  2. Test coverage: 0/6 acceptance criteria covered (missing implementation → FAIL)
+  3. NFR status: 3 CONCERNS (maintainability, reliability, performance → CONCERNS)
+  4. Overall: FAIL due to high-severity implementation gaps
+
+  This gate will remain FAIL until:
+  - Story status updated to "Review"
+  - Implementation completed per 6 acceptance criteria
+  - File List populated with modified files
+  - Developer marks story ready for QA review

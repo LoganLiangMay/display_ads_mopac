@@ -147,15 +147,17 @@ export default function SelectedHeadlinesPanel({
     }
   };
 
-  // Column definitions
+  // Column definitions - MUST match right panel structure (minus # Ads)
   const columns: Array<{
-    key: keyof HeadlineData;
+    key: keyof HeadlineData | 'campaign';
     label: string;
     align?: 'left' | 'right' | 'center';
     width?: string;
   }> = [
     { key: 'text', label: 'Asset Text', align: 'left', width: '250px' },
+    { key: 'campaign', label: 'Campaign', align: 'left', width: '120px' },
     { key: 'adGroup', label: 'Ad Group', align: 'left', width: '120px' },
+    { key: 'adId', label: 'Ad ID', align: 'left', width: '80px' },
     { key: 'impressions', label: 'Impressions', align: 'right', width: '80px' },
     { key: 'clicks', label: 'Clicks', align: 'right', width: '70px' },
     { key: 'ctr', label: 'CTR', align: 'right', width: '70px' },
@@ -177,9 +179,9 @@ export default function SelectedHeadlinesPanel({
           </h2>
         </div>
 
-        {/* Scrollable table content */}
+        {/* Scrollable table content - matches BalanceSheetTable pattern */}
         <div className="flex-1 overflow-auto relative [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400">
-          <Table className="w-full border-collapse">
+          <Table className="w-full border-collapse"  style={{ minWidth: '1400px' }}>
             <TableHeader>
               <TableRow className="bg-white border-b-2 border-gray-200">
                 {/* Checkbox column */}
@@ -204,32 +206,39 @@ export default function SelectedHeadlinesPanel({
                 </TableHead>
 
                 {/* Data columns */}
-                {columns.map((column) => (
-                  <TableHead
-                    key={String(column.key)}
-                    className={`whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 cursor-pointer hover:bg-gray-50 ${
-                      column.align === 'right'
-                        ? 'text-right'
-                        : column.align === 'center'
-                        ? 'text-center'
-                        : 'text-left'
-                    }`}
-                    style={{ width: column.width }}
-                    onClick={() => handleSort(column.key)}
-                  >
-                    <div className={`flex items-center gap-1 ${
-                      column.align === 'right' ? 'justify-end' :
-                      column.align === 'center' ? 'justify-center' :
-                      'justify-start'
-                    }`}>
-                      <span>{column.label}</span>
-                      <SortIcon
-                        active={sortColumn === column.key}
-                        direction={sortDirection}
-                      />
-                    </div>
-                  </TableHead>
-                ))}
+                {columns.map((column) => {
+                  const isSortable = column.key !== 'campaign';
+                  return (
+                    <TableHead
+                      key={String(column.key)}
+                      className={`whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 ${
+                        isSortable ? 'cursor-pointer hover:bg-gray-50' : ''
+                      } ${
+                        column.align === 'right'
+                          ? 'text-right'
+                          : column.align === 'center'
+                          ? 'text-center'
+                          : 'text-left'
+                      }`}
+                      style={{ width: column.width }}
+                      onClick={isSortable ? () => handleSort(column.key as keyof HeadlineData) : undefined}
+                    >
+                      <div className={`flex items-center gap-1 ${
+                        column.align === 'right' ? 'justify-end' :
+                        column.align === 'center' ? 'justify-center' :
+                        'justify-start'
+                      }`}>
+                        <span>{column.label}</span>
+                        {isSortable && (
+                          <SortIcon
+                            active={sortColumn === column.key}
+                            direction={sortDirection}
+                          />
+                        )}
+                      </div>
+                    </TableHead>
+                  );
+                })}
               </TableRow>
             </TableHeader>
 
@@ -266,21 +275,38 @@ export default function SelectedHeadlinesPanel({
                   </TableCell>
 
                   {/* Data cells */}
-                  {columns.map((column) => (
-                    <TableCell
-                      key={`${headline.id}-${String(column.key)}`}
-                      className={`px-4 py-2 text-sm text-gray-900 ${
-                        column.align === 'right'
-                          ? 'text-right'
-                          : column.align === 'center'
-                          ? 'text-center'
-                          : 'text-left'
-                      } ${column.key === 'text' ? 'truncate' : ''}`}
-                      style={{ width: column.width, maxWidth: column.width }}
-                    >
-                      {formatValue(headline[column.key], column.key)}
-                    </TableCell>
-                  ))}
+                  {columns.map((column) => {
+                    // Handle campaign column (not in HeadlineData)
+                    if (column.key === 'campaign') {
+                      return (
+                        <TableCell
+                          key={`${headline.id}-campaign`}
+                          className="px-4 py-2 text-sm text-gray-900 truncate"
+                          style={{ width: column.width, maxWidth: column.width }}
+                        >
+                          --
+                        </TableCell>
+                      );
+                    }
+
+                    // Regular data columns
+                    const key = column.key as keyof HeadlineData;
+                    return (
+                      <TableCell
+                        key={`${headline.id}-${String(column.key)}`}
+                        className={`px-4 py-2 text-sm text-gray-900 ${
+                          column.align === 'right'
+                            ? 'text-right'
+                            : column.align === 'center'
+                            ? 'text-center'
+                            : 'text-left'
+                        } ${column.key === 'text' ? 'truncate' : ''}`}
+                        style={{ width: column.width, maxWidth: column.width }}
+                      >
+                        {formatValue(headline[key], key)}
+                      </TableCell>
+                    );
+                  })}
                 </TableRow>
               ))
             )}
