@@ -138,6 +138,7 @@ export interface AppState {
 
   // Filters (Story 3.5.5)
   activeFilters: Filter[];
+  expandedCategories: string[]; // Category expansion state
 
   // Suggestions state
   suggestions: Record<string, string>; // headlineId -> suggestion

@@ -47,6 +47,7 @@ type Action =
       };
     }
   | { type: "CLEAR_ALL_FILTERS" }
+  | { type: "TOGGLE_CATEGORY_EXPANSION"; payload: string }
   | { type: "NEXT_STEP" }
   | { type: "PREV_STEP" }
   | {
@@ -75,6 +76,7 @@ const initialState: AppState = {
   assets: [],
   // Filters
   activeFilters: [],
+  expandedCategories: [],
   suggestions: {},
   loadingSuggestions: {},
   // Epic 6 - Variant state

@@ -2,6 +2,8 @@
  * API client functions for communicating with the backend
  */
 
+import type { Variant } from '../types';
+
 // Type definitions for API responses
 export interface APIError {
   error: string;
@@ -23,7 +25,7 @@ export async function fetchPerformanceReport(): Promise<unknown> {
  * @returns Promise with flat array of Variant objects
  * @throws Error if request fails
  */
-export async function generateVariants(assetIds: string[]): Promise<unknown[]> {
+export async function generateVariants(assetIds: string[]): Promise<Variant[]> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
 
@@ -50,10 +52,10 @@ export async function generateVariants(assetIds: string[]): Promise<unknown[]> {
     const data = await response.json();
 
     // Flatten to single array of variants
-    const allVariants: unknown[] = [];
+    const allVariants: Variant[] = [];
     Object.values(data).forEach((variants: unknown) => {
       if (Array.isArray(variants)) {
-        allVariants.push(...variants);
+        allVariants.push(...variants as Variant[]);
       }
     });
 
