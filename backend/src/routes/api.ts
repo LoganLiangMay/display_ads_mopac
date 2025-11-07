@@ -5,6 +5,10 @@
 
 import { Router, Request, Response } from 'express';
 import { getHeadlines, getHeadlinesCount, isDataLoaded } from '../services/headlines.service';
+import { generateSuggestion, generateVariants, generateBrainstormStream } from '../services/openai.service';
+import { generateVariants as generateAssetVariants } from '../services/variants.service';
+import { sanitizeUserMessage } from '../utils/sanitizeUserMessage';
+import { extractSuggestions } from '../utils/extractSuggestions';
 import { getAssets, isAssetsDataLoaded } from '../services/assets.service';
 import { generateSuggestion, generateVariants } from '../services/openai.service';
 import { applyFilters, AssetFilters } from '../utils/filters';
@@ -332,6 +336,137 @@ router.post('/variants', async (req: Request, res: Response) => {
       statusCode = 503;
     }
 
+    console.error(`[${timestamp}] POST /api/brainstorm ${statusCode} ${latency}ms`);
+    console.error('Error:', errorMessage);
+
+    // Send error event (if headers already sent, we're streaming)
+    if (!res.headersSent) {
+      res.status(statusCode).json({
+        error: errorMessage
+      });
+    } else {
+      res.write(`event: error\n`);
+      res.write(`data: ${JSON.stringify({ error: errorMessage })}\n\n`);
+      res.end();
+    }
+  }
+});
+
+/**
+ * POST /api/generate-variants
+ * Generates 3 variants for each selected asset (same-length, emotional, benefit-focused)
+ */
+router.post('/generate-variants', async (req: Request, res: Response) => {
+  const startTime = Date.now();
+
+  try {
+    // Extract request body fields with default value
+    const { assetIds, count = 3 } = req.body;
+
+    // Validate required fields
+    if (!assetIds || !Array.isArray(assetIds) || assetIds.length === 0) {
+      res.status(400).json({
+        error: 'assetIds is required and must be a non-empty array',
+        code: 'MISSING_FIELD'
+      });
+      return;
+    }
+
+    // Validate count (service only supports 3)
+    if (count !== 3) {
+      res.status(400).json({
+        error: 'count must be 3 (only 3 variants supported)',
+        code: 'INVALID_COUNT'
+      });
+      return;
+    }
+
+    // Call variants service to generate variants
+    const result = await generateAssetVariants(assetIds, count);
+
+    // Convert Map to plain object for JSON response
+    const response: Record<string, any[]> = {};
+    result.forEach((variants, assetId) => {
+      response[assetId] = variants;
+    });
+
+    // Send response
+    res.json(response);
+
+    // Log request performance
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.log(`[${timestamp}] POST /api/generate-variants 200 ${latency}ms`);
+
+    // Warn if latency exceeds target (10s per NFR4)
+    if (latency >= 10000) {
+      console.warn(`⚠️  Generate-variants latency (${latency}ms) exceeds target of <10s`);
+    }
+
+  } catch (error) {
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+
+    // Determine status code based on error type
+    let statusCode = 500;
+    if (errorMessage.includes('rate limit')) {
+      statusCode = 503;
+    } else if (errorMessage.includes('Invalid asset IDs')) {
+      statusCode = 400;
+    }
+
+    console.error(`[${timestamp}] POST /api/generate-variants ${statusCode} ${latency}ms`);
+    console.error('Error:', errorMessage);
+
+    res.status(statusCode).json({
+      error: errorMessage
+    });
+  }
+});
+
+/**
+ * POST /api/categorize-ai
+ * Mocked AI categorization endpoint that returns pre-assigned categories from mock data
+ */
+router.post('/categorize-ai', async (req: Request, res: Response) => {
+  const startTime = Date.now();
+
+  try {
+    // Load mock data
+    const headlinesData = require('../data/headlines.json');
+
+    // Extract unique categories from mock data
+    const categories = [...new Set(headlinesData.headlines.map((h: any) => h.category))];
+
+    // Create assignments object
+    const assignments = headlinesData.headlines.reduce((acc: any, h: any) => {
+      acc[h.id] = h.category;
+      return acc;
+    }, {});
+
+    // Add artificial delay for demo realism
+    await new Promise(resolve => setTimeout(resolve, 500));
+
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+
+    // Log success
+    console.log(`[${timestamp}] POST /api/categorize-ai 200 ${latency}ms`);
+
+    // Return response
+    res.json({
+      categories,
+      assignments,
+      latency_ms: latency
+    });
+
+  } catch (error) {
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+
+    console.error(`[${timestamp}] POST /api/categorize-ai 500 ${latency}ms`);
     console.error(`[${timestamp}] POST /api/variants ${statusCode} ${latency}ms`);
     console.error('Error:', errorMessage);
 

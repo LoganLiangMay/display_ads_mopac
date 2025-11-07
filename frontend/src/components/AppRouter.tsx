@@ -1,6 +1,7 @@
 import { useAppContext } from "@/contexts/AppContext";
 import { BalanceSheetView } from "./balance-sheet/BalanceSheetView";
 import ReplacementPanel from "./ReplacementPanel";
+import { VariantGenerationPanel } from "./variants/VariantGenerationPanel";
 import type { HeadlineData } from "@/types";
 
 export default function AppRouter() {
@@ -42,13 +43,15 @@ export default function AppRouter() {
           }}
           onGenerateVariants={(headlineId) => {
             console.log("Generate variants for:", headlineId);
-            // Future: Story 1.5
           }}
           onDone={() => actions.prevStep()}
           setSuggestion={actions.setSuggestion}
           setLoadingSuggestion={actions.setLoadingSuggestion}
         />
       )}
+
+      {/* Step 3: Variant Generation Panel (Epic 6) */}
+      {state.currentStep === 3 && <VariantGenerationPanel />}
     </>
   );
 }

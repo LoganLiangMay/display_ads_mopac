@@ -45,3 +45,39 @@ export interface HeadlinesData {
   };
 }
 
+export const CATEGORIES = [
+  'CTA',
+  'Discount/Promotion',
+  'Availability/Urgency',
+  'Product Features',
+  'Product Type/Style',
+  'Collection/Season',
+  'Brand Name',
+  'Fit/Size Messaging',
+  'Social Proof',
+  'Sustainability/Values'
+] as const;
+
+export type Category = typeof CATEGORIES[number];
+
+/**
+ * Variant generation types
+ */
+export type VariantType =
+  | 'same-length'        // Matches original character count
+  | 'emotional'          // Urgency, FOMO, emotional appeal
+  | 'benefit-focused'    // Clear value proposition
+  | 'question'           // Question format (future)
+  | 'urgency';           // Time-sensitive language (future)
+
+export interface Variant {
+  id: string;                    // Variant UUID
+  originalAssetId: string;       // Reference to source Asset
+  variantText: string;           // Generated headline text
+  variantType: VariantType;      // Strategy used for generation
+  characterCount: number;        // Length of variantText
+  estimatedCTR?: number;         // AI-predicted CTR (future feature)
+  estimatedCVR?: number;         // AI-predicted CVR (future feature)
+  estimatedROAS?: number;        // AI-predicted ROAS (future feature)
+  createdAt: string;             // ISO timestamp
+}
