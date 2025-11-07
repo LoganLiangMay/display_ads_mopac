@@ -401,6 +401,8 @@ type OptimizationMetric = 'CTR' | 'CVR' | 'ROAS' | 'Conversions' | 'Revenue';
 
 ## Screen 2A: Replace Panel
 
+**NOTE**: This screen (Story 5.3) is being implemented separately by a teammate. The specifications below are provided for reference and coordination.
+
 ### Purpose
 Display replacement suggestions for under-performing assets, allowing users to review, select, and apply replacements or delete headlines.
 

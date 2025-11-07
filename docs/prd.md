@@ -1050,10 +1050,12 @@ so that users can select the best replacement for underperformers.
 
 ---
 
-## Story 5.3: Build Replacement Panel UI
+## Story 5.3: Build Replacement Panel UI (DEFERRED - Handled by Teammate)
 As a user,
 I want to see replacement suggestions for my underperformers,
 so that I can choose the best replacements.
+
+**NOTE**: This story is being implemented separately by a teammate and is not part of the current epic scope.
 
 **Acceptance Criteria**:
 1. **Split-panel layout**:

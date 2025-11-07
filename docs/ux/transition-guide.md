@@ -823,7 +823,7 @@ Consistent spacing using Tailwind scale:
   - [ ] Create split-panel layout
   - [ ] Load suggestions from API
   - [ ] Handle loading/error states
-- [ ] **Story 5.3**: Build ReplacementTable
+- [ ] **Story 5.3**: Build ReplacementTable **(DEFERRED - Handled by Teammate)**
   - [ ] Left panel: Under performers
   - [ ] Right panel: Suggested replacements
   - [ ] Add "# Ads" column

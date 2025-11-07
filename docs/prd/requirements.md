@@ -73,7 +73,7 @@ System shall include a date range picker in the page header (top-right position)
 
 **FR11**: ~~System shall persist user filter selections across sessions.~~ **[REMOVED - Not required for MVP, see `docs/future-additions.md` #5]**
 
-**FR12**: System shall provide an optimization metric selection modal when marking assets as under performers. User shall select from CTR, CVR, ROAS, Conversions, or Revenue. The selected metric shall drive replacement suggestion prioritization.
+**FR12**: System shall provide an optimization metric selection modal when marking assets as under performers. User shall select from any of the 12 numerical metrics: Impressions, Clicks, Conversions, CTR, CVR, Total Cost, CPC, CPA, Cost Per Conversion, Total Revenue, Revenue Per Conversion, or ROAS. The selected metric shall drive replacement suggestion prioritization. Default selection: ROAS. Only assets with ≥100 clicks shall be included in suggestions to ensure statistical validity.
 
 **FR13**: Replacement suggestions shall display the number of ads aggregated for each suggestion (e.g., "# Ads: 12"), providing transparency and confidence signals to users about data reliability.
 
