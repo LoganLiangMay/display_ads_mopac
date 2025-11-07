@@ -168,68 +168,78 @@ export default function SelectedHeadlinesPanel({
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
-      <div className="p-4 border-b border-gray-300">
-        <h2 className="text-lg font-semibold">Selected Headlines ({headlines.length})</h2>
-      </div>
+      {/* Table with integrated header - matches BalanceSheetTable pattern */}
+      <div className="flex-1 border border-gray-200 rounded-lg flex flex-col overflow-hidden">
+        {/* Header bar - integrated into table like BalanceSheetTable */}
+        <div className="bg-white px-4 py-3 border-b border-gray-200 flex-shrink-0">
+          <h2 className="text-sm font-medium text-gray-900">
+            Selected Headlines ({headlines.length})
+          </h2>
+        </div>
 
-      {/* Table container with scroll */}
-      <div className="flex-1 overflow-y-auto">
-        <Table className="w-full border-collapse">
-          <TableHeader>
-            <TableRow className="bg-gray-100 border-b border-gray-300 h-12">
-              {/* Checkbox column */}
-              <TableHead className="text-center" style={{ width: '40px' }}>
-                <div className="flex items-center justify-center">
-                  <Checkbox
-                    checked={
-                      headlines.length > 0 &&
-                      selectedRows.size === headlines.length
-                    }
-                    indeterminate={
-                      selectedRows.size > 0 &&
-                      selectedRows.size < headlines.length
-                    }
-                    onCheckedChange={handleSelectAll}
-                    aria-label="Select all"
-                  />
-                </div>
-              </TableHead>
-
-              {/* Data columns */}
-              {columns.map((column) => (
+        {/* Scrollable table content */}
+        <div className="flex-1 overflow-auto relative [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400">
+          <Table className="w-full border-collapse">
+            <TableHeader>
+              <TableRow className="bg-white border-b-2 border-gray-200">
+                {/* Checkbox column */}
                 <TableHead
-                  key={String(column.key)}
-                  className={`cursor-pointer hover:bg-gray-200 ${
-                    column.align === 'right'
-                      ? 'text-right'
-                      : column.align === 'center'
-                      ? 'text-center'
-                      : 'text-left'
-                  }`}
-                  style={{ width: column.width }}
-                  onClick={() => handleSort(column.key)}
+                  className="whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 text-center"
+                  style={{ width: '40px' }}
                 >
-                  <div className={`flex items-center gap-1 ${
-                    column.align === 'right' ? 'justify-end' :
-                    column.align === 'center' ? 'justify-center' :
-                    'justify-start'
-                  }`}>
-                    <span className="text-sm font-semibold">{column.label}</span>
-                    <SortIcon
-                      active={sortColumn === column.key}
-                      direction={sortDirection}
+                  <div className="flex items-center justify-center">
+                    <Checkbox
+                      checked={
+                        headlines.length > 0 &&
+                        selectedRows.size === headlines.length
+                      }
+                      indeterminate={
+                        selectedRows.size > 0 &&
+                        selectedRows.size < headlines.length
+                      }
+                      onCheckedChange={handleSelectAll}
+                      aria-label="Select all"
                     />
                   </div>
                 </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
+
+                {/* Data columns */}
+                {columns.map((column) => (
+                  <TableHead
+                    key={String(column.key)}
+                    className={`whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 cursor-pointer hover:bg-gray-50 ${
+                      column.align === 'right'
+                        ? 'text-right'
+                        : column.align === 'center'
+                        ? 'text-center'
+                        : 'text-left'
+                    }`}
+                    style={{ width: column.width }}
+                    onClick={() => handleSort(column.key)}
+                  >
+                    <div className={`flex items-center gap-1 ${
+                      column.align === 'right' ? 'justify-end' :
+                      column.align === 'center' ? 'justify-center' :
+                      'justify-start'
+                    }`}>
+                      <span>{column.label}</span>
+                      <SortIcon
+                        active={sortColumn === column.key}
+                        direction={sortDirection}
+                      />
+                    </div>
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
 
           <TableBody>
             {sortedHeadlines.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={columns.length + 1} className="text-center py-8 text-gray-500">
+                <TableCell
+                  colSpan={columns.length + 1}
+                  className="text-center py-8 text-gray-500"
+                >
                   No headlines selected
                 </TableCell>
               </TableRow>
@@ -237,12 +247,15 @@ export default function SelectedHeadlinesPanel({
               sortedHeadlines.map((headline) => (
                 <TableRow
                   key={headline.id}
-                  className={`h-12 border-b border-gray-300 last:border-b-0 hover:bg-gray-50 ${
+                  className={`hover:bg-gray-50 group bg-white border-b border-gray-100 transition-colors ${
                     selectedRows.has(headline.id) ? 'border-l-2 border-l-blue-600' : ''
                   }`}
                 >
                   {/* Checkbox cell */}
-                  <TableCell className="text-center" style={{ width: '40px' }}>
+                  <TableCell
+                    className="px-4 py-2 text-center"
+                    style={{ width: '40px' }}
+                  >
                     <div className="flex items-center justify-center">
                       <Checkbox
                         checked={selectedRows.has(headline.id)}
@@ -256,16 +269,14 @@ export default function SelectedHeadlinesPanel({
                   {columns.map((column) => (
                     <TableCell
                       key={`${headline.id}-${String(column.key)}`}
-                      className={`text-sm text-gray-900 ${
+                      className={`px-4 py-2 text-sm text-gray-900 ${
                         column.align === 'right'
                           ? 'text-right'
                           : column.align === 'center'
                           ? 'text-center'
                           : 'text-left'
-                      } ${
-                        column.key === 'text' ? 'truncate max-w-[250px]' : ''
-                      }`}
-                      style={{ width: column.width }}
+                      } ${column.key === 'text' ? 'truncate' : ''}`}
+                      style={{ width: column.width, maxWidth: column.width }}
                     >
                       {formatValue(headline[column.key], column.key)}
                     </TableCell>
@@ -275,10 +286,11 @@ export default function SelectedHeadlinesPanel({
             )}
           </TableBody>
         </Table>
+        </div>
       </div>
 
       {/* Back button */}
-      <div className="p-4 border-t border-gray-300">
+      <div className="mt-4">
         <Button variant="outline" onClick={onBack} className="w-full">
           Back
         </Button>

@@ -88,36 +88,37 @@ export default function ReplacementPanel({
   }, [selectedHeadlines.map((h) => h.id).join(",")]); // Run when selected headline IDs change
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-start mb-6">
-          <h1 className="text-2xl font-bold">
-            Step 2: Replacement Suggestions
-          </h1>
+    <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden">
+      {/* Header */}
+      <div className="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
+        <div className="flex justify-between items-start">
+          <div>
+            <h1 className="text-2xl font-semibold text-gray-900">Replacement Suggestions</h1>
+            <p className="text-sm text-gray-600 mt-1">Review and apply AI-generated replacements</p>
+          </div>
           <DateRangePicker />
         </div>
+      </div>
 
-        <div className="flex w-full border border-gray-300 rounded-lg overflow-hidden bg-white h-[calc(100vh-12rem)]">
-          <div className="flex-1">
-            <SelectedHeadlinesPanel
-              headlines={selectedHeadlines}
-              onBack={onBack}
-            />
-          </div>
+      {/* Split Panel Container */}
+      <div className="flex-1 flex min-h-0 overflow-hidden">
+        <div className="flex-1 border-r border-gray-200">
+          <SelectedHeadlinesPanel
+            headlines={selectedHeadlines}
+            onBack={onBack}
+          />
+        </div>
 
-          <div className="w-0.5 bg-gray-600"></div>
-
-          <div className="flex-1">
-            <SuggestionsPanel
-              headlines={selectedHeadlines}
-              suggestions={suggestions}
-              loadingSuggestions={loadingSuggestions}
-              onApply={onApply}
-              onCreateTest={onCreateTest}
-              onGenerateVariants={onGenerateVariants}
-              onDone={onDone}
-            />
-          </div>
+        <div className="flex-1">
+          <SuggestionsPanel
+            headlines={selectedHeadlines}
+            suggestions={suggestions}
+            loadingSuggestions={loadingSuggestions}
+            onApply={onApply}
+            onCreateTest={onCreateTest}
+            onGenerateVariants={onGenerateVariants}
+            onDone={onDone}
+          />
         </div>
       </div>
     </div>

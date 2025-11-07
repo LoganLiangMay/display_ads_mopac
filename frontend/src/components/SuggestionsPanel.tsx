@@ -22,27 +22,28 @@ export default function SuggestionsPanel({
   onDone,
 }: SuggestionsPanelProps) {
   return (
-    <div className="flex flex-col h-full">
-      <div className="p-4 border-b">
-        <h2 className="text-lg font-semibold">Replacement Suggestions</h2>
+    <div className="flex flex-col h-full bg-white">
+      <div className="flex-1 px-6 py-6 min-h-0 overflow-hidden">
+        <div className="mb-4">
+          <h2 className="text-lg font-semibold text-gray-900">AI Suggestions</h2>
+        </div>
+        <div className="h-full overflow-y-auto space-y-4">
+          {headlines.map((headline) => (
+            <SuggestionRow
+              key={headline.id}
+              headline={headline}
+              suggestion={suggestions[headline.id]}
+              isLoading={loadingSuggestions[headline.id] || false}
+              onApply={onApply}
+              onCreateTest={onCreateTest}
+              onGenerateVariants={onGenerateVariants}
+            />
+          ))}
+        </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {headlines.map((headline) => (
-          <SuggestionRow
-            key={headline.id}
-            headline={headline}
-            suggestion={suggestions[headline.id]}
-            isLoading={loadingSuggestions[headline.id] || false}
-            onApply={onApply}
-            onCreateTest={onCreateTest}
-            onGenerateVariants={onGenerateVariants}
-          />
-        ))}
-      </div>
-
-      <div className="p-4 border-t">
-        <Button onClick={onDone} className="w-full">
+      <div className="border-t border-gray-200 px-6 py-4 flex-shrink-0">
+        <Button onClick={onDone} className="w-full bg-blue-600 hover:bg-blue-700 text-white">
           Done
         </Button>
       </div>
