@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import {
   Table,
   TableHeader,
@@ -74,6 +74,9 @@ export function BalanceSheetTable({
     new Set()
   );
 
+  // Track previous selection to avoid infinite loops
+  const prevSelectionRef = useRef<string>("");
+
   // Handle ESC key to close dropdown
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -90,6 +93,18 @@ export function BalanceSheetTable({
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [isDropdownOpen]);
+
+  // Notify parent of selection changes only when selection actually changes
+  useEffect(() => {
+    const currentSelection = Array.from(selectedAssetIds).sort().join(',');
+
+    if (currentSelection !== prevSelectionRef.current) {
+      prevSelectionRef.current = currentSelection;
+      if (onSelectionChange) {
+        onSelectionChange(Array.from(selectedAssetIds));
+      }
+    }
+  }, [selectedAssetIds, onSelectionChange]);
 
   // Apply filters
   const filteredAssets = useMemo(() => {
@@ -174,10 +189,6 @@ export function BalanceSheetTable({
       } else {
         newSet.add(assetId);
       }
-      // Notify parent of selection change
-      if (onSelectionChange) {
-        onSelectionChange(Array.from(newSet));
-      }
       return newSet;
     });
   };
@@ -187,14 +198,8 @@ export function BalanceSheetTable({
       // Select ALL assets across all pages, not just current page
       const allAssetIds = new Set(sortedAssets.map((asset) => asset.id));
       setSelectedAssetIds(allAssetIds);
-      if (onSelectionChange) {
-        onSelectionChange(Array.from(allAssetIds));
-      }
     } else {
       setSelectedAssetIds(new Set());
-      if (onSelectionChange) {
-        onSelectionChange([]);
-      }
     }
   };
 

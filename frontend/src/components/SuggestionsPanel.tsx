@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   Table,
   TableHeader,
@@ -7,6 +7,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
 import type { HeadlineData, SuggestionData } from "@/types";
 
@@ -22,6 +23,8 @@ interface SuggestionsPanelProps {
   onDone: () => void;
   sortColumn?: keyof HeadlineData;
   sortDirection?: SortDirection;
+  onSelectRow?: (selectedIds: Set<number>) => void;
+  selectedRows?: Set<number>;
 }
 
 export default function SuggestionsPanel({
@@ -34,7 +37,45 @@ export default function SuggestionsPanel({
   onDone: _onDone,
   sortColumn,
   sortDirection,
+  onSelectRow,
+  selectedRows: externalSelectedRows,
 }: SuggestionsPanelProps) {
+  // Selection state (internal if not controlled by parent)
+  const [internalSelectedRows, setInternalSelectedRows] = useState<Set<number>>(
+    new Set()
+  );
+  const selectedRows = externalSelectedRows ?? internalSelectedRows;
+
+  // Selection handlers
+  const handleSelectRow = (assetId: number) => {
+    const newSelected = new Set(selectedRows);
+    if (newSelected.has(assetId)) {
+      newSelected.delete(assetId);
+    } else {
+      newSelected.add(assetId);
+    }
+
+    if (!externalSelectedRows) {
+      setInternalSelectedRows(newSelected);
+    }
+    if (onSelectRow) {
+      onSelectRow(newSelected);
+    }
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    const newSelected = checked
+      ? new Set(headlines.map((h) => h.id))
+      : new Set<number>();
+
+    if (!externalSelectedRows) {
+      setInternalSelectedRows(newSelected);
+    }
+    if (onSelectRow) {
+      onSelectRow(newSelected);
+    }
+  };
+
   // Apply same sorting as left panel
   const sortedHeadlines = useMemo(() => {
     if (!sortColumn || !sortDirection) return headlines;
@@ -172,6 +213,28 @@ export default function SuggestionsPanel({
         >
           <TableHeader>
             <TableRow className="sticky top-0 bg-white z-30 border-b-2 border-gray-300">
+              {/* Checkbox column - sticky */}
+              <TableHead
+                className="whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 text-center sticky left-0 z-50 bg-white border-b-2 border-gray-300 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
+                style={{ minWidth: "60px", width: "60px" }}
+              >
+                <div className="flex items-center justify-center">
+                  <Checkbox
+                    checked={
+                      headlines.length > 0 &&
+                      selectedRows.size === headlines.length
+                    }
+                    indeterminate={
+                      selectedRows.size > 0 &&
+                      selectedRows.size < headlines.length
+                    }
+                    onCheckedChange={handleSelectAll}
+                    aria-label="Select all"
+                  />
+                </div>
+              </TableHead>
+
+              {/* Data columns */}
               {columns.map((column, index) => (
                 <TableHead
                   key={String(column.key)}
@@ -183,7 +246,7 @@ export default function SuggestionsPanel({
                       : "text-left"
                   } ${
                     index === 0
-                      ? "sticky left-0 z-40 bg-white border-b-2 border-gray-300 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
+                      ? "sticky left-[60px] z-40 bg-white border-b-2 border-gray-300 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
                       : "bg-white border-r border-gray-300"
                   }`}
                   style={
@@ -229,13 +292,28 @@ export default function SuggestionsPanel({
                       key={headline.id}
                       className="hover:bg-blue-100 group bg-blue-50 border-b border-gray-100 transition-colors"
                     >
+                      {/* Checkbox cell - sticky */}
+                      <TableCell
+                        className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 text-center sticky left-0 z-20 bg-blue-50 group-hover:bg-blue-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
+                        style={{ minWidth: "60px", width: "60px" }}
+                      >
+                        <div className="flex items-center justify-center">
+                          <Checkbox
+                            checked={selectedRows.has(headline.id)}
+                            onCheckedChange={() => handleSelectRow(headline.id)}
+                            aria-label={`Select headline ${headline.id}`}
+                          />
+                        </div>
+                      </TableCell>
+
+                      {/* Data cells */}
                       {columns.map((column) => {
                         // Handle special columns
                         if (column.key === "text") {
                           return (
                             <TableCell
                               key={`${headline.id}-${String(column.key)}`}
-                              className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 sticky left-0 z-10 bg-blue-50 group-hover:bg-blue-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
+                              className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 sticky left-[60px] z-10 bg-blue-50 group-hover:bg-blue-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
                               style={{ minWidth: "300px", width: "300px" }}
                             >
                               {isLoading ? (
