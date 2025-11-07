@@ -100,7 +100,7 @@ export default function VariantsPanel({
               </TableCell>
             </TableRow>
           ) : (
-            headlines.map((headline) => {
+            headlines.map((headline, index) => {
               const assetVariants = variantsByAsset[headline.id] || [];
               const variant1 = assetVariants[0];
               const variant2 = assetVariants[1];
@@ -110,11 +110,11 @@ export default function VariantsPanel({
               return (
                 <TableRow
                   key={headline.id}
-                  className="hover:bg-blue-50 group bg-white border-b border-gray-100 transition-colors h-[72px]"
+                  className={`hover:bg-gray-100 group ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} border-b border-gray-100 transition-colors h-[72px]`}
                 >
                   {/* Variant 1 */}
                   <TableCell
-                    className="px-4 py-3 text-sm text-gray-900 bg-white group-hover:bg-blue-50 border-r border-gray-300 align-middle"
+                    className={`px-4 py-3 text-sm text-gray-900 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 border-r border-gray-300 align-middle`}
                     style={{ width: '33.33%', verticalAlign: 'middle' }}
                   >
                     {variant1 ? (
@@ -143,7 +143,7 @@ export default function VariantsPanel({
 
                   {/* Variant 2 */}
                   <TableCell
-                    className="px-4 py-3 text-sm text-gray-900 bg-white group-hover:bg-blue-50 border-r border-gray-300 align-middle"
+                    className={`px-4 py-3 text-sm text-gray-900 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 border-r border-gray-300 align-middle`}
                     style={{ width: '33.33%', verticalAlign: 'middle' }}
                   >
                     {variant2 && (
@@ -166,7 +166,7 @@ export default function VariantsPanel({
 
                   {/* Variant 3 */}
                   <TableCell
-                    className="px-4 py-3 text-sm text-gray-900 bg-white group-hover:bg-blue-50 border-r border-gray-300 align-middle"
+                    className={`px-4 py-3 text-sm text-gray-900 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 border-r border-gray-300 align-middle`}
                     style={{ width: '33.33%', verticalAlign: 'middle' }}
                   >
                     {variant3 && (

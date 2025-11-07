@@ -231,7 +231,7 @@ export default function SuggestionsPanel({
             ) : (
               <>
                 {/* Regular data rows */}
-                {sortedHeadlines.map((headline) => {
+                {sortedHeadlines.map((headline, index) => {
                   const suggestionData = suggestions[headline.id];
                   const isLoading = loadingSuggestions[headline.id] || false;
                   const adsAffected = getAdsAffectedCount(headline.id);
@@ -247,11 +247,11 @@ export default function SuggestionsPanel({
                   return (
                     <TableRow
                       key={headline.id}
-                      className="hover:bg-gray-50 group bg-white border-b border-gray-100 transition-colors"
+                      className={`hover:bg-gray-100 group ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} border-b border-gray-100 transition-colors`}
                     >
                       {/* Checkbox cell - sticky */}
                       <TableCell
-                        className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 text-center sticky left-0 z-20 bg-white group-hover:bg-gray-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
+                        className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 text-center sticky left-0 z-20 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10`}
                         style={{ minWidth: "60px", width: "60px" }}
                       >
                         <div className="flex items-center justify-center">
@@ -270,7 +270,7 @@ export default function SuggestionsPanel({
                           return (
                             <TableCell
                               key={`${headline.id}-${String(column.key)}`}
-                              className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 sticky left-[60px] z-10 bg-white group-hover:bg-gray-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
+                              className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 sticky left-[60px] z-10 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`}
                               style={{ minWidth: "300px", width: "300px" }}
                             >
                               {isLoading ? (
@@ -294,7 +294,7 @@ export default function SuggestionsPanel({
                           return (
                             <TableCell
                               key={`${headline.id}-campaign`}
-                              className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 bg-white group-hover:bg-gray-50 border-r border-gray-300"
+                              className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 border-r border-gray-300`}
                               style={{ width: column.width }}
                             >
                               {hasValidSuggestion
@@ -308,7 +308,7 @@ export default function SuggestionsPanel({
                           return (
                             <TableCell
                               key={`${headline.id}-adsAffected`}
-                              className="whitespace-nowrap px-4 py-3 text-sm text-gray-700 text-right bg-white group-hover:bg-gray-50 border-r border-gray-300"
+                              className={`whitespace-nowrap px-4 py-3 text-sm text-gray-700 text-right ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 border-r border-gray-300`}
                               style={{ width: column.width }}
                             >
                               {hasValidSuggestion ? (
@@ -336,7 +336,7 @@ export default function SuggestionsPanel({
                         return (
                           <TableCell
                             key={`${headline.id}-${String(column.key)}`}
-                            className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 bg-blue-50 group-hover:bg-blue-100 border-r border-gray-300 ${
+                            className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 border-r border-gray-300 ${
                               column.align === "right"
                                 ? "text-right"
                                 : column.align === "center"

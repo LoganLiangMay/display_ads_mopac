@@ -492,14 +492,14 @@ export function BalanceSheetTable({
                   </TableCell>
                 </TableRow>
               ) : (
-                paginatedAssets.map((asset) => (
+                paginatedAssets.map((asset, index) => (
                   <TableRow
                     key={asset.id}
-                    className="hover:bg-gray-50 group bg-white border-b border-gray-100 transition-colors"
+                    className={`hover:bg-gray-100 group ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} border-b border-gray-100 transition-colors`}
                   >
                     {/* Checkbox cell */}
                     <TableCell
-                      className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 text-center sticky left-0 z-20 bg-white group-hover:bg-gray-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
+                      className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 text-center sticky left-0 z-20 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10`}
                       style={{ minWidth: "60px", width: "60px" }}
                     >
                       <div className="flex items-center justify-center">
@@ -510,7 +510,7 @@ export function BalanceSheetTable({
                         />
                       </div>
                     </TableCell>
-                    {columns.map((column, index) => (
+                    {columns.map((column, colIndex) => (
                       <TableCell
                         key={`${asset.id}-${String(column.key)}`}
                         className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 ${
@@ -520,12 +520,12 @@ export function BalanceSheetTable({
                             ? "text-center"
                             : "text-left"
                         } ${
-                          index === 0
-                            ? "sticky left-[60px] z-10 bg-white group-hover:bg-gray-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
-                            : "bg-white group-hover:bg-gray-50 border-r border-gray-300"
+                          colIndex === 0
+                            ? `sticky left-[60px] z-10 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`
+                            : `${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 border-r border-gray-300`
                         }`}
                         style={
-                          index === 0
+                          colIndex === 0
                             ? { minWidth: "300px", width: "300px" }
                             : { minWidth: "120px" }
                         }
