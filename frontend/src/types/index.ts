@@ -96,6 +96,26 @@ export interface Filter {
   unit?: string;
 }
 
+// Variant types (Epic 6)
+export type VariantType =
+  | 'same-length'        // Matches original character count
+  | 'emotional'          // Urgency, FOMO, emotional appeal
+  | 'benefit-focused'    // Clear value proposition
+  | 'question'           // Question format (future)
+  | 'urgency';           // Time-sensitive language (future)
+
+export interface Variant {
+  id: string;                    // Variant UUID
+  originalAssetId: string;       // Reference to source Asset
+  variantText: string;           // Generated headline text
+  variantType: VariantType;      // Strategy used for generation
+  characterCount: number;        // Length of variantText
+  estimatedCTR?: number;         // AI-predicted CTR (future feature)
+  estimatedCVR?: number;         // AI-predicted CVR (future feature)
+  estimatedROAS?: number;        // AI-predicted ROAS (future feature)
+  createdAt: string;             // ISO timestamp
+}
+
 // App state
 export interface AppState {
   // Threshold configuration (OLD - Epic 1-2)
@@ -123,7 +143,12 @@ export interface AppState {
   suggestions: Record<string, string>; // headlineId -> suggestion
   loadingSuggestions: Record<string, boolean>;
 
-  // Variants (Path C)
+  // Variants (Epic 6 - NEW structure)
+  generatedVariants: Variant[]; // All generated variants
+  selectedVariants: string[]; // IDs of selected variants
+  loadingVariants: boolean; // Loading state for variant generation
+
+  // OLD - Variants (Path C - deprecated, keeping for compatibility)
   variants: Record<string, string[]>;
 
   // Conversation history
@@ -156,4 +181,10 @@ export interface AppActions {
   clearAllFilters: () => void;
   nextStep: () => void;
   prevStep: () => void;
+
+  // Epic 6 - Variant actions
+  setGeneratedVariants: (variants: Variant[]) => void;
+  addGeneratedVariants: (variants: Variant[]) => void;
+  toggleVariantSelection: (variantId: string) => void;
+  setLoadingVariants: (loading: boolean) => void;
 }
