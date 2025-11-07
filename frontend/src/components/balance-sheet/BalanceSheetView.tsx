@@ -258,7 +258,7 @@ export function BalanceSheetView() {
                   : "bg-blue-600 hover:bg-blue-700 text-white text-base px-8 py-3"
               }
             >
-              Top Performers
+              Top Headlines
             </Button>
             <Button
               size="lg"
