@@ -117,9 +117,9 @@ router.get('/assets', (req: Request, res: Response) => {
       return;
     }
 
-    if (parsedLimit < 1 || parsedLimit > 1000) {
+    if (parsedLimit < 1 || parsedLimit > 2000) {
       res.status(400).json({
-        error: 'limit must be between 1 and 1000',
+        error: 'limit must be between 1 and 2000',
         code: 'INVALID_LIMIT'
       });
       return;
