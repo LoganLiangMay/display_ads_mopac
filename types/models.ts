@@ -8,15 +8,17 @@
 /**
  * Asset Interface
  *
- * Represents a single asset (headline or description) with full performance metrics.
+ * Represents a single asset (headline or description) with full performance metrics
+ * for a specific ad. Each row represents one headline in one ad.
+ *
  * Maps directly to FR2 requirements - includes all columns from the balance sheet view.
  *
  * Key Features:
  * - NO category fields (removed per Epic 1 cleanup)
  * - NO opportunities or efficiency metrics (replaced by performance data)
  * - Includes click/conversion/revenue data (all FR2 columns)
- * - Includes identifier fields (campaign, ad group, ad IDs)
- * - Supports aggregation via adIds array (enables "# Ads" count per FR13)
+ * - Includes identifier fields (campaign, ad group, ad ID)
+ * - Each asset represents one headline in one specific ad
  */
 export interface Asset {
   // Identity
@@ -42,8 +44,5 @@ export interface Asset {
   pinPosition: number | null;    // Pin position (1, 2, 3) or null if unpinned
   campaign: string;              // Campaign name
   adGroup: string;               // Ad group name
-  adId: string;                  // Primary Ad ID (for single-ad context)
-
-  // Aggregation Metadata (enables FR13 "# Ads" transparency)
-  adIds: string[];               // All Ad IDs where this asset appears
+  adId: string;                  // Ad ID for this specific headline instance
 }

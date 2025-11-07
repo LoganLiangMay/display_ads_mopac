@@ -437,92 +437,32 @@ function assignPinPosition(): number | null {
 }
 
 // ============================================================================
-// AD AGGREGATION STRUCTURE
+// AD ID ASSIGNMENT WITH USAGE CAP
 // ============================================================================
 
-const MAX_HEADLINES_PER_AD = 45; // Google Ads RSA constraint: max 45 headlines per ad
+const MAX_HEADLINES_PER_AD = 15; // Max 15 headlines per Ad ID
 const adIdUsageCount = new Map<string, number>(); // Track usage of each Ad ID
 
 /**
  * Get random Ad ID that hasn't exceeded usage cap
  */
-function getAvailableAdId(): string | null {
+function getAvailableAdId(): string {
   // Shuffle Ad IDs to randomize selection
   const shuffledAdIds = [...AD_IDS].sort(() => Math.random() - 0.5);
 
   for (const adId of shuffledAdIds) {
     const currentUsage = adIdUsageCount.get(adId) || 0;
     if (currentUsage < MAX_HEADLINES_PER_AD) {
+      // Increment usage count
+      adIdUsageCount.set(adId, currentUsage + 1);
       return adId;
     }
   }
 
-  return null; // All Ad IDs are at capacity
-}
-
-/**
- * Assign Ad IDs to assets based on usage distribution
- * - 40% low usage (1-2 ads)
- * - 40% moderate usage (3-7 ads)
- * - 15% popular (8-12 ads)
- * - 5% star performers (13-15 ads)
- *
- * Enforces max 45 headlines per Ad ID
- */
-function assignAdsToAssets(assets: Asset[]): void {
-  for (let i = 0; i < assets.length; i++) {
-    const rand = Math.random() * 100;
-    let targetNumAds: number;
-
-    if (rand < 40) {
-      // 40% low usage (1-2 ads)
-      targetNumAds = randomInt(1, 2);
-    } else if (rand < 80) {
-      // 40% moderate usage (3-7 ads)
-      targetNumAds = randomInt(3, 7);
-    } else if (rand < 95) {
-      // 15% popular (8-12 ads)
-      targetNumAds = randomInt(8, 12);
-    } else {
-      // 5% star performers (13-15 ads)
-      targetNumAds = randomInt(13, 15);
-    }
-
-    // Select Ad IDs respecting the 45-headline cap
-    const selectedAdIds: string[] = [];
-    for (let j = 0; j < targetNumAds; j++) {
-      const adId = getAvailableAdId();
-      if (adId) {
-        selectedAdIds.push(adId);
-        // Increment usage count for this Ad ID
-        adIdUsageCount.set(adId, (adIdUsageCount.get(adId) || 0) + 1);
-      } else {
-        console.warn(`⚠️  Asset ${i}: Could not assign ${targetNumAds} ads (reached capacity at ${selectedAdIds.length} ads)`);
-        break;
-      }
-    }
-
-    // Remove duplicates (in case same Ad ID was selected multiple times)
-    const uniqueAdIds = Array.from(new Set(selectedAdIds));
-
-    // Assign to asset (ensure at least 1 Ad ID)
-    if (uniqueAdIds.length === 0) {
-      // Fallback: force assign an Ad ID even if over capacity
-      const fallbackAdId = AD_IDS[randomInt(0, AD_IDS.length - 1)];
-      uniqueAdIds.push(fallbackAdId);
-      console.warn(`⚠️  Asset ${i}: Forced fallback Ad ID assignment`);
-    }
-
-    assets[i].adIds = uniqueAdIds;
-    assets[i].adId = uniqueAdIds[0]; // Primary Ad ID is first in array
-  }
-
-  // Log usage statistics
-  console.log(`\n📊 Ad ID Usage Stats:`);
-  console.log(`   Total Ad IDs: ${AD_IDS.length}`);
-  console.log(`   Used Ad IDs: ${adIdUsageCount.size}`);
-  console.log(`   Max usage per Ad: ${Math.max(...Array.from(adIdUsageCount.values()))}`);
-  console.log(`   Avg usage per Ad: ${(Array.from(adIdUsageCount.values()).reduce((a, b) => a + b, 0) / adIdUsageCount.size).toFixed(1)}\n`);
+  // Fallback: return random Ad ID (shouldn't happen with 750 Ad IDs and 2,000 assets)
+  const fallbackAdId = AD_IDS[randomInt(0, AD_IDS.length - 1)];
+  adIdUsageCount.set(fallbackAdId, (adIdUsageCount.get(fallbackAdId) || 0) + 1);
+  return fallbackAdId;
 }
 
 // ============================================================================
@@ -582,8 +522,7 @@ function generateMockAssets(): Asset[] {
         pinPosition,
         campaign: getRandomCampaign(),
         adGroup: getRandomAdGroup(),
-        adId: '', // Will be set by assignAdsToAssets
-        adIds: [], // Will be populated by assignAdsToAssets
+        adId: getAvailableAdId(), // Single Ad ID for this headline instance (max 15 per Ad)
       };
 
       assets.push(asset);
@@ -592,9 +531,13 @@ function generateMockAssets(): Asset[] {
 
   console.log(`✅ Generated ${assets.length} assets\n`);
 
-  // Assign Ad IDs to all assets
-  console.log('🔗 Assigning Ad IDs to assets...');
-  assignAdsToAssets(assets);
+  // Log Ad ID usage statistics
+  const usageCounts = Array.from(adIdUsageCount.values());
+  console.log('📊 Ad ID Usage Stats:');
+  console.log(`   Total Ad IDs used: ${adIdUsageCount.size}`);
+  console.log(`   Max headlines per Ad: ${Math.max(...usageCounts)}`);
+  console.log(`   Min headlines per Ad: ${Math.min(...usageCounts)}`);
+  console.log(`   Avg headlines per Ad: ${(usageCounts.reduce((a, b) => a + b, 0) / usageCounts.length).toFixed(1)}\n`);
 
   return assets;
 }
@@ -610,7 +553,7 @@ async function main() {
   let valid = true;
   for (let i = 0; i < assets.length; i++) {
     const asset = assets[i];
-    if (!asset.id || !asset.assetText || !asset.adId || asset.adIds.length === 0) {
+    if (!asset.id || !asset.assetText || !asset.adId) {
       console.error(`❌ Asset ${i} missing required fields:`, asset);
       valid = false;
     }
