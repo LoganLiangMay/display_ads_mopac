@@ -18,15 +18,26 @@ const outputFile = process.argv[4];
 loadHeadlines();
 const headlines = getHeadlines();
 
+// Filter to only headlines with valid metrics
+const validHeadlines = headlines.filter(hl => 
+  hl.ctr !== null && hl.ctr !== undefined &&
+  hl.conversions !== null && hl.conversions !== undefined
+);
+
+if (validHeadlines.length === 0) {
+  console.error('❌ No headlines with valid metrics found in database');
+  process.exit(1);
+}
+
 // Get random headlines
 const randomHeadlines = [];
 const usedIndices = new Set<number>();
 
-while (randomHeadlines.length < Math.min(count, headlines.length)) {
-  const randomIndex = Math.floor(Math.random() * headlines.length);
+while (randomHeadlines.length < Math.min(count, validHeadlines.length)) {
+  const randomIndex = Math.floor(Math.random() * validHeadlines.length);
   if (!usedIndices.has(randomIndex)) {
     usedIndices.add(randomIndex);
-    const hl = headlines[randomIndex];
+    const hl = validHeadlines[randomIndex];
     randomHeadlines.push({
       id: hl.id,
       text: hl.text,

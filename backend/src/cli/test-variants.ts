@@ -14,6 +14,7 @@ import * as path from 'path';
 import { generateVariants } from '../services/variants.service';
 import { loadHeadlines, getHeadlines } from '../services/headlines.service';
 import { formatMultipleVariants } from '../utils/formatVariants';
+import type { Headline, Variant } from '../types';
 
 /**
  * Input schema matching AC3
@@ -143,21 +144,60 @@ async function main() {
     log(`   IDs: ${assetIds.join(', ')}`);
     log('');
 
-    // Generate variants using service
+    // Check if these are custom assets (not in database)
+    const headlines = getHeadlines();
+    const headlineMap = new Map<string, Headline>();
+    headlines.forEach((h) => headlineMap.set(h.id, h));
+    
+    const hasCustomAssets = inputData.assets.some(a => !headlineMap.has(a.id));
+
+    // Generate variants
     log('🤖 Generating variants via OpenAI...');
     const variantsStart = Date.now();
-    const variantsMap = await generateVariants(assetIds);
+    const variantsMap = new Map<string, Variant[]>();
+    
+    if (hasCustomAssets) {
+      // Direct generation for custom assets
+      log('   (Using custom input data, bypassing database lookup)');
+      const { generateVariantsForAsset } = await import('../services/variants.service');
+      
+      for (const asset of inputData.assets) {
+        const headline: Headline = {
+          id: asset.id,
+          text: asset.text,
+          impressions: 1000,
+          expected_impressions: 1000,
+          efficiency_metric: 1.0,
+          category: 'custom',
+          hasRichMetrics: true,
+          clicks: Math.round(asset.metrics.ctr * 10),
+          conversions: asset.metrics.conversions,
+          ctr: asset.metrics.ctr,
+          cvr: null,
+          cpc: null,
+          cpa: null,
+          revenue: null,
+          spend: null,
+          roas: null
+        };
+        const variants = await generateVariantsForAsset(headline);
+        variantsMap.set(asset.id, variants);
+      }
+    } else {
+      // Standard database lookup
+      variantsMap.clear();
+      const serviceVariants = await generateVariants(assetIds);
+      serviceVariants.forEach((variants, id) => variantsMap.set(id, variants));
+    }
+    
     const variantsTime = Date.now() - variantsStart;
     log(`✅ Variants generated in ${variantsTime}ms`);
     log('');
 
     // Build originals map for formatting
-    const headlines = getHeadlines();
     const originalsMap = new Map<string, string>();
-    headlines.forEach(h => {
-      if (assetIds.includes(h.id)) {
-        originalsMap.set(h.id, h.text);
-      }
+    inputData.assets.forEach(asset => {
+      originalsMap.set(asset.id, asset.text);
     });
 
     // Format using standardized format
