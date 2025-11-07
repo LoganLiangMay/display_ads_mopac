@@ -18,13 +18,12 @@ so that suggestions align with my campaign goals.
 **Acceptance Criteria**:
 1. Modal appears when user clicks "Mark as Under Performers"
 2. Modal displays title "Finding Replacements" and subtitle "What metric do you want us to optimize for?"
-3. Dropdown contains 5 options:
-   - Click Through Rate (CTR)
-   - Conversion Rate (CVR)
-   - Return on Ad Spend (ROAS)
-   - Total Conversions
-   - Total Revenue
-4. Default selection: CTR
+3. Dropdown contains all 12 numerical metrics:
+   - **Volume Metrics**: Impressions, Clicks, Conversions
+   - **Rate Metrics**: Click Through Rate (CTR), Conversion Rate (CVR)
+   - **Cost Metrics**: Total Cost, Cost Per Click (CPC), Cost Per Acquisition (CPA), Cost Per Conversion
+   - **Revenue Metrics**: Total Revenue, Revenue Per Conversion, Return on Ad Spend (ROAS)
+4. Default selection: ROAS
 5. "Continue" button triggers navigation to Screen 2A
 6. Pass selected metric to suggestion API
 7. Use shadcn/ui Dialog and Select components
@@ -45,25 +44,29 @@ so that users can select the best replacement for underperformers.
 **Acceptance Criteria**:
 1. Accept input: selected underperforming asset + ad context (Ad ID) + **optimizationMetric** (from modal)
 2. Fetch top performers from mock data (across all ad groups)
-3. **DATA-DRIVEN ONLY**: Sort by selected optimization metric (CTR, CVR, ROAS, Conversions, or Revenue) descending
-4. Calculate `adsAffected` count for each suggestion (from `adIds` array)
-5. De-duplicate (exclude assets already in target ad - FR5)
-6. Return up to 10 suggestions with metrics (from FR2) + `adsAffected` count
-7. Complete in <3 seconds (NFR3)
-8. **NOTE**: LLM semantic relevance layer deferred to Epic 8 (Stretch Goals)
+3. **Filter by minimum sample size**: Only include assets with ≥100 clicks (ensures statistical validity)
+4. **DATA-DRIVEN ONLY**: Sort by selected optimization metric (any of the 12 available metrics) descending
+5. Calculate `adsAffected` count for each suggestion (from `adIds` array)
+6. De-duplicate (exclude assets already in target ad - FR5)
+7. Return up to 10 suggestions with metrics (from FR2) + `adsAffected` count
+8. Complete in <3 seconds (NFR3)
+9. **NOTE**: LLM semantic relevance layer deferred to Epic 8 (Stretch Goals)
 
 **Integration Verification**:
 - IV1: Endpoint returns 200 OK with up to 10 suggestions
 - IV2: Suggestions include all relevant metrics (from FR2) + `adsAffected`
-- IV3: Suggestions sorted by selected optimization metric (descending)
-- IV4: No duplicates from target ad present
+- IV3: All suggestions have ≥100 clicks (minimum sample size filter)
+- IV4: Suggestions sorted by selected optimization metric (descending)
+- IV5: No duplicates from target ad present
 
 ---
 
-## Story 5.3: Build Replacement Panel UI
+## Story 5.3: Build Replacement Panel UI (DEFERRED - Handled by Teammate)
 As a user,
 I want to see replacement suggestions for my underperformers,
 so that I can choose the best replacements.
+
+**NOTE**: This story is being implemented separately by a teammate and is not part of the current epic scope.
 
 **Acceptance Criteria**:
 1. **Split-panel layout**:

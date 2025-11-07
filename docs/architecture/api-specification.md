@@ -22,7 +22,11 @@ Fetch assets with filtering, sorting, and pagination. Supports text search, drop
 ### POST /api/suggestions
 Generate replacement suggestions for underperformers. **MVP: Pure data-driven** - sorts by selected optimization metric without LLM semantic matching.
 
-**Request**: Array of underperformers with adId, optimizationMetric (CTR/CVR/ROAS/Conversions/Revenue), count
+**Request**: Array of underperformers with adId, optimizationMetric (any of 12 numerical metrics), count
+
+**Optimization Metrics**: Impressions, Clicks, Conversions, CTR, CVR, Total Cost, CPC, CPA, Cost Per Conversion, Total Revenue, Revenue Per Conversion, ROAS
+
+**Filtering**: Only includes assets with ≥100 clicks (minimum sample size for statistical validity)
 
 **Response**: Map of assetId → array of ReplacementSuggestion objects (up to 10 per asset)
 
