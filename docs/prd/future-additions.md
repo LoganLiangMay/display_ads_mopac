@@ -2,16 +2,18 @@
 
 **Document Purpose**: Track deferred features and enhancements for post-MVP development.
 
-**Last Updated**: 2025-11-05
+**Last Updated**: 2025-01-12
 
 ---
 
 ## 🚀 High Priority (Post-MVP)
 
 ### 1. Description Support
+
 **Status**: Deferred from MVP
 **Reason**: MVP focused on Headlines only for simplicity
 **Scope**:
+
 - Add support for RSA Descriptions in balance sheet
 - Extend replacement logic to handle descriptions
 - Extend variant generation for descriptions
@@ -23,9 +25,11 @@
 ---
 
 ### 2. Data-Informed Variant Generation (FR6 Enhancement)
+
 **Status**: Deferred from MVP
 **Reason**: MVP uses pure LLM inference for variants
 **Scope**:
+
 - Incorporate performance metrics into LLM variant generation prompts
 - Use historical data to guide tone/emphasis decisions
 - Reference high-performing patterns in variant suggestions
@@ -38,9 +42,11 @@
 ---
 
 ### 3. Data-Informed Replacement Suggestions (FR9 Enhancement)
+
 **Status**: Deferred from MVP
 **Reason**: MVP uses pure LLM relevance matching
 **Scope**:
+
 - Use performance data to rank replacement suggestions
 - Incorporate campaign/ad group context into ranking
 - Weight suggestions by historical conversion/click patterns
@@ -55,8 +61,10 @@
 ## 🔧 Medium Priority
 
 ### 4. Advanced De-duplication Logic
+
 **Status**: MVP only de-dupes within single ad
 **Scope**:
+
 - Add option to prevent same headline across all ads in account
 - Provide warning when suggesting headlines that exist in multiple places
 - Allow user to configure de-dupe scope (ad-level, ad group-level, campaign-level, account-level)
@@ -67,8 +75,10 @@
 ---
 
 ### 5. Filter Presets & Saved Views
+
 **Status**: FR11 was removed from MVP
 **Scope**:
+
 - Allow users to save filter configurations
 - Create filter presets (e.g., "Low ROAS Headlines", "High CTR Low CVR")
 - Export/import filter configurations
@@ -79,8 +89,10 @@
 ---
 
 ### 6. "View All Headlines for This Ad" Panel
+
 **Status**: Mentioned as future UX enhancement
 **Scope**:
+
 - Add button/link in replacement panel to view full ad context
 - Show all headlines + descriptions for target ad
 - Allow user to review cohesion before approving replacements
@@ -91,8 +103,10 @@
 ---
 
 ### 7. Bulk Operations Enhancements
+
 **Status**: MVP supports basic batch operations
 **Scope**:
+
 - Support "Replace All Losers" with auto-suggestions
 - Support "Generate Variants for All Winners"
 - Progress tracking for bulk operations
@@ -103,11 +117,51 @@
 
 ---
 
+### 19. Web Scraping for Replacement Suggestions
+
+**Status**: Not in MVP scope
+**Reason**: Enhances replacement suggestion semantic filtering with external context
+**Scope**:
+
+- Scrape competitor landing pages to inform replacement suggestions
+- Analyze competitor ad copy patterns from search results
+- Extract semantic context from target landing pages
+- Use scraped content to improve relevance matching in replacement suggestions
+- Cache and respect robots.txt and rate limiting
+
+**Complexity**: High
+**Estimated Effort**: 4-5 days
+
+**Example**: "Scrape the landing page for this ad group to understand product context, then suggest replacements that align with the page's messaging and value propositions."
+
+---
+
+### 20. Inventory-Aware Replacement Suggestions
+
+**Status**: Not in MVP scope
+**Reason**: Enhances replacement suggestion semantic filtering with account context
+**Scope**:
+
+- Analyze existing headline inventory across all ads in account
+- Identify semantic gaps in current headline portfolio
+- Suggest replacements that diversify semantic coverage
+- Avoid suggesting semantically similar headlines to existing high-performers
+- Provide inventory diversity metrics and recommendations
+
+**Complexity**: Medium-High
+**Estimated Effort**: 3-4 days
+
+**Example**: "This account has 15 headlines about 'discount' but none about 'quality'. Suggest replacements that introduce semantic diversity while maintaining relevance."
+
+---
+
 ## 📊 Analytics & Insights
 
 ### 8. Performance Trends Over Time
+
 **Status**: Not in MVP scope
 **Scope**:
+
 - Show performance trends for assets (7-day, 30-day, 90-day)
 - Identify assets with declining performance
 - Predict which assets may become underperformers
@@ -118,8 +172,10 @@
 ---
 
 ### 9. Campaign-Level Insights
+
 **Status**: Not in MVP scope
 **Scope**:
+
 - Aggregate performance by campaign
 - Show campaign-level recommendations
 - Identify campaigns with highest optimization opportunity
@@ -132,8 +188,10 @@
 ## 🔗 Integrations
 
 ### 10. Google Ads API Integration (Real Data)
+
 **Status**: MVP uses mock data only
 **Scope**:
+
 - Authenticate with Google Ads API
 - Fetch real RSA asset performance data
 - Implement real Apply/A-B Test actions (not mocked)
@@ -145,8 +203,10 @@
 ---
 
 ### 11. Export to CSV/Excel
+
 **Status**: Not in MVP scope
 **Scope**:
+
 - Export balance sheet data to CSV
 - Export filtered views
 - Export replacement suggestions for review
@@ -159,8 +219,10 @@
 ## 🎨 UX Enhancements
 
 ### 12. Mobile Support
+
 **Status**: MVP is desktop-first
 **Scope**:
+
 - Responsive design for tablets
 - Mobile-optimized views
 - Touch-friendly controls
@@ -171,8 +233,10 @@
 ---
 
 ### 13. Dark Mode
+
 **Status**: Not in MVP scope
 **Scope**:
+
 - Add dark mode theme toggle
 - Update all components to support dark mode
 - Persist user preference
@@ -183,8 +247,10 @@
 ---
 
 ### 14. Keyboard Shortcuts
+
 **Status**: Not in MVP scope
 **Scope**:
+
 - Add keyboard shortcuts for common actions (filter, sort, select)
 - Show shortcut hints in UI
 - Configurable shortcuts
@@ -197,8 +263,10 @@
 ## 🧪 Testing & Quality
 
 ### 15. Automated Testing
+
 **Status**: MVP is YOLO mode (manual testing only)
 **Scope**:
+
 - Unit tests for critical logic (de-dupe, filtering, sorting)
 - Integration tests for API endpoints
 - E2E tests for user flows
@@ -210,8 +278,10 @@
 ---
 
 ### 16. Performance Optimization
+
 **Status**: MVP targets 2,000 assets
 **Scope**:
+
 - Optimize for 10,000+ assets
 - Implement advanced virtualization
 - Backend pagination and lazy loading
@@ -225,8 +295,10 @@
 ## 🔐 Security & Compliance
 
 ### 17. User Authentication & Authorization
+
 **Status**: MVP has no auth
 **Scope**:
+
 - Add user login/authentication
 - Role-based access control
 - Audit logging
@@ -237,8 +309,10 @@
 ---
 
 ### 18. Data Privacy & Compliance
+
 **Status**: MVP uses mock data
 **Scope**:
+
 - GDPR compliance for real user data
 - Data encryption at rest and in transit
 - Privacy policy and terms of service

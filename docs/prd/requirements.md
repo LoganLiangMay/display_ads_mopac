@@ -26,6 +26,8 @@
 
 **Note**: Asset Text is frozen/locked. All other columns scroll horizontally.
 
+System shall include a date range picker in the page header (top-right position) that filters all displayed data. Preset options: Last 7 Days (default), Last 30 Days, Last 90 Days, Last Year.
+
 **FR3**: System shall provide a working filter system allowing users to filter by ANY of the FR2 columns:
 - Asset Text (text search)
 - Asset Type (Headline/Description - though MVP only shows Headlines)
@@ -70,6 +72,12 @@
 **FR10**: System shall support sorting the balance sheet by any of the FR2 columns in ascending or descending order.
 
 **FR11**: ~~System shall persist user filter selections across sessions.~~ **[REMOVED - Not required for MVP, see `docs/future-additions.md` #5]**
+
+**FR12**: System shall provide an optimization metric selection modal when marking assets as under performers. User shall select from CTR, CVR, ROAS, Conversions, or Revenue. The selected metric shall drive replacement suggestion prioritization.
+
+**FR13**: Replacement suggestions shall display the number of ads aggregated for each suggestion (e.g., "# Ads: 12"), providing transparency and confidence signals to users about data reliability.
+
+**FR14**: Users shall be able to delete selected underperforming headlines without replacing them. System shall provide confirmation modal before deletion. Deleted headlines shall be removed from all associated ads.
 
 ---
 

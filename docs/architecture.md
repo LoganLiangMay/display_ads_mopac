@@ -1,633 +1,859 @@
-# Marin Software - Ad Copy Optimization Tool (v5.0) - Architecture Document
-
-**Version:** 5.0
-**Date:** 2025-11-06
-**Status:** Active Development
-**Previous Version:** v4 (archived at `docs/archive/2025-11-05/`)
-
----
-
-## Table of Contents
-
-1. [Introduction](#introduction)
-2. [Enhancement Scope and Integration Strategy](#enhancement-scope-and-integration-strategy)
-3. [Tech Stack](#tech-stack)
-4. [Data Models and Schema Changes](#data-models-and-schema-changes)
-5. [Component Architecture](#component-architecture)
-6. [API Design and Integration](#api-design-and-integration)
-7. [Source Tree and File Organization](#source-tree-and-file-organization)
-8. [Next Steps](#next-steps)
-
----
+# CopyCleanup Fullstack Architecture Document
 
 ## Introduction
 
-This document outlines the architectural approach for enhancing **Marin Software Ad Copy Optimization Tool** with a **major UX pivot from categorization-based wizard to unified balance sheet model**. Its primary goal is to serve as the guiding architectural blueprint for AI-driven development of new features while ensuring seamless integration with the existing system.
+This document outlines the complete fullstack architecture for **CopyCleanup**, a Marin Software ad copy optimization tool. It serves as the single source of truth for AI-driven development, ensuring consistency across the entire technology stack.
 
-### Relationship to Existing Architecture
+CopyCleanup v5 represents a **major UX pivot** from the previous v4 categorization-based workflow. The new system implements a **unified balance sheet approach** where all RSA (Responsive Search Ads) headlines are aggregated into one filterable view, allowing users to:
 
-This document supplements existing project architecture by defining how new components will integrate with current systems. The v5 enhancement represents a fundamental shift in user experience while maintaining the underlying React 19 + Express + OpenAI tech stack. Where conflicts arise between new and existing patterns (particularly in data schema and component structure), this document provides guidance on maintaining consistency while implementing the balance sheet approach.
+1. **Replace underperforming assets** with top performers from other ad groups
+2. **Generate LLM-enhanced variants** of high performers to test new copy variations
 
-### Existing Project Analysis
+This enhancement **removes** the entire AI categorization flow and 4-path replacement system, replacing it with a simplified 2-action model:
+- **Replace Losers** - Smart suggestions from other ad groups
+- **Generate Variants** - LLM-powered headline variations
 
-**Current Project State:**
-- **Primary Purpose:** AI-powered optimization tool for Google Ads RSA headlines (Responsive Search Ads)
-- **Current Tech Stack:** React 19 + Express + OpenAI GPT-4o + TypeScript + Vite + Tailwind CSS + shadcn/ui
-- **Architecture Style:** Full-stack web application with RESTful API + SSE streaming for brainstorm feature
-- **Deployment Method:** Local dev environment (no production deployment for MVP)
+**Technology Stack:**
+- Frontend: React 19, TypeScript, Vite, Tailwind CSS v4, shadcn/ui
+- Backend: Node.js, Express 5, TypeScript
+- AI: OpenAI SDK v6
+- Deployment: Local development (no production deployment for MVP)
 
-**Available Documentation:**
-- ✅ Comprehensive PRD v5.0 (7 epics, brownfield enhancement)
-- ✅ Archived v4 architecture documentation (docs/archive/2025-11-05/)
-- ✅ API specifications for v4 system (4 endpoints)
-- ✅ Component architecture for v4 wizard flow
-- ✅ Tech stack, coding standards, mock data schema
-- ✅ UX/UI specifications and wireframes
-- ✅ Validation report and technical debt documentation
+**Project Type:**
+- **Brownfield Enhancement** - Major architectural changes to existing codebase
+- **MVP Scope** - Headlines only (descriptions deferred post-MVP)
 
-**Identified Constraints:**
-- Must maintain compatibility with React 19 + Express + TypeScript stack
-- No framework changes allowed (continue with React 19, Vite, Express)
-- OpenAI integration must remain functional (reuse existing client setup)
-- shadcn/ui components must be leveraged for UI consistency
-- YOLO mode (manual testing, no automated tests for MVP)
-- Mock data in-memory (no database for MVP)
-- Headlines ONLY for MVP (descriptions deferred to post-MVP)
+### Starter Template or Existing Project
+
+**Status**: Existing Project (v4) with Major Refactoring
+
+This is a **brownfield enhancement** of an existing React + Express application (archived as v4). The enhancement involves:
+
+**What Exists (v4 Archive):**
+- React 19 + Vite frontend scaffolding
+- Express backend with OpenAI integration
+- shadcn/ui component library
+- Tailwind CSS v4 configured
+- Mock data infrastructure
+
+**What's Being Removed (Epic 1 - FIRST):**
+- Categorization logic (Epics 3.5, 3.6 from v4)
+- Tabbed report components (Category A/B/C views)
+- 4-path replacement system (A/B/C/D)
+- Multi-step wizard flow
+- Brainstorming conversational AI (Path D)
+
+**What's Being Added:**
+- Unified balance sheet table (2,000 assets)
+- Advanced filtering system (bug fixes included)
+- Smart replacement suggestion engine (**MOCKED for MVP** - pure data-driven sorting by selected metric, no LLM semantic matching until Epic 8 stretch goals)
+- LLM variant generation (**CORE MVP** - fully implemented with 3 variant types)
+- Simplified approval flow (Apply or A/B Test)
+
+**Constraints Imposed by Existing Project:**
+- Must maintain React 19 + Express 5 stack (no framework changes)
+- Must reuse existing OpenAI client setup
+- Must leverage existing shadcn/ui components
+- Must maintain compatibility with existing file structure patterns
+- SSE streaming infrastructure available for reuse
 
 ### Change Log
 
-| Change | Date | Version | Description | Author |
-|--------|------|---------|-------------|--------|
-| Initial brownfield architecture for v5 UX pivot | 2025-11-06 | v5.0 | Major enhancement: Remove categorization, add balance sheet model | Winston (Architect) |
+| Date | Version | Description | Author |
+|------|---------|-------------|--------|
+| 2025-01-06 | v5.0 | Initial fullstack architecture for brownfield enhancement: Balance sheet model, remove categorization, add replace/variant features | Winston (Architect) |
 
 ---
 
-## Enhancement Scope and Integration Strategy
+## High Level Architecture
 
-### Enhancement Overview
+### Technical Summary
 
-**Enhancement Type:** Major UX Pivot + Feature Removal + New Feature Addition
+CopyCleanup is a **fullstack web application** built on a modern React + Express stack with OpenAI integration for AI-powered optimization features. The architecture follows a **client-server pattern** with a clear separation between frontend presentation and backend business logic.
 
-**Scope:** Remove categorization system (Epics 3.5, 3.6), remove 4-path replacement, add unified balance sheet with smart suggestions and LLM variants
+**Architecture Style**: Traditional client-server with RESTful APIs and server-side AI processing. The frontend is a single-page application (SPA) that communicates with a stateless Express backend via JSON REST APIs. OpenAI GPT-4 powers variant generation through synchronous API calls.
 
-**Integration Impact:** **High** - Requires:
-- Backend API changes (remove 2 endpoints, add 4 new)
-- Frontend component overhaul (remove wizard, add balance sheet)
-- Schema migration (remove categories, add 13 performance columns)
-- OpenAI integration refactoring (categorization → relevance matching + variants)
+**Key Architectural Characteristics**:
+- **Frontend**: React 19 SPA with Context API for state management, Tailwind CSS v4 for styling, and shadcn/ui component library for UI primitives
+- **Backend**: Express 5 REST API server with in-memory mock data, OpenAI service layer for LLM operations
+- **Integration**: Frontend fetches data via REST endpoints, backend orchestrates OpenAI calls and data transformations
+- **Deployment**: Local development only (no production infrastructure for MVP)
 
-### Integration Approach
+**How This Achieves PRD Goals**:
+- **Unified balance sheet view** → Frontend DataTable component with 2,000 asset rows, advanced filtering, and sorting
+- **Smart replacement suggestions** → Backend `/api/suggestions` endpoint returns top performers sorted by selected metric (CTR/CVR/ROAS) with de-duplication logic
+- **LLM variant generation** → Backend `/api/generate-variants` endpoint calls OpenAI API to generate 3 variants per asset with type classification
+- **Simplified approval** → ApprovalModal component handles both "Apply" and "A/B Test" actions via single `/api/apply-changes` endpoint
 
-**Code Integration Strategy:**
-- **Phase 1 (Epic 1)**: Clean removal of categorization code (FIRST - unblocks parallel dev)
-- **Phase 2 (Epic 2)**: Bug fixes and stabilization
-- **Phase 3 (Epics 3-7)**: Parallel implementation of new features
-- Maintain existing React 19 + Express 5 + TypeScript patterns
-- Follow existing component structure conventions from archived docs
+### Platform and Infrastructure Choice
 
-**Database Integration:**
-- **Mock Data Only** (in-memory for MVP)
-- **Schema Changes**: Remove `category_id`, `category_name`, `opportunities`, `efficiency`, `hasRichMetrics`
-- **Add Fields**: `clicks`, `conversions`, `ctr`, `cvr`, `cpc`, `cpa`, `costConv`, `revConv`, `rev`, `cost`, `roas`, `pinPosition`, `campaign`, `adGroup`, `adId`
-- **Migration**: Generate 2,000 new mock assets with new schema (Epic 3)
+Given this is a **local development MVP** with no production deployment requirements, the platform choice is simplified:
 
-**API Integration:**
-- **Remove**: `POST /api/generate-report`, `GET /api/performance-report`, `POST /api/brainstorm` (SSE)
-- **Add**: `GET /api/assets` (with filtering/sorting/pagination), `POST /api/suggestions` (smart recommendations), `POST /api/generate-variants` (LLM variants), `POST /api/apply-changes` (mock)
-- **Preserve**: OpenAI client setup, CORS configuration, error handling patterns
+**Selected Platform: Local Development Environment**
 
-**UI Integration:**
-- **Tailwind CSS v4 Integration**: ✅ Using `@tailwindcss/vite` plugin
-  - Use `@import "tailwindcss"` (not old `@tailwind` directives)
-  - Custom utilities via `@utility` API
-  - shadcn/ui components remain compatible
-- **React 19 Best Practices**: ✅ Compiler optimizations, hooks patterns validated
-- **Component Reuse**: Balance sheet table exists but needs cleanup from "Generated UI"
-- **Remove**: ConfigureThresholds, TabbedPerformanceReport, ReplacementPanel (4-path), BrainstormChat
-- **Add**: BalanceSheet (cleaned), ReplacementActionPanel, VariantGenerationPanel, ApprovalModal, PaginationControls
+**Rationale**:
+- PRD specifies "demo" and "MVP" scope with no production deployment
+- Existing v4 codebase already uses local dev setup (Vite dev server + tsx backend)
+- No need for cloud infrastructure, CI/CD, or hosting services for MVP
+- Post-MVP production deployment can leverage Vercel (frontend) + AWS Lambda/EC2 (backend) - see `docs/future-additions.md` #11
 
-### Compatibility Requirements
+**Key Services**:
+- **Frontend Dev Server**: Vite 7 (HMR, fast builds)
+- **Backend Dev Server**: tsx 4 (TypeScript execution without compilation)
+- **AI Service**: OpenAI API (external SaaS, API key required)
+- **Data Storage**: In-memory JavaScript objects (no database for MVP)
 
-- **Existing API Compatibility:** None required (brownfield allows breaking changes for MVP)
-- **Database Schema Compatibility:** N/A (mock data, no migration needed)
-- **UI/UX Consistency:** Maintain shadcn/ui design system, Tailwind v4 utilities, existing color palette
-- **Performance Impact:** Must handle 2,000 assets with pagination (100 per page)
+**Deployment Host and Regions**:
+- Local: `localhost:5173` (frontend), `localhost:3001` (backend)
+- No regional deployment for MVP
+
+**Alternative Considered**:
+We considered Vercel + Supabase for rapid prototyping, but since PRD explicitly states "local dev environment" and "no database", this would be over-engineering for MVP. The simple local setup enables faster iteration without deployment overhead.
+
+### Repository Structure
+
+**Structure**: Monorepo (single repository, multiple packages)
+
+**Monorepo Tool**: npm workspaces (lightweight, no additional tooling needed)
+
+**Package Organization**:
+```
+copycleanup/
+├── frontend/          # React 19 SPA
+├── backend/           # Express 5 API server
+├── types/             # Shared TypeScript types (planned)
+└── docs/              # PRD, architecture, UX specs
+```
+
+**Rationale**:
+- npm workspaces provides sufficient monorepo management for 2-package setup (frontend + backend)
+- Shared types can live in `/types` package for both frontend and backend imports
+- No need for Turborepo or Nx overhead given small project size
+- Existing v4 structure already follows this pattern
+
+### High Level Architecture Diagram
+
+```mermaid
+graph TB
+    User[User Browser]
+
+    subgraph Frontend["Frontend (React 19 SPA)"]
+        UI[UI Components<br/>shadcn/ui + Tailwind]
+        State[State Management<br/>React Context API]
+        APIClient[API Client Layer]
+    end
+
+    subgraph Backend["Backend (Express 5)"]
+        API[REST API Routes<br/>/api/*]
+        Services[Business Logic Services]
+        MockData[Mock Data Store<br/>In-Memory JSON]
+    end
+
+    subgraph External["External Services"]
+        OpenAI[OpenAI API<br/>GPT-4]
+    end
+
+    User -->|HTTP| UI
+    UI <--> State
+    State --> APIClient
+    APIClient -->|REST JSON| API
+    API --> Services
+    Services --> MockData
+    Services -->|LLM Requests| OpenAI
+    OpenAI -->|Generated Text| Services
+```
+
+### Architectural Patterns
+
+**Overall Architecture Patterns:**
+
+- **Client-Server Architecture**: Clear separation between React frontend (client) and Express backend (server) with RESTful API boundary. Frontend owns presentation logic, backend owns business logic and data access.
+  - _Rationale:_ Standard web architecture pattern that scales well, enables independent frontend/backend development, and maintains clear separation of concerns.
+
+- **Stateless API**: Backend API is stateless (no sessions), all state managed client-side in React Context. Each request is self-contained.
+  - _Rationale:_ Simplifies backend, enables horizontal scaling post-MVP, and avoids session management complexity for demo.
+
+**Frontend Patterns:**
+
+- **Component-Based UI**: React components organized by feature (balance-sheet, replacement, variants) with reusable shadcn/ui primitives.
+  - _Rationale:_ Maintainability and reusability. Feature-based organization makes code navigation intuitive.
+
+- **Context API for State Management**: Single AppContext provides global state for assets, filters, selections, and modal state. No Redux or Zustand needed for MVP.
+  - _Rationale:_ React Context is sufficient for moderate state complexity. Avoids external dependency overhead. Can migrate to Zustand post-MVP if state grows complex.
+
+- **Presentational/Container Pattern**: Smart containers (Views) fetch data and manage state, dumb presentational components (Tables, Cards) receive props and render UI.
+  - _Rationale:_ Testability and reusability. Presentational components can be unit tested in isolation.
+
+**Backend Patterns:**
+
+- **Service Layer Pattern**: API routes delegate business logic to service modules (suggestions.service.ts, variants.service.ts, openai.service.ts). Routes handle HTTP concerns, services handle business logic.
+  - _Rationale:_ Separation of concerns, testability, and reusability. Services can be tested without HTTP layer, and logic can be reused across multiple routes.
+
+- **Mock Data Adapter Pattern**: Mock data stored as JSON, accessed through service functions that mimic future database queries. When switching to real database post-MVP, only service layer changes.
+  - _Rationale:_ Enables future database integration without touching API routes or frontend. Abstracts data source.
+
+**Integration Patterns:**
+
+- **Backend For Frontend (BFF) Lite**: Backend API endpoints are tailored to frontend needs (e.g., `/api/suggestions` returns exactly what ReplacementPanel needs). Not a separate BFF server, but API design follows BFF principles.
+  - _Rationale:_ Reduces frontend data transformation logic, improves performance by minimizing over-fetching.
+
+- **Synchronous API Calls (No Streaming for MVP)**: Variant generation and suggestions are synchronous POST requests. OpenAI SDK streaming available but not implemented for MVP.
+  - _Rationale:_ Simplicity for MVP. Can add SSE streaming post-MVP for better UX during long LLM operations (see `docs/future-additions.md` #14).
 
 ---
 
 ## Tech Stack
 
-### Existing Technology Stack
+This is the **DEFINITIVE** technology selection for the entire project. All development must use these exact versions.
 
-| Category | Current Technology | Version | Usage in Enhancement | Notes |
-|----------|-------------------|---------|---------------------|-------|
-| **Frontend Framework** | React | ^19.1.1 | Core UI framework for all new components | ✅ React 19.2.0 available (minor update). Using compiler optimizations for performance. |
-| **Frontend Build Tool** | Vite | ^7.1.7 | Dev server + production builds | ✅ Vite 7 validated. Using fast HMR and optimized builds. |
-| **CSS Framework** | Tailwind CSS | ^4.1.16 | All styling (balance sheet, panels, modals) | ✅ **Tailwind v4** with `@tailwindcss/vite` plugin. Uses new `@import "tailwindcss"` syntax and `@utility` API. |
-| **UI Component Library** | shadcn/ui | N/A (components copied into project) | DataTable, Dialog, Button, Input, Select components | ✅ Compatible with Tailwind v4 and React 19. |
-| **Icon Library** | lucide-react | ^0.552.0 | All icons throughout UI | ✅ Tree-shakeable, React 19 compatible. |
-| **Type System** | TypeScript | ~5.9.3 | Full type safety across frontend and backend | ✅ TypeScript 5.9.2 validated. Strict mode enabled. |
-| **Backend Framework** | Express | ^5.1.0 | RESTful API server | ✅ **Express 5** with new router features (`next("router")`, parameter modifiers). |
-| **Backend Runtime** | Node.js | N/A (runtime) | JavaScript runtime | ✅ Modern ES Modules support. |
-| **Backend Dev Server** | tsx | ^4.20.6 | TypeScript execution for dev | ✅ Fast TypeScript execution without compilation. |
-| **AI/LLM Integration** | OpenAI SDK | ^6.8.0 | Chat completions, streaming, relevance matching | ✅ **OpenAI SDK v6** - streaming moved to main namespace (`chat.completions.stream()`). |
-| **CORS Middleware** | cors | ^2.8.5 | Cross-origin request handling | ✅ Standard Express middleware. |
-| **Environment Variables** | dotenv | ^17.2.3 | Configuration management | ✅ For OpenAI API key management. |
-| **Utility Libraries** | clsx, tailwind-merge | ^2.1.1, ^3.3.1 | Conditional className merging | ✅ For dynamic Tailwind class composition. |
+### Technology Stack Table
 
-### New Technology Additions
-
-**No new technologies required.** The enhancement leverages the existing tech stack.
-
-### Tech Stack Best Practices
-
-#### React 19 Best Practices
-- ✅ **Hooks Rules Enforcement**: All hooks must be called at top level, never conditionally
-- ✅ **Compiler Optimizations**: React 19 compiler automatically memoizes components
-- ✅ **Component Patterns**: Use function components with hooks; avoid class components
-
-#### Express 5 Best Practices
-- ✅ **New Router Features**: Use `next("router")` to exit router chains early
-- ✅ **Parameter Modifiers**: Use `?` (optional), `*` (zero-or-more), `+` (one-or-more)
-- ✅ **Middleware Arrays**: `app.use([middleware1, middleware2])` for cleaner code
-
-#### OpenAI SDK v6 Best Practices
-- ✅ **Streaming API**: Use `openai.chat.completions.stream()` (main namespace, not beta)
-- ✅ **Event Handling**: Subscribe to `content`, `finalChatCompletion`, `finalMessage` events
-
-#### Tailwind CSS v4 Best Practices
-- ✅ **New Import Syntax**: Use `@import "tailwindcss"` (not `@tailwind` directives)
-- ✅ **Custom Utilities**: Use `@utility` API instead of `@layer utilities`
-- ✅ **Vite Plugin**: Use `@tailwindcss/vite` plugin (already configured)
+| Category | Technology | Version | Purpose | Rationale |
+|----------|-----------|---------|---------|-----------|
+| **Frontend Language** | TypeScript | ~5.9.3 | Type-safe frontend development | Strict type checking prevents runtime errors. React 19 + TS combination provides excellent DX with autocomplete and refactoring support. |
+| **Frontend Framework** | React | ^19.1.1 | Core UI framework | React 19 includes compiler optimizations (auto-memoization), improved hooks, and modern concurrent features. Existing v4 codebase uses React 19. |
+| **UI Component Library** | shadcn/ui | Latest (components copied) | Pre-built accessible components | Copy-paste component library (no npm package). Provides DataTable, Dialog, Button, Input, Select with full customization. Tailwind v4 compatible. |
+| **State Management** | React Context API | Built-in (React 19) | Global state (assets, filters, selections) | Sufficient for moderate state complexity. Zero dependencies. Hooks-based API. Can migrate to Zustand post-MVP if state grows complex. |
+| **Backend Language** | TypeScript | ~5.9.3 | Type-safe backend development | Same TypeScript version as frontend for consistency. Enables shared types between frontend/backend. |
+| **Backend Framework** | Express | ^5.1.0 | RESTful API server | Express 5 brings new router features (`next("router")`), parameter modifiers (`?`, `*`, `+`), and improved error handling. Industry-standard, mature ecosystem. |
+| **API Style** | REST | N/A | JSON-based HTTP APIs | Traditional REST with GET/POST endpoints. Simple, well-understood, compatible with existing v4 patterns. No need for GraphQL/tRPC complexity for MVP. |
+| **Database** | None (Mock Data) | N/A | In-memory JSON for MVP | No database for MVP. Mock data stored as JavaScript objects in backend. Enables rapid iteration without database setup/migrations. Post-MVP: PostgreSQL or Supabase. |
+| **Cache** | None | N/A | No caching layer for MVP | Frontend state cache via Context API. No Redis/Memcached needed for local dev. Post-MVP: Add Redis for API response caching. |
+| **File Storage** | None | N/A | No file uploads in MVP | All data is in-memory. Post-MVP: S3 or Supabase Storage if users export CSV reports. |
+| **Authentication** | None | N/A | No auth for MVP demo | Open access for demo. Post-MVP: Auth0, Supabase Auth, or Google OAuth (see `docs/future-additions.md` #17). |
+| **Frontend Testing** | None (YOLO) | N/A | No tests for MVP | YOLO mode - speed to demo prioritized. Post-MVP: Vitest for unit/integration tests (see `docs/future-additions.md` #15). |
+| **Backend Testing** | None (YOLO) | N/A | No tests for MVP | YOLO mode - manual testing only. Post-MVP: Jest for unit tests (see `docs/future-additions.md` #15). |
+| **E2E Testing** | None (YOLO) | N/A | No E2E tests for MVP | YOLO mode - manual testing checklist. Post-MVP: Playwright for end-to-end workflows (see `docs/future-additions.md` #15). |
+| **Build Tool** | Vite | ^7.1.7 | Frontend dev server and production builds | Fast HMR (<50ms), optimized production builds, native ESM support. Vite 7 is latest stable. |
+| **Bundler** | Vite (uses esbuild/Rollup) | ^7.1.7 | JavaScript bundling and minification | Built into Vite. esbuild for dev (fast), Rollup for prod (optimized). No separate bundler config needed. |
+| **IaC Tool** | None | N/A | No infrastructure as code for MVP | Local dev only. Post-MVP: Terraform or AWS CDK for cloud deployment. |
+| **CI/CD** | None | N/A | Manual deployment for MVP | No CI/CD pipeline needed for local dev. Post-MVP: GitHub Actions for automated testing and deployment. |
+| **Monitoring** | Console logging | N/A | Debug logging to console | `console.log` for dev debugging. Post-MVP: Sentry (error tracking) + DataDog (APM). |
+| **Logging** | Console logging | N/A | Backend request/response logging | Simple console logs in Express middleware. Post-MVP: Winston or Pino for structured logging. |
+| **CSS Framework** | Tailwind CSS | ^4.1.16 | Utility-first styling | Tailwind v4 with new `@import "tailwindcss"` syntax, `@utility` API, and Vite plugin. Modern, fast, compatible with shadcn/ui. |
+| **Icon Library** | lucide-react | ^0.552.0 | React icon components | Tree-shakeable SVG icons. 1000+ icons. React 19 compatible. Used throughout shadcn/ui components. |
+| **HTTP Client** | Fetch API | Built-in (browser) | Frontend API requests | Native browser API. No axios dependency. Simple, modern, Promise-based. Custom wrapper in `lib/api.ts`. |
+| **Backend Runtime** | Node.js | v20+ recommended | JavaScript runtime | Modern LTS version. Native ES Modules support. Required for Express 5 and tsx. |
+| **Backend Dev Server** | tsx | ^4.20.6 | TypeScript execution without compilation | Fast TS execution. No `tsc` build step needed for dev. Hot reload support. |
+| **AI/LLM Integration** | OpenAI SDK | ^6.8.0 | GPT-4 chat completions and streaming | OpenAI SDK v6 with updated streaming API (`chat.completions.stream()`). Supports structured outputs, function calling (post-MVP). |
+| **CORS Middleware** | cors | ^2.8.5 | Cross-origin request handling | Standard Express middleware. Enables frontend (localhost:5173) to call backend (localhost:3001). |
+| **Environment Variables** | dotenv | ^17.2.3 | Load .env files | Manages OpenAI API key and other secrets. Standard Node.js pattern. |
+| **Utility Libraries** | clsx, tailwind-merge | ^2.1.1, ^3.3.1 | Conditional className composition | `cn()` utility for merging Tailwind classes. Used extensively in shadcn/ui components. |
 
 ---
 
-## Data Models and Schema Changes
+## Data Models
 
-### New Data Models
+This section defines the core data models/entities shared between frontend and backend. All interfaces will live in `types/models.ts` for import by both packages.
 
-#### Model 1: Asset
+### Model: Asset
 
-**Purpose:** Represents a single RSA headline asset with comprehensive performance metrics and identifiers.
+**Purpose**: Represents a single RSA headline or description with all performance metrics and metadata.
+
+**Key Attributes**:
+- `id`: Unique identifier (string UUID)
+- `assetText`: The actual headline/description text
+- `assetType`: "Headline" or "Description" (MVP: Headline only)
+- **Performance Metrics**: Impressions, Clicks, CTR, Conversions, CVR, CPC, CPA, Cost/Conv, Rev/Conv, Revenue, Cost, ROAS
+- **Metadata**: Pin Position, Campaign, Ad Group, Ad ID
+- `adIds`: Array of Ad IDs where this asset appears (for aggregation transparency)
+
+#### TypeScript Interface
 
 ```typescript
-interface Asset {
+export interface Asset {
   // Identity
-  id: string;
-  assetText: string;
+  id: string;                    // UUID
+  assetText: string;             // Headline text (max 30 chars for Google Ads)
   assetType: 'Headline' | 'Description';
 
-  // Performance Metrics
-  impressions: number;
-  clicks: number;
-  conversions: number;
-  ctr: number;
-  cvr: number;
-  cpc: number;
-  cpa: number;
-  costConv: number;
-  revConv: number;
-  rev: number;
-  cost: number;
-  roas: number;
+  // Performance Metrics (from FR2)
+  impressions: number;           // Total impressions
+  clicks: number;                // Total clicks
+  ctr: number;                   // Click-through rate (percentage, e.g., 5.2)
+  conversions: number;           // Total conversions
+  cvr: number;                   // Conversion rate (percentage)
+  cpc: number;                   // Cost per click (currency)
+  cpa: number;                   // Cost per acquisition (currency)
+  costPerConversion: number;     // Cost per conversion (currency)
+  revenuePerConversion: number;  // Revenue per conversion (currency)
+  revenue: number;               // Total revenue (currency)
+  cost: number;                  // Total cost (currency)
+  roas: number;                  // Return on ad spend (ratio, e.g., 3.5)
 
-  // Contextual Identifiers
-  pinPosition: number | null;
-  campaign: string;
-  adGroup: string;
-  adId: string;
+  // Metadata (from FR2)
+  pinPosition: number | null;    // Pin position (1, 2, 3) or null if unpinned
+  campaign: string;              // Campaign name
+  adGroup: string;               // Ad group name
+  adId: string;                  // Primary Ad ID (for single-ad context)
+
+  // Aggregation Metadata
+  adIds: string[];               // All Ad IDs where this asset appears (for transparency)
 }
 ```
 
-#### Model 2: ReplacementSuggestion
+#### Relationships
 
-**Purpose:** Represents a suggested replacement asset with relevance scoring.
-
-```typescript
-interface ReplacementSuggestion {
-  id: string;
-  originalAssetId: string;
-  suggestedAssetId: string;
-  suggestedAssetText: string;
-  relevanceScore: number;
-  relevanceReason: string;
-  sourceCampaign: string;
-  sourceAdGroup: string;
-  impressions: number;
-  clicks: number;
-  conversions: number;
-  ctr: number;
-  roas: number;
-  createdAt: Date;
-}
-```
-
-#### Model 3: Variant
-
-**Purpose:** Represents an LLM-generated variant of a high-performing headline.
-
-```typescript
-interface Variant {
-  id: string;
-  originalAssetId: string;
-  variantText: string;
-  variantType: 'emphasis' | 'tone' | 'wording' | 'urgency' | 'benefit';
-  prompt: string;
-  model: string;
-  temperature: number;
-  selected: boolean;
-  createdAt: Date;
-}
-```
-
-#### Model 4: ApprovalAction
-
-**Purpose:** Tracks user decisions (Apply or A/B Test) for replacements/variants.
-
-```typescript
-interface ApprovalAction {
-  id: string;
-  actionType: 'apply' | 'ab_test';
-  targetAssetId: string;
-  newAssetText: string;
-  sourceType: 'replacement' | 'variant';
-  sourceId: string;
-  appliedAt: Date;
-  appliedBy: string;
-}
-```
-
-### Schema Integration Strategy
-
-**Database Changes Required:**
-
-**Mock Data Structure (In-Memory):**
-```typescript
-{
-  "assets": Asset[],              // 2,000 mock headline assets
-  "suggestions": [],              // Generated dynamically by API
-  "variants": [],                 // Generated dynamically by API
-  "approvalActions": []           // Tracked in memory for session
-}
-```
-
-**Removed:**
-- ❌ `headlines.json` (old schema with categories, opportunities, efficiency)
-
-**New:**
-- ✅ `assets.json` - 2,000 assets with new schema
-
-**Migration Strategy:**
-- No migration needed - Mock data regenerated from scratch (Epic 3)
-- New `assets.json` generated with realistic distributions (65 low, 23 high, 1,912 medium performers)
+- **One-to-Many with Ads**: An asset can appear in multiple ads (tracked via `adIds` array)
+- **Many-to-One with Campaign**: Multiple assets belong to one campaign
+- **Many-to-One with Ad Group**: Multiple assets belong to one ad group
 
 ---
 
-## Component Architecture
+### Model: ReplacementSuggestion
 
-### Removed Components (Epic 1)
+**Purpose**: Represents a top-performing asset suggested as a replacement for an underperformer.
 
-- ❌ `ConfigureThresholds.tsx`
-- ❌ `TabbedPerformanceReport.tsx`
-- ❌ `CategoryViewTable.tsx`
-- ❌ `AssetViewTable.tsx` (old version)
-- ❌ `ReplacementPanel.tsx` (4-path version)
-- ❌ `BrainstormChat.tsx`
-- ❌ `TabGroup.tsx` / `SubtabGroup.tsx`
+**Key Attributes**:
+- All `Asset` fields (inherits performance metrics)
+- `adsAffected`: Number of ads this suggestion is aggregated from (transparency for user confidence)
+- `relevanceScore`: Future field for LLM semantic matching (Epic 8 stretch goal)
+- `selectedMetric`: Which optimization metric drove this suggestion (CTR, CVR, ROAS, etc.)
 
-### New Component Hierarchy
+#### TypeScript Interface
 
+```typescript
+export interface ReplacementSuggestion extends Asset {
+  // Additional fields for suggestions
+  adsAffected: number;           // Number of ads aggregated (e.g., 12)
+  relevanceScore?: number;       // 0-100 (optional, for Epic 8 LLM matching)
+  selectedMetric: OptimizationMetric; // Which metric was optimized for
+}
+
+export type OptimizationMetric = 'CTR' | 'CVR' | 'ROAS' | 'Conversions' | 'Revenue';
 ```
-App (AppContext.Provider)
-├── BalanceSheetView
-│   ├── FilterBar
-│   ├── BalanceSheetTable
-│   ├── PaginationControls (NEW - pagination)
-│   └── ActionButtons
-│
-├── ReplacementActionPanel
-│   ├── SelectedAssetsPanel
-│   ├── SuggestionsPanel
-│   │   └── SuggestionRow[]
-│   └── ActionButtons
-│
-├── VariantGenerationPanel
-│   ├── SelectedAssetsPanel
-│   ├── VariantsPanel
-│   │   └── VariantGroup[]
-│   └── ActionButtons
-│
-└── ApprovalModal
-    ├── ModalHeader
-    ├── ChangesSummary
-    └── ContinueButton
+
+#### Relationships
+
+- **Extends Asset**: Inherits all Asset properties
+- **One-to-One with UnderperformingAsset**: Each suggestion is paired with one underperformer (visual pairing in UI)
+
+---
+
+### Model: Variant
+
+**Purpose**: Represents an LLM-generated variation of a high-performing asset.
+
+**Key Attributes**:
+- `id`: Unique variant ID
+- `originalAssetId`: The high-performer this variant is based on
+- `variantText`: Generated headline text
+- `variantType`: Classification of variant strategy (same-length, emotional, benefit-focused)
+- `characterCount`: Length validation for Google Ads (headlines max 30 chars)
+- `estimatedMetrics`: Optional AI predictions for CTR/CVR/ROAS (future feature)
+
+#### TypeScript Interface
+
+```typescript
+export interface Variant {
+  // Identity
+  id: string;                    // Variant UUID
+  originalAssetId: string;       // Reference to source Asset
+
+  // Generated Content
+  variantText: string;           // Generated headline text
+  variantType: VariantType;      // Strategy used for generation
+  characterCount: number;        // Length of variantText
+
+  // Optional AI Predictions (future feature)
+  estimatedCTR?: number;         // AI-predicted CTR (percentage)
+  estimatedCVR?: number;         // AI-predicted CVR (percentage)
+  estimatedROAS?: number;        // AI-predicted ROAS (ratio)
+
+  // Metadata
+  createdAt: string;             // ISO timestamp
+}
+
+export type VariantType =
+  | 'same-length'                // Matches original character count
+  | 'emotional'                  // Urgency, FOMO, emotional appeal
+  | 'benefit-focused'            // Clear value proposition
+  | 'question'                   // Question format (future)
+  | 'urgency';                   // Time-sensitive language (future)
 ```
+
+#### Relationships
+
+- **Many-to-One with Asset**: Multiple variants belong to one original asset
+- **Generated by OpenAI API**: Variants are created via LLM inference
+
+---
+
+### Model: ApprovalAction
+
+**Purpose**: Represents a pending change (replacement or variant test) awaiting user approval.
+
+**Key Attributes**:
+- `targetAssetId`: The underperformer being replaced (for replacements) or base asset (for variants)
+- `newAssetText`: The replacement/variant text
+- `actionType`: "apply" (implement immediately) or "ab_test" (create experiment)
+- `sourceType`: "replacement" or "variant"
+- `affectedAds`: List of ads that will be modified
+
+#### TypeScript Interface
+
+```typescript
+export interface ApprovalAction {
+  // Action Identity
+  id: string;                    // Action UUID
+  actionType: 'apply' | 'ab_test';
+  sourceType: 'replacement' | 'variant';
+
+  // Asset References
+  targetAssetId: string;         // Asset being replaced/tested
+  targetAssetText: string;       // Original text (for display)
+  newAssetText: string;          // Replacement/variant text
+  sourceId: string;              // ReplacementSuggestion.id or Variant.id
+
+  // Context (for display in ApprovalModal)
+  campaign: string;
+  adGroup: string;
+  affectedAds: string[];         // Ad IDs that will be modified
+
+  // Metadata
+  createdAt: string;             // ISO timestamp
+}
+```
+
+#### Relationships
+
+- **References Asset**: `targetAssetId` points to original Asset
+- **References Source**: `sourceId` points to either ReplacementSuggestion or Variant
+- **Temporary**: Deleted after approval (not persisted)
+
+---
+
+### Model: FilterState
+
+**Purpose**: Represents user's current filter selections for the balance sheet.
+
+**Key Attributes**:
+- Text search, dropdowns, range filters for all Asset columns
+- Used by frontend to filter displayed assets
+
+#### TypeScript Interface
+
+```typescript
+export interface FilterState {
+  // Text Search
+  assetText: string;             // Search asset text (partial match)
+
+  // Dropdowns
+  assetType: 'All' | 'Headline' | 'Description';
+  campaign: string;              // Empty string = all campaigns
+  adGroup: string;               // Empty string = all ad groups
+
+  // Range Filters (min, max)
+  impressionsRange: [number, number] | null;
+  clicksRange: [number, number] | null;
+  ctrRange: [number, number] | null;      // Percentage range
+  conversionsRange: [number, number] | null;
+  cvrRange: [number, number] | null;      // Percentage range
+  costRange: [number, number] | null;     // Currency range
+  revenueRange: [number, number] | null;  // Currency range
+  roasRange: [number, number] | null;     // Ratio range
+}
+```
+
+---
+
+### Model: DateRange
+
+**Purpose**: Represents the global date range filter applied to all data.
+
+#### TypeScript Interface
+
+```typescript
+export interface DateRange {
+  preset: 'Last 7 Days' | 'Last 30 Days' | 'Last 90 Days' | 'Last Year' | 'Custom';
+  startDate?: Date;              // Required if preset is 'Custom'
+  endDate?: Date;                // Required if preset is 'Custom'
+}
+```
+
+---
+
+### Model: PaginationState
+
+**Purpose**: Manages pagination for the balance sheet table.
+
+#### TypeScript Interface
+
+```typescript
+export interface PaginationState {
+  currentPage: number;           // 1-indexed
+  itemsPerPage: number;          // 50, 100, 200, 500
+  totalItems: number;            // Total assets matching filters
+  totalPages: number;            // Calculated: ceil(totalItems / itemsPerPage)
+}
+```
+
+---
+
+### Model: SortConfig
+
+**Purpose**: Tracks current sort column and direction for balance sheet.
+
+#### TypeScript Interface
+
+```typescript
+export interface SortConfig {
+  column: keyof Asset;           // Column to sort by
+  direction: 'asc' | 'desc';     // Sort direction
+}
+```
+
+---
+
+### Data Model Relationships Diagram
+
+```mermaid
+erDiagram
+    Asset ||--o{ Variant : "generates"
+    Asset ||--o{ ReplacementSuggestion : "suggests"
+    Asset ||--o{ ApprovalAction : "targets"
+
+    Asset {
+        string id PK
+        string assetText
+        string assetType
+        number impressions
+        number clicks
+        number ctr
+        string campaign
+        string adGroup
+        string adId
+        array adIds
+    }
+
+    ReplacementSuggestion {
+        string id PK
+        number adsAffected
+        number relevanceScore
+        string selectedMetric
+    }
+
+    Variant {
+        string id PK
+        string originalAssetId FK
+        string variantText
+        string variantType
+        number characterCount
+    }
+
+    ApprovalAction {
+        string id PK
+        string targetAssetId FK
+        string newAssetText
+        string actionType
+        string sourceType
+        string sourceId
+    }
+```
+
+---
+
+## API Specification
+
+This section defines the complete REST API for CopyCleanup. All endpoints follow RESTful conventions with JSON request/response bodies.
+
+**Base URL**: `http://localhost:3001/api`
+
+**Authentication**: None (MVP scope - open access)
+
+**Content-Type**: `application/json` for all requests/responses
+
+### Key API Endpoints
+
+#### GET /api/assets
+Fetch assets with filtering, sorting, and pagination. Supports text search, dropdown filters, range filters, and sorting by any column.
+
+**Parameters**: page, limit, sortBy, sortDirection, assetText, assetType, campaign, adGroup, ctrMin/Max, roasMin/Max
+
+**Response**: Returns paginated array of Asset objects with pagination metadata
+
+**Performance**: <2 seconds (NFR1)
+
+#### POST /api/suggestions
+Generate replacement suggestions for underperformers. **MVP: Pure data-driven** - sorts by selected optimization metric without LLM semantic matching.
+
+**Request**: Array of underperformers with adId, optimizationMetric (CTR/CVR/ROAS/Conversions/Revenue), count
+
+**Response**: Map of assetId → array of ReplacementSuggestion objects (up to 10 per asset)
+
+**Performance**: <3 seconds (NFR3)
+
+#### POST /api/generate-variants
+Generate LLM-powered variants using OpenAI API. **Core MVP feature** - creates 3 variants per asset (same-length, emotional, benefit-focused).
+
+**Request**: Array of assetIds, optional count (default 3)
+
+**Response**: Map of assetId → array of Variant objects
+
+**Performance**: <10 seconds (NFR4)
+
+#### POST /api/apply-changes
+Apply replacements/variants or create A/B tests. **Mocked for MVP** - returns success without real Google Ads API integration.
+
+**Request**: actions array (ApprovalAction objects), actionType ('apply' or 'ab_test')
+
+**Response**: Success status, appliedCount, details array
+
+#### DELETE /api/assets
+Delete selected headlines. Removes from all associated ads.
+
+**Request**: assetIds array
+
+**Response**: deletedCount, success message
+
+---
+
+## Components
+
+This section identifies major logical components across the fullstack and defines their boundaries, responsibilities, and interfaces.
+
+### Frontend Components
+
+**BalanceSheetView**: Main landing screen with filterable/sortable table, pagination, and action buttons
+
+**ReplacementActionPanel**: Screen 2A with split-panel layout showing underperformers and suggestions
+
+**VariantGenerationPanel**: Screen 2B with split-panel showing high performers and generated variant cards
+
+**AppContext**: Global state management via React Context API
+
+**API Client Layer**: Typed wrapper functions for all backend endpoints
+
+### Backend Components
+
+**Assets Route Handler**: GET/DELETE /api/assets with filtering, sorting, pagination logic
+
+**Suggestions Route Handler**: POST /api/suggestions orchestrating suggestion generation
+
+**Variants Route Handler**: POST /api/generate-variants orchestrating OpenAI variant generation
+
+**SuggestionsService**: Business logic for data-driven suggestions (sort by metric, de-duplicate)
+
+**VariantsService**: Business logic for LLM variant generation (3 types: same-length, emotional, benefit-focused)
+
+**OpenAIService**: Abstraction layer for OpenAI API calls with error handling
+
+**MockDataStore**: In-memory storage providing database-like query interface
+
+---
+
+## Frontend Architecture
+
+### Component Organization
+
+Components organized by feature in `frontend/src/components/`:
+- `balance-sheet/` - BalanceSheetView, BalanceSheetTable, FilterBar, PaginationControls, ActionButtons
+- `replacement/` - ReplacementActionPanel, ReplacementTable, ActionButtons
+- `variants/` - VariantGenerationPanel, VariantTable, VariantCard, ActionButtons
+- `approval/` - ApprovalModal, OptimizationMetricModal
+- `ui/` - shadcn/ui primitives (Button, Dialog, Input, Select, Table)
 
 ### State Management
 
-React Context API (no Redux/Zustand for MVP):
+**React Context API** with single AppContext managing:
+- Assets, filters, sorting, pagination, selections
+- Underperformers, suggestions, replacements
+- Over performers, variants, selected variants
+- Loading states, error states, modal state
 
-```typescript
-interface AppState {
-  // Balance Sheet State
-  assets: Asset[];
-  pagination: PaginationState;
-  selectedAssetIds: Set<string>;
-  sortConfig: { column: keyof Asset; direction: 'asc' | 'desc' };
-  filters: Record<string, FilterValue>;
+### Routing
 
-  // Replacement State
-  suggestions: Record<string, ReplacementSuggestion[]>;
-
-  // Variant State
-  variants: Record<string, Variant[]>;
-
-  // Modal State
-  isApprovalModalOpen: boolean;
-  pendingActions: ApprovalAction[];
-}
-```
+**Simple state-based routing** (no React Router for MVP):
+- Screen enum: 'balance-sheet' | 'replacement' | 'variants'
+- Conditional rendering based on screen state
+- Post-MVP: add React Router for URL-based navigation
 
 ---
 
-## API Design and Integration
+## Backend Architecture
 
-### API Integration Strategy
+### Service Layer Pattern
 
-**Base URL:** `http://localhost:3001/api`
-**Authentication:** None (internal tool, MVP/YOLO mode)
-**CORS:** Enabled for `http://localhost:5173`
+Routes delegate to services:
+- `routes/` - HTTP handlers (assets, suggestions, variants, changes)
+- `services/` - Business logic (suggestions.service, variants.service, openai.service, deduplicate.service)
+- `data/` - Mock data store (assets.json with 2,000 assets)
+- `utils/` - Helpers (pagination, filters)
+- `middleware/` - CORS, error handler
 
-### Removed API Endpoints
+### Key Service Implementations
 
-- ❌ `POST /api/generate-report`
-- ❌ `GET /api/performance-report`
-- ❌ `POST /api/brainstorm`
+**SuggestionsService**: Pure data-driven suggestions by sorting assets by selected metric and de-duplicating
 
-### New API Endpoints
+**VariantsService**: OpenAI integration generating 3 variants per asset with strategy-specific prompts
 
-#### Endpoint 1: GET /api/assets
-
-**Purpose:** Fetch assets with filtering, sorting, and pagination.
-
-**Query Parameters:**
-```typescript
-interface GetAssetsQuery {
-  // Filtering
-  assetText?: string;
-  assetType?: 'Headline' | 'Description';
-  campaign?: string;
-  adGroup?: string;
-  minCTR?: number;
-  maxCTR?: number;
-  minROAS?: number;
-  maxROAS?: number;
-
-  // Sorting
-  sortBy?: keyof Asset;
-  sortOrder?: 'asc' | 'desc';
-
-  // Pagination
-  page?: number;              // Default: 1
-  limit?: number;             // Default: 100, max: 500
-}
-```
-
-**Response (200 OK):**
-```typescript
-interface GetAssetsResponse {
-  assets: Asset[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-    hasNext: boolean;
-    hasPrev: boolean;
-  };
-  filters: AppliedFilters;
-}
-```
-
-**Performance:** <500ms for 100 assets
+**OpenAIService**: Wrapper for OpenAI SDK v6 with error handling and retry logic
 
 ---
 
-#### Endpoint 2: POST /api/suggestions
-
-**Purpose:** Generate smart replacement suggestions using LLM relevance matching.
-
-**Request Body:**
-```typescript
-interface GenerateSuggestionsRequest {
-  assetId: string;
-  adId: string;
-  count?: number;              // Default: 10
-}
-```
-
-**Response (200 OK):**
-```typescript
-interface GenerateSuggestionsResponse {
-  suggestions: ReplacementSuggestion[];
-  latency_ms: number;
-}
-```
-
-**Performance:** <3 seconds (NFR3)
-
----
-
-#### Endpoint 3: POST /api/generate-variants
-
-**Purpose:** Generate LLM-powered variants of high-performing assets.
-
-**Request Body:**
-```typescript
-interface GenerateVariantsRequest {
-  assetId: string;
-  count?: number;              // Default: 5
-  variantTypes?: VariantType[];
-}
-```
-
-**Response (200 OK):**
-```typescript
-interface GenerateVariantsResponse {
-  variants: Variant[];
-  latency_ms: number;
-}
-```
-
-**Performance:** <10 seconds (NFR4)
-
----
-
-#### Endpoint 4: POST /api/apply-changes
-
-**Purpose:** Apply replacements/variants or create A/B tests (mocked for MVP).
-
-**Request Body:**
-```typescript
-interface ApplyChangesRequest {
-  actionType: 'apply' | 'ab_test';
-  changes: {
-    targetAssetId: string;
-    newAssetText: string;
-    sourceType: 'replacement' | 'variant';
-    sourceId: string;
-  }[];
-}
-```
-
-**Response (200 OK):**
-```typescript
-interface ApplyChangesResponse {
-  success: boolean;
-  actionsCreated: ApprovalAction[];
-  message: string;
-}
-```
-
----
-
-## Source Tree and File Organization
-
-### New File Organization
+## Unified Project Structure
 
 ```
 copycleanup/
-├── frontend/
+├── frontend/                   # React 19 SPA
 │   ├── src/
-│   │   ├── components/
-│   │   │   ├── balance-sheet/
-│   │   │   │   ├── BalanceSheetView.tsx
-│   │   │   │   ├── BalanceSheetTable.tsx
-│   │   │   │   ├── FilterBar.tsx
-│   │   │   │   ├── PaginationControls.tsx      # NEW
-│   │   │   │   └── ActionButtons.tsx
-│   │   │   ├── replacement/
-│   │   │   │   ├── ReplacementActionPanel.tsx
-│   │   │   │   └── SuggestionRow.tsx
-│   │   │   ├── variants/
-│   │   │   │   ├── VariantGenerationPanel.tsx
-│   │   │   │   └── VariantCard.tsx
-│   │   │   ├── approval/
-│   │   │   │   └── ApprovalModal.tsx
-│   │   │   └── ui/                             # shadcn/ui
-│   │   ├── contexts/
-│   │   │   └── AppContext.tsx
-│   │   ├── hooks/
-│   │   │   ├── useAssets.ts
-│   │   │   ├── useSuggestions.ts
-│   │   │   ├── useVariants.ts
-│   │   │   └── useApplyChanges.ts
-│   │   └── lib/
-│   │       ├── api.ts
-│   │       └── filters.ts
+│   │   ├── components/         # Feature-organized components
+│   │   ├── contexts/           # AppContext
+│   │   ├── hooks/              # Custom hooks
+│   │   ├── lib/                # API client, utilities
+│   │   └── App.tsx
 │   └── package.json
-│
-├── backend/
+├── backend/                    # Express 5 API
 │   ├── src/
-│   │   ├── data/
-│   │   │   └── assets.json                     # NEW - 2,000 assets
-│   │   ├── routes/
-│   │   │   ├── index.ts
-│   │   │   ├── assets.ts                       # NEW
-│   │   │   ├── suggestions.ts                  # NEW
-│   │   │   ├── variants.ts                     # NEW
-│   │   │   └── changes.ts                      # NEW
-│   │   ├── services/
-│   │   │   ├── openai.service.ts               # UPDATED v6
-│   │   │   ├── suggestions.service.ts          # NEW
-│   │   │   ├── variants.service.ts             # NEW
-│   │   │   └── deduplicate.service.ts          # NEW
-│   │   ├── utils/
-│   │   │   ├── pagination.ts                   # NEW
-│   │   │   └── filters.ts
-│   │   └── middleware/
-│   │       ├── cors.ts
-│   │       ├── errorHandler.ts
-│   │       └── rateLimit.ts                    # NEW
+│   │   ├── routes/             # API endpoints
+│   │   ├── services/           # Business logic
+│   │   ├── data/               # Mock data (assets.json)
+│   │   ├── utils/              # Helpers
+│   │   └── server.ts
 │   └── package.json
-│
-├── types/
-│   └── models.ts                               # NEW - Shared types
-│
-└── docs/
-    ├── prd.md
-    ├── architecture.md                         # This document
-    └── future-additions.md
+├── types/                      # Shared TypeScript types
+│   └── models.ts
+├── docs/                       # Documentation
+│   ├── prd/                    # PRD documents
+│   ├── ux/                     # UX specifications
+│   └── architecture/           # Architecture docs
+└── package.json                # Root workspace config
 ```
 
-### Integration Guidelines
+---
 
-**File Naming:**
-- React Components: PascalCase (e.g., `BalanceSheetTable.tsx`)
-- API Routes: kebab-case (e.g., `suggestions.ts`)
-- Services: kebab-case with `.service.ts` suffix
-- Hooks: camelCase with `use` prefix
+## Development Workflow
 
-**Folder Organization:**
-- Component grouping by feature (balance-sheet, replacement, variants)
-- Shared components in `components/ui/`
-- API routes: one file per endpoint group
+### Prerequisites
+- Node.js v20+
+- npm (comes with Node.js)
+
+### Setup
+```bash
+npm install                     # Install all dependencies
+cd backend
+cp .env.example .env           # Add OpenAI API key
+```
+
+### Development
+```bash
+# Terminal 1: Frontend
+cd frontend
+npm run dev                    # http://localhost:5173
+
+# Terminal 2: Backend
+cd backend
+npm start                      # http://localhost:3001
+```
+
+---
+
+## Testing Strategy
+
+**MVP Approach**: **YOLO Mode** (no automated tests)
+
+**Rationale**: Speed to demo prioritized. Manual testing checklist validates functionality.
+
+**Manual Testing Checklist**:
+- Screen 1: Assets load, filters work, sorting works, pagination works, selection works
+- Screen 2A: Suggestions display, sorted by metric, de-duplicated, delete works, approval works
+- Screen 2B: Variants generate (3 types), cards display, selection works, approval works
+- API: All endpoints return expected responses
+- Error handling: API failures show user-friendly errors
+
+**Post-MVP**: Vitest (frontend), Jest (backend), Playwright (E2E) - see `docs/future-additions.md` #15
+
+---
+
+## Coding Standards
+
+### Critical Rules
+
+- **Type Sharing**: Define types in `types/models.ts`, import everywhere
+- **API Error Handling**: Use standard error handler middleware
+- **Environment Variables**: Access via config objects only
+- **State Updates**: Never mutate Context state directly
+- **Service Layer**: Routes delegate to services
+- **Mock Data Access**: Use MockDataStore functions only
+- **No Hardcoded URLs**: Use env vars for API URLs
+- **Async/Await**: Use async/await, not .then()/.catch()
+
+### Naming Conventions
+
+| Element | Convention | Example |
+|---------|-----------|---------|
+| Components | PascalCase | `BalanceSheetTable.tsx` |
+| Hooks | camelCase with 'use' | `useAssets.ts` |
+| Services | kebab-case.service.ts | `suggestions.service.ts` |
+| Types | PascalCase | `Asset`, `Variant` |
+
+---
+
+## Security and Performance
+
+### Security (MVP)
+- XSS: React auto-escapes (built-in)
+- CORS: Whitelist localhost:5173
+- API Key: Backend .env only (gitignored)
+- Auth: None (post-MVP)
+
+### Performance
+- Frontend: <500KB bundle, code-split modals
+- Backend: <2s assets load, <10s variant generation
+- Caching: Context API in-memory (no Redis for MVP)
+
+---
+
+## Monitoring
+
+**MVP**: Console logging only
+
+**Post-MVP**: Sentry (errors), DataDog (APM), Lighthouse CI (performance) - see `docs/future-additions.md` #13
+
+---
+
+## Key Architecture Decisions
+
+### Critical Scope
+
+1. **Recommendations Engine MOCKED**: Pure data-driven sorting (no LLM semantic matching until Epic 8)
+2. **Variants Generation CORE MVP**: Full OpenAI integration with 3 variant types
+3. **Testing YOLO**: Manual testing only (automated tests post-MVP)
+
+### Patterns
+
+- Client-Server with REST APIs
+- Context API for state
+- Service Layer Pattern
+- Mock Data In-Memory
+- No Authentication
+- Local Dev Only
+
+### Technology
+
+- React 19 + Express 5
+- Tailwind CSS v4
+- OpenAI SDK v6
+- TypeScript 5.9
+- Vite 7
+- shadcn/ui
 
 ---
 
 ## Next Steps
 
-### Story Manager Handoff
+Implementation follows PRD epic sequence:
 
-**Reference:** This architecture document (`docs/architecture.md`)
+**Epic 1**: Remove categorization (FIRST - unblocks parallel dev)
+**Epic 2**: Fix bugs
+**Epic 3**: Generate 2,000 mock assets
+**Epic 4**: Build balance sheet UI
+**Epic 5**: Build replace losers (MOCKED suggestions)
+**Epic 6**: Build generate variants (CORE MVP)
+**Epic 7**: Build approval actions
+**Epic 8**: Stretch goals (LLM semantic matching)
 
-**Key Integration Requirements:**
-- Follow Epic sequence: Epic 1 (cleanup) → Epic 2 (bug fixes) → Epics 3-7 (parallel features)
-- Use pagination (100 assets per page, not virtualization)
-- Follow React 19 + Express 5 + OpenAI SDK v6 best practices
-- Leverage Tailwind v4 syntax (`@import "tailwindcss"`)
-
-**Existing System Constraints:**
-- Must remove all v4 categorization code before adding new features
-- OpenAI SDK v6 uses main namespace (not beta) for streaming
-- Tailwind CSS v4 requires new `@utility` API for custom utilities
-- Mock data sufficient for MVP (no real Google Ads API integration)
-
-**First Story:** Epic 1, Story 1.1 - Remove AI Categorization Backend Logic
-
-### Developer Handoff
-
-**Reference:**
-- This architecture document
-- Coding standards: `docs/archive/2025-11-05/architecture/coding-standards.md`
-- Tech stack details validated via Context7
-
-**Integration Requirements:**
-- Use Express 5 router features (`next("router")`, parameter modifiers)
-- Use OpenAI SDK v6 streaming API (`chat.completions.stream()`)
-- Follow Tailwind v4 patterns (`@import "tailwindcss"`, `@utility` API)
-- Implement pagination (100 assets/page) instead of virtualization
-
-**Key Technical Decisions:**
-- React Context API for state (no Redux/Zustand for MVP)
-- Pagination over virtualization for performance
-- LLM relevance matching for smart suggestions (Epic 5)
-- Mock A/B testing API (real Google Ads integration deferred)
-
-**Existing System Compatibility:**
-- Remove categorization endpoints before adding new APIs
-- Update OpenAI service to use SDK v6 main namespace
-- Clean up balance sheet table component from "Generated UI"
-- Maintain shadcn/ui component library consistency
-
-**Clear Sequencing:**
-1. Epic 1: Remove categorization (enables parallel dev)
-2. Epic 2: Fix existing bugs (stabilize base)
-3. Epic 3: Generate 2,000 new mock assets
-4. Epics 4-7: Implement new features (can parallelize)
-
----
-
-**Document Owner:** Winston (Architect)
-**Status:** Active Development
-**Review Date:** After Epic 1-2 completion
+**Key References**:
+- PRD: `docs/prd/` (15 documents)
+- UX: `docs/ux/frontend-specification.md`
+- Future: `docs/future-additions.md`

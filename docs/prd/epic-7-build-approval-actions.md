@@ -17,8 +17,10 @@ so that replacements/variants are implemented.
 **Acceptance Criteria**:
 1. "Apply to ads" button triggers confirmation modal
 2. Modal shows summary of changes
-3. User confirms → Mock API call to apply changes
-4. Success message displayed
+3. **Modal handles both replacement AND variant workflows**
+4. Display change type (Replace or Variant) in modal
+5. User confirms → Mock API call to apply changes
+6. Success message displayed
 
 **Integration Verification**:
 - IV1: Modal displays correctly
@@ -53,12 +55,14 @@ so that I can review before committing.
 **Acceptance Criteria**:
 1. Confirmation modal shows:
    - List of changes (replacements or variants)
-   - Action type (Apply or A/B Test)
+   - Action type (Apply, A/B Test, or **Delete**)
+   - **For delete workflow**: List of headlines to be deleted
    - Confirm/Cancel buttons
 2. Success message after confirmation
 3. User returned to balance sheet
 
 **Integration Verification**:
 - IV1: Modal matches existing Dialog component style
-- IV2: Cancel button closes modal without changes
-- IV3: Success state updates UI
+- IV2: **Delete workflow** integrated and displays correctly
+- IV3: Cancel button closes modal without changes
+- IV4: Success state updates UI

@@ -80,3 +80,24 @@ so that I can perform batch operations.
 - IV1: Checkboxes toggle correctly
 - IV2: Selected count updates
 - IV3: Action buttons enable/disable based on selection
+
+---
+
+## Story 4.5: Build Date Range Picker (Painted Door - UI Only)
+As a user,
+I want to see a date range selector in the header,
+so that I understand the tool has date filtering capabilities.
+
+**Acceptance Criteria**:
+1. Add date range picker to page header (top-right position)
+2. Preset options: Last 7 Days (default), Last 30 Days, Last 90 Days, Last Year
+3. **PAINTED DOOR**: Changing selection does NOT filter data (non-functional for MVP)
+4. Visual feedback: Dropdown opens/closes, selection updates display
+5. Use shadcn/ui Popover component for dropdown
+6. Include in all main screens (Screen 1, 2A, 2B) for consistency
+
+**Integration Verification**:
+- IV1: Date picker renders in header on all screens
+- IV2: Dropdown interaction works (open/close, selection)
+- IV3: Selection updates the displayed value
+- IV4: **NO data filtering occurs** (painted door validated)

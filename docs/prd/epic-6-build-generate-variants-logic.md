@@ -16,15 +16,19 @@ so that users can get more value from high-performing assets.
 
 **Acceptance Criteria**:
 1. Accept input: selected high-performing asset(s)
-2. Use OpenAI API to generate 3-5 variants per asset
-3. Variants should be slight variations (emphasis, tone, wording)
+2. Use OpenAI API to generate **3 variants per asset** with specific types:
+   - **Type 1: Same-length** (matches character count of original)
+   - **Type 2: Emotional** (urgency, FOMO, emotional appeal)
+   - **Type 3: Benefit-focused** (clear value proposition)
+3. Return variant text + `variantType` field for each
 4. Pure LLM inference (data-informed prompting deferred to post-MVP - see `docs/future-additions.md` #2)
 5. Complete in <10 seconds (NFR4) with streaming feedback if applicable
 
 **Integration Verification**:
-- IV1: Endpoint returns variants successfully
-- IV2: Variants are contextually relevant
-- IV3: Streaming feedback works (if implemented)
+- IV1: Endpoint returns 3 variants per asset
+- IV2: Each variant includes `variantType` field
+- IV3: Variants are contextually relevant
+- IV4: Streaming feedback works (if implemented)
 
 ---
 
@@ -34,12 +38,22 @@ I want to see LLM-generated variants for my high-performing assets,
 so that I can select which variants to test.
 
 **Acceptance Criteria**:
-1. Display selected high-performers on left side
-2. Display 3-5 variants per asset on right side
-3. User can select which variants to use (checkboxes)
-4. "Apply to ads" and "Create A/B variants" buttons enabled
+1. Display selected high-performers on left side (table format with metrics)
+2. **Display variants in 3-column grid on right side**
+3. **Each variant displayed as a card** with:
+   - **Type badge** (color-coded by type: same-length=gray, emotional=pink, benefit-focused=green, question=purple, urgency=orange)
+   - Variant text (line-clamp 3)
+   - Character count
+   - Selection checkbox
+4. **Click anywhere on card to toggle selection** (not just checkbox)
+5. **Two action buttons** (bottom bar):
+   - "Generate More Variants" (left, secondary) - appends 3 additional variants per asset
+   - "Start A/B Test" (right, primary)
+6. Buttons enable/disable based on selection
 
 **Integration Verification**:
-- IV1: Panel renders with variants
-- IV2: User can select/deselect variants
-- IV3: Action buttons work
+- IV1: 3-column grid renders correctly
+- IV2: Variant cards display type badges
+- IV3: Card click toggles selection
+- IV4: "Generate More" appends new variants
+- IV5: Buttons enable/disable correctly

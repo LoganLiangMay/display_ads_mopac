@@ -35,6 +35,7 @@
 5. [Epic 5: Build Replace Losers Logic](./epic-5-build-replace-losers-logic.md) (MOST DIFFICULT)
 6. [Epic 6: Build Generate Variants Logic](./epic-6-build-generate-variants-logic.md)
 7. [Epic 7: Build Approval Actions](./epic-7-build-approval-actions.md) (MOCKED)
+8. [Epic 8: Stretch Goals](./epic-8-stretch-goals.md) (POST-24HR MVP)
 
 ### Future Planning
 - [Future Additions](./future-additions.md)
@@ -53,9 +54,9 @@
 
 **Impact**: Major (architectural changes required)
 
-**Epic Structure**: 7 Sequential Epics with parallelization opportunities after Epic 1-2
+**Epic Structure**: 7 Sequential Epics + 1 Stretch Goal Epic (Epic 8 post-24hr MVP)
 
-**Total Stories**: ~21 stories
+**Total Stories**: ~25 stories (21 MVP + 4 stretch)
 
 ---
 

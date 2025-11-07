@@ -16,8 +16,9 @@ so that the schema includes all FR2 columns.
 
 **Acceptance Criteria**:
 1. Create `Asset` interface with fields: Asset Text, Asset Type (always "Headline"), Impressions, Clicks, Conversions, CTR, CVR, CPC, CPA, Cost/Conv, Rev/Conv, Rev, Cost, ROAS, Pin Position, Campaign, Ad Group, Ad ID
-2. Remove category-related fields, Opportunities, Efficiency %
-3. Type definitions compile successfully
+2. Add `adIds` field (string array) to track which ads contain this asset (enables "# Ads" aggregation count)
+3. Remove category-related fields, Opportunities, Efficiency %
+4. Type definitions compile successfully
 
 **Integration Verification**:
 - IV1: New schema matches FR2 requirements
@@ -34,9 +35,17 @@ so that the balance sheet has sufficient data for testing.
 **Acceptance Criteria**:
 1. Generate 2,000 assets (all Asset Type = "Headline")
 2. Populate all FR2 columns with realistic values
-3. Include performance distribution (some high, some low performers)
-4. Ensure variety in asset text (no exact duplicates globally)
-5. Include Pin Position, Campaign, Ad Group, Ad ID for each asset
+3. Create realistic ad aggregation structure:
+   - Some assets appear in 1-2 ads (niche/low usage)
+   - Some assets appear in 8-15 ads (popular/high performers, enables high "# Ads" count)
+   - Track which assets appear in which ads via `adIds` array
+4. Include metric variety for optimization testing (FR12):
+   - 20% high CTR + low ROAS (optimize for clicks)
+   - 20% high ROAS + low CTR (optimize for revenue)
+   - 30% balanced performers
+   - 30% underperformers (enable replacement testing)
+5. Ensure variety in asset text (no exact duplicates globally)
+6. Include realistic Campaign names (e.g., "Spring Sale", "Q4 Promo"), Ad Group names (e.g., "Keywords - Brand"), Pin Position, and Ad ID for each asset
 
 **Integration Verification**:
 - IV1: Mock data loads successfully in backend

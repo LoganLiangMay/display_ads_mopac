@@ -9,21 +9,78 @@
 
 ---
 
-## Table of Contents
+## Navigation
 
-1. [Intro Project Analysis and Context](#intro-project-analysis-and-context)
-2. [Requirements](#requirements)
-3. [UI Enhancement Goals](#ui-enhancement-goals)
-4. [Technical Constraints and Integration Requirements](#technical-constraints-and-integration-requirements)
-5. [Epic and Story Structure](#epic-and-story-structure)
-6. [Epic Details](#epic-details)
-7. [Future Additions](#future-additions)
+### Project Analysis
+- [Intro Project Analysis and Context](./intro-project-analysis-and-context.md)
+
+### Requirements
+- [Requirements](./requirements.md)
+  - Functional Requirements
+  - Non-Functional Requirements
+  - Compatibility Requirements
+
+### Design & Architecture
+- [UI Enhancement Goals](./ui-enhancement-goals.md)
+- [Technical Constraints and Integration Requirements](./technical-constraints-and-integration-requirements.md)
+
+### Epics & Stories
+- [Epic and Story Structure](./epic-and-story-structure.md)
+
+#### Individual Epics
+1. [Epic 1: Remove Categorization & Brainstorming Logic](./epic-1-remove-categorization-brainstorming-logic.md) (FIRST - CLEANUP)
+2. [Epic 2: Fix Existing Bugs](./epic-2-fix-existing-bugs.md) (SECOND - STABILIZE)
+3. [Epic 3: Re-Mock Data with New Schema](./epic-3-re-mock-data-with-new-schema.md)
+4. [Epic 4: Clean Up Balance Sheet UI](./epic-4-clean-up-balance-sheet-ui.md)
+5. [Epic 5: Build Replace Losers Logic](./epic-5-build-replace-losers-logic.md) (MOST DIFFICULT)
+6. [Epic 6: Build Generate Variants Logic](./epic-6-build-generate-variants-logic.md)
+7. [Epic 7: Build Approval Actions](./epic-7-build-approval-actions.md) (MOCKED)
+8. [Epic 8: Stretch Goals](./epic-8-stretch-goals.md) (POST-24HR MVP)
+
+### Future Planning
+- [Future Additions](./future-additions.md)
 
 ---
 
-## Intro Project Analysis and Context
+## Quick Summary
 
-### Analysis Source
+**Enhancement Type**: Major Feature Modification + UI/UX Overhaul
+
+**What's Changing**:
+- Remove entire AI categorization flow
+- Replace with unified balance sheet approach
+- 2 actions (Replace Losers, Generate Variants) vs old 4 paths
+- Headlines ONLY for MVP (descriptions deferred)
+
+**Impact**: Major (architectural changes required)
+
+**Epic Structure**: 7 Sequential Epics + 1 Stretch Goal Epic (Epic 8 post-24hr MVP)
+
+**Total Stories**: ~25 stories (21 MVP + 4 stretch)
+
+---
+
+## Key Documents
+
+- **For Product Managers**: Start with [Intro Project Analysis](./intro-project-analysis-and-context.md) and [Requirements](./requirements.md)
+- **For UX Designers**: Review [UI Enhancement Goals](./ui-enhancement-goals.md)
+- **For Engineers**: Read [Technical Constraints](./technical-constraints-and-integration-requirements.md) and individual epic files
+- **For Future Planning**: See [Future Additions](./future-additions.md)
+
+---
+
+## Parallelization Strategy
+
+1. **Epic 1** (FIRST): Remove categorization & brainstorming - **must complete first**
+2. **Epic 2** (SECOND): Fix existing bugs - **stabilize after cleanup**
+3. **Epic 3-7**: Can be parallelized after Epic 1-2 complete
+
+---
+
+**Next Steps**: Begin Epic 1 (Remove Categorization) to enable parallel development.
+# Intro Project Analysis and Context
+
+## Analysis Source
 
 - **Source**: IDE-based analysis + Archived PRD v4 (docs/archive/2025-11-05/)
 - **Project**: Marin Software - Ad Copy Optimization Tool
@@ -31,7 +88,7 @@
 
 ---
 
-### Current Project State
+## Current Project State
 
 The existing system (archived as v4) implements a **4-path replacement workflow** for underperforming Google Ads headlines:
 
@@ -58,7 +115,7 @@ The existing system (archived as v4) implements a **4-path replacement workflow*
 
 ---
 
-### Available Documentation Analysis
+## Available Documentation Analysis
 
 **From Archived v4:**
 - ✅ Tech Stack Documentation (package.json, README)
@@ -73,13 +130,13 @@ The existing system (archived as v4) implements a **4-path replacement workflow*
 
 ---
 
-### Enhancement Scope Definition
+## Enhancement Scope Definition
 
-#### Enhancement Type
+### Enhancement Type
 - ✅ **Major Feature Modification**
 - ✅ **UI/UX Overhaul**
 
-#### Enhancement Description
+### Enhancement Description
 
 **What's Changing:**
 Remove the entire AI categorization flow (Epics 3.5, 3.6) and 4-path replacement system. Replace with a **unified balance sheet approach** where all RSA headlines are aggregated into one filterable view, allowing users to:
@@ -104,7 +161,7 @@ Remove the entire AI categorization flow (Epics 3.5, 3.6) and 4-path replacement
 - Asset Type column remains but all values will be "Headline"
 - Descriptions support deferred to post-MVP (see `docs/future-additions.md`)
 
-#### Impact Assessment
+### Impact Assessment
 - ✅ **Major Impact** (architectural changes required)
 
 **Rationale:**
@@ -116,9 +173,9 @@ Remove the entire AI categorization flow (Epics 3.5, 3.6) and 4-path replacement
 
 ---
 
-### Goals and Background Context
+## Goals and Background Context
 
-#### Goals
+### Goals
 - Simplify UX by removing multi-step categorization wizard
 - Provide single unified view of all RSA headlines for better decision-making
 - Enable smart "replace with top performer" suggestions based on relevance and performance
@@ -128,7 +185,7 @@ Remove the entire AI categorization flow (Epics 3.5, 3.6) and 4-path replacement
 - Fix existing bugs in filtering system
 - Clean up codebase by removing unused categorization logic
 
-#### Background Context
+### Background Context
 
 The original design (v4) assumed users needed AI to **categorize** headlines before making decisions. User feedback/analysis revealed:
 
@@ -149,17 +206,16 @@ This enhancement maintains the core value (AI-powered optimization) while dramat
 
 ---
 
-### Change Log
+## Change Log
 
 | Change | Date | Version | Description | Author |
 |--------|------|---------|-------------|--------|
 | Initial brownfield PRD | 2025-11-05 | v5.0 | Major UX pivot: Remove categorization, add balance sheet model | BMad Master |
 
 ---
+# Requirements
 
-## Requirements
-
-### Functional Requirements
+## Functional Requirements
 
 **FR1**: System shall query and aggregate all headlines across all RSAs in the account into a single unified data set.
 
@@ -184,6 +240,8 @@ This enhancement maintains the core value (AI-powered optimization) while dramat
 - **Ad ID**
 
 **Note**: Asset Text is frozen/locked. All other columns scroll horizontally.
+
+System shall include a date range picker in the page header (top-right position) that filters all displayed data. Preset options: Last 7 Days (default), Last 30 Days, Last 90 Days, Last Year.
 
 **FR3**: System shall provide a working filter system allowing users to filter by ANY of the FR2 columns:
 - Asset Text (text search)
@@ -230,9 +288,15 @@ This enhancement maintains the core value (AI-powered optimization) while dramat
 
 **FR11**: ~~System shall persist user filter selections across sessions.~~ **[REMOVED - Not required for MVP, see `docs/future-additions.md` #5]**
 
+**FR12**: System shall provide an optimization metric selection modal when marking assets as under performers. User shall select from CTR, CVR, ROAS, Conversions, or Revenue. The selected metric shall drive replacement suggestion prioritization.
+
+**FR13**: Replacement suggestions shall display the number of ads aggregated for each suggestion (e.g., "# Ads: 12"), providing transparency and confidence signals to users about data reliability.
+
+**FR14**: Users shall be able to delete selected underperforming headlines without replacing them. System shall provide confirmation modal before deletion. Deleted headlines shall be removed from all associated ads.
+
 ---
 
-### Non-Functional Requirements
+## Non-Functional Requirements
 
 **NFR1**: Balance sheet shall load and display 2,000 assets within 2 seconds.
 
@@ -259,7 +323,7 @@ This enhancement maintains the core value (AI-powered optimization) while dramat
 
 ---
 
-### Compatibility Requirements
+## Compatibility Requirements
 
 **CR1**: Must maintain compatibility with existing React 19 + TypeScript + Vite frontend stack without framework changes.
 
@@ -285,10 +349,9 @@ This enhancement maintains the core value (AI-powered optimization) while dramat
 **CR7**: A/B Test functionality will use Google Ads Experiment/Variant builder (mock implementation for MVP).
 
 ---
+# UI Enhancement Goals
 
-## UI Enhancement Goals
-
-### Integration with Existing UI
+## Integration with Existing UI
 
 **Removed Components:**
 - Categorization wizard flow
@@ -327,7 +390,7 @@ This enhancement maintains the core value (AI-powered optimization) while dramat
 
 ---
 
-### Modified/New Screens and Views
+## Modified/New Screens and Views
 
 **Screen 1: Balance Sheet (CLEANED UP - replaces Steps 2-3)**
 - Full-width table showing all 2,000 assets
@@ -365,7 +428,7 @@ This enhancement maintains the core value (AI-powered optimization) while dramat
 
 ---
 
-### UI Consistency Requirements
+## UI Consistency Requirements
 
 **UC1**: Balance sheet table shall use shadcn/ui DataTable component with existing theme.
 
@@ -385,9 +448,62 @@ This enhancement maintains the core value (AI-powered optimization) while dramat
 
 ---
 
-## Technical Constraints and Integration Requirements
+## New UX Patterns
 
-### Existing Technology Stack
+### Metric-Driven Optimization
+
+**Goal:** Empower users to choose their optimization strategy based on campaign goals.
+
+**Implementation:**
+- Modal appears after marking assets as "Under Performers"
+- Title: "Finding Replacements"
+- Subtitle: "What metric do you want us to optimize for?"
+- Dropdown with 5 metric options:
+  - Click Through Rate (CTR)
+  - Conversion Rate (CVR)
+  - Return on Ad Spend (ROAS)
+  - Total Conversions
+  - Total Revenue
+- Default selection: CTR
+- "Continue" button navigates to replacement panel
+- Selected metric drives suggestion prioritization
+
+**Rationale:** Different campaigns optimize for different goals. Giving users control over the optimization metric makes suggestions more relevant and actionable. User control > system assumptions.
+
+---
+
+### Transparency & Trust Signals
+
+**Goal:** Build user confidence in AI-generated suggestions through data transparency.
+
+**Implementation:**
+- **"# Ads" column** in replacement suggestions table (right panel)
+- Shows how many ads contributed to each suggestion's metrics
+- Example display: "12", "8", "15"
+- Tooltip: "This replacement aggregates data from X ads"
+- Higher number = more reliable metrics
+
+**Rationale:** Users need to trust suggestions. Showing data breadth (# of ads) provides confidence that metrics are reliable, not from a single ad. Transparency builds trust in the system.
+
+---
+
+### Painted Door: Date Range Filtering
+
+**Goal:** Test user interest in date-based performance analysis.
+
+**Implementation:**
+- Date range picker in page header (top-right position)
+- Preset options: Last 7 Days (default), Last 30 Days, Last 90 Days, Last Year
+- **PAINTED DOOR**: Changing selection does NOT filter data (non-functional for MVP)
+- Visual feedback only: dropdown interaction works, selection updates display
+- Present on all main screens for consistency
+
+**Rationale:** Unknown if users need date filtering. Painted door tests interest before building complex date segmentation. If users click/interact frequently → build real feature in future.
+
+---
+# Technical Constraints and Integration Requirements
+
+## Existing Technology Stack
 
 **Frontend:**
 - React 19.1.1
@@ -411,7 +527,7 @@ This enhancement maintains the core value (AI-powered optimization) while dramat
 
 ---
 
-### Integration Approach
+## Integration Approach
 
 **Database Integration Strategy**:
 - Mock data stored in backend memory (JSON structure)
@@ -440,7 +556,7 @@ This enhancement maintains the core value (AI-powered optimization) while dramat
 
 ---
 
-### Code Organization and Standards
+## Code Organization and Standards
 
 **File Structure Approach**:
 - Frontend: `/frontend/src/components/` (Balance sheet, replacement panel, variant panel, etc.)
@@ -465,7 +581,7 @@ This enhancement maintains the core value (AI-powered optimization) while dramat
 
 ---
 
-### Deployment and Operations
+## Deployment and Operations
 
 **Build Process Integration**:
 - Frontend: `npm run build` (Vite build)
@@ -487,7 +603,7 @@ This enhancement maintains the core value (AI-powered optimization) while dramat
 
 ---
 
-### Risk Assessment and Mitigation
+## Risk Assessment and Mitigation
 
 **Technical Risks**:
 1. **Code removal complexity** (Epic 1)
@@ -530,10 +646,9 @@ This enhancement maintains the core value (AI-powered optimization) while dramat
 - **Future additions doc**: Track deferred features for post-MVP
 
 ---
+# Epic and Story Structure
 
-## Epic and Story Structure
-
-### Epic Approach
+## Epic Approach
 
 **Epic Structure Decision**: **7 Sequential Epics** with parallelization opportunities after Epic 1-2
 
@@ -557,10 +672,7 @@ This enhancement maintains the core value (AI-powered optimization) while dramat
 7. **Epic 7**: Build Approval Actions (NEW - mocked)
 
 ---
-
-## Epic Details
-
-### Epic 1: Remove Categorization & Brainstorming Logic (FIRST - CLEANUP)
+# Epic 1: Remove Categorization & Brainstorming Logic (FIRST - CLEANUP)
 
 **Epic Goal**: Remove all categorization and brainstorming code to clean up codebase and enable parallel development.
 
@@ -572,7 +684,7 @@ This enhancement maintains the core value (AI-powered optimization) while dramat
 
 **Stories**:
 
-#### Story 1.1: Remove AI Categorization Backend Logic
+## Story 1.1: Remove AI Categorization Backend Logic
 As a developer,
 I want to remove all backend categorization endpoints and logic,
 so that the codebase is clean and doesn't contain unused code.
@@ -590,7 +702,7 @@ so that the codebase is clean and doesn't contain unused code.
 
 ---
 
-#### Story 1.2: Remove Categorization Frontend Components
+## Story 1.2: Remove Categorization Frontend Components
 As a developer,
 I want to remove all frontend categorization UI components,
 so that the frontend codebase is clean and ready for cleaned-up balance sheet UI.
@@ -608,7 +720,7 @@ so that the frontend codebase is clean and ready for cleaned-up balance sheet UI
 
 ---
 
-#### Story 1.3: Remove Brainstorming/Path D Logic
+## Story 1.3: Remove Brainstorming/Path D Logic
 As a developer,
 I want to remove brainstorming chat interface and logic (if built),
 so that unused features are cleaned up.
@@ -626,7 +738,7 @@ so that unused features are cleaned up.
 
 ---
 
-#### Story 1.4: Remove 4-Path Replacement Panel
+## Story 1.4: Remove 4-Path Replacement Panel
 As a developer,
 I want to remove the 4-path (A/B/C/D) replacement panel,
 so that the UI is ready for the new 2-action replacement flow.
@@ -641,10 +753,7 @@ so that the UI is ready for the new 2-action replacement flow.
 - IV1: No broken imports
 - IV2: Remaining UI components still functional
 - IV3: Routing still works
-
----
-
-### Epic 2: Fix Existing Bugs (SECOND - STABILIZE)
+# Epic 2: Fix Existing Bugs (SECOND - STABILIZE)
 
 **Epic Goal**: Stabilize codebase by fixing known bugs after cleanup, especially filtering issues.
 
@@ -655,7 +764,7 @@ so that the UI is ready for the new 2-action replacement flow.
 
 **Stories**:
 
-#### Story 2.1: Fix Filtering Bugs
+## Story 2.1: Fix Filtering Bugs
 As a user,
 I want filtering to work correctly without bugs,
 so that I can reliably filter assets by any column.
@@ -673,7 +782,7 @@ so that I can reliably filter assets by any column.
 
 ---
 
-#### Story 2.2: Address Performance Issues
+## Story 2.2: Address Performance Issues
 As a user,
 I want the balance sheet to load quickly,
 so that I can work efficiently with existing data.
@@ -690,7 +799,7 @@ so that I can work efficiently with existing data.
 
 ---
 
-#### Story 2.3: Manual Testing & Bug Triage
+## Story 2.3: Manual Testing & Bug Triage
 As a developer,
 I want to manually test all existing features and fix critical bugs,
 so that the base is stable before adding new features.
@@ -705,10 +814,7 @@ so that the base is stable before adding new features.
 - IV1: Existing user flows complete without errors
 - IV2: Edge cases handled gracefully (no data, API errors, etc.)
 - IV3: Known issues documented
-
----
-
-### Epic 3: Re-Mock Data with New Schema
+# Epic 3: Re-Mock Data with New Schema
 
 **Epic Goal**: Generate 2,000 mock assets (headlines only) with new schema (remove categories, add click/conversion/revenue data, add identifier fields).
 
@@ -719,15 +825,16 @@ so that the base is stable before adding new features.
 
 **Stories**:
 
-#### Story 3.1: Define New Asset Schema
+## Story 3.1: Define New Asset Schema
 As a developer,
 I want to define the new TypeScript interface for assets,
 so that the schema includes all FR2 columns.
 
 **Acceptance Criteria**:
 1. Create `Asset` interface with fields: Asset Text, Asset Type (always "Headline"), Impressions, Clicks, Conversions, CTR, CVR, CPC, CPA, Cost/Conv, Rev/Conv, Rev, Cost, ROAS, Pin Position, Campaign, Ad Group, Ad ID
-2. Remove category-related fields, Opportunities, Efficiency %
-3. Type definitions compile successfully
+2. Add `adIds` field (string array) to track which ads contain this asset (enables "# Ads" aggregation count)
+3. Remove category-related fields, Opportunities, Efficiency %
+4. Type definitions compile successfully
 
 **Integration Verification**:
 - IV1: New schema matches FR2 requirements
@@ -736,7 +843,7 @@ so that the schema includes all FR2 columns.
 
 ---
 
-#### Story 3.2: Generate 2,000 Mock Headlines
+## Story 3.2: Generate 2,000 Mock Headlines
 As a developer,
 I want to generate 2,000 mock headlines with realistic data,
 so that the balance sheet has sufficient data for testing.
@@ -744,9 +851,17 @@ so that the balance sheet has sufficient data for testing.
 **Acceptance Criteria**:
 1. Generate 2,000 assets (all Asset Type = "Headline")
 2. Populate all FR2 columns with realistic values
-3. Include performance distribution (some high, some low performers)
-4. Ensure variety in asset text (no exact duplicates globally)
-5. Include Pin Position, Campaign, Ad Group, Ad ID for each asset
+3. Create realistic ad aggregation structure:
+   - Some assets appear in 1-2 ads (niche/low usage)
+   - Some assets appear in 8-15 ads (popular/high performers, enables high "# Ads" count)
+   - Track which assets appear in which ads via `adIds` array
+4. Include metric variety for optimization testing (FR12):
+   - 20% high CTR + low ROAS (optimize for clicks)
+   - 20% high ROAS + low CTR (optimize for revenue)
+   - 30% balanced performers
+   - 30% underperformers (enable replacement testing)
+5. Ensure variety in asset text (no exact duplicates globally)
+6. Include realistic Campaign names (e.g., "Spring Sale", "Q4 Promo"), Ad Group names (e.g., "Keywords - Brand"), Pin Position, and Ad ID for each asset
 
 **Integration Verification**:
 - IV1: Mock data loads successfully in backend
@@ -755,7 +870,7 @@ so that the balance sheet has sufficient data for testing.
 
 ---
 
-#### Story 3.3: Integrate Mock Data into Backend
+## Story 3.3: Integrate Mock Data into Backend
 As a developer,
 I want to serve mock data via `/api/assets` endpoint,
 so that the frontend can fetch and display the balance sheet.
@@ -770,10 +885,7 @@ so that the frontend can fetch and display the balance sheet.
 - IV1: `/api/assets` endpoint returns 200 OK
 - IV2: Response matches new `Asset` schema
 - IV3: 2,000 assets returned
-
----
-
-### Epic 4: Clean Up Balance Sheet UI
+# Epic 4: Clean Up Balance Sheet UI
 
 **Epic Goal**: Clean up existing balance sheet table UI and separate from "Generated UI" components.
 
@@ -785,7 +897,7 @@ so that the frontend can fetch and display the balance sheet.
 
 **Stories**:
 
-#### Story 4.1: Separate Balance Sheet from Generated UI
+## Story 4.1: Separate Balance Sheet from Generated UI
 As a developer,
 I want to separate the balance sheet table from Generated UI components,
 so that the codebase is clean and maintainable.
@@ -803,7 +915,7 @@ so that the codebase is clean and maintainable.
 
 ---
 
-#### Story 4.2: Implement Frozen Asset Text Column
+## Story 4.2: Implement Frozen Asset Text Column
 As a user,
 I want the Asset Text column to remain visible while scrolling other columns,
 so that I always know which asset I'm reviewing.
@@ -821,7 +933,7 @@ so that I always know which asset I'm reviewing.
 
 ---
 
-#### Story 4.3: Update Table with New Schema Columns
+## Story 4.3: Update Table with New Schema Columns
 As a user,
 I want to see all FR2 columns in the balance sheet,
 so that I can review all asset metrics and identifiers.
@@ -840,7 +952,7 @@ so that I can review all asset metrics and identifiers.
 
 ---
 
-#### Story 4.4: Implement Multi-Select for Actions
+## Story 4.4: Implement Multi-Select for Actions
 As a user,
 I want to select multiple assets from the table,
 so that I can perform batch operations.
@@ -858,7 +970,25 @@ so that I can perform batch operations.
 
 ---
 
-### Epic 5: Build Replace Losers Logic (MOST DIFFICULT)
+## Story 4.5: Build Date Range Picker (Painted Door - UI Only)
+As a user,
+I want to see a date range selector in the header,
+so that I understand the tool has date filtering capabilities.
+
+**Acceptance Criteria**:
+1. Add date range picker to page header (top-right position)
+2. Preset options: Last 7 Days (default), Last 30 Days, Last 90 Days, Last Year
+3. **PAINTED DOOR**: Changing selection does NOT filter data (non-functional for MVP)
+4. Visual feedback: Dropdown opens/closes, selection updates display
+5. Use shadcn/ui Popover component for dropdown
+6. Include in all main screens (Screen 1, 2A, 2B) for consistency
+
+**Integration Verification**:
+- IV1: Date picker renders in header on all screens
+- IV2: Dropdown interaction works (open/close, selection)
+- IV3: Selection updates the displayed value
+- IV4: **NO data filtering occurs** (painted door validated)
+# Epic 5: Build Replace Losers Logic (MOST DIFFICULT)
 
 **Epic Goal**: Build the replacement suggestion system with LLM relevance matching and de-duplication. Find high-performing RELEVANT copy from other similar ad groups.
 
@@ -870,49 +1000,84 @@ so that I can perform batch operations.
 
 **Stories**:
 
-#### Story 5.1: Build Replacement Suggestions API Endpoint
+## Story 5.1: Build Optimization Metric Selection Modal
+As a user,
+I want to choose which metric to optimize for when replacing underperformers,
+so that suggestions align with my campaign goals.
+
+**Acceptance Criteria**:
+1. Modal appears when user clicks "Mark as Under Performers"
+2. Modal displays title "Finding Replacements" and subtitle "What metric do you want us to optimize for?"
+3. Dropdown contains 5 options:
+   - Click Through Rate (CTR)
+   - Conversion Rate (CVR)
+   - Return on Ad Spend (ROAS)
+   - Total Conversions
+   - Total Revenue
+4. Default selection: CTR
+5. "Continue" button triggers navigation to Screen 2A
+6. Pass selected metric to suggestion API
+7. Use shadcn/ui Dialog and Select components
+
+**Integration Verification**:
+- IV1: Modal appears on button click
+- IV2: Dropdown selection updates state
+- IV3: Selected metric passed to suggestion API (Story 5.2)
+- IV4: ESC key or overlay click closes modal
+
+---
+
+## Story 5.2: Build Replacement Suggestions API Endpoint (Data-Driven)
 As a developer,
 I want to create `/api/suggestions` endpoint that returns 10 replacement suggestions from other ad groups,
 so that users can select the best replacement for underperformers.
 
 **Acceptance Criteria**:
-1. Accept input: selected underperforming asset + ad context (Ad ID)
+1. Accept input: selected underperforming asset + ad context (Ad ID) + **optimizationMetric** (from modal)
 2. Fetch top performers from mock data (across all ad groups)
-3. Use LLM to rank by relevance to target ad group/campaign context (find RELEVANT copy)
-4. De-duplicate (exclude assets already in target ad - FR5)
-5. Return 10 suggestions with metrics (from FR2)
-6. Complete in <3 seconds (NFR3)
+3. **DATA-DRIVEN ONLY**: Sort by selected optimization metric (CTR, CVR, ROAS, Conversions, or Revenue) descending
+4. Calculate `adsAffected` count for each suggestion (from `adIds` array)
+5. De-duplicate (exclude assets already in target ad - FR5)
+6. Return up to 10 suggestions with metrics (from FR2) + `adsAffected` count
+7. Complete in <3 seconds (NFR3)
+8. **NOTE**: LLM semantic relevance layer deferred to Epic 8 (Stretch Goals)
 
 **Integration Verification**:
 - IV1: Endpoint returns 200 OK with up to 10 suggestions
-- IV2: Suggestions include all relevant metrics (from FR2)
-- IV3: No duplicates from target ad present
-- IV4: Suggestions are from other ad groups (not same ad group if possible)
+- IV2: Suggestions include all relevant metrics (from FR2) + `adsAffected`
+- IV3: Suggestions sorted by selected optimization metric (descending)
+- IV4: No duplicates from target ad present
 
 ---
 
-#### Story 5.2: Build Replacement Panel UI
+## Story 5.3: Build Replacement Panel UI
 As a user,
-I want to see a default replacement suggestion with a dropdown to select alternatives from other ad groups,
-so that I can choose the best replacement for each underperformer.
+I want to see replacement suggestions for my underperformers,
+so that I can choose the best replacements.
 
 **Acceptance Criteria**:
-1. Display selected underperformers on left side (read-only)
-2. For each underperformer, show:
-   - Original text
-   - Default suggestion (first from API) with metrics
-   - Dropdown with up to 10 alternatives (show metrics, campaign, ad group in dropdown)
-3. User can change selection via dropdown
-4. "Apply to ads" and "Create A/B variants" buttons enabled
+1. **Split-panel layout**:
+   - Left panel: Selected underperformers (read-only table with checkboxes)
+   - Right panel: Suggested replacements (paired with left rows)
+2. Left panel columns: Asset Text, Campaign, Ad Group, Impressions, Clicks, CTR, Conversions, CVR, Cost, Revenue, ROAS
+3. Right panel columns: Asset Text, Campaign, Ad Group, Impressions, Clicks, CTR, Conversions, CVR, Cost, Revenue, ROAS, **# Ads**
+4. **# Ads column** displays `adsAffected` count (e.g., "12", "8", "15")
+5. **Three action buttons** (bottom bar):
+   - "Delete Headlines" (red, left-aligned, destructive)
+   - "Apply Replacements" (blue, right-aligned, primary)
+   - "Start A/B Test" (white, right-aligned, secondary)
+6. Buttons enable/disable based on row selection
+7. User can select rows via checkboxes
 
 **Integration Verification**:
-- IV1: Panel renders with suggestions
-- IV2: Dropdown shows all options with metrics and identifiers
-- IV3: User can change selection
+- IV1: Split-panel layout renders correctly
+- IV2: # Ads column displays aggregation count
+- IV3: Three buttons render with correct styling and placement
+- IV4: Buttons enable/disable based on selection
 
 ---
 
-#### Story 5.3: Implement De-dupe Logic (Fetch Ad Context)
+## Story 5.4: Implement De-dupe Logic (Fetch Ad Context)
 As a system,
 I want to fetch the full ad's asset list before suggesting replacements,
 so that I don't suggest duplicates within the same ad.
@@ -930,25 +1095,29 @@ so that I don't suggest duplicates within the same ad.
 
 ---
 
-#### Story 5.4: Implement LLM Relevance Matching
-As a system,
-I want to use LLM to find RELEVANT copy from other ad groups,
-so that replacement suggestions make sense in the target ad context.
+## Story 5.5: Implement Delete Headlines Functionality
+As a user,
+I want to delete underperforming headlines without replacing them,
+so that I can quickly clean up my ads.
 
 **Acceptance Criteria**:
-1. Use OpenAI API to analyze target ad group/campaign context
-2. Rank top performers by relevance (contextual fit, not just performance)
-3. Prioritize assets from "similar" ad groups where possible
-4. Pure LLM matching is acceptable for MVP (data-informed deferred to post-MVP - see `docs/future-additions.md` #3)
+1. "Delete Headlines" button enabled when rows selected in left panel
+2. Click opens confirmation modal
+3. Modal displays:
+   - Title: "Delete Headlines?"
+   - Message: "Are you sure you want to delete X headlines? This action cannot be undone."
+   - List of headlines to be deleted
+   - Buttons: "Cancel" (secondary), "Delete" (red, destructive)
+4. Clicking "Delete" calls `DELETE /api/assets` endpoint (mock)
+5. Success: Show toast "X headlines deleted", return to Screen 1
+6. Error: Show error toast, stay on modal
 
 **Integration Verification**:
-- IV1: LLM returns relevance scores
-- IV2: Suggestions are contextually appropriate
-- IV3: No generic/irrelevant suggestions
-
----
-
-### Epic 6: Build Generate Variants Logic
+- IV1: Confirmation modal displays correctly
+- IV2: Mock DELETE endpoint succeeds
+- IV3: Success toast appears and user navigated back to Screen 1
+- IV4: Error handling works correctly
+# Epic 6: Build Generate Variants Logic
 
 **Epic Goal**: Build LLM variant generation feature to create slight variations of high-performing assets.
 
@@ -959,44 +1128,55 @@ so that replacement suggestions make sense in the target ad context.
 
 **Stories**:
 
-#### Story 6.1: Build Variant Generation API Endpoint
+## Story 6.1: Build Variant Generation API Endpoint
 As a developer,
 I want to create `/api/generate-variants` endpoint that generates LLM variants,
 so that users can get more value from high-performing assets.
 
 **Acceptance Criteria**:
 1. Accept input: selected high-performing asset(s)
-2. Use OpenAI API to generate 3-5 variants per asset
-3. Variants should be slight variations (emphasis, tone, wording)
+2. Use OpenAI API to generate **3 variants per asset** with specific types:
+   - **Type 1: Same-length** (matches character count of original)
+   - **Type 2: Emotional** (urgency, FOMO, emotional appeal)
+   - **Type 3: Benefit-focused** (clear value proposition)
+3. Return variant text + `variantType` field for each
 4. Pure LLM inference (data-informed prompting deferred to post-MVP - see `docs/future-additions.md` #2)
 5. Complete in <10 seconds (NFR4) with streaming feedback if applicable
 
 **Integration Verification**:
-- IV1: Endpoint returns variants successfully
-- IV2: Variants are contextually relevant
-- IV3: Streaming feedback works (if implemented)
+- IV1: Endpoint returns 3 variants per asset
+- IV2: Each variant includes `variantType` field
+- IV3: Variants are contextually relevant
+- IV4: Streaming feedback works (if implemented)
 
 ---
 
-#### Story 6.2: Build Variant Generation Panel UI
+## Story 6.2: Build Variant Generation Panel UI
 As a user,
 I want to see LLM-generated variants for my high-performing assets,
 so that I can select which variants to test.
 
 **Acceptance Criteria**:
-1. Display selected high-performers on left side
-2. Display 3-5 variants per asset on right side
-3. User can select which variants to use (checkboxes)
-4. "Apply to ads" and "Create A/B variants" buttons enabled
+1. Display selected high-performers on left side (table format with metrics)
+2. **Display variants in 3-column grid on right side**
+3. **Each variant displayed as a card** with:
+   - **Type badge** (color-coded by type: same-length=gray, emotional=pink, benefit-focused=green, question=purple, urgency=orange)
+   - Variant text (line-clamp 3)
+   - Character count
+   - Selection checkbox
+4. **Click anywhere on card to toggle selection** (not just checkbox)
+5. **Two action buttons** (bottom bar):
+   - "Generate More Variants" (left, secondary) - appends 3 additional variants per asset
+   - "Start A/B Test" (right, primary)
+6. Buttons enable/disable based on selection
 
 **Integration Verification**:
-- IV1: Panel renders with variants
-- IV2: User can select/deselect variants
-- IV3: Action buttons work
-
----
-
-### Epic 7: Build Approval Actions (MOCKED)
+- IV1: 3-column grid renders correctly
+- IV2: Variant cards display type badges
+- IV3: Card click toggles selection
+- IV4: "Generate More" appends new variants
+- IV5: Buttons enable/disable correctly
+# Epic 7: Build Approval Actions (MOCKED)
 
 **Epic Goal**: Implement approval flow for applying changes or creating A/B tests (fully mocked for MVP).
 
@@ -1007,7 +1187,7 @@ so that I can select which variants to test.
 
 **Stories**:
 
-#### Story 7.1: Build Apply to Ads Action (Mock)
+## Story 7.1: Build Apply to Ads Action (Mock)
 As a user,
 I want to apply changes to ads directly,
 so that replacements/variants are implemented.
@@ -1015,8 +1195,10 @@ so that replacements/variants are implemented.
 **Acceptance Criteria**:
 1. "Apply to ads" button triggers confirmation modal
 2. Modal shows summary of changes
-3. User confirms → Mock API call to apply changes
-4. Success message displayed
+3. **Modal handles both replacement AND variant workflows**
+4. Display change type (Replace or Variant) in modal
+5. User confirms → Mock API call to apply changes
+6. Success message displayed
 
 **Integration Verification**:
 - IV1: Modal displays correctly
@@ -1025,7 +1207,7 @@ so that replacements/variants are implemented.
 
 ---
 
-#### Story 7.2: Build A/B Test Creation Action (Mock)
+## Story 7.2: Build A/B Test Creation Action (Mock)
 As a user,
 I want to create A/B test variants instead of applying directly,
 so that I can test changes safely.
@@ -1043,7 +1225,7 @@ so that I can test changes safely.
 
 ---
 
-#### Story 7.3: Build Confirmation Modal & Success Feedback
+## Story 7.3: Build Confirmation Modal & Success Feedback
 As a user,
 I want to see confirmation before applying changes,
 so that I can review before committing.
@@ -1051,74 +1233,463 @@ so that I can review before committing.
 **Acceptance Criteria**:
 1. Confirmation modal shows:
    - List of changes (replacements or variants)
-   - Action type (Apply or A/B Test)
+   - Action type (Apply, A/B Test, or **Delete**)
+   - **For delete workflow**: List of headlines to be deleted
    - Confirm/Cancel buttons
 2. Success message after confirmation
 3. User returned to balance sheet
 
 **Integration Verification**:
 - IV1: Modal matches existing Dialog component style
-- IV2: Cancel button closes modal without changes
-- IV3: Success state updates UI
+- IV2: **Delete workflow** integrated and displays correctly
+- IV3: Cancel button closes modal without changes
+- IV4: Success state updates UI
+# Epic 8: Stretch Goals (Post-24hr MVP)
+
+**Epic Goal**: Enhance replacement suggestions with LLM semantic relevance layer and keyword-aware context matching.
+
+**Integration Requirements**:
+- Integrates with OpenAI API for semantic analysis
+- Requires mocked keyword data structure
+- Validates suggestions against ad copy + keywords
+- Enhances data-driven suggestions from Epic 5
+
+**Timeline**: Post-MVP (after 24-hour deadline)
+
+**Stories**:
+
+## Story 8.1: Mock Keywords Data Structure
+As a developer,
+I want to create mock keyword data for each ad group,
+so that the semantic layer can validate suggestion relevance.
+
+**Acceptance Criteria**:
+1. Create `Keyword` interface with fields: keyword text, match type, ad group ID
+2. Generate realistic keywords for each ad group (5-15 keywords per ad group)
+3. Link keywords to existing ad groups in mock data
+4. Include variety: brand keywords, generic keywords, competitor keywords
+5. Store in mock data structure accessible to suggestion engine
+
+**Integration Verification**:
+- IV1: Keyword data loads successfully
+- IV2: Keywords properly linked to ad groups
+- IV3: Variety of keyword types present
 
 ---
 
-## Future Additions
+## Story 8.2: Implement LLM Semantic Relevance Layer
+As a system,
+I want to use LLM to find RELEVANT copy from other ad groups,
+so that replacement suggestions make sense in the target ad context.
 
-See **`docs/future-additions.md`** for comprehensive list of deferred features including:
+**Acceptance Criteria**:
+1. Accept input: target asset, ad context, optimization metric, **keywords for target ad group**
+2. Use OpenAI API to analyze target ad context:
+   - Existing ad copy (all assets in target ad)
+   - Keywords for target ad group
+   - Campaign/ad group name
+3. For each candidate suggestion (from Epic 5 data-driven sort):
+   - Score semantic relevance (0-100)
+   - Identify potential mismatches (e.g., mentions "pool" but no pool keywords)
+   - Flag red flags (specific claims, amenities not in keywords)
+4. Re-rank top 10 candidates by: (performance * 0.6) + (relevance * 0.4)
+5. Return suggestions with relevance scores
+6. Complete in <5 seconds (total: 8 seconds with Epic 5 data layer)
 
-**High Priority Post-MVP:**
-1. Description Support (Headlines + Descriptions)
-2. Data-Informed Variant Generation (FR6 enhancement)
-3. Data-Informed Replacement Suggestions (FR9 enhancement)
-4. "View All Headlines for This Ad" Panel (cohesion review UX)
-
-**Medium Priority:**
-5. Advanced De-duplication Logic (account-level, campaign-level)
-6. Filter Presets & Saved Views (FR11 restoration)
-7. Bulk Operations Enhancements
-8. Performance Trends Over Time
-9. Campaign-Level Insights
-
-**Integrations:**
-10. Google Ads API Integration (Real Data, not mocked)
-11. Export to CSV/Excel
-
-**UX Enhancements:**
-12. Mobile Support
-13. Dark Mode
-14. Keyboard Shortcuts
-
-**Testing & Quality:**
-15. Automated Testing (Unit, Integration, E2E)
-16. Performance Optimization (10,000+ assets)
-
-**Security & Compliance:**
-17. User Authentication & Authorization
-18. Data Privacy & Compliance (GDPR)
+**Integration Verification**:
+- IV1: LLM returns relevance scores for all candidates
+- IV2: Suggestions are contextually appropriate
+- IV3: Red flags identified for specific claims
+- IV4: No generic/irrelevant suggestions in top 10
 
 ---
 
-## Summary: 7 Epics, ~21 Stories
+## Story 8.3: Build Functional Date Range Filtering
+As a user,
+I want the date range picker to actually filter data,
+so that I can analyze performance for specific time periods.
 
-**Epic 1**: Remove categorization & brainstorming (4 stories) - **FIRST**
-**Epic 2**: Fix existing bugs (3 stories) - **SECOND**
-**Epic 3**: Re-mock data with new schema (3 stories) - **Can parallelize**
-**Epic 4**: Clean up balance sheet UI (4 stories) - **Existing, needs cleanup**
-**Epic 5**: Build replace losers logic (4 stories) - **NEW - Most difficult**
-**Epic 6**: Build generate variants logic (2 stories) - **NEW**
-**Epic 7**: Build approval actions (3 stories) - **NEW - Mocked**
+**Acceptance Criteria**:
+1. Add `performanceDate` field to Asset schema (see Epic 3)
+2. Update mock data generator to distribute dates across last 90 days
+3. Wire date range picker to trigger data refetch
+4. API endpoint accepts `dateRange` parameter
+5. Filter assets by performance date
+6. Update all data displays (assets, suggestions, variants)
+
+**Integration Verification**:
+- IV1: Date range picker triggers data refetch
+- IV2: Assets filtered correctly by date
+- IV3: Suggestions and variants filtered by date
+- IV4: Performance acceptable (<2 seconds)
 
 ---
 
-**Next Steps**: Begin Epic 1 (Remove Categorization) to enable parallel development.
+## Story 8.4: Enhance Variant Generation with Data-Informed Prompts
+As a system,
+I want to use performance data to inform variant generation prompts,
+so that variants are more likely to perform well.
 
-**Parallelization Ready**: After Epic 1-2, you + other dev can split Epic 3-7.
+**Acceptance Criteria**:
+1. Analyze high-performing asset's metrics (CTR, CVR, ROAS)
+2. Include performance context in OpenAI prompt:
+   - "This headline has 8.5% CTR (top 10%)"
+   - "Emphasize elements that drive clicks"
+3. Generate variants that preserve high-performing elements
+4. Test with/without data-informed prompts, compare quality
 
-**Future Tracking**: See `docs/future-additions.md` for post-MVP enhancements.
+**Integration Verification**:
+- IV1: Performance data included in prompts
+- IV2: Variants preserve high-performing elements
+- IV3: Qualitative improvement over pure LLM approach
+
+---
+# Future Additions - Ad Copy Optimization Tool
+
+**Document Purpose**: Track deferred features and enhancements for post-MVP development.
+
+**Last Updated**: 2025-01-12
+
+---
+
+## 🚀 High Priority (Post-MVP)
+
+### 1. Description Support
+
+**Status**: Deferred from MVP
+**Reason**: MVP focused on Headlines only for simplicity
+**Scope**:
+
+- Add support for RSA Descriptions in balance sheet
+- Extend replacement logic to handle descriptions
+- Extend variant generation for descriptions
+- Update schema to handle both Headlines and Descriptions
+
+**Complexity**: Medium
+**Estimated Effort**: 2-3 days
+
+---
+
+### 2. Data-Informed Variant Generation (FR6 Enhancement)
+
+**Status**: Deferred from MVP
+**Reason**: MVP uses pure LLM inference for variants
+**Scope**:
+
+- Incorporate performance metrics into LLM variant generation prompts
+- Use historical data to guide tone/emphasis decisions
+- Reference high-performing patterns in variant suggestions
+
+**Complexity**: Medium
+**Estimated Effort**: 1-2 days
+
+**Example**: "This headline has high CVR but low CTR. Generate variants that emphasize urgency to improve CTR."
+
+---
+
+### 3. Data-Informed Replacement Suggestions (FR9 Enhancement)
+
+**Status**: Deferred from MVP
+**Reason**: MVP uses pure LLM relevance matching
+**Scope**:
+
+- Use performance data to rank replacement suggestions
+- Incorporate campaign/ad group context into ranking
+- Weight suggestions by historical conversion/click patterns
+
+**Complexity**: High
+**Estimated Effort**: 3-4 days
+
+**Example**: "Suggest replacements that historically perform well in similar ad groups with similar keywords."
+
+---
+
+## 🔧 Medium Priority
+
+### 4. Advanced De-duplication Logic
+
+**Status**: MVP only de-dupes within single ad
+**Scope**:
+
+- Add option to prevent same headline across all ads in account
+- Provide warning when suggesting headlines that exist in multiple places
+- Allow user to configure de-dupe scope (ad-level, ad group-level, campaign-level, account-level)
+
+**Complexity**: Medium
+**Estimated Effort**: 2 days
+
+---
+
+### 5. Filter Presets & Saved Views
+
+**Status**: FR11 was removed from MVP
+**Scope**:
+
+- Allow users to save filter configurations
+- Create filter presets (e.g., "Low ROAS Headlines", "High CTR Low CVR")
+- Export/import filter configurations
+
+**Complexity**: Low-Medium
+**Estimated Effort**: 1-2 days
+
+---
+
+### 6. "View All Headlines for This Ad" Panel
+
+**Status**: Mentioned as future UX enhancement
+**Scope**:
+
+- Add button/link in replacement panel to view full ad context
+- Show all headlines + descriptions for target ad
+- Allow user to review cohesion before approving replacements
+
+**Complexity**: Low
+**Estimated Effort**: 1 day
+
+---
+
+### 7. Bulk Operations Enhancements
+
+**Status**: MVP supports basic batch operations
+**Scope**:
+
+- Support "Replace All Losers" with auto-suggestions
+- Support "Generate Variants for All Winners"
+- Progress tracking for bulk operations
+- Ability to undo bulk changes
+
+**Complexity**: Medium
+**Estimated Effort**: 2-3 days
+
+---
+
+### 19. Web Scraping for Replacement Suggestions
+
+**Status**: Not in MVP scope
+**Reason**: Enhances replacement suggestion semantic filtering with external context
+**Scope**:
+
+- Scrape competitor landing pages to inform replacement suggestions
+- Analyze competitor ad copy patterns from search results
+- Extract semantic context from target landing pages
+- Use scraped content to improve relevance matching in replacement suggestions
+- Cache and respect robots.txt and rate limiting
+
+**Complexity**: High
+**Estimated Effort**: 4-5 days
+
+**Example**: "Scrape the landing page for this ad group to understand product context, then suggest replacements that align with the page's messaging and value propositions."
+
+---
+
+### 20. Inventory-Aware Replacement Suggestions
+
+**Status**: Not in MVP scope
+**Reason**: Enhances replacement suggestion semantic filtering with account context
+**Scope**:
+
+- Analyze existing headline inventory across all ads in account
+- Identify semantic gaps in current headline portfolio
+- Suggest replacements that diversify semantic coverage
+- Avoid suggesting semantically similar headlines to existing high-performers
+- Provide inventory diversity metrics and recommendations
+
+**Complexity**: Medium-High
+**Estimated Effort**: 3-4 days
+
+**Example**: "This account has 15 headlines about 'discount' but none about 'quality'. Suggest replacements that introduce semantic diversity while maintaining relevance."
+
+---
+
+## 📊 Analytics & Insights
+
+### 8. Performance Trends Over Time
+
+**Status**: Not in MVP scope
+**Scope**:
+
+- Show performance trends for assets (7-day, 30-day, 90-day)
+- Identify assets with declining performance
+- Predict which assets may become underperformers
+
+**Complexity**: High
+**Estimated Effort**: 4-5 days
+
+---
+
+### 9. Campaign-Level Insights
+
+**Status**: Not in MVP scope
+**Scope**:
+
+- Aggregate performance by campaign
+- Show campaign-level recommendations
+- Identify campaigns with highest optimization opportunity
+
+**Complexity**: Medium
+**Estimated Effort**: 2-3 days
+
+---
+
+## 🔗 Integrations
+
+### 10. Google Ads API Integration (Real Data)
+
+**Status**: MVP uses mock data only
+**Scope**:
+
+- Authenticate with Google Ads API
+- Fetch real RSA asset performance data
+- Implement real Apply/A-B Test actions (not mocked)
+- Handle Google Ads API rate limits and errors
+
+**Complexity**: High
+**Estimated Effort**: 5-7 days
+
+---
+
+### 11. Export to CSV/Excel
+
+**Status**: Not in MVP scope
+**Scope**:
+
+- Export balance sheet data to CSV
+- Export filtered views
+- Export replacement suggestions for review
+
+**Complexity**: Low
+**Estimated Effort**: 1 day
+
+---
+
+## 🎨 UX Enhancements
+
+### 12. Mobile Support
+
+**Status**: MVP is desktop-first
+**Scope**:
+
+- Responsive design for tablets
+- Mobile-optimized views
+- Touch-friendly controls
+
+**Complexity**: Medium
+**Estimated Effort**: 3-4 days
+
+---
+
+### 13. Dark Mode
+
+**Status**: Not in MVP scope
+**Scope**:
+
+- Add dark mode theme toggle
+- Update all components to support dark mode
+- Persist user preference
+
+**Complexity**: Low
+**Estimated Effort**: 1-2 days
+
+---
+
+### 14. Keyboard Shortcuts
+
+**Status**: Not in MVP scope
+**Scope**:
+
+- Add keyboard shortcuts for common actions (filter, sort, select)
+- Show shortcut hints in UI
+- Configurable shortcuts
+
+**Complexity**: Low
+**Estimated Effort**: 1 day
+
+---
+
+## 🧪 Testing & Quality
+
+### 15. Automated Testing
+
+**Status**: MVP is YOLO mode (manual testing only)
+**Scope**:
+
+- Unit tests for critical logic (de-dupe, filtering, sorting)
+- Integration tests for API endpoints
+- E2E tests for user flows
+- CI/CD pipeline
+
+**Complexity**: High
+**Estimated Effort**: 5-7 days
+
+---
+
+### 16. Performance Optimization
+
+**Status**: MVP targets 2,000 assets
+**Scope**:
+
+- Optimize for 10,000+ assets
+- Implement advanced virtualization
+- Backend pagination and lazy loading
+- Query optimization
+
+**Complexity**: Medium-High
+**Estimated Effort**: 3-4 days
+
+---
+
+## 🔐 Security & Compliance
+
+### 17. User Authentication & Authorization
+
+**Status**: MVP has no auth
+**Scope**:
+
+- Add user login/authentication
+- Role-based access control
+- Audit logging
+
+**Complexity**: High
+**Estimated Effort**: 4-5 days
+
+---
+
+### 18. Data Privacy & Compliance
+
+**Status**: MVP uses mock data
+**Scope**:
+
+- GDPR compliance for real user data
+- Data encryption at rest and in transit
+- Privacy policy and terms of service
+
+**Complexity**: High
+**Estimated Effort**: 5-7 days
+
+---
+
+## 📝 Notes
+
+- **Prioritization**: Features should be prioritized based on user feedback from MVP demo
+- **Dependencies**: Some features depend on Google Ads API integration (#10)
+- **Effort Estimates**: Based on single full-time developer; adjust for team size
+- **Complexity Definitions**:
+  - **Low**: <1 day, straightforward implementation
+  - **Medium**: 1-3 days, some complexity or dependencies
+  - **High**: 3-7 days, significant complexity or architectural changes
+
+---
+
+## 🎯 Immediate Post-MVP Candidates
+
+Based on user feedback, these are likely first priorities:
+
+1. **Description Support** (#1) - Completes the asset type coverage
+2. **Google Ads API Integration** (#10) - Moves from mock to real data
+3. **"View All Headlines for This Ad" Panel** (#6) - Addresses cohesion concern
+4. **Data-Informed Suggestions** (#2, #3) - Improves quality of recommendations
 
 ---
 
 **Document Owner**: BMad Master
-**Status**: Active Planning
-**Review Date**: After Epic 1-2 completion
+**Review Cadence**: After MVP demo, re-prioritize based on feedback
