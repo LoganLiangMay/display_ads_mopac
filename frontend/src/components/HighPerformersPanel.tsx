@@ -9,6 +9,8 @@ import { useAppContext } from "@/contexts/AppContext";
 import { generateVariants } from "@/api/client";
 import { toast } from "sonner";
 
+type SortDirection = "asc" | "desc";
+
 interface HighPerformersPanelProps {
   selectedHeadlines: HeadlineData[];
   onBack: () => void;
@@ -30,6 +32,10 @@ export default function HighPerformersPanel({
   );
   const [isLoadingVariants, setIsLoadingVariants] = useState(false);
 
+  // Sort state - lifted from child component
+  const [sortColumn, setSortColumn] = useState<keyof HeadlineData>("ctr");
+  const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
+
   // Refs for scroll synchronization
   const leftPanelRef = useRef<HTMLDivElement>(null);
   const rightPanelRef = useRef<HTMLDivElement>(null);
@@ -38,13 +44,36 @@ export default function HighPerformersPanel({
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(50);
 
-  // Pagination calculation
-  const totalPages = Math.ceil(selectedHeadlines.length / itemsPerPage);
+  // Sorted headlines - apply sorting before pagination
+  const sortedHeadlines = useMemo(() => {
+    return [...selectedHeadlines].sort((a, b) => {
+      const aValue = a[sortColumn];
+      const bValue = b[sortColumn];
+
+      if (aValue === null || aValue === undefined) return 1;
+      if (bValue === null || bValue === undefined) return -1;
+
+      if (typeof aValue === "string" && typeof bValue === "string") {
+        return sortDirection === "asc"
+          ? aValue.localeCompare(bValue)
+          : bValue.localeCompare(aValue);
+      }
+
+      if (typeof aValue === "number" && typeof bValue === "number") {
+        return sortDirection === "asc" ? aValue - bValue : bValue - aValue;
+      }
+
+      return 0;
+    });
+  }, [selectedHeadlines, sortColumn, sortDirection]);
+
+  // Pagination calculation - apply to sorted headlines
+  const totalPages = Math.ceil(sortedHeadlines.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
   const paginatedHeadlines = useMemo(
-    () => selectedHeadlines.slice(startIndex, endIndex),
-    [selectedHeadlines, startIndex, endIndex]
+    () => sortedHeadlines.slice(startIndex, endIndex),
+    [sortedHeadlines, startIndex, endIndex]
   );
 
   // Handle Create A/B Tests action
@@ -181,6 +210,12 @@ export default function HighPerformersPanel({
             <HighPerformersHeadlinesPanel
               headlines={paginatedHeadlines}
               onBack={onBack}
+              sortColumn={sortColumn}
+              sortDirection={sortDirection}
+              onSort={(column, direction) => {
+                setSortColumn(column);
+                setSortDirection(direction);
+              }}
             />
           </div>
 

@@ -15,20 +15,22 @@ type SortDirection = "asc" | "desc";
 interface HighPerformersHeadlinesPanelProps {
   headlines: HeadlineData[];
   onBack: () => void;
+  sortColumn: keyof HeadlineData;
+  sortDirection: SortDirection;
+  onSort: (column: keyof HeadlineData, direction: SortDirection) => void;
 }
 
 export default function HighPerformersHeadlinesPanel({
   headlines,
   onBack: _onBack,
+  sortColumn,
+  sortDirection,
+  onSort,
 }: HighPerformersHeadlinesPanelProps) {
   // Selection state (for display purposes, may be used for filtering variants)
   const [selectedRows, setSelectedRows] = useState<Set<number>>(
     new Set(headlines.map((h) => h.id))
   );
-
-  // Sort state
-  const [sortColumn, setSortColumn] = useState<keyof HeadlineData>("ctr");
-  const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
 
   // Format helper function
   const formatValue = (
@@ -81,37 +83,13 @@ export default function HighPerformersHeadlinesPanel({
     );
   };
 
-  // Sort handler
+  // Sort handler - now calls parent's onSort
   const handleSort = (column: keyof HeadlineData) => {
     const newDirection: SortDirection =
       sortColumn === column && sortDirection === "asc" ? "desc" : "asc";
 
-    setSortColumn(column);
-    setSortDirection(newDirection);
+    onSort(column, newDirection);
   };
-
-  // Sorted headlines
-  const sortedHeadlines = useMemo(() => {
-    return [...headlines].sort((a, b) => {
-      const aValue = a[sortColumn];
-      const bValue = b[sortColumn];
-
-      if (aValue === null || aValue === undefined) return 1;
-      if (bValue === null || bValue === undefined) return -1;
-
-      if (typeof aValue === "string" && typeof bValue === "string") {
-        return sortDirection === "asc"
-          ? aValue.localeCompare(bValue)
-          : bValue.localeCompare(aValue);
-      }
-
-      if (typeof aValue === "number" && typeof bValue === "number") {
-        return sortDirection === "asc" ? aValue - bValue : bValue - aValue;
-      }
-
-      return 0;
-    });
-  }, [headlines, sortColumn, sortDirection]);
 
   // Calculate totals for summary row
   const totals = useMemo(() => {
@@ -257,7 +235,7 @@ export default function HighPerformersHeadlinesPanel({
         </TableHeader>
 
         <TableBody>
-          {sortedHeadlines.length === 0 ? (
+          {headlines.length === 0 ? (
             <TableRow>
               <TableCell
                 colSpan={columns.length + 1}
@@ -269,7 +247,7 @@ export default function HighPerformersHeadlinesPanel({
           ) : (
             <>
               {/* Regular data rows */}
-              {sortedHeadlines.map((headline) => (
+              {headlines.map((headline) => (
                 <TableRow
                   key={headline.id}
                   className="hover:bg-gray-50 group bg-white border-b border-gray-100 transition-colors h-[72px]"
