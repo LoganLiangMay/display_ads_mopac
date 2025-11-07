@@ -498,6 +498,25 @@ function generateMockAssets(): Asset[] {
       const headline = generateHeadlineText();
       const pinPosition = assignPinPosition();
 
+      // Get primary Ad ID for this asset instance
+      const primaryAdId = getAvailableAdId();
+
+      // Generate adIds array (1-3 ad IDs per asset for transparency)
+      // Some assets appear in 1 ad (niche), others in 2-3 ads (popular)
+      const numAds = randomInt(1, 3);
+      const adIds = [primaryAdId];
+
+      // Add additional ad IDs if needed (ensure uniqueness)
+      if (numAds > 1) {
+        const availableAdIds = AD_IDS.filter(id => id !== primaryAdId);
+        for (let j = 1; j < numAds; j++) {
+          const additionalAdId = availableAdIds[randomInt(0, availableAdIds.length - 1)];
+          if (!adIds.includes(additionalAdId)) {
+            adIds.push(additionalAdId);
+          }
+        }
+      }
+
       const asset: Asset = {
         // Identity
         id: generateUUID(),
@@ -522,7 +541,10 @@ function generateMockAssets(): Asset[] {
         pinPosition,
         campaign: getRandomCampaign(),
         adGroup: getRandomAdGroup(),
-        adId: getAvailableAdId(), // Single Ad ID for this headline instance (max 15 per Ad)
+        adId: primaryAdId, // Primary Ad ID for this headline instance
+
+        // Aggregation Metadata (FR13 - transparency feature)
+        adIds: adIds, // All Ad IDs where this asset appears (for "# Ads" count)
       };
 
       assets.push(asset);

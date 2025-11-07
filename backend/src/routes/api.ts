@@ -5,7 +5,11 @@
 
 import { Router, Request, Response } from 'express';
 import { getHeadlines, getHeadlinesCount, isDataLoaded } from '../services/headlines.service';
+import { getAssets, isAssetsDataLoaded } from '../services/assets.service';
 import { generateSuggestion, generateVariants } from '../services/openai.service';
+import { applyFilters, AssetFilters } from '../utils/filters';
+import { applySorting, SortableField, SortDirection } from '../utils/sorting';
+import { applyPagination } from '../utils/pagination';
 
 const router = Router();
 
@@ -49,6 +53,169 @@ router.get('/headlines', (req: Request, res: Response) => {
 
     res.status(500).json({
       error: 'Failed to load headlines data'
+    });
+  }
+});
+
+/**
+ * GET /api/assets
+ * Returns assets with filtering, sorting, and pagination
+ */
+router.get('/assets', (req: Request, res: Response) => {
+  const startTime = Date.now();
+
+  try {
+    // Check if data is loaded
+    if (!isAssetsDataLoaded()) {
+      console.error('[API] Assets data not loaded');
+      res.status(500).json({
+        error: 'Failed to load assets data'
+      });
+      return;
+    }
+
+    // Extract and parse query parameters
+    const {
+      page,
+      limit,
+      sortBy,
+      sortDirection,
+      assetText,
+      assetType,
+      campaign,
+      adGroup,
+      impressionsMin,
+      impressionsMax,
+      clicksMin,
+      clicksMax,
+      ctrMin,
+      ctrMax,
+      conversionsMin,
+      conversionsMax,
+      cvrMin,
+      cvrMax,
+      cpcMin,
+      cpcMax,
+      costMin,
+      costMax,
+      revenueMin,
+      revenueMax,
+      roasMin,
+      roasMax,
+    } = req.query;
+
+    // Parse and validate numeric parameters
+    const parsedPage = page ? parseInt(page as string, 10) : 1;
+    const parsedLimit = limit ? parseInt(limit as string, 10) : 50;
+
+    if (parsedPage < 1) {
+      res.status(400).json({
+        error: 'page must be >= 1',
+        code: 'INVALID_PAGE'
+      });
+      return;
+    }
+
+    if (parsedLimit < 1 || parsedLimit > 1000) {
+      res.status(400).json({
+        error: 'limit must be between 1 and 1000',
+        code: 'INVALID_LIMIT'
+      });
+      return;
+    }
+
+    // Validate sortDirection
+    const parsedSortDirection = (sortDirection as SortDirection) || 'asc';
+    if (parsedSortDirection !== 'asc' && parsedSortDirection !== 'desc') {
+      res.status(400).json({
+        error: 'sortDirection must be "asc" or "desc"',
+        code: 'INVALID_SORT_DIRECTION'
+      });
+      return;
+    }
+
+    // Validate sortBy field name if provided
+    const validSortFields = [
+      'id', 'assetText', 'assetType', 'impressions', 'clicks', 'ctr',
+      'conversions', 'cvr', 'cpc', 'cpa', 'costPerConversion',
+      'revenuePerConversion', 'revenue', 'cost', 'roas',
+      'pinPosition', 'campaign', 'adGroup', 'adId'
+    ];
+    const parsedSortBy = sortBy as SortableField | undefined;
+    if (parsedSortBy && !validSortFields.includes(parsedSortBy)) {
+      res.status(400).json({
+        error: `Invalid sortBy field: "${parsedSortBy}". Valid fields: ${validSortFields.join(', ')}`,
+        code: 'INVALID_SORT_FIELD'
+      });
+      return;
+    }
+
+    // Helper function to safely parse float (returns undefined if NaN)
+    const parseFloatSafe = (value: string | undefined): number | undefined => {
+      if (!value) return undefined;
+      const parsed = parseFloat(value);
+      return isNaN(parsed) ? undefined : parsed;
+    };
+
+    // Build filters object with validated numeric values
+    const filters: AssetFilters = {
+      assetText: assetText as string | undefined,
+      assetType: assetType as 'Headline' | 'Description' | undefined,
+      campaign: campaign as string | undefined,
+      adGroup: adGroup as string | undefined,
+      impressionsMin: parseFloatSafe(impressionsMin as string),
+      impressionsMax: parseFloatSafe(impressionsMax as string),
+      clicksMin: parseFloatSafe(clicksMin as string),
+      clicksMax: parseFloatSafe(clicksMax as string),
+      ctrMin: parseFloatSafe(ctrMin as string),
+      ctrMax: parseFloatSafe(ctrMax as string),
+      conversionsMin: parseFloatSafe(conversionsMin as string),
+      conversionsMax: parseFloatSafe(conversionsMax as string),
+      cvrMin: parseFloatSafe(cvrMin as string),
+      cvrMax: parseFloatSafe(cvrMax as string),
+      cpcMin: parseFloatSafe(cpcMin as string),
+      cpcMax: parseFloatSafe(cpcMax as string),
+      costMin: parseFloatSafe(costMin as string),
+      costMax: parseFloatSafe(costMax as string),
+      revenueMin: parseFloatSafe(revenueMin as string),
+      revenueMax: parseFloatSafe(revenueMax as string),
+      roasMin: parseFloatSafe(roasMin as string),
+      roasMax: parseFloatSafe(roasMax as string),
+    };
+
+    // Get all assets
+    let assets = getAssets();
+
+    // Apply filters
+    assets = applyFilters(assets, filters);
+
+    // Apply sorting
+    assets = applySorting(assets, parsedSortBy, parsedSortDirection);
+
+    // Apply pagination
+    const result = applyPagination(assets, parsedPage, parsedLimit);
+
+    // Send response
+    res.json(result);
+
+    // Log request performance
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.log(`[${timestamp}] GET /api/assets 200 ${latency}ms`);
+
+    // Warn if latency exceeds target (NFR1: <2s)
+    if (latency >= 2000) {
+      console.warn(`⚠️  Assets API latency (${latency}ms) exceeds target of <2000ms`);
+    }
+
+  } catch (error) {
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.error(`[${timestamp}] GET /api/assets 500 ${latency}ms`);
+    console.error('Error:', error);
+
+    res.status(500).json({
+      error: 'Failed to load assets data'
     });
   }
 });
