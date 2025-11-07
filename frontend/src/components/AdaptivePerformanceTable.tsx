@@ -19,7 +19,7 @@ interface AdaptivePerformanceTableProps {
   onSort?: (column: string, direction: SortDirection) => void;
   currentSortColumn?: string;
   currentSortDirection?: SortDirection;
-  customColumns?: ColumnConfig[]; // Optional custom columns for category view
+  customColumns?: ColumnConfig[]; // Optional custom columns
   onRowClick?: (asset: Asset) => void; // Optional row click handler
 }
 
@@ -81,40 +81,14 @@ function AdaptivePerformanceTableComponent({
   const renderCellValue = useCallback((asset: Asset, column: ColumnConfig) => {
     const value = asset[column.accessor as keyof Asset];
 
-    // Handle category column with rich metrics indicator (Story 3.5.7)
-    if (column.id === 'category' && typeof value === 'string') {
-      const assetWithCount = asset as Asset & { assetCount?: number; richMetricsCount?: number };
-      const categoryValue = value;
-
-      // Check if we should show rich metrics indicator
-      // Show when: richMetricsCount > 0 AND richMetricsCount < assetCount
-      if (assetWithCount.assetCount && assetWithCount.richMetricsCount !== undefined) {
-        const showIndicator = assetWithCount.richMetricsCount > 0 &&
-                             assetWithCount.richMetricsCount < assetWithCount.assetCount;
-
-        if (showIndicator) {
-          return (
-            <div className="flex flex-col gap-0.5">
-              <span className="font-medium">{categoryValue}</span>
-              <span className="text-xs text-gray-500">
-                {assetWithCount.richMetricsCount}/{assetWithCount.assetCount} with full metrics
-              </span>
-            </div>
-          );
-        }
-      }
-
-      return <span className="font-medium">{categoryValue}</span>;
-    }
-
-    // Handle # Assets column (custom field for category view)
+    // Handle # Assets column (custom field)
     if (column.id === 'assetCount') {
       const assetWithCount = asset as Asset & { assetCount?: number };
       return assetWithCount.assetCount?.toString() || '0';
     }
 
     // Handle missing rich metrics (show "--")
-    if (column.id !== 'text' && column.id !== 'id' && column.id !== 'category' &&
+    if (column.id !== 'text' && column.id !== 'id' &&
         column.id !== 'impressions' && column.id !== 'opportunities' &&
         column.id !== 'efficiency' && column.id !== 'hasRichMetrics' &&
         column.id !== 'assetCount') {

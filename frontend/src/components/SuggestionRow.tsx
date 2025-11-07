@@ -9,7 +9,6 @@ interface SuggestionRowProps {
   onApply: (headlineId: string, suggestion: string) => void;
   onCreateTest: (headlineId: string, suggestion: string) => void;
   onGenerateVariants: (headlineId: string) => void;
-  onBrainstorm: (headlineId: string) => void;
 }
 
 export default function SuggestionRow({
@@ -19,7 +18,6 @@ export default function SuggestionRow({
   onApply,
   onCreateTest,
   onGenerateVariants,
-  onBrainstorm,
 }: SuggestionRowProps) {
   return (
     <div className="p-4 border rounded-md bg-white space-y-3">
@@ -65,14 +63,6 @@ export default function SuggestionRow({
           size="sm"
         >
           Generate Variants
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => onBrainstorm(headline.id)}
-          disabled={isLoading}
-          size="sm"
-        >
-          Brainstorm
         </Button>
       </div>
     </div>

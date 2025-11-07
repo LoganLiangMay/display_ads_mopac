@@ -13,10 +13,8 @@ import type { HeadlineData, Asset } from '../types';
 interface AssetViewTableProps {
   data: HeadlineData[];
   selectedIds: string[];
-  filteredCategory: string | null;
   onSelectionChange: (ids: string[]) => void;
   onNext: () => void;
-  performerType: 'low' | 'high';
 }
 
 /**
@@ -27,20 +25,16 @@ interface AssetViewTableProps {
 const AssetViewTable = React.memo(function AssetViewTable({
   data,
   selectedIds,
-  filteredCategory,
   onSelectionChange,
   onNext,
-  performerType,
 }: AssetViewTableProps) {
   // Default sort: Efficiency ascending (show worst performers first)
   const [sortColumn, setSortColumn] = useState<string>('efficiency');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   const [lastClickedIndex, setLastClickedIndex] = useState<number | null>(null);
 
-  // Filter data by category if specified
-  const filteredData = filteredCategory
-    ? data.filter((item) => item.category === filteredCategory)
-    : data;
+  // Use all data
+  const filteredData = data;
 
   // Convert HeadlineData to Asset format for adaptive columns
   const assetData = useMemo(() => headlinesToAssets(filteredData), [filteredData]);
@@ -157,7 +151,6 @@ const AssetViewTable = React.memo(function AssetViewTable({
 
   const selectedCount = selectedIds.length;
   const allSelected = selectedCount === sortedAssets.length && sortedAssets.length > 0;
-  const someSelected = selectedCount > 0 && selectedCount < sortedAssets.length;
 
   return (
     <div className="space-y-4">
@@ -166,21 +159,6 @@ const AssetViewTable = React.memo(function AssetViewTable({
         {filteredData.length} asset{filteredData.length !== 1 ? 's' : ''} found
       </p>
 
-      {/* Category filter badge */}
-      {filteredCategory && (
-        <div className="flex items-center gap-2 px-1">
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-blue-50 text-blue-700 text-sm">
-            Category: {filteredCategory}
-            <button
-              onClick={() => onSelectionChange([])}
-              className="hover:text-blue-900"
-              aria-label="Clear category filter"
-            >
-              ✕
-            </button>
-          </span>
-        </div>
-      )}
 
       {/* Table */}
       <div className="border border-gray-200 rounded-lg overflow-x-auto">
@@ -191,7 +169,6 @@ const AssetViewTable = React.memo(function AssetViewTable({
               <TableHead className="sticky left-0 z-20 bg-gray-50 w-12">
                 <Checkbox
                   checked={allSelected}
-                  indeterminate={someSelected}
                   onCheckedChange={handleSelectAll}
                   aria-label="Select all assets"
                 />
@@ -235,12 +212,6 @@ const AssetViewTable = React.memo(function AssetViewTable({
                     <Checkbox
                       checked={isSelected}
                       onCheckedChange={() => handleToggle(asset.id, index, false)}
-                      onClick={(e: React.MouseEvent) => {
-                        if (e.shiftKey) {
-                          e.preventDefault();
-                          handleToggle(asset.id, index, true);
-                        }
-                      }}
                       aria-label={`Select ${asset.text}`}
                     />
                   </TableCell>

@@ -3,73 +3,16 @@
  */
 
 // Type definitions for API responses
-export interface CategoryAssignments {
-  assignments: Record<string, string>; // assetId -> categoryName
-}
-
 export interface APIError {
   error: string;
   code?: string;
 }
 
 /**
- * Categorize assets using custom user-defined categories
- * @param categories - Array of custom category names
- * @param assetIds - Array of asset IDs to categorize
- * @returns Promise with category assignments
- * @throws Error if request fails
- */
-export async function categorizeCustom(
-  categories: string[],
-  assetIds: string[]
-): Promise<CategoryAssignments> {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
-
-  try {
-    const response = await fetch('/api/categorize-custom', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        categories,
-        assetIds,
-      }),
-      signal: controller.signal,
-    });
-
-    clearTimeout(timeoutId);
-
-    if (!response.ok) {
-      const errorData: APIError = await response.json().catch(() => ({
-        error: `HTTP ${response.status}: ${response.statusText}`,
-      }));
-      throw new Error(errorData.error || 'Failed to categorize assets');
-    }
-
-    const data: CategoryAssignments = await response.json();
-    return data;
-
-  } catch (error) {
-    clearTimeout(timeoutId);
-
-    if (error instanceof Error) {
-      if (error.name === 'AbortError') {
-        throw new Error('Request timed out. Please try again.');
-      }
-      throw error;
-    }
-
-    throw new Error('Unable to categorize assets. Please try again.');
-  }
-}
-
-/**
  * Fetch performance report with configured thresholds
  * (Placeholder for future implementation)
  */
-export async function fetchPerformanceReport(thresholds: any): Promise<any> {
+export async function fetchPerformanceReport(): Promise<any> {
   // TODO: Implement when needed
   throw new Error('Not implemented');
 }

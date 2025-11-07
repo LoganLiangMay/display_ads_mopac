@@ -78,14 +78,12 @@ export const openai = initializeOpenAI();
  * Generate an improved headline suggestion using OpenAI
  *
  * @param original_headline - The original headline to improve
- * @param category - The category of the headline (CTA, Offer, Urgency, Social Proof, Value)
  * @param context - Optional additional context about the ad or product
  * @returns Promise with suggestion text and latency in milliseconds
  * @throws Error if API call fails or required parameters are missing
  */
 export async function generateSuggestion(
   original_headline: string,
-  category: string,
   context?: string
 ): Promise<{ suggestion: string; latency_ms: number }> {
   // Import the prompt template
@@ -94,10 +92,6 @@ export async function generateSuggestion(
   // Validate required parameters
   if (!original_headline || original_headline.trim().length === 0) {
     throw new Error('original_headline is required and cannot be empty');
-  }
-
-  if (!category || category.trim().length === 0) {
-    throw new Error('category is required and cannot be empty');
   }
 
   const startTime = Date.now();
@@ -111,7 +105,7 @@ export async function generateSuggestion(
         messages: [
           {
             role: 'user',
-            content: SUGGESTION_PROMPT(original_headline, category, context),
+            content: SUGGESTION_PROMPT(original_headline, context),
           },
         ],
       },
@@ -370,74 +364,4 @@ export async function generateVariants(
 export interface Message {
   role: 'system' | 'user' | 'assistant';
   content: string;
-}
-
-/**
- * Generate brainstorming response using streaming
- *
- * @param conversation_history - Array of previous conversation messages
- * @param user_message - Current user message
- * @yields Streaming chunks of the response text
- * @throws Error if API call fails or required parameters are missing
- */
-export async function* generateBrainstormStream(
-  conversation_history: Message[],
-  user_message: string
-): AsyncGenerator<string, void, unknown> {
-  // Import the system prompt
-  const { BRAINSTORM_SYSTEM_PROMPT } = await import('./prompts.service');
-
-  // Validate required parameters
-  if (!user_message || user_message.trim().length === 0) {
-    throw new Error('user_message is required and cannot be empty');
-  }
-
-  if (!Array.isArray(conversation_history)) {
-    throw new Error('conversation_history must be an array');
-  }
-
-  // Build messages array
-  const messages: Message[] = [
-    { role: 'system', content: BRAINSTORM_SYSTEM_PROMPT },
-    ...conversation_history,
-    { role: 'user', content: user_message },
-  ];
-
-  try {
-    const stream = await openai.chat.completions.create(
-      {
-        model: MODELS.GPT_4O,
-        temperature: 0.7,
-        max_tokens: 300,
-        messages,
-        stream: true,
-      },
-      {
-        timeout: CONFIG.timeout,
-      }
-    );
-
-    for await (const chunk of stream) {
-      const content = chunk.choices[0]?.delta?.content || '';
-      if (content) {
-        yield content;
-      }
-    }
-  } catch (error: any) {
-    // Handle specific OpenAI error types
-    if (error?.status === 401) {
-      throw new Error('OpenAI API authentication failed. Check your API key.');
-    }
-
-    if (error?.status === 429) {
-      throw new Error('OpenAI API rate limit exceeded. Please try again later.');
-    }
-
-    if (error?.code === 'ECONNABORTED' || error?.message?.includes('timeout')) {
-      throw new Error('OpenAI API request timeout');
-    }
-
-    // Re-throw with context
-    throw new Error(`OpenAI API error: ${error?.message || 'Unknown error'}`);
-  }
 }

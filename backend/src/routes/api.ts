@@ -5,9 +5,11 @@
 
 import { Router, Request, Response } from 'express';
 import { getHeadlines, getHeadlinesCount, isDataLoaded } from '../services/headlines.service';
-import { generateSuggestion, generateVariants, generateBrainstormStream } from '../services/openai.service';
-import { sanitizeUserMessage } from '../utils/sanitizeUserMessage';
-import { extractSuggestions } from '../utils/extractSuggestions';
+import { getAssets, isAssetsDataLoaded } from '../services/assets.service';
+import { generateSuggestion, generateVariants } from '../services/openai.service';
+import { applyFilters, AssetFilters } from '../utils/filters';
+import { applySorting, SortableField, SortDirection } from '../utils/sorting';
+import { applyPagination } from '../utils/pagination';
 
 const router = Router();
 
@@ -56,6 +58,169 @@ router.get('/headlines', (req: Request, res: Response) => {
 });
 
 /**
+ * GET /api/assets
+ * Returns assets with filtering, sorting, and pagination
+ */
+router.get('/assets', (req: Request, res: Response) => {
+  const startTime = Date.now();
+
+  try {
+    // Check if data is loaded
+    if (!isAssetsDataLoaded()) {
+      console.error('[API] Assets data not loaded');
+      res.status(500).json({
+        error: 'Failed to load assets data'
+      });
+      return;
+    }
+
+    // Extract and parse query parameters
+    const {
+      page,
+      limit,
+      sortBy,
+      sortDirection,
+      assetText,
+      assetType,
+      campaign,
+      adGroup,
+      impressionsMin,
+      impressionsMax,
+      clicksMin,
+      clicksMax,
+      ctrMin,
+      ctrMax,
+      conversionsMin,
+      conversionsMax,
+      cvrMin,
+      cvrMax,
+      cpcMin,
+      cpcMax,
+      costMin,
+      costMax,
+      revenueMin,
+      revenueMax,
+      roasMin,
+      roasMax,
+    } = req.query;
+
+    // Parse and validate numeric parameters
+    const parsedPage = page ? parseInt(page as string, 10) : 1;
+    const parsedLimit = limit ? parseInt(limit as string, 10) : 50;
+
+    if (parsedPage < 1) {
+      res.status(400).json({
+        error: 'page must be >= 1',
+        code: 'INVALID_PAGE'
+      });
+      return;
+    }
+
+    if (parsedLimit < 1 || parsedLimit > 1000) {
+      res.status(400).json({
+        error: 'limit must be between 1 and 1000',
+        code: 'INVALID_LIMIT'
+      });
+      return;
+    }
+
+    // Validate sortDirection
+    const parsedSortDirection = (sortDirection as SortDirection) || 'asc';
+    if (parsedSortDirection !== 'asc' && parsedSortDirection !== 'desc') {
+      res.status(400).json({
+        error: 'sortDirection must be "asc" or "desc"',
+        code: 'INVALID_SORT_DIRECTION'
+      });
+      return;
+    }
+
+    // Validate sortBy field name if provided
+    const validSortFields = [
+      'id', 'assetText', 'assetType', 'impressions', 'clicks', 'ctr',
+      'conversions', 'cvr', 'cpc', 'cpa', 'costPerConversion',
+      'revenuePerConversion', 'revenue', 'cost', 'roas',
+      'pinPosition', 'campaign', 'adGroup', 'adId'
+    ];
+    const parsedSortBy = sortBy as SortableField | undefined;
+    if (parsedSortBy && !validSortFields.includes(parsedSortBy)) {
+      res.status(400).json({
+        error: `Invalid sortBy field: "${parsedSortBy}". Valid fields: ${validSortFields.join(', ')}`,
+        code: 'INVALID_SORT_FIELD'
+      });
+      return;
+    }
+
+    // Helper function to safely parse float (returns undefined if NaN)
+    const parseFloatSafe = (value: string | undefined): number | undefined => {
+      if (!value) return undefined;
+      const parsed = parseFloat(value);
+      return isNaN(parsed) ? undefined : parsed;
+    };
+
+    // Build filters object with validated numeric values
+    const filters: AssetFilters = {
+      assetText: assetText as string | undefined,
+      assetType: assetType as 'Headline' | 'Description' | undefined,
+      campaign: campaign as string | undefined,
+      adGroup: adGroup as string | undefined,
+      impressionsMin: parseFloatSafe(impressionsMin as string),
+      impressionsMax: parseFloatSafe(impressionsMax as string),
+      clicksMin: parseFloatSafe(clicksMin as string),
+      clicksMax: parseFloatSafe(clicksMax as string),
+      ctrMin: parseFloatSafe(ctrMin as string),
+      ctrMax: parseFloatSafe(ctrMax as string),
+      conversionsMin: parseFloatSafe(conversionsMin as string),
+      conversionsMax: parseFloatSafe(conversionsMax as string),
+      cvrMin: parseFloatSafe(cvrMin as string),
+      cvrMax: parseFloatSafe(cvrMax as string),
+      cpcMin: parseFloatSafe(cpcMin as string),
+      cpcMax: parseFloatSafe(cpcMax as string),
+      costMin: parseFloatSafe(costMin as string),
+      costMax: parseFloatSafe(costMax as string),
+      revenueMin: parseFloatSafe(revenueMin as string),
+      revenueMax: parseFloatSafe(revenueMax as string),
+      roasMin: parseFloatSafe(roasMin as string),
+      roasMax: parseFloatSafe(roasMax as string),
+    };
+
+    // Get all assets
+    let assets = getAssets();
+
+    // Apply filters
+    assets = applyFilters(assets, filters);
+
+    // Apply sorting
+    assets = applySorting(assets, parsedSortBy, parsedSortDirection);
+
+    // Apply pagination
+    const result = applyPagination(assets, parsedPage, parsedLimit);
+
+    // Send response
+    res.json(result);
+
+    // Log request performance
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.log(`[${timestamp}] GET /api/assets 200 ${latency}ms`);
+
+    // Warn if latency exceeds target (NFR1: <2s)
+    if (latency >= 2000) {
+      console.warn(`⚠️  Assets API latency (${latency}ms) exceeds target of <2000ms`);
+    }
+
+  } catch (error) {
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.error(`[${timestamp}] GET /api/assets 500 ${latency}ms`);
+    console.error('Error:', error);
+
+    res.status(500).json({
+      error: 'Failed to load assets data'
+    });
+  }
+});
+
+/**
  * POST /api/suggestions
  * Generates a single AI-powered headline replacement
  */
@@ -64,7 +229,7 @@ router.post('/suggestions', async (req: Request, res: Response) => {
 
   try {
     // Extract request body fields
-    const { original_headline, category, context } = req.body;
+    const { original_headline, context } = req.body;
 
     // Validate required fields
     if (!original_headline) {
@@ -75,16 +240,8 @@ router.post('/suggestions', async (req: Request, res: Response) => {
       return;
     }
 
-    if (!category) {
-      res.status(400).json({
-        error: 'category is required',
-        code: 'MISSING_FIELD'
-      });
-      return;
-    }
-
     // Call OpenAI service to generate suggestion
-    const result = await generateSuggestion(original_headline, category, context);
+    const result = await generateSuggestion(original_headline, context);
 
     // Send response
     res.json(result);
@@ -180,167 +337,6 @@ router.post('/variants', async (req: Request, res: Response) => {
 
     res.status(statusCode).json({
       error: errorMessage
-    });
-  }
-});
-
-/**
- * POST /api/brainstorm
- * Generates conversational brainstorming responses with streaming
- */
-router.post('/brainstorm', async (req: Request, res: Response) => {
-  const startTime = Date.now();
-
-  try {
-    // Extract request body fields
-    const { conversation_history, user_message } = req.body;
-
-    // Validate required fields
-    if (!user_message || typeof user_message !== 'string') {
-      res.status(400).json({
-        error: 'user_message is required',
-        code: 'MISSING_FIELD'
-      });
-      return;
-    }
-
-    if (!Array.isArray(conversation_history)) {
-      res.status(400).json({
-        error: 'conversation_history must be an array',
-        code: 'INVALID_TYPE'
-      });
-      return;
-    }
-
-    // Sanitize user input
-    const sanitizedMessage = sanitizeUserMessage(user_message);
-
-    // Set SSE headers
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection', 'keep-alive');
-    res.setHeader('X-Accel-Buffering', 'no');
-
-    // Call streaming service
-    const stream = generateBrainstormStream(conversation_history, sanitizedMessage);
-
-    let fullResponse = '';
-    let firstChunkTime: number | null = null;
-
-    // Stream chunks to client
-    for await (const chunk of stream) {
-      // Track time to first token
-      if (firstChunkTime === null) {
-        firstChunkTime = Date.now();
-        const ttft = firstChunkTime - startTime;
-        if (ttft >= 2000) {
-          console.warn(`⚠️  Brainstorm TTFT (${ttft}ms) exceeds target of <2s`);
-        }
-      }
-
-      fullResponse += chunk;
-
-      // Send text chunk to client
-      res.write(`event: message\n`);
-      res.write(`data: ${JSON.stringify({ type: 'text', content: chunk })}\n\n`);
-    }
-
-    // Extract suggestions from complete response
-    const suggestions = extractSuggestions(fullResponse);
-
-    // Send suggestions event
-    res.write(`event: suggestions\n`);
-    res.write(`data: ${JSON.stringify({ suggestions })}\n\n`);
-
-    // Send done event
-    res.write(`event: done\n`);
-    res.write(`data: {}\n\n`);
-
-    res.end();
-
-    // Log success
-    const latency = Date.now() - startTime;
-    const timestamp = new Date().toISOString();
-    console.log(`[${timestamp}] POST /api/brainstorm 200 ${latency}ms`);
-
-    // Warn if latency exceeds target
-    if (latency >= 5000) {
-      console.warn(`⚠️  Brainstorm total latency (${latency}ms) exceeds target of <5s`);
-    }
-
-  } catch (error) {
-    const latency = Date.now() - startTime;
-    const timestamp = new Date().toISOString();
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-
-    // Determine status code based on error type
-    let statusCode = 500;
-    if (errorMessage.includes('rate limit')) {
-      statusCode = 503;
-    }
-
-    console.error(`[${timestamp}] POST /api/brainstorm ${statusCode} ${latency}ms`);
-    console.error('Error:', errorMessage);
-
-    // Send error event (if headers already sent, we're streaming)
-    if (!res.headersSent) {
-      res.status(statusCode).json({
-        error: errorMessage
-      });
-    } else {
-      res.write(`event: error\n`);
-      res.write(`data: ${JSON.stringify({ error: errorMessage })}\n\n`);
-      res.end();
-    }
-  }
-});
-
-/**
- * POST /api/categorize-ai
- * Mocked AI categorization endpoint that returns pre-assigned categories from mock data
- */
-router.post('/categorize-ai', async (req: Request, res: Response) => {
-  const startTime = Date.now();
-
-  try {
-    // Load mock data
-    const headlinesData = require('../data/headlines.json');
-
-    // Extract unique categories from mock data
-    const categories = [...new Set(headlinesData.headlines.map((h: any) => h.category))];
-
-    // Create assignments object
-    const assignments = headlinesData.headlines.reduce((acc: any, h: any) => {
-      acc[h.id] = h.category;
-      return acc;
-    }, {});
-
-    // Add artificial delay for demo realism
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    const latency = Date.now() - startTime;
-    const timestamp = new Date().toISOString();
-
-    // Log success
-    console.log(`[${timestamp}] POST /api/categorize-ai 200 ${latency}ms`);
-
-    // Return response
-    res.json({
-      categories,
-      assignments,
-      latency_ms: latency
-    });
-
-  } catch (error) {
-    const latency = Date.now() - startTime;
-    const timestamp = new Date().toISOString();
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-
-    console.error(`[${timestamp}] POST /api/categorize-ai 500 ${latency}ms`);
-    console.error('Error:', errorMessage);
-
-    res.status(500).json({
-      error: 'Failed to categorize assets'
     });
   }
 });

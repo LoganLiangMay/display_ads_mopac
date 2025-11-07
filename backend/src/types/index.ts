@@ -1,6 +1,15 @@
 /**
- * Type definitions for Headlines data
+ * Backend Type Definitions
+ *
+ * This file contains backend-specific types.
+ * Shared types (Asset, etc.) are imported from @shared/types.
  */
+
+// Import shared types from project root
+export type { Asset } from '../../../types/models.js';
+
+// OLD TYPES - DEPRECATED - TO BE REMOVED IN STORY 3.3
+// Keeping for backward compatibility until data migration is complete
 
 export interface Headline {
   // Base fields (always present)
@@ -9,7 +18,7 @@ export interface Headline {
   impressions: number;
   expected_impressions: number;
   efficiency_metric: number;
-  category: string;
+  category: string; // @deprecated - Present in data but not used by application logic (cleanup in Story 1.1)
   hasRichMetrics: boolean;
 
   // Rich metrics fields (populated when hasRichMetrics: true, null otherwise)
@@ -36,17 +45,3 @@ export interface HeadlinesData {
   };
 }
 
-export const CATEGORIES = [
-  'CTA',
-  'Discount/Promotion',
-  'Availability/Urgency',
-  'Product Features',
-  'Product Type/Style',
-  'Collection/Season',
-  'Brand Name',
-  'Fit/Size Messaging',
-  'Social Proof',
-  'Sustainability/Values'
-] as const;
-
-export type Category = typeof CATEGORIES[number];

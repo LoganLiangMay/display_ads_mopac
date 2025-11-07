@@ -9,7 +9,6 @@ interface SuggestionsPanelProps {
   onApply: (headlineId: string, suggestion: string) => void;
   onCreateTest: (headlineId: string, suggestion: string) => void;
   onGenerateVariants: (headlineId: string) => void;
-  onBrainstorm: (headlineId: string) => void;
   onDone: () => void;
 }
 
@@ -20,7 +19,6 @@ export default function SuggestionsPanel({
   onApply,
   onCreateTest,
   onGenerateVariants,
-  onBrainstorm,
   onDone,
 }: SuggestionsPanelProps) {
   return (
@@ -39,7 +37,6 @@ export default function SuggestionsPanel({
             onApply={onApply}
             onCreateTest={onCreateTest}
             onGenerateVariants={onGenerateVariants}
-            onBrainstorm={onBrainstorm}
           />
         ))}
       </div>

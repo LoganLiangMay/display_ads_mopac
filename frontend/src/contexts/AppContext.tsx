@@ -19,8 +19,6 @@ type Action =
   | { type: "SET_THRESHOLDS"; payload: ThresholdConfig }
   | { type: "SET_CURRENT_STEP"; payload: -1 | 0 | 1 | 2 | 3 }
   | { type: "SET_CURRENT_TAB"; payload: "lowPerformers" | "highPerformers" }
-  | { type: "SET_CURRENT_VIEW"; payload: "category" | "asset" }
-  | { type: "SET_SELECTED_CATEGORY"; payload: string | null }
   | { type: "TOGGLE_HEADLINE_SELECTION"; payload: string }
   | { type: "SET_SELECTED_HEADLINES"; payload: string[] }
   | {
@@ -33,15 +31,11 @@ type Action =
     }
   | { type: "ADD_MESSAGE"; payload: Message }
   | { type: "ADD_VARIANT"; payload: { headlineId: string; variant: string } }
-  | { type: "SET_BRAINSTORM_SUGGESTIONS"; payload: string[] }
   | {
       type: "OPEN_CONFIRMATION_MODAL";
       payload: { action: "apply" | "test"; headlineId: string };
     }
   | { type: "CLOSE_CONFIRMATION_MODAL" }
-  | { type: "TOGGLE_SIDEBAR" }
-  | { type: "ADD_CHAT_MESSAGE"; payload: Message }
-  | { type: "CLEAR_CHAT_HISTORY" }
   // Filter actions (Story 3.6.3)
   | { type: "ADD_FILTER"; payload: import("../types").Filter }
   | { type: "REMOVE_FILTER"; payload: string }
@@ -53,20 +47,12 @@ type Action =
       };
     }
   | { type: "CLEAR_ALL_FILTERS" }
-  // Story 3.5.8 - Category expansion
-  | { type: "TOGGLE_CATEGORY_EXPANSION"; payload: string }
-  // Epic 3.6 actions
-  | { type: "SET_CATEGORY_SOURCE"; payload: "ai" | "custom" }
-  | { type: "LOAD_AI_CATEGORIES" }
-  | { type: "SET_CUSTOM_CATEGORIES"; payload: string[] }
   | { type: "NEXT_STEP" }
   | { type: "PREV_STEP" }
   | {
       type: "LOAD_MOCK_DATA";
       payload: {
         assets: any[];
-        aiCategories: string[];
-        categoryAssignments: Record<string, string>;
       };
     };
 
@@ -77,29 +63,17 @@ const initialState: AppState = {
     highPerformers: { minOpportunities: 100, minEfficiency: 0.8 },
   },
   currentTab: "lowPerformers",
-  currentView: "category",
-  currentStep: 0, // Start at Step 0 (Category Definition)
+  currentStep: 2,
   performanceData: null,
   loadingPerformanceReport: false,
-  selectedCategory: null,
   selectedHeadlines: [],
-  // Epic 3.6 state
-  categorySource: null,
-  aiCategories: [],
-  customCategories: [],
-  categoryAssignments: {},
   assets: [],
   // Filters
   activeFilters: [],
-  // Expansion state (Story 3.5.8)
-  expandedCategories: [],
   suggestions: {},
   loadingSuggestions: {},
   variants: {},
   conversationHistory: [],
-  brainstormSuggestions: [],
-  isSidebarOpen: true,
-  chatMessages: [],
   isConfirmationModalOpen: false,
   confirmationAction: null,
   confirmationHeadline: null,
@@ -117,12 +91,6 @@ function appReducer(state: AppState, action: Action): AppState {
 
     case "SET_CURRENT_TAB":
       return { ...state, currentTab: action.payload };
-
-    case "SET_CURRENT_VIEW":
-      return { ...state, currentView: action.payload };
-
-    case "SET_SELECTED_CATEGORY":
-      return { ...state, selectedCategory: action.payload };
 
     case "TOGGLE_HEADLINE_SELECTION":
       return {
@@ -171,12 +139,6 @@ function appReducer(state: AppState, action: Action): AppState {
         },
       };
 
-    case "SET_BRAINSTORM_SUGGESTIONS":
-      return {
-        ...state,
-        brainstormSuggestions: action.payload,
-      };
-
     case "OPEN_CONFIRMATION_MODAL":
       return {
         ...state,
@@ -193,90 +155,6 @@ function appReducer(state: AppState, action: Action): AppState {
         confirmationHeadline: null,
       };
 
-    case "TOGGLE_SIDEBAR":
-      console.log(
-        `🔄 Sidebar toggled: ${state.isSidebarOpen ? "closed" : "open"}`
-      );
-      return {
-        ...state,
-        isSidebarOpen: !state.isSidebarOpen,
-      };
-
-    case "ADD_CHAT_MESSAGE":
-      console.log(
-        `${action.payload.role === "user" ? "💬" : "🤖"} ${
-          action.payload.role === "user" ? "User" : "AI"
-        } message added: "${action.payload.content.substring(0, 50)}..."`
-      );
-      return {
-        ...state,
-        chatMessages: [...state.chatMessages, action.payload],
-      };
-
-    case "CLEAR_CHAT_HISTORY":
-      console.log("🧹 Chat history cleared");
-      return {
-        ...state,
-        chatMessages: [],
-      };
-
-    // Epic 3.6 actions
-    case "SET_CATEGORY_SOURCE":
-      return {
-        ...state,
-        categorySource: action.payload,
-      };
-
-    case "LOAD_AI_CATEGORIES":
-      // Revert assets back to their AI-assigned categories
-      const assetsWithAICategories = state.assets.map((asset) => ({
-        ...asset,
-        category: state.categoryAssignments[asset.id] || asset.category,
-      }));
-
-      return {
-        ...state,
-        categorySource: "ai",
-        aiCategories: state.aiCategories, // Already loaded from mock data
-        assets: assetsWithAICategories,
-      };
-
-    case "SET_CUSTOM_CATEGORIES":
-      // Categorize assets based on custom categories (keyword matching)
-      const customCategoryAssignments: Record<string, string> = {};
-
-      state.assets.forEach((asset) => {
-        const assetTextLower = asset.text.toLowerCase();
-        let matched = false;
-
-        for (const category of action.payload) {
-          const categoryKeyword = category.toLowerCase();
-          if (assetTextLower.includes(categoryKeyword)) {
-            customCategoryAssignments[asset.id] = category;
-            matched = true;
-            break;
-          }
-        }
-
-        if (!matched) {
-          customCategoryAssignments[asset.id] = "Other";
-        }
-      });
-
-      // Update assets with new category assignments
-      const updatedAssetsWithCustomCategories = state.assets.map((asset) => ({
-        ...asset,
-        category: customCategoryAssignments[asset.id] || "Other",
-      }));
-
-      return {
-        ...state,
-        categorySource: "custom",
-        customCategories: action.payload,
-        categoryAssignments: customCategoryAssignments,
-        assets: updatedAssetsWithCustomCategories,
-      };
-
     case "NEXT_STEP":
       return {
         ...state,
@@ -290,18 +168,10 @@ function appReducer(state: AppState, action: Action): AppState {
       };
 
     case "LOAD_MOCK_DATA":
-      // Store original AI category assignments for later reference
-      const originalCategoryAssignments = {
-        ...action.payload.categoryAssignments,
-      };
-
       return {
         ...state,
         assets: action.payload.assets,
-        aiCategories: action.payload.aiCategories,
-        categoryAssignments: originalCategoryAssignments,
-        categorySource: "ai", // Set default to AI
-        currentStep: 1, // Skip category definition, go straight to Step 1
+        currentStep: 1,
       };
 
     // Filter actions (Story 3.6.3)
@@ -335,15 +205,6 @@ function appReducer(state: AppState, action: Action): AppState {
         activeFilters: [],
       };
 
-    // Category expansion (Story 3.5.8 / Story 3.6.3)
-    case "TOGGLE_CATEGORY_EXPANSION":
-      return {
-        ...state,
-        expandedCategories: state.expandedCategories.includes(action.payload)
-          ? state.expandedCategories.filter((cat) => cat !== action.payload)
-          : [...state.expandedCategories, action.payload],
-      };
-
     default:
       return state;
   }
@@ -373,7 +234,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const assets: Asset[] = data.headlines.map((hl: any) => ({
           id: hl.id,
           text: hl.text,
-          category: hl.category,
           adId: hl.id, // Use headline ID as adId for now
           adGroup: hl.category, // Use category as adGroup for now
           impressions: hl.impressions,
@@ -391,34 +251,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
           roas: hl.roas ?? null,
         }));
 
-        // Extract unique AI categories
-        const aiCategories = Array.from(
-          new Set(data.headlines.map((hl: any) => hl.category as string))
-        );
-
-        // Build category assignments map
-        const categoryAssignments: Record<string, string> = {};
-        data.headlines.forEach((hl: any) => {
-          categoryAssignments[hl.id] = hl.category;
-        });
-
         console.log('📊 Loaded data:', {
           totalAssets: assets.length,
-          categories: aiCategories,
-          sampleAssets: assets.slice(0, 5).map(a => ({ id: a.id, category: a.category, text: a.text }))
+          sampleAssets: assets.slice(0, 5).map(a => ({ id: a.id, text: a.text }))
         });
 
         dispatch({
           type: "LOAD_MOCK_DATA",
           payload: {
             assets,
-            aiCategories: aiCategories as string[],
-            categoryAssignments,
           },
         });
 
         console.log(
-          `✅ Loaded ${assets.length} assets with ${aiCategories.length} AI categories`
+          `✅ Loaded ${assets.length} assets`
         );
       } catch (error) {
         console.error("❌ Failed to load mock data:", error);
@@ -438,12 +284,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       setCurrentTab: (tab) =>
         dispatch({ type: "SET_CURRENT_TAB", payload: tab }),
-
-      setCurrentView: (view) =>
-        dispatch({ type: "SET_CURRENT_VIEW", payload: view }),
-
-      setSelectedCategory: (category) =>
-        dispatch({ type: "SET_SELECTED_CATEGORY", payload: category }),
 
       toggleHeadlineSelection: (id) =>
         dispatch({ type: "TOGGLE_HEADLINE_SELECTION", payload: id }),
@@ -469,9 +309,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       addVariant: (headlineId, variant) =>
         dispatch({ type: "ADD_VARIANT", payload: { headlineId, variant } }),
 
-      setBrainstormSuggestions: (suggestions) =>
-        dispatch({ type: "SET_BRAINSTORM_SUGGESTIONS", payload: suggestions }),
-
       openConfirmationModal: (action, headlineId) =>
         dispatch({
           type: "OPEN_CONFIRMATION_MODAL",
@@ -480,13 +317,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       closeConfirmationModal: () =>
         dispatch({ type: "CLOSE_CONFIRMATION_MODAL" }),
-
-      toggleSidebar: () => dispatch({ type: "TOGGLE_SIDEBAR" }),
-
-      addChatMessage: (message) =>
-        dispatch({ type: "ADD_CHAT_MESSAGE", payload: message }),
-
-      clearChatHistory: () => dispatch({ type: "CLEAR_CHAT_HISTORY" }),
 
       // Filter actions (Story 3.6.3)
       addFilter: (filter) => dispatch({ type: "ADD_FILTER", payload: filter }),
@@ -498,19 +328,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         dispatch({ type: "UPDATE_FILTER", payload: { filterId, updates } }),
 
       clearAllFilters: () => dispatch({ type: "CLEAR_ALL_FILTERS" }),
-
-      // Story 3.5.8 - Category expansion
-      toggleCategoryExpansion: (category) =>
-        dispatch({ type: "TOGGLE_CATEGORY_EXPANSION", payload: category }),
-
-      // Epic 3.6 actions
-      setCategorySource: (source) =>
-        dispatch({ type: "SET_CATEGORY_SOURCE", payload: source }),
-
-      loadAICategories: () => dispatch({ type: "LOAD_AI_CATEGORIES" }),
-
-      setCustomCategories: (categories) =>
-        dispatch({ type: "SET_CUSTOM_CATEGORIES", payload: categories }),
 
       nextStep: () => dispatch({ type: "NEXT_STEP" }),
 
