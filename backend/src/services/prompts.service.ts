@@ -32,6 +32,7 @@ Output only the headline text. No quotation marks, no explanation.
 
 /**
  * Generate a variants prompt for creating multiple alternative headlines
+ * This prompt focuses on marginal adjustments for practical A/B testing
  *
  * @param original - The original headline to create variants from
  * @returns Formatted prompt string for OpenAI API
@@ -41,11 +42,17 @@ You are an expert Google Ads copywriter specializing in A/B testing.
 
 Original headline: "${original}"
 
-Generate 5 DISTINCT alternative headlines that:
-- Each explores a different angle or tone (urgency, value, social proof, curiosity, benefit)
-- All are under 30 characters (strict Google Ads limit)
-- All maintain relevance to the original intent
-- None are identical or too similar to each other
+Generate 5 DISTINCT alternative headlines that make SMALL, INCREMENTAL changes (marginal variations):
+- Swap 1-2 key words for close alternatives (e.g., "Buy Now" → "Order Now", "Shop" → "Browse")
+- Keep the same structure, tone, and character count (±3 characters)
+- Maintain the exact same intent and message
+- Make each feel like a subtle test variant, not a major rewrite
+- All under 30 characters (strict Google Ads limit)
+- Each variant should test a different word swap or minor adjustment
+
+Examples of marginal variations:
+- "Buy Now" → "Order Now", "Reserve Now", "Get it Today", "Shop Now", "Grab Yours"
+- "Shop Sale" → "Shop Deals", "Browse Sale", "View Offers", "See Deals", "Shop Savings"
 
 Return the headlines as a JSON array of 5 strings, like this:
 ["headline 1", "headline 2", "headline 3", "headline 4", "headline 5"]
@@ -87,25 +94,62 @@ Suggestions:
  */
 
 /**
- * Generate a same-length variant that matches the original character count
+ * Generate a marginal-tweak variant with small word swaps
  *
  * @param original - The original headline text
- * @param charCount - Character count of the original
  * @returns Formatted prompt string for OpenAI API
  */
-export const SAME_LENGTH_VARIANT_PROMPT = (original: string, charCount: number): string => `
+export const MARGINAL_TWEAK_VARIANT_PROMPT = (original: string): string => `
 You are an expert Google Ads copywriter specializing in A/B testing.
 
 Original headline: "${original}"
-Character count: ${charCount}
 
-Generate a new headline with EXACTLY ${charCount} characters that:
-- Maintains the same core message and intent
-- Uses different wording or phrasing
-- Is compelling and click-worthy
-- Fits Google Ads headline requirements
+Generate a new headline that makes SMALL, INCREMENTAL changes (about 5% different):
+- Swap 1-2 key words for close alternatives (e.g., "Buy Now" → "Order Now", "Shop" → "Browse", "Get" → "Grab")
+- Keep the same structure, tone, and character count (±3 characters)
+- Maintain the exact same intent and message
+- Make it feel like a subtle test variant, not a major rewrite
+- Under 30 characters (strict Google Ads limit)
+
+Examples of marginal tweaks:
+- "Buy Now" → "Reserve Now" or "Order Now" or "Get it Today"
+- "Shop Sale" → "Shop Deals" or "Browse Sale"
+- "Free Shipping" → "Fast & Free Shipping" or "Free Delivery"
 
 Output only the headline text. No quotation marks, no explanation.
+`.trim();
+
+/**
+ * Generate 3 distinct marginal-tweak variants
+ *
+ * @param original - The original headline text
+ * @returns Formatted prompt string for OpenAI API
+ */
+export const THREE_MARGINAL_TWEAKS_PROMPT = (original: string): string => `
+You are an expert Google Ads copywriter specializing in A/B testing.
+
+Original headline: "${original}"
+
+Generate 3 DISTINCT marginal-tweak variants that each make SMALL, INCREMENTAL changes:
+- CRITICAL: Each variant MUST be different from the original headline
+- CRITICAL: Never return the original headline as one of the variants
+- Each variant should swap 1-2 different key words for close alternatives
+- Keep the same structure, tone, and character count (±3 characters)
+- Maintain the exact same intent and message
+- Each variant must be different from the others AND from the original
+- All under 30 characters (strict Google Ads limit)
+
+Examples of marginal tweaks:
+- "Buy Now" → "Order Now", "Reserve Now", "Get it Today"
+- "Shop Sale" → "Shop Deals", "Browse Sale", "View Offers"
+- "Free Shipping" → "Free Delivery", "Fast & Free", "Quick Ship Free"
+
+IMPORTANT: Every variant must have at least one word changed from the original.
+
+Return the headlines as a JSON array of 3 strings, like this:
+["headline 1", "headline 2", "headline 3"]
+
+Output only the JSON array. No explanation, no extra text.
 `.trim();
 
 /**
@@ -148,4 +192,45 @@ Generate a new headline that:
 - Focuses on outcomes, results, or advantages
 
 Output only the headline text. No quotation marks, no explanation.
+`.trim();
+
+/**
+ * Generate realistic industry-specific headlines with synthetic metrics
+ *
+ * @param industry - The industry/vertical (e.g., "Fashion Retail", "Tech SaaS")
+ * @param count - Number of headlines to generate
+ * @param style - Distribution of headline styles
+ * @returns Formatted prompt string for OpenAI API
+ */
+export const GENERATE_INDUSTRY_HEADLINES_PROMPT = (
+  industry: string,
+  count: number,
+  style: 'promotional' | 'informational' | 'mixed' = 'mixed'
+): string => `
+You are an expert Google Ads copywriter specializing in ${industry}.
+
+Task: Generate ${count} realistic, high-quality Google Ads headlines for the ${industry} industry.
+
+Requirements:
+- Each headline must be under 30 characters (strict Google Ads limit)
+- Headlines should reflect real-world ad copy for this industry
+- ${style === 'promotional' ? 'Focus on promotional/sales-focused headlines' : style === 'informational' ? 'Focus on informational/educational headlines' : 'Mix promotional, informational, and call-to-action styles'}
+- Vary the approaches: some with urgency, some with value props, some with questions, etc.
+- Include realistic performance metrics for each headline:
+  - CTR (click-through rate): between 1.5% and 8.5% (float)
+  - Conversions: between 1 and 250 (integer)
+  - Better headlines typically have higher metrics
+
+Return as a JSON object with a "headlines" array, with exactly this structure:
+{
+  "headlines": [
+    {
+      "text": "Your Headline Here",
+      "ctr": 3.5,
+      "conversions": 10
+    }
+  ]
+}
+
+Output only the JSON object. No explanation, no markdown formatting, no extra text.
 `.trim();
