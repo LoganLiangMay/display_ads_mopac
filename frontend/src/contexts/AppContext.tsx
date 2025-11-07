@@ -69,7 +69,7 @@ const initialState: AppState = {
     highPerformers: { minOpportunities: 100, minEfficiency: 0.8 },
   },
   currentTab: "lowPerformers",
-  currentStep: 2,
+  currentStep: 1,
   performanceData: null,
   loadingPerformanceReport: false,
   selectedHeadlines: [],
