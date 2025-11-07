@@ -33,6 +33,13 @@ export function BalanceSheetView() {
     setIsModalOpen(true);
   };
 
+  const handleIterateOverperformers = (assetIds: number[]) => {
+    // Store selected asset IDs in AppContext
+    actions.setSelectedHeadlines(assetIds);
+    // Navigate to Variant Generation Panel (step 3)
+    actions.setCurrentStep(3);
+  };
+
   const handleSelectionChange = (assetIds: number[]) => {
     setSelectedAssetIds(assetIds);
   };
@@ -161,6 +168,7 @@ export function BalanceSheetView() {
           filteredCount={filteredAssets.length}
           totalCount={state.assets.length}
           onMarkAsUnderPerformers={handleMarkAsUnderPerformers}
+          onIterateOverperformers={handleIterateOverperformers}
           onSelectionChange={handleSelectionChange}
         />
       </div>

@@ -32,6 +32,7 @@ interface BalanceSheetTableProps {
   totalCount?: number;
   // Selection callbacks
   onMarkAsUnderPerformers?: (assetIds: number[]) => void;
+  onIterateOverperformers?: (assetIds: number[]) => void;
   onSelectionChange?: (assetIds: number[]) => void;
 }
 
@@ -48,6 +49,7 @@ export function BalanceSheetTable({
   filteredCount: _filteredCount,
   totalCount: _totalCount,
   onMarkAsUnderPerformers,
+  onIterateOverperformers,
   onSelectionChange,
 }: BalanceSheetTableProps) {
   const [sortColumn, setSortColumn] = useState<keyof Asset>(currentSortColumn);
@@ -592,12 +594,11 @@ export function BalanceSheetTable({
           <Button
             size="lg"
             disabled={getSelectedCount() === 0}
-            onClick={() =>
-              console.log(
-                "Iterate Overperformers action for",
-                Array.from(selectedAssetIds)
-              )
-            }
+            onClick={() => {
+              if (onIterateOverperformers) {
+                onIterateOverperformers(Array.from(selectedAssetIds));
+              }
+            }}
             className={
               getSelectedCount() === 0
                 ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"

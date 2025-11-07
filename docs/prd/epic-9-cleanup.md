@@ -193,6 +193,7 @@ so that I can efficiently test copy changes across campaigns.
 - IV6: Modal matches Google Ads aesthetic (clean, professional, compact)
 
 **Design Notes**:
+
 - Use shadcn/ui Dialog, Input, Select, DatePicker, Checkbox components
 - Match styling of other modals in the app
 - Ensure responsive layout for various screen sizes
