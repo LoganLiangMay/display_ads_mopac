@@ -10,7 +10,10 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import type { Asset } from '@/types';
+import { Plus } from 'lucide-react';
+import FilterChip from '../FilterChip';
+import FilterConfigModal from '../FilterConfigModal';
+import type { Asset, Filter } from '@/types';
 
 type SortDirection = 'asc' | 'desc';
 
@@ -19,13 +22,40 @@ interface BalanceSheetTableProps {
   onSort?: (column: keyof Asset, direction: SortDirection) => void;
   currentSortColumn?: keyof Asset;
   currentSortDirection?: SortDirection;
+  // Filter props
+  activeFilters?: Filter[];
+  onAddFilter?: (filter: Filter) => void;
+  onRemoveFilter?: (filterId: number) => void;
+  onClearAllFilters?: () => void;
+  filteredCount?: number;
+  totalCount?: number;
 }
+
+const AVAILABLE_METRICS = [
+  'Impressions',
+  'Clicks',
+  'Conversions',
+  'CTR',
+  'ROAS',
+  'CVR',
+  'CPC',
+  'CPA',
+  'Revenue',
+  'Spend',
+];
 
 export function BalanceSheetTable({
   assets,
   onSort,
   currentSortColumn = 'impressions',
   currentSortDirection = 'desc',
+  // Filter props with defaults
+  activeFilters = [],
+  onAddFilter,
+  onRemoveFilter,
+  onClearAllFilters,
+  filteredCount,
+  totalCount,
 }: BalanceSheetTableProps) {
   const [sortColumn, setSortColumn] = useState<keyof Asset>(currentSortColumn);
   const [sortDirection, setSortDirection] = useState<SortDirection>(currentSortDirection);
@@ -34,8 +64,13 @@ export function BalanceSheetTable({
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(50);
 
-  // Filter state
+  // Filter state (for inline column filters)
   const [filters, setFilters] = useState<Record<string, string>>({});
+
+  // Metric filter state (for FilterBar-style filters)
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [selectedMetric, setSelectedMetric] = useState<string | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Selection state
   const [selectedAssetIds, setSelectedAssetIds] = useState<Set<number>>(new Set());
@@ -140,6 +175,34 @@ export function BalanceSheetTable({
     return selectedAssetIds.size;
   };
 
+  const handleMetricSelect = (metric: string) => {
+    setSelectedMetric(metric);
+    setIsDropdownOpen(false);
+    setIsModalOpen(true);
+  };
+
+  const handleApplyFilter = (operator: string, value: string) => {
+    if (!selectedMetric || !onAddFilter) return;
+
+    const unit = ['Efficiency', 'CTR', 'CVR'].includes(selectedMetric)
+      ? '%'
+      : ['CPC', 'CPA', 'Revenue', 'Spend'].includes(selectedMetric)
+      ? '$'
+      : undefined;
+
+    const newFilter: Filter = {
+      id: Date.now(),
+      metric: selectedMetric,
+      operator,
+      value: parseFloat(value) || 0,
+      unit,
+    };
+
+    onAddFilter(newFilter);
+    setIsModalOpen(false);
+    setSelectedMetric(null);
+  };
+
   const formatValue = (value: Asset[keyof Asset], column: keyof Asset): string => {
     if (value === null || value === undefined) return '--';
 
@@ -228,15 +291,72 @@ export function BalanceSheetTable({
 
       {/* Table */}
       <div className="w-full border border-gray-200 rounded-lg flex flex-col" style={{ height: 'calc(100vh - 340px)' }}>
-        <div className="flex-1 overflow-x-auto overscroll-x-contain [&::-webkit-scrollbar]:h-3 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:hover:bg-gray-500">
-          <div className="h-full overflow-y-scroll [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:hover:bg-gray-500" style={{ minWidth: '2400px' }}>
-            <Table className="w-full table-fixed" style={{ minWidth: '2400px' }}>
+        {/* Filter Bar - Integrated into table */}
+        <div className="bg-[#f5f5f5] px-4 py-3 border-b border-[#dadce0] flex-shrink-0">
+          <div className="flex items-center justify-between mb-2">
+            <div className="relative">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                className="h-8 bg-white border-[#dadce0] text-[#5f6368] hover:bg-[#f8f9fa] rounded-full px-3"
+              >
+                <Plus className="h-4 w-4 mr-1" />
+                Add filter
+              </Button>
+
+              {isDropdownOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-30"
+                    onClick={() => setIsDropdownOpen(false)}
+                  />
+                  <div className="absolute top-full left-0 mt-1 w-[160px] bg-white border border-[#dadce0] rounded-md shadow-lg z-40 py-1">
+                    {AVAILABLE_METRICS.map((metric) => (
+                      <button
+                        key={metric}
+                        onClick={() => handleMetricSelect(metric)}
+                        className="w-full text-left px-4 py-2 text-sm text-[#202124] hover:bg-[#f8f9fa] transition-colors"
+                      >
+                        {metric}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+
+            {activeFilters.length > 0 && onClearAllFilters && (
+              <button
+                onClick={onClearAllFilters}
+                className="text-sm text-[#1a73e8] hover:underline"
+              >
+                Clear all
+              </button>
+            )}
+          </div>
+
+          {activeFilters.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {activeFilters.map((filter) => (
+                <FilterChip
+                  key={filter.id}
+                  filter={filter}
+                  onRemove={onRemoveFilter || (() => {})}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="flex-1 overflow-auto [&::-webkit-scrollbar]:h-3 [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:hover:bg-gray-500">
+          <Table className="w-full table-fixed" style={{ minWidth: '2400px' }}>
           <TableHeader>
             {/* Header row with column names */}
             <TableRow className="bg-white border-b border-gray-200">
               {/* Checkbox column */}
               <TableHead
-                className="whitespace-nowrap px-4 py-2 text-xs font-medium text-gray-700 text-center sticky left-0 z-30 bg-white border-r-2 border-gray-300"
+                className="whitespace-nowrap px-4 py-2 text-xs font-medium text-gray-700 text-center sticky left-0 z-30 bg-white"
                 style={{ width: '60px' }}
               >
                 <div className="flex items-center justify-center">
@@ -250,7 +370,7 @@ export function BalanceSheetTable({
               {columns.map((column, index) => (
                 <TableHead
                   key={String(column.key)}
-                  className={`cursor-pointer hover:bg-gray-200/50 whitespace-nowrap px-4 py-2 text-xs font-medium text-gray-700 ${
+                  className={`whitespace-nowrap px-4 py-2 text-xs font-medium text-gray-700 ${
                     column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left'
                   } ${
                     index === 0
@@ -258,46 +378,30 @@ export function BalanceSheetTable({
                       : index > 0
                       ? 'bg-white border-r border-gray-200'
                       : 'bg-white'
-                  }`}
+                  } ${index !== 0 ? 'cursor-pointer hover:bg-gray-200/50' : ''}`}
                   style={index === 0 ? { width: '300px' } : { width: '160px' }}
-                  onClick={() => handleSort(column.key)}
+                  onClick={index !== 0 ? () => handleSort(column.key) : undefined}
                 >
-                  <div className="flex items-center justify-between">
-                    <span>{column.label}</span>
-                    <SortIcon
-                      active={sortColumn === column.key}
-                      direction={sortDirection}
-                    />
-                  </div>
-                </TableHead>
-              ))}
-            </TableRow>
-            {/* Filter row */}
-            <TableRow className="bg-gray-50 border-b-2 border-gray-200">
-              {/* Empty cell for checkbox column */}
-              <TableHead
-                className="px-4 py-2 sticky left-0 z-30 bg-gray-50 border-r-2 border-gray-300"
-                style={{ width: '60px' }}
-              />
-              {columns.map((column, index) => (
-                <TableHead
-                  key={`filter-${String(column.key)}`}
-                  className={`px-4 py-2 ${
-                    index === 0
-                      ? 'sticky left-[60px] z-20 bg-gray-50 border-r-2 border-gray-300'
-                      : index > 0
-                      ? 'bg-gray-50 border-r border-gray-200'
-                      : 'bg-gray-50'
-                  }`}
-                  style={index === 0 ? { width: '300px' } : { width: '160px' }}
-                >
-                  <Input
-                    placeholder="Filter..."
-                    value={filters[column.key] || ''}
-                    onChange={(e) => handleFilterChange(column.key, e.target.value)}
-                    className="h-7 text-xs bg-white"
-                    onClick={(e) => e.stopPropagation()}
-                  />
+                  {index === 0 ? (
+                    <div className="flex items-center gap-3">
+                      <span className="font-medium">{column.label}</span>
+                      <Input
+                        placeholder="Search"
+                        value={filters[column.key] || ''}
+                        onChange={(e) => handleFilterChange(column.key, e.target.value)}
+                        className="h-7 text-xs bg-white flex-1"
+                        onClick={(e) => e.stopPropagation()}
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between cursor-pointer hover:bg-gray-200/50 -mx-4 px-4 -my-2 py-2" onClick={() => handleSort(column.key)}>
+                      <span>{column.label}</span>
+                      <SortIcon
+                        active={sortColumn === column.key}
+                        direction={sortDirection}
+                      />
+                    </div>
+                  )}
                 </TableHead>
               ))}
             </TableRow>
@@ -314,7 +418,7 @@ export function BalanceSheetTable({
                 <TableRow key={asset.id} className="hover:bg-[#EEEEEE] group bg-white border-b border-gray-100">
                   {/* Checkbox cell */}
                   <TableCell
-                    className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 text-center sticky left-0 z-20 bg-white group-hover:bg-[#EEEEEE] border-r-2 border-gray-300"
+                    className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 text-center sticky left-0 z-20 bg-white group-hover:bg-[#EEEEEE]"
                     style={{ width: '60px' }}
                   >
                     <div className="flex items-center justify-center">
@@ -346,8 +450,7 @@ export function BalanceSheetTable({
               ))
             )}
           </TableBody>
-            </Table>
-          </div>
+          </Table>
         </div>
       </div>
 
@@ -417,6 +520,19 @@ export function BalanceSheetTable({
           </Button>
         </div>
       </div>
+
+      {/* Filter Configuration Modal */}
+      {selectedMetric && (
+        <FilterConfigModal
+          isOpen={isModalOpen}
+          onClose={() => {
+            setIsModalOpen(false);
+            setSelectedMetric(null);
+          }}
+          metric={selectedMetric}
+          onApply={handleApplyFilter}
+        />
+      )}
     </div>
   );
 }

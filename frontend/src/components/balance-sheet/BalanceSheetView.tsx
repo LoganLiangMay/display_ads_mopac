@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { useAppContext } from "@/contexts/AppContext";
 import { filterAssets } from "@/utils/filterAssets";
 import { BalanceSheetTable } from "./BalanceSheetTable";
-import FilterBar from "../FilterBar";
 import { Button } from "@/components/ui/button";
 
 export function BalanceSheetView() {
@@ -27,9 +26,10 @@ export function BalanceSheetView() {
         </p>
       </div>
 
-      {/* Filter Bar */}
-      <div className="flex-shrink-0">
-        <FilterBar
+      {/* Table Container with integrated filters */}
+      <div className="flex-1 px-6 py-4 min-h-0 overflow-hidden">
+        <BalanceSheetTable
+          assets={filteredAssets}
           activeFilters={state.activeFilters}
           onAddFilter={actions.addFilter}
           onRemoveFilter={actions.removeFilter}
@@ -37,11 +37,6 @@ export function BalanceSheetView() {
           filteredCount={filteredAssets.length}
           totalCount={state.assets.length}
         />
-      </div>
-
-      {/* Table Container */}
-      <div className="flex-1 px-6 py-4 min-h-0 overflow-hidden">
-        <BalanceSheetTable assets={filteredAssets} />
       </div>
 
       {/* Action Bar */}

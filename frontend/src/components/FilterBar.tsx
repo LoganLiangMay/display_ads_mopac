@@ -3,7 +3,6 @@ import { Plus } from 'lucide-react';
 import { Button } from './ui/button';
 import FilterChip from './FilterChip';
 import FilterConfigModal from './FilterConfigModal';
-import ResultCount from './ResultCount';
 import type { Filter } from '../types';
 
 interface FilterBarProps {
@@ -124,8 +123,6 @@ export default function FilterBar({
           ))}
         </div>
       )}
-
-      <ResultCount filteredCount={filteredCount} totalCount={totalCount} />
 
       {selectedMetric && (
         <FilterConfigModal
