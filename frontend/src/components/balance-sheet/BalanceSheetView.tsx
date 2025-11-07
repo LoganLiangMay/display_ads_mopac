@@ -5,12 +5,17 @@ import { BalanceSheetTable } from "./BalanceSheetTable";
 import { Button } from "@/components/ui/button";
 import { DateRangePicker } from "@/components/shared/DateRangePicker";
 import { OptimizationMetricModal } from "@/components/approval/OptimizationMetricModal";
-import type { OptimizationMetric } from "@/types";
+import { DeleteConfirmationModal } from "@/components/approval/DeleteConfirmationModal";
+import { deleteAssets } from "@/api/client";
+import { toast } from "sonner";
+import type { OptimizationMetric, Asset } from "@/types";
+import { Trash2 } from "lucide-react";
 
 export function BalanceSheetView() {
   const { state, actions } = useAppContext();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedAssetIds, setSelectedAssetIds] = useState<number[]>([]);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
   // Filter assets based on active filters
   const filteredAssets = useMemo(() => {
@@ -63,6 +68,49 @@ export function BalanceSheetView() {
     }
   };
 
+  // Get selected assets for deletion
+  const getSelectedAssets = (): Asset[] => {
+    return state.assets.filter((asset) => selectedAssetIds.includes(asset.id));
+  };
+
+  // Open delete confirmation modal
+  const handleDelete = () => {
+    setDeleteModalOpen(true);
+  };
+
+  // Confirm deletion - call API and handle response
+  const handleDeleteConfirm = async () => {
+    try {
+      const result = await deleteAssets(selectedAssetIds);
+
+      // Show success toast
+      toast.success("Assets deleted", {
+        description: result.message,
+      });
+
+      // Close modal
+      setDeleteModalOpen(false);
+
+      // Clear selection
+      setSelectedAssetIds([]);
+
+      // TODO: Refresh assets data (for now, just clear selection since it's mock)
+    } catch (error) {
+      // Show error toast
+      const errorMessage = error instanceof Error ? error.message : "Failed to delete assets";
+      toast.error("Error", {
+        description: errorMessage,
+      });
+
+      // Keep modal open on error
+    }
+  };
+
+  // Cancel deletion
+  const handleDeleteCancel = () => {
+    setDeleteModalOpen(false);
+  };
+
   return (
     <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden">
       {/* Header */}
@@ -97,7 +145,18 @@ export function BalanceSheetView() {
 
       {/* Action Bar */}
       <div className="bg-white border-t border-gray-200 px-6 py-4 flex-shrink-0">
-        <div className="flex justify-end items-center">
+        <div className="flex justify-between items-center">
+          {/* Left: Delete Button */}
+          <Button
+            onClick={handleDelete}
+            disabled={selectedAssetIds.length === 0}
+            className="bg-red-600 hover:bg-red-700 text-white"
+          >
+            <Trash2 className="w-4 h-4 mr-2" />
+            Delete
+          </Button>
+
+          {/* Right: Next Button */}
           <Button
             onClick={handleNext}
             disabled={filteredAssets.length === 0}
@@ -113,6 +172,24 @@ export function BalanceSheetView() {
         isOpen={isModalOpen}
         onClose={handleModalClose}
         onContinue={handleModalContinue}
+      />
+
+      {/* Delete Confirmation Modal */}
+      <DeleteConfirmationModal
+        open={deleteModalOpen}
+        onOpenChange={setDeleteModalOpen}
+        selectedAssets={getSelectedAssets().map(asset => ({
+          id: asset.id,
+          adId: asset.adId.toString(),
+          adGroup: asset.adGroup,
+          text: asset.assetText,
+          impressions: asset.impressions,
+          opportunities: 0, // Not used in delete modal
+          efficiency: 0, // Not used in delete modal
+          hasRichMetrics: true,
+        }))}
+        onConfirm={handleDeleteConfirm}
+        onCancel={handleDeleteCancel}
       />
     </div>
   );

@@ -20,6 +20,43 @@ export async function fetchPerformanceReport(): Promise<unknown> {
 }
 
 /**
+ * Delete selected assets/headlines
+ * @param assetIds - Array of asset IDs to delete
+ * @returns Promise with deletion response
+ * @throws Error if request fails
+ */
+export async function deleteAssets(assetIds: number[] | string[]): Promise<{
+  success: boolean;
+  deletedCount: number;
+  message: string;
+}> {
+  try {
+    const response = await fetch('/api/assets', {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ assetIds }),
+    });
+
+    if (!response.ok) {
+      const errorData: APIError = await response.json().catch(() => ({
+        error: `HTTP ${response.status}: ${response.statusText}`,
+      }));
+      throw new Error(errorData.error || 'Failed to delete assets');
+    }
+
+    return await response.json();
+
+  } catch (error) {
+    if (error instanceof Error) {
+      throw error;
+    }
+    throw new Error('Unable to delete headlines. Please try again.');
+  }
+}
+
+/**
  * Generate variants for selected high-performing assets
  * @param assetIds - Array of asset IDs to generate variants for
  * @returns Promise with flat array of Variant objects

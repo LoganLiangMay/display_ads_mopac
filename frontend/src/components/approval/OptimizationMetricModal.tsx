@@ -28,8 +28,6 @@ export function OptimizationMetricModal({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
       handleContinue();
-    } else if (e.key === "Escape") {
-      onClose();
     }
   };
 

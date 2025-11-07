@@ -8,7 +8,6 @@ import {
   TableCell,
 } from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Button } from '@/components/ui/button';
 import type { HeadlineData } from '@/types';
 
 type SortDirection = 'asc' | 'desc';
@@ -22,7 +21,7 @@ interface SelectedHeadlinesPanelProps {
 
 export default function SelectedHeadlinesPanel({
   headlines,
-  onBack,
+  onBack: _onBack,
   onSelectRow,
   selectedRows: externalSelectedRows,
 }: SelectedHeadlinesPanelProps) {

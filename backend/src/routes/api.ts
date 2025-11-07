@@ -483,6 +483,77 @@ router.post('/categorize-ai', async (req: Request, res: Response) => {
 });
 
 /**
+ * DELETE /api/assets
+ * Deletes selected headlines/assets (MVP: mock deletion)
+ */
+router.delete('/assets', async (req: Request, res: Response) => {
+  const startTime = Date.now();
+
+  try {
+    // Extract request body fields
+    const { assetIds } = req.body;
+
+    // Validate required fields
+    if (!assetIds) {
+      res.status(400).json({
+        success: false,
+        error: 'assetIds is required',
+        code: 'MISSING_FIELD'
+      });
+      return;
+    }
+
+    // Validate assetIds is an array
+    if (!Array.isArray(assetIds)) {
+      res.status(400).json({
+        success: false,
+        error: 'assetIds must be an array',
+        code: 'INVALID_TYPE'
+      });
+      return;
+    }
+
+    // Validate assetIds is not empty
+    if (assetIds.length === 0) {
+      res.status(400).json({
+        success: false,
+        error: 'assetIds array cannot be empty',
+        code: 'EMPTY_ARRAY'
+      });
+      return;
+    }
+
+    // MVP: Mock deletion - just return success without modifying data
+    const deletedCount = assetIds.length;
+
+    // Send response
+    res.json({
+      success: true,
+      deletedCount,
+      message: `${deletedCount} headline${deletedCount !== 1 ? 's' : ''} deleted`
+    });
+
+    // Log request performance
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.log(`[${timestamp}] DELETE /api/assets 200 ${latency}ms - Deleted ${deletedCount} assets (mock)`);
+
+  } catch (error) {
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+
+    console.error(`[${timestamp}] DELETE /api/assets 500 ${latency}ms`);
+    console.error('Error:', errorMessage);
+
+    res.status(500).json({
+      success: false,
+      error: 'Failed to delete assets'
+    });
+  }
+});
+
+/**
  * GET /api/ads/:adId
  * Returns ad context (all assets in the specified ad)
  * Used for de-duplication to prevent suggesting assets already in an ad

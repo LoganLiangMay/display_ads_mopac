@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button';
 import {
   Table,
   TableHeader,
@@ -27,7 +26,7 @@ export default function SuggestionsPanel({
   onApply: _onApply,
   onCreateTest: _onCreateTest,
   onGenerateVariants: _onGenerateVariants,
-  onDone,
+  onDone: _onDone,
 }: SuggestionsPanelProps) {
   // Format helper function (adapted from BalanceSheetTable)
   const formatValue = (

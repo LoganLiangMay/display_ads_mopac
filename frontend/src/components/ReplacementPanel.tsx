@@ -55,15 +55,6 @@ export default function ReplacementPanel({
   // Track selection state from SelectedHeadlinesPanel
   const [selectedRows, setSelectedRows] = useState<Set<number>>(new Set());
 
-  // Placeholder handlers for action buttons
-  const handleDeleteHeadlines = () => {
-    console.log("Delete Headlines clicked", {
-      selectedCount: selectedRows.size,
-      selectedIds: Array.from(selectedRows),
-    });
-    // Future: Show confirmation modal, call DELETE endpoint
-  };
-
   const handleApplyReplacements = () => {
     console.log("Apply Direct clicked", {
       selectedCount: selectedRows.size,
@@ -163,7 +154,6 @@ export default function ReplacementPanel({
       {/* Action Button Bar */}
       <ActionButtons
         selectedCount={selectedRows.size}
-        onDeleteHeadlines={handleDeleteHeadlines}
         onApplyReplacements={handleApplyReplacements}
         onStartABTest={handleStartABTest}
       />

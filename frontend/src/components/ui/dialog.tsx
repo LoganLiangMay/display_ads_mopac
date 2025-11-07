@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 
 interface DialogProps {
   open: boolean;
@@ -7,6 +7,20 @@ interface DialogProps {
 }
 
 export function Dialog({ open, onOpenChange, children }: DialogProps) {
+  // Handle ESC key to close modal
+  useEffect(() => {
+    if (!open) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onOpenChange(false);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [open, onOpenChange]);
+
   if (!open) return null;
 
   return (
@@ -54,6 +68,18 @@ export function DialogTitle({ children }: DialogTitleProps) {
     <h2 className="text-lg font-semibold">
       {children}
     </h2>
+  );
+}
+
+interface DialogDescriptionProps {
+  children: React.ReactNode;
+}
+
+export function DialogDescription({ children }: DialogDescriptionProps) {
+  return (
+    <p className="text-sm text-gray-600 mt-1">
+      {children}
+    </p>
   );
 }
 
