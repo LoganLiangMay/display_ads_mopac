@@ -1,6 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import SelectedHeadlinesPanel from "./SelectedHeadlinesPanel";
 import SuggestionsPanel from "./SuggestionsPanel";
+import ActionButtons from "./ActionButtons";
 import type { HeadlineData } from "@/types";
 import { DateRangePicker } from "@/components/shared/DateRangePicker";
 
@@ -20,9 +21,7 @@ interface ReplacementPanelProps {
 /**
  * Fetches a suggestion for a headline from the API
  */
-async function fetchSuggestion(
-  originalHeadline: string
-): Promise<string> {
+async function fetchSuggestion(originalHeadline: string): Promise<string> {
   const response = await fetch("/api/suggestions", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -51,6 +50,25 @@ export default function ReplacementPanel({
   setSuggestion,
   setLoadingSuggestion,
 }: ReplacementPanelProps) {
+  // Track selection state from SelectedHeadlinesPanel
+  const [selectedRows, setSelectedRows] = useState<Set<number>>(new Set());
+
+  // Placeholder handlers for action buttons
+  const handleDeleteHeadlines = () => {
+    console.log("Delete Headlines clicked", { selectedCount: selectedRows.size, selectedIds: Array.from(selectedRows) });
+    // Future: Show confirmation modal, call DELETE endpoint
+  };
+
+  const handleApplyReplacements = () => {
+    console.log("Apply Direct clicked", { selectedCount: selectedRows.size, selectedIds: Array.from(selectedRows) });
+    // Future: Open ApprovalModal with "apply" action
+  };
+
+  const handleStartABTest = () => {
+    console.log("Create A/B Tests clicked", { selectedCount: selectedRows.size, selectedIds: Array.from(selectedRows) });
+    // Future: Open ApprovalModal with "ab_test" action
+  };
+
   // Fetch suggestions for all selected headlines when selection changes
   useEffect(() => {
     const fetchAllSuggestions = async () => {
@@ -62,9 +80,7 @@ export default function ReplacementPanel({
 
         setLoadingSuggestion(headline.id, true);
         try {
-          const suggestion = await fetchSuggestion(
-            headline.text
-          );
+          const suggestion = await fetchSuggestion(headline.text);
           setSuggestion(headline.id, suggestion);
         } catch (error) {
           console.error(
@@ -93,8 +109,12 @@ export default function ReplacementPanel({
       <div className="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
         <div className="flex justify-between items-start">
           <div>
-            <h1 className="text-2xl font-semibold text-gray-900">Replacement Suggestions</h1>
-            <p className="text-sm text-gray-600 mt-1">Review and apply AI-generated replacements</p>
+            <h1 className="text-2xl font-semibold text-gray-900">
+              Replacement Suggestions
+            </h1>
+            <p className="text-sm text-gray-600 mt-1">
+              Review and apply AI-generated replacements
+            </p>
           </div>
           <DateRangePicker />
         </div>
@@ -102,14 +122,16 @@ export default function ReplacementPanel({
 
       {/* Split Panel Container */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
-        <div className="w-[50vw] border-r border-gray-200 overflow-hidden p-6">
+        <div className="w-[50vw] border-r border-gray-200 overflow-hidden">
           <SelectedHeadlinesPanel
             headlines={selectedHeadlines}
             onBack={onBack}
+            selectedRows={selectedRows}
+            onSelectRow={setSelectedRows}
           />
         </div>
 
-        <div className="w-[50vw] overflow-hidden p-6">
+        <div className="w-[50vw] overflow-hidden">
           <SuggestionsPanel
             headlines={selectedHeadlines}
             suggestions={suggestions}
@@ -121,6 +143,14 @@ export default function ReplacementPanel({
           />
         </div>
       </div>
+
+      {/* Action Button Bar */}
+      <ActionButtons
+        selectedCount={selectedRows.size}
+        onDeleteHeadlines={handleDeleteHeadlines}
+        onApplyReplacements={handleApplyReplacements}
+        onStartABTest={handleStartABTest}
+      />
     </div>
   );
 }

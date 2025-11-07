@@ -52,6 +52,18 @@ so that users can select the best replacement for underperformers.
 7. Complete in <3 seconds (NFR3)
 8. **NOTE**: LLM semantic relevance layer deferred to Epic 8 (Stretch Goals)
 
+**CRITICAL - Aggregate Data Strategy (Anti-Cherry-Picking)**:
+- **Problem**: We don't want users cherry-picking assets that perform well in ONE ad but poorly across others
+- **Solution**: All metrics (CTR, CVR, ROAS, Conversions, Revenue) shown are **aggregated across ALL ads** where the asset appears
+- **Example**: If "Free Shipping Today" appears in 12 ads:
+  - Aggregate CTR = Total Clicks across all 12 ads / Total Impressions across all 12 ads
+  - Aggregate CVR = Total Conversions across all 12 ads / Total Clicks across all 12 ads
+  - Aggregate ROAS = Total Revenue across all 12 ads / Total Cost across all 12 ads
+- **MVP Implementation**: Use a **mock aggregation function** that simulates calculating aggregate metrics
+  - Function signature: `mockAggregateMetrics(assetId: string, adIds: string[]): AggregatedMetrics`
+  - Returns pre-calculated aggregate values from mock data (no real cross-ad calculation)
+  - Defers actual aggregation logic to post-MVP when real data pipeline is available
+
 **Integration Verification**:
 - IV1: Endpoint returns 200 OK with up to 10 suggestions
 - IV2: Suggestions include all relevant metrics (from FR2) + `adsAffected`
@@ -78,6 +90,17 @@ so that I can choose the best replacements.
    - "Start A/B Test" (white, right-aligned, secondary)
 6. Buttons enable/disable based on row selection
 7. User can select rows via checkboxes
+
+**IMPORTANT - Aggregate Metrics Display**:
+- **All metrics in right panel are AGGREGATED** across all ads where the asset appears
+- The system queries against **pre-aggregated data**, not individual ad performance
+- **Example**: If a suggestion shows:
+  - Asset: "Free Shipping Today"
+  - # Ads: 12
+  - CTR: 3.5%
+  - This means the 3.5% CTR is calculated across ALL 12 ads (total clicks / total impressions across all 12)
+- **User Benefit**: Prevents cherry-picking - users see true cross-ad performance, not single ad outliers
+- **Data Source**: Mock data contains pre-calculated aggregate metrics per asset (from Story 5.2)
 
 **Integration Verification**:
 - IV1: Split-panel layout renders correctly

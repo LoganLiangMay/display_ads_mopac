@@ -93,13 +93,13 @@ export default function SuggestionsPanel({
   ];
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full pt-6 pr-6 pb-6">
       {/* Table with integrated header - matches BalanceSheetTable pattern */}
       <div className="flex-1 border border-gray-200 rounded-lg flex flex-col overflow-hidden">
         {/* Header bar - integrated into table like BalanceSheetTable */}
         <div className="bg-white px-4 py-3 border-b border-gray-200 flex-shrink-0">
           <h2 className="text-sm font-medium text-gray-900">
-            AI Suggestions
+            Replacements
           </h2>
         </div>
 
@@ -109,14 +109,6 @@ export default function SuggestionsPanel({
             <Table className="w-full border-collapse" style={{ minWidth: '1400px' }}>
             <TableHeader>
               <TableRow className="bg-white border-b-2 border-gray-200">
-                {/* Spacer column to align with left panel's checkbox column */}
-                <TableHead
-                  className="whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 text-center sticky left-0 z-30 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
-                  style={{ minWidth: '60px', width: '60px' }}
-                >
-                  {/* Empty spacer */}
-                </TableHead>
-
                 {columns.map((column, index) => (
                   <TableHead
                     key={String(column.key)}
@@ -128,7 +120,7 @@ export default function SuggestionsPanel({
                         : 'text-left'
                     } ${
                       index === 0
-                        ? 'sticky left-[60px] z-20 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10'
+                        ? 'sticky left-0 z-20 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10'
                         : 'bg-white border-r border-gray-300'
                     }`}
                     style={
@@ -147,7 +139,7 @@ export default function SuggestionsPanel({
               {headlines.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={columns.length + 1}
+                    colSpan={columns.length}
                     className="text-center py-8 text-gray-500"
                   >
                     No suggestions available
@@ -164,21 +156,13 @@ export default function SuggestionsPanel({
                       key={headline.id}
                       className="hover:bg-blue-100 group bg-blue-50 border-b border-gray-100 transition-colors"
                     >
-                      {/* Spacer cell to align with left panel's checkbox column */}
-                      <TableCell
-                        className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 text-center sticky left-0 z-20 bg-blue-50 group-hover:bg-blue-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
-                        style={{ minWidth: '60px', width: '60px' }}
-                      >
-                        {/* Empty spacer */}
-                      </TableCell>
-
-                      {columns.map((column, _index) => {
+                      {columns.map((column, index) => {
                         // Handle special columns
                         if (column.key === 'text') {
                           return (
                             <TableCell
                               key={`${headline.id}-${String(column.key)}`}
-                              className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 sticky left-[60px] z-10 bg-blue-50 group-hover:bg-blue-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
+                              className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 sticky left-0 z-10 bg-blue-50 group-hover:bg-blue-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
                               style={{ minWidth: '300px', width: '300px' }}
                             >
                               {isLoading ? (

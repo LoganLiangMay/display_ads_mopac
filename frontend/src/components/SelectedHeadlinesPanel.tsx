@@ -169,7 +169,7 @@ export default function SelectedHeadlinesPanel({
   ];
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full pt-6 pl-6 pb-6">
       {/* Table with integrated header - matches BalanceSheetTable pattern */}
       <div className="flex-1 border border-gray-200 rounded-lg flex flex-col overflow-hidden">
         {/* Header bar - integrated into table like BalanceSheetTable */}

@@ -1,11 +1,5 @@
 import { useState } from 'react';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from './ui/dialog';
+import { Dialog, DialogContent } from './ui/dialog';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 
@@ -68,44 +62,64 @@ export default function FilterConfigModal({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md p-6 border-0">
-        <DialogHeader className="mb-6">
-          <DialogTitle className="text-base font-normal">{abbreviatedMetric}</DialogTitle>
-        </DialogHeader>
-        <div className="flex gap-3 items-center">
-          <select
-            value={operator}
-            onChange={(e) => setOperator(e.target.value)}
-            className="h-10 w-[70px] rounded border border-[#dadce0] px-3 text-sm"
+    <Dialog open={isOpen} onOpenChange={handleCancel}>
+      <DialogContent className="sm:max-w-[280px] p-0 border border-[#dadce0] rounded-lg shadow-lg">
+        {/* Custom Header with Close Button */}
+        <div className="px-5 pt-5 pb-3 flex items-center justify-between">
+          <h2 className="text-sm font-normal text-[#202124]">{abbreviatedMetric}</h2>
+          <button
+            onClick={handleCancel}
+            className="text-[#5f6368] hover:text-[#202124] text-xl leading-none -mt-1"
+            aria-label="Close"
           >
-            {OPERATORS.map((op) => (
-              <option key={op} value={op}>
-                {op}
-              </option>
-            ))}
-          </select>
-          <div className="relative flex-1">
-            <Input
-              type="text"
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              placeholder="Value"
-              className="h-10 border-[#dadce0] pr-8"
-            />
-            {unit && (
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-[#5f6368]">
-                {unit}
-              </span>
-            )}
+            ×
+          </button>
+        </div>
+
+        {/* Form Content */}
+        <div className="px-5 pb-5 pt-4 space-y-3">
+          <div className="flex gap-2 items-center">
+            <select
+              value={operator}
+              onChange={(e) => setOperator(e.target.value)}
+              className="h-9 w-[60px] rounded border border-[#dadce0] px-2 text-sm bg-white focus:outline-none focus:border-[#1a73e8] focus:ring-1 focus:ring-[#1a73e8]"
+            >
+              {OPERATORS.map((op) => (
+                <option key={op} value={op}>
+                  {op}
+                </option>
+              ))}
+            </select>
+            <div className="relative flex-1">
+              <Input
+                type="text"
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                placeholder="Value"
+                className="h-9 border-[#dadce0] text-sm pr-8 focus:border-[#1a73e8] focus:ring-1 focus:ring-[#1a73e8]"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && value.trim()) {
+                    handleApply();
+                  }
+                }}
+              />
+              {unit && (
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-[#5f6368]">
+                  {unit}
+                </span>
+              )}
+            </div>
           </div>
-          <Button
-            onClick={handleApply}
-            disabled={!value.trim()}
-            className="h-10 bg-[#1a73e8] hover:bg-[#174ea6]"
-          >
-            Apply
-          </Button>
+
+          <div className="flex justify-end pt-1">
+            <Button
+              onClick={handleApply}
+              disabled={!value.trim()}
+              className="h-9 px-6 bg-[#1a73e8] hover:bg-[#174ea6] text-white text-sm font-medium rounded"
+            >
+              Apply
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
