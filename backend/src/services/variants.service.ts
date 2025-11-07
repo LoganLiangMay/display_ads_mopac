@@ -3,10 +3,12 @@
  * Handles variant generation for assets/headlines
  */
 
-import { randomUUID } from 'crypto';
 import { Variant, VariantType, Headline } from '../types/index';
 import { generateAssetVariants } from './openai.service';
 import { getHeadlines } from './headlines.service';
+
+// Global counter for generating unique 10-digit IDs
+let variantIdCounter = 1000000000;
 
 /**
  * Generate variants for multiple assets
@@ -17,9 +19,9 @@ import { getHeadlines } from './headlines.service';
  * @throws Error if asset IDs are invalid or generation fails
  */
 export async function generateVariants(
-  assetIds: string[],
+  assetIds: number[],
   count: number = 3
-): Promise<Map<string, Variant[]>> {
+): Promise<Map<number, Variant[]>> {
   // Validate input
   if (!assetIds || assetIds.length === 0) {
     throw new Error('assetIds is required and cannot be empty');
@@ -31,7 +33,7 @@ export async function generateVariants(
 
   // Get all headlines to validate asset IDs
   const headlines = getHeadlines();
-  const headlineMap = new Map<string, Headline>();
+  const headlineMap = new Map<number, Headline>();
   headlines.forEach((h) => headlineMap.set(h.id, h));
 
   // Validate all asset IDs exist
@@ -41,7 +43,7 @@ export async function generateVariants(
   }
 
   // Generate variants for each asset
-  const result = new Map<string, Variant[]>();
+  const result = new Map<number, Variant[]>();
 
   for (const assetId of assetIds) {
     const headline = headlineMap.get(assetId)!;
@@ -71,7 +73,7 @@ async function generateVariantsForAsset(headline: Headline): Promise<Variant[]> 
   // Create Variant objects
   const variants: Variant[] = variantTexts.map((text, index) => {
     return {
-      id: randomUUID(),
+      id: variantIdCounter++,
       originalAssetId: headline.id,
       variantText: text,
       variantType: strategies[index],

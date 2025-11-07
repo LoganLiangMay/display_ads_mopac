@@ -25,7 +25,7 @@ export async function fetchPerformanceReport(): Promise<unknown> {
  * @returns Promise with flat array of Variant objects
  * @throws Error if request fails
  */
-export async function generateVariants(assetIds: string[]): Promise<Variant[]> {
+export async function generateVariants(assetIds: number[]): Promise<Variant[]> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
 

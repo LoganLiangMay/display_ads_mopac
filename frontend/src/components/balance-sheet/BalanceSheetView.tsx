@@ -1,9 +1,9 @@
-import { useMemo } from 'react';
-import { useAppContext } from '@/contexts/AppContext';
-import { filterAssets } from '@/utils/filterAssets';
-import { BalanceSheetTable } from './BalanceSheetTable';
-import FilterBar from '../FilterBar';
-import { Button } from '@/components/ui/button';
+import { useMemo } from "react";
+import { useAppContext } from "@/contexts/AppContext";
+import { filterAssets } from "@/utils/filterAssets";
+import { BalanceSheetTable } from "./BalanceSheetTable";
+import FilterBar from "../FilterBar";
+import { Button } from "@/components/ui/button";
 
 export function BalanceSheetView() {
   const { state, actions } = useAppContext();
@@ -18,9 +18,9 @@ export function BalanceSheetView() {
   };
 
   return (
-    <div className="flex flex-col h-screen">
+    <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-6 py-4">
+      <div className="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
         <h1 className="text-2xl font-semibold text-gray-900">Balance Sheet</h1>
         <p className="text-sm text-gray-600 mt-1">
           View and filter asset performance data
@@ -28,22 +28,24 @@ export function BalanceSheetView() {
       </div>
 
       {/* Filter Bar */}
-      <FilterBar
-        activeFilters={state.activeFilters}
-        onAddFilter={actions.addFilter}
-        onRemoveFilter={actions.removeFilter}
-        onClearAllFilters={actions.clearAllFilters}
-        filteredCount={filteredAssets.length}
-        totalCount={state.assets.length}
-      />
+      <div className="flex-shrink-0">
+        <FilterBar
+          activeFilters={state.activeFilters}
+          onAddFilter={actions.addFilter}
+          onRemoveFilter={actions.removeFilter}
+          onClearAllFilters={actions.clearAllFilters}
+          filteredCount={filteredAssets.length}
+          totalCount={state.assets.length}
+        />
+      </div>
 
       {/* Table Container */}
-      <div className="flex-1 overflow-auto px-6 py-4">
+      <div className="flex-1 px-6 py-4 min-h-0 overflow-hidden">
         <BalanceSheetTable assets={filteredAssets} />
       </div>
 
       {/* Action Bar */}
-      <div className="bg-white border-t border-gray-200 px-6 py-4">
+      <div className="bg-white border-t border-gray-200 px-6 py-4 flex-shrink-0">
         <div className="flex justify-end">
           <Button
             onClick={handleNext}

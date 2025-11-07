@@ -14,35 +14,55 @@ import type {
   Asset,
 } from "../types";
 
+// Backend Headline structure from headlines.json
+interface BackendHeadline {
+  id: number;
+  text: string;
+  impressions: number;
+  expected_impressions: number;
+  efficiency_metric: number;
+  category: string;
+  hasRichMetrics: boolean;
+  clicks: number | null;
+  conversions: number | null;
+  ctr: number | null;
+  cvr: number | null;
+  cpc: number | null;
+  cpa: number | null;
+  revenue: number | null;
+  spend: number | null;
+  roas: number | null;
+}
+
 // Action types
 type Action =
   | { type: "SET_THRESHOLDS"; payload: ThresholdConfig }
   | { type: "SET_CURRENT_STEP"; payload: -1 | 0 | 1 | 2 | 3 }
   | { type: "SET_CURRENT_TAB"; payload: "lowPerformers" | "highPerformers" }
-  | { type: "TOGGLE_HEADLINE_SELECTION"; payload: string }
-  | { type: "SET_SELECTED_HEADLINES"; payload: string[] }
+  | { type: "TOGGLE_HEADLINE_SELECTION"; payload: number }
+  | { type: "SET_SELECTED_HEADLINES"; payload: number[] }
   | {
       type: "SET_SUGGESTION";
-      payload: { headlineId: string; suggestion: string };
+      payload: { headlineId: number; suggestion: string };
     }
   | {
       type: "SET_LOADING_SUGGESTION";
-      payload: { headlineId: string; loading: boolean };
+      payload: { headlineId: number; loading: boolean };
     }
   | { type: "ADD_MESSAGE"; payload: Message }
-  | { type: "ADD_VARIANT"; payload: { headlineId: string; variant: string } }
+  | { type: "ADD_VARIANT"; payload: { headlineId: number; variant: string } }
   | {
       type: "OPEN_CONFIRMATION_MODAL";
-      payload: { action: "apply" | "test"; headlineId: string };
+      payload: { action: "apply" | "test"; headlineId: number };
     }
   | { type: "CLOSE_CONFIRMATION_MODAL" }
   // Filter actions (Story 3.6.3)
   | { type: "ADD_FILTER"; payload: import("../types").Filter }
-  | { type: "REMOVE_FILTER"; payload: string }
+  | { type: "REMOVE_FILTER"; payload: number }
   | {
       type: "UPDATE_FILTER";
       payload: {
-        filterId: string;
+        filterId: number;
         updates: Partial<import("../types").Filter>;
       };
     }
@@ -53,13 +73,13 @@ type Action =
   | {
       type: "LOAD_MOCK_DATA";
       payload: {
-        assets: any[];
+        assets: Asset[];
       };
     }
   // Epic 6 - Variant actions
   | { type: "SET_GENERATED_VARIANTS"; payload: import("../types").Variant[] }
   | { type: "ADD_GENERATED_VARIANTS"; payload: import("../types").Variant[] }
-  | { type: "TOGGLE_VARIANT_SELECTION"; payload: string }
+  | { type: "TOGGLE_VARIANT_SELECTION"; payload: number }
   | { type: "SET_LOADING_VARIANTS"; payload: boolean };
 
 // Initial state
@@ -279,7 +299,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const data = await response.json();
 
         // Transform backend data to frontend Asset format
-        const assets: Asset[] = data.headlines.map((hl: any) => ({
+        const assets: Asset[] = data.headlines.map((hl: BackendHeadline) => ({
           id: hl.id,
           text: hl.text,
           adId: hl.id, // Use headline ID as adId for now

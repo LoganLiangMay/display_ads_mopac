@@ -6,7 +6,7 @@ export type { Asset as AssetV2 } from '../../../types/models.js';
 
 // Headline data structure
 export interface Headline {
-  id: string;
+  id: number;
   assetText: string;
   impressions: number;
   opportunities: number;
@@ -15,7 +15,7 @@ export interface Headline {
 
 // Performance Report data structures (DEPRECATED - use Asset instead)
 export interface HeadlineData {
-  id: string;
+  id: number;
   adId: string;
   adGroup: string;
   text: string;
@@ -37,7 +37,7 @@ export interface HeadlineData {
 
 // Asset data structure with rich metrics support (currently in use)
 export interface Asset {
-  id: string;
+  id: number;
   text: string;
   adId: string;
   adGroup: string;
@@ -89,7 +89,7 @@ export interface Message {
 
 // Filter types
 export interface Filter {
-  id: string;
+  id: number;
   metric: string;
   operator: string;
   value: number | string[];
@@ -105,8 +105,8 @@ export type VariantType =
   | 'urgency';           // Time-sensitive language (future)
 
 export interface Variant {
-  id: string;                    // Variant UUID
-  originalAssetId: string;       // Reference to source Asset
+  id: number;                    // 10-digit integer ID
+  originalAssetId: number;       // Reference to source Asset
   variantText: string;           // Generated headline text
   variantType: VariantType;      // Strategy used for generation
   characterCount: number;        // Length of variantText
@@ -131,7 +131,7 @@ export interface AppState {
   // Data state (OLD - Epic 1-2)
   performanceData: PerformanceReport | null;
   loadingPerformanceReport: boolean;
-  selectedHeadlines: string[];
+  selectedHeadlines: number[];
 
   // Assets
   assets: Asset[];
@@ -141,12 +141,12 @@ export interface AppState {
   expandedCategories: string[]; // Category expansion state
 
   // Suggestions state
-  suggestions: Record<string, string>; // headlineId -> suggestion
-  loadingSuggestions: Record<string, boolean>;
+  suggestions: Record<number, string>; // headlineId -> suggestion
+  loadingSuggestions: Record<number, boolean>;
 
   // Variants (Epic 6 - NEW structure)
   generatedVariants: Variant[]; // All generated variants
-  selectedVariants: string[]; // IDs of selected variants
+  selectedVariants: number[]; // IDs of selected variants
   loadingVariants: boolean; // Loading state for variant generation
 
   // OLD - Variants (Path C - deprecated, keeping for compatibility)
@@ -158,7 +158,7 @@ export interface AppState {
   // UI state
   isConfirmationModalOpen: boolean;
   confirmationAction: 'apply' | 'test' | null;
-  confirmationHeadline: string | null;
+  confirmationHeadline: number | null;
   isLoading: boolean;
 }
 
@@ -168,17 +168,17 @@ export interface AppActions {
   setThresholds: (thresholds: ThresholdConfig) => void;
   setCurrentStep: (step: -1 | 0 | 1 | 2 | 3) => void;
   setCurrentTab: (tab: 'lowPerformers' | 'highPerformers') => void;
-  toggleHeadlineSelection: (id: string) => void;
-  setSelectedHeadlines: (ids: string[]) => void;
-  setSuggestion: (headlineId: string, suggestion: string) => void;
+  toggleHeadlineSelection: (id: number) => void;
+  setSelectedHeadlines: (ids: number[]) => void;
+  setSuggestion: (headlineId: number, suggestion: string) => void;
   addMessage: (message: Message) => void;
-  setLoadingSuggestion: (headlineId: string, loading: boolean) => void;
-  addVariant: (headlineId: string, variant: string) => void;
-  openConfirmationModal: (action: 'apply' | 'test', headlineId: string) => void;
+  setLoadingSuggestion: (headlineId: number, loading: boolean) => void;
+  addVariant: (headlineId: number, variant: string) => void;
+  openConfirmationModal: (action: 'apply' | 'test', headlineId: number) => void;
   closeConfirmationModal: () => void;
   addFilter: (filter: Filter) => void;
-  removeFilter: (filterId: string) => void;
-  updateFilter: (filterId: string, updates: Partial<Filter>) => void;
+  removeFilter: (filterId: number) => void;
+  updateFilter: (filterId: number, updates: Partial<Filter>) => void;
   clearAllFilters: () => void;
   nextStep: () => void;
   prevStep: () => void;
@@ -186,6 +186,6 @@ export interface AppActions {
   // Epic 6 - Variant actions
   setGeneratedVariants: (variants: Variant[]) => void;
   addGeneratedVariants: (variants: Variant[]) => void;
-  toggleVariantSelection: (variantId: string) => void;
+  toggleVariantSelection: (variantId: number) => void;
   setLoadingVariants: (loading: boolean) => void;
 }

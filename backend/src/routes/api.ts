@@ -5,12 +5,9 @@
 
 import { Router, Request, Response } from 'express';
 import { getHeadlines, getHeadlinesCount, isDataLoaded } from '../services/headlines.service';
-import { generateSuggestion, generateVariants, generateBrainstormStream } from '../services/openai.service';
-import { generateVariants as generateAssetVariants } from '../services/variants.service';
-import { sanitizeUserMessage } from '../utils/sanitizeUserMessage';
-import { extractSuggestions } from '../utils/extractSuggestions';
-import { getAssets, isAssetsDataLoaded } from '../services/assets.service';
 import { generateSuggestion, generateVariants } from '../services/openai.service';
+import { generateVariants as generateAssetVariants } from '../services/variants.service';
+import { getAssets, isAssetsDataLoaded } from '../services/assets.service';
 import { applyFilters, AssetFilters } from '../utils/filters';
 import { applySorting, SortableField, SortDirection } from '../utils/sorting';
 import { applyPagination } from '../utils/pagination';
@@ -385,7 +382,7 @@ router.post('/generate-variants', async (req: Request, res: Response) => {
     const result = await generateAssetVariants(assetIds, count);
 
     // Convert Map to plain object for JSON response
-    const response: Record<string, any[]> = {};
+    const response: Record<number, any[]> = {};
     result.forEach((variants, assetId) => {
       response[assetId] = variants;
     });
@@ -467,10 +464,9 @@ router.post('/categorize-ai', async (req: Request, res: Response) => {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
 
     console.error(`[${timestamp}] POST /api/categorize-ai 500 ${latency}ms`);
-    console.error(`[${timestamp}] POST /api/variants ${statusCode} ${latency}ms`);
     console.error('Error:', errorMessage);
 
-    res.status(statusCode).json({
+    res.status(500).json({
       error: errorMessage
     });
   }

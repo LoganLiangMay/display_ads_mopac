@@ -4,11 +4,11 @@ import type { HeadlineData } from '@/types';
 
 interface SuggestionsPanelProps {
   headlines: HeadlineData[];
-  suggestions: Record<string, string>;
-  loadingSuggestions: Record<string, boolean>;
-  onApply: (headlineId: string, suggestion: string) => void;
-  onCreateTest: (headlineId: string, suggestion: string) => void;
-  onGenerateVariants: (headlineId: string) => void;
+  suggestions: Record<number, string>;
+  loadingSuggestions: Record<number, boolean>;
+  onApply: (headlineId: number, suggestion: string) => void;
+  onCreateTest: (headlineId: number, suggestion: string) => void;
+  onGenerateVariants: (headlineId: number) => void;
   onDone: () => void;
 }
 

@@ -14,7 +14,7 @@ const openai = new OpenAI({
 // Headline interface matching architecture schema
 interface Headline {
   // Base fields (always present)
-  id: string; // Format: "hl_0001", "hl_0002", etc.
+  id: number; // 10-digit integer ID
   text: string; // Max 30 characters (Google Ads limit)
   impressions: number; // Range: 50-5000
   expected_impressions: number; // Proportional baseline this asset should get
@@ -237,8 +237,11 @@ function createHeadlineRecord(
   const expectedImpressions = impressions;
   const efficiencyMetric = (impressions / expectedImpressions) * 100;
 
+  // Generate 10-digit integer ID (range: 1000000000 to 9999999999)
+  const generatedId = 1000000000 + id;
+
   const headline: Headline = {
-    id: `hl_${String(id).padStart(4, "0")}`,
+    id: generatedId,
     text,
     impressions,
     expected_impressions: expectedImpressions,

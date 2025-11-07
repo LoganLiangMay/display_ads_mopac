@@ -29,7 +29,7 @@ export function Tooltip({ children, content, disabled = false }: TooltipProps) {
     onMouseEnter: handleMouseEnter,
     onMouseLeave: handleMouseLeave,
     ref: triggerRef
-  } as any);
+  } as React.HTMLAttributes<HTMLElement>);
 
   return (
     <>

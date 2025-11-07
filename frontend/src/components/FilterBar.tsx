@@ -9,7 +9,7 @@ import type { Filter } from '../types';
 interface FilterBarProps {
   activeFilters: Filter[];
   onAddFilter: (filter: Filter) => void;
-  onRemoveFilter: (filterId: string) => void;
+  onRemoveFilter: (filterId: number) => void;
   onClearAllFilters: () => void;
   filteredCount: number;
   totalCount: number;
@@ -56,7 +56,7 @@ export default function FilterBar({
       : undefined;
 
     const newFilter: Filter = {
-      id: `${selectedMetric}-${Date.now()}`,
+      id: Date.now(),
       metric: selectedMetric,
       operator,
       value: parseFloat(value) || 0,
@@ -85,10 +85,10 @@ export default function FilterBar({
           {isDropdownOpen && (
             <>
               <div
-                className="fixed inset-0 z-10"
+                className="fixed inset-0 z-30"
                 onClick={() => setIsDropdownOpen(false)}
               />
-              <div className="absolute top-full left-0 mt-1 w-[160px] bg-white border border-[#dadce0] rounded-md shadow-lg z-20 py-1">
+              <div className="absolute top-full left-0 mt-1 w-[160px] bg-white border border-[#dadce0] rounded-md shadow-lg z-40 py-1">
                 {AVAILABLE_METRICS.map((metric) => (
                   <button
                     key={metric}

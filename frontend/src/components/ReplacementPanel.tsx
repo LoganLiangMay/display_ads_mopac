@@ -5,15 +5,15 @@ import type { HeadlineData } from "@/types";
 
 interface ReplacementPanelProps {
   selectedHeadlines: HeadlineData[];
-  suggestions: Record<string, string>;
-  loadingSuggestions: Record<string, boolean>;
+  suggestions: Record<number, string>;
+  loadingSuggestions: Record<number, boolean>;
   onBack: () => void;
-  onApply: (headlineId: string, suggestion: string) => void;
-  onCreateTest: (headlineId: string, suggestion: string) => void;
-  onGenerateVariants: (headlineId: string) => void;
+  onApply: (headlineId: number, suggestion: string) => void;
+  onCreateTest: (headlineId: number, suggestion: string) => void;
+  onGenerateVariants: (headlineId: number) => void;
   onDone: () => void;
-  setSuggestion: (headlineId: string, suggestion: string) => void;
-  setLoadingSuggestion: (headlineId: string, loading: boolean) => void;
+  setSuggestion: (headlineId: number, suggestion: string) => void;
+  setLoadingSuggestion: (headlineId: number, loading: boolean) => void;
 }
 
 /**

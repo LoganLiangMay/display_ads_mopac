@@ -22,7 +22,7 @@
  */
 export interface Asset {
   // Identity
-  id: string;                    // UUID
+  id: number;                    // 10-digit integer ID
   assetText: string;             // Headline text (max 30 chars for Google Ads)
   assetType: 'Headline' | 'Description';  // Asset type (MVP: Headline only)
 

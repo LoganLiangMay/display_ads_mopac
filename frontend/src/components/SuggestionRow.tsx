@@ -6,9 +6,9 @@ interface SuggestionRowProps {
   headline: HeadlineData;
   suggestion: string | undefined;
   isLoading: boolean;
-  onApply: (headlineId: string, suggestion: string) => void;
-  onCreateTest: (headlineId: string, suggestion: string) => void;
-  onGenerateVariants: (headlineId: string) => void;
+  onApply: (headlineId: number, suggestion: string) => void;
+  onCreateTest: (headlineId: number, suggestion: string) => void;
+  onGenerateVariants: (headlineId: number) => void;
 }
 
 export default function SuggestionRow({
