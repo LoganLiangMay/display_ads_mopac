@@ -7,6 +7,8 @@ import {
   TableHead,
   TableCell,
 } from '@/components/ui/table';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import type { Asset } from '@/types';
 
 type SortDirection = 'asc' | 'desc';
@@ -27,9 +29,40 @@ export function BalanceSheetTable({
   const [sortColumn, setSortColumn] = useState<keyof Asset>(currentSortColumn);
   const [sortDirection, setSortDirection] = useState<SortDirection>(currentSortDirection);
 
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(50);
+
+  // Filter state
+  const [filters, setFilters] = useState<Record<string, string>>({});
+
+  // Apply filters
+  const filteredAssets = useMemo(() => {
+    return assets.filter((asset) => {
+      return Object.entries(filters).every(([key, value]) => {
+        if (!value) return true;
+
+        const assetValue = asset[key as keyof Asset];
+        if (assetValue === null || assetValue === undefined) return false;
+
+        // Case-insensitive partial match for strings
+        if (typeof assetValue === 'string') {
+          return assetValue.toLowerCase().includes(value.toLowerCase());
+        }
+
+        // Exact match for numbers (or could implement range filters)
+        if (typeof assetValue === 'number') {
+          return assetValue.toString().includes(value);
+        }
+
+        return true;
+      });
+    });
+  }, [assets, filters]);
+
   // Sort assets based on current sort column and direction
   const sortedAssets = useMemo(() => {
-    const sorted = [...assets].sort((a, b) => {
+    const sorted = [...filteredAssets].sort((a, b) => {
       const aValue = a[sortColumn];
       const bValue = b[sortColumn];
 
@@ -50,7 +83,13 @@ export function BalanceSheetTable({
     });
 
     return sorted;
-  }, [assets, sortColumn, sortDirection]);
+  }, [filteredAssets, sortColumn, sortDirection]);
+
+  // Pagination
+  const totalPages = Math.ceil(sortedAssets.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedAssets = sortedAssets.slice(startIndex, endIndex);
 
   const handleSort = (column: keyof Asset) => {
     const newDirection: SortDirection =
@@ -64,6 +103,14 @@ export function BalanceSheetTable({
     }
   };
 
+  const handleFilterChange = (column: string, value: string) => {
+    setFilters((prev) => ({
+      ...prev,
+      [column]: value,
+    }));
+    setCurrentPage(1); // Reset to first page when filtering
+  };
+
   const formatValue = (value: Asset[keyof Asset], column: keyof Asset): string => {
     if (value === null || value === undefined) return '--';
 
@@ -73,7 +120,8 @@ export function BalanceSheetTable({
     }
 
     // Format currency
-    if (column === 'cpc' || column === 'cpa' || column === 'revenue' || column === 'spend') {
+    if (column === 'cpc' || column === 'cpa' || column === 'revenue' || column === 'cost' ||
+        column === 'costPerConversion' || column === 'revenuePerConversion') {
       return `$${Number(value).toFixed(2)}`;
     }
 
@@ -94,11 +142,15 @@ export function BalanceSheetTable({
     if (!active) {
       return null;
     }
-    return <span className="ml-1 text-xs">{direction === 'asc' ? '(asc)' : '(desc)'}</span>;
+    return <span className="ml-1 text-xs">{direction === 'asc' ? '▲' : '▼'}</span>;
   };
 
-  const columns: Array<{ key: keyof Asset; label: string; align?: 'left' | 'right' }> = [
-    { key: 'text', label: 'Asset Text', align: 'left' },
+  const columns: Array<{ key: keyof Asset; label: string; align?: 'left' | 'right' | 'center' }> = [
+    { key: 'assetText', label: 'Asset Text', align: 'left' },
+    { key: 'pinPosition', label: 'Pin', align: 'center' },
+    { key: 'campaign', label: 'Campaign', align: 'left' },
+    { key: 'adGroup', label: 'Ad Group', align: 'left' },
+    { key: 'adId', label: 'Ad ID', align: 'left' },
     { key: 'impressions', label: 'Impressions', align: 'right' },
     { key: 'clicks', label: 'Clicks', align: 'right' },
     { key: 'ctr', label: 'CTR', align: 'right' },
@@ -106,78 +158,173 @@ export function BalanceSheetTable({
     { key: 'cvr', label: 'CVR', align: 'right' },
     { key: 'cpc', label: 'CPC', align: 'right' },
     { key: 'cpa', label: 'CPA', align: 'right' },
+    { key: 'costPerConversion', label: 'Cost/Conv', align: 'right' },
+    { key: 'revenuePerConversion', label: 'Rev/Conv', align: 'right' },
     { key: 'revenue', label: 'Revenue', align: 'right' },
-    { key: 'spend', label: 'Cost', align: 'right' },
+    { key: 'cost', label: 'Cost', align: 'right' },
     { key: 'roas', label: 'ROAS', align: 'right' },
-    { key: 'adGroup', label: 'Ad Group', align: 'left' },
-    { key: 'adId', label: 'Ad ID', align: 'left' },
   ];
 
   return (
-    <div className="w-full border border-gray-200 rounded-lg flex flex-col" style={{ height: 'calc(100vh - 280px)' }}>
-      <div className="flex-1 overflow-x-auto overscroll-x-contain [&::-webkit-scrollbar]:h-3 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:hover:bg-gray-500">
-        <div className="h-full overflow-y-scroll [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:hover:bg-gray-500" style={{ minWidth: '1600px' }}>
-          <Table className="w-full table-fixed" style={{ minWidth: '1600px' }}>
-        <TableHeader>
-          <TableRow className="bg-white border-b-2 border-gray-200">
-            {columns.map((column, index) => (
-              <TableHead
-                key={String(column.key)}
-                className={`cursor-pointer hover:bg-gray-200/50 whitespace-nowrap px-6 py-3 text-xs font-medium text-gray-700 ${
-                  column.align === 'right' ? 'text-right' : 'text-left'
-                } ${
-                  index === 0
-                    ? 'sticky left-0 z-20 bg-white border-r-2 border-gray-300'
-                    : index > 0
-                    ? 'bg-white border-r border-gray-200'
-                    : 'bg-white'
-                }`}
-                style={index === 0 ? { width: '300px' } : { width: '160px' }}
-                onClick={() => handleSort(column.key)}
-              >
-                <div className="flex items-center justify-between">
-                  <span>{column.label}</span>
-                  <SortIcon
-                    active={sortColumn === column.key}
-                    direction={sortDirection}
-                  />
-                </div>
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {sortedAssets.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={columns.length} className="text-center py-8 text-gray-500">
-                No assets found
-              </TableCell>
+    <div className="w-full flex flex-col">
+      {/* Pagination info and controls at top */}
+      <div className="flex items-center justify-between mb-4">
+        <div className="text-sm text-gray-600">
+          Showing {startIndex + 1}-{Math.min(endIndex, sortedAssets.length)} of {sortedAssets.length} assets
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-gray-600">Items per page:</span>
+          <select
+            value={itemsPerPage}
+            onChange={(e) => {
+              setItemsPerPage(Number(e.target.value));
+              setCurrentPage(1);
+            }}
+            className="border border-gray-300 rounded px-2 py-1 text-sm"
+          >
+            <option value={50}>50</option>
+            <option value={100}>100</option>
+            <option value={200}>200</option>
+            <option value={500}>500</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="w-full border border-gray-200 rounded-lg flex flex-col" style={{ height: 'calc(100vh - 340px)' }}>
+        <div className="flex-1 overflow-x-auto overscroll-x-contain [&::-webkit-scrollbar]:h-3 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:hover:bg-gray-500">
+          <div className="h-full overflow-y-scroll [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:hover:bg-gray-500" style={{ minWidth: '2400px' }}>
+            <Table className="w-full table-fixed" style={{ minWidth: '2400px' }}>
+          <TableHeader>
+            {/* Header row with column names */}
+            <TableRow className="bg-white border-b border-gray-200">
+              {columns.map((column, index) => (
+                <TableHead
+                  key={String(column.key)}
+                  className={`cursor-pointer hover:bg-gray-200/50 whitespace-nowrap px-4 py-2 text-xs font-medium text-gray-700 ${
+                    column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left'
+                  } ${
+                    index === 0
+                      ? 'sticky left-0 z-20 bg-white border-r-2 border-gray-300'
+                      : index > 0
+                      ? 'bg-white border-r border-gray-200'
+                      : 'bg-white'
+                  }`}
+                  style={index === 0 ? { width: '300px' } : { width: '160px' }}
+                  onClick={() => handleSort(column.key)}
+                >
+                  <div className="flex items-center justify-between">
+                    <span>{column.label}</span>
+                    <SortIcon
+                      active={sortColumn === column.key}
+                      direction={sortDirection}
+                    />
+                  </div>
+                </TableHead>
+              ))}
             </TableRow>
-          ) : (
-            sortedAssets.map((asset) => (
-              <TableRow key={asset.id} className="hover:bg-[#EEEEEE] group bg-white border-b border-gray-100">
-                {columns.map((column, index) => (
-                  <TableCell
-                    key={`${asset.id}-${String(column.key)}`}
-                    className={`whitespace-nowrap px-6 py-4 text-sm text-gray-900 ${
-                      column.align === 'right' ? 'text-right' : 'text-left'
-                    } ${
-                      index === 0
-                        ? 'sticky left-0 z-10 bg-white group-hover:bg-[#EEEEEE] border-r-2 border-gray-300'
-                        : index > 0
-                        ? 'bg-white group-hover:bg-[#EEEEEE] border-r border-gray-200'
-                        : 'bg-white group-hover:bg-[#EEEEEE]'
-                    }`}
-                    style={index === 0 ? { width: '300px' } : { width: '160px' }}
-                  >
-                    {formatValue(asset[column.key], column.key)}
-                  </TableCell>
-                ))}
+            {/* Filter row */}
+            <TableRow className="bg-gray-50 border-b-2 border-gray-200">
+              {columns.map((column, index) => (
+                <TableHead
+                  key={`filter-${String(column.key)}`}
+                  className={`px-4 py-2 ${
+                    index === 0
+                      ? 'sticky left-0 z-20 bg-gray-50 border-r-2 border-gray-300'
+                      : index > 0
+                      ? 'bg-gray-50 border-r border-gray-200'
+                      : 'bg-gray-50'
+                  }`}
+                  style={index === 0 ? { width: '300px' } : { width: '160px' }}
+                >
+                  <Input
+                    placeholder="Filter..."
+                    value={filters[column.key] || ''}
+                    onChange={(e) => handleFilterChange(column.key, e.target.value)}
+                    className="h-7 text-xs bg-white"
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {paginatedAssets.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={columns.length} className="text-center py-8 text-gray-500">
+                  No assets found
+                </TableCell>
               </TableRow>
-            ))
-          )}
-        </TableBody>
-          </Table>
+            ) : (
+              paginatedAssets.map((asset) => (
+                <TableRow key={asset.id} className="hover:bg-[#EEEEEE] group bg-white border-b border-gray-100">
+                  {columns.map((column, index) => (
+                    <TableCell
+                      key={`${asset.id}-${String(column.key)}`}
+                      className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 ${
+                        column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left'
+                      } ${
+                        index === 0
+                          ? 'sticky left-0 z-10 bg-white group-hover:bg-[#EEEEEE] border-r-2 border-gray-300'
+                          : index > 0
+                          ? 'bg-white group-hover:bg-[#EEEEEE] border-r border-gray-200'
+                          : 'bg-white group-hover:bg-[#EEEEEE]'
+                      }`}
+                      style={index === 0 ? { width: '300px' } : { width: '160px' }}
+                    >
+                      {formatValue(asset[column.key], column.key)}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+            </Table>
+          </div>
+        </div>
+      </div>
+
+      {/* Pagination controls at bottom */}
+      <div className="flex items-center justify-between mt-4">
+        <div className="text-sm text-gray-600">
+          Page {currentPage} of {totalPages}
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCurrentPage(1)}
+            disabled={currentPage === 1}
+          >
+            First
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+            disabled={currentPage === 1}
+          >
+            Previous
+          </Button>
+          <span className="text-sm text-gray-600 px-2">
+            {currentPage} / {totalPages}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+            disabled={currentPage === totalPages}
+          >
+            Next
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCurrentPage(totalPages)}
+            disabled={currentPage === totalPages}
+          >
+            Last
+          </Button>
         </div>
       </div>
     </div>

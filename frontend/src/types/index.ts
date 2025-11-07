@@ -35,26 +35,32 @@ export interface HeadlineData {
   roas?: number | null;
 }
 
-// Asset data structure with rich metrics support (currently in use)
+// Asset data structure with rich metrics support (FR2 - Story 4.3)
 export interface Asset {
+  // Identity
   id: number;
-  text: string;
-  adId: string;
-  adGroup: string;
+  assetText: string;
+  assetType: 'Headline' | 'Description';
+
+  // Performance Metrics (all FR2 columns)
   impressions: number;
-  opportunities: number;  // expected_impressions from backend
-  efficiency: number;      // efficiency_metric from backend
-  hasRichMetrics: boolean;
-  // Rich Metrics (optional, null when hasRichMetrics: false)
-  clicks?: number | null;
-  conversions?: number | null;
-  ctr?: number | null; // Click-Through Rate (%)
-  cvr?: number | null; // Conversion Rate (%)
-  cpc?: number | null; // Cost Per Click ($)
-  cpa?: number | null; // Cost Per Acquisition ($)
-  revenue?: number | null;
-  spend?: number | null;
-  roas?: number | null; // Return on Ad Spend
+  clicks: number;
+  ctr: number;
+  conversions: number;
+  cvr: number;
+  cpc: number;
+  cpa: number;
+  costPerConversion: number;
+  revenuePerConversion: number;
+  revenue: number;
+  cost: number;
+  roas: number;
+
+  // Metadata (FR2 identifiers)
+  pinPosition: number | null;
+  campaign: string;
+  adGroup: string;
+  adId: string;
 }
 
 export interface PerformanceReport {

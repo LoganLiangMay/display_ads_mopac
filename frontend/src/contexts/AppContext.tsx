@@ -301,27 +301,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // Transform backend data to frontend Asset format
         const assets: Asset[] = data.headlines.map((hl: BackendHeadline) => ({
           id: hl.id,
-          text: hl.text,
-          adId: hl.id, // Use headline ID as adId for now
+          assetText: hl.text,
+          assetType: 'Headline' as const,
+          adId: String(hl.id), // Use headline ID as adId for now
           adGroup: hl.category, // Use category as adGroup for now
+          campaign: 'Campaign 1', // Placeholder
+          pinPosition: null, // Placeholder
           impressions: hl.impressions,
-          opportunities: hl.expected_impressions,
-          efficiency: hl.efficiency_metric,
-          hasRichMetrics: hl.hasRichMetrics,
-          clicks: hl.clicks ?? null,
-          conversions: hl.conversions ?? null,
-          ctr: hl.ctr ?? null,
-          cvr: hl.cvr ?? null,
-          cpc: hl.cpc ?? null,
-          cpa: hl.cpa ?? null,
-          revenue: hl.revenue ?? null,
-          spend: hl.spend ?? null,
-          roas: hl.roas ?? null,
+          clicks: hl.clicks ?? 0,
+          ctr: hl.ctr ?? 0,
+          conversions: hl.conversions ?? 0,
+          cvr: hl.cvr ?? 0,
+          cpc: hl.cpc ?? 0,
+          cpa: hl.cpa ?? 0,
+          costPerConversion: hl.cpa ?? 0, // Using cpa as placeholder
+          revenuePerConversion: 0, // Placeholder
+          revenue: hl.revenue ?? 0,
+          cost: hl.spend ?? 0,
+          roas: hl.roas ?? 0,
         }));
 
         console.log('📊 Loaded data:', {
           totalAssets: assets.length,
-          sampleAssets: assets.slice(0, 5).map(a => ({ id: a.id, text: a.text }))
+          sampleAssets: assets.slice(0, 5).map(a => ({ id: a.id, text: a.assetText }))
         });
 
         dispatch({
