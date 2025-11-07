@@ -165,55 +165,118 @@ so that I can use my domain expertise to override algorithmic suggestions when a
 
 ---
 
-## Story 8.6: Fix Filtering Bugs
+## Story 8.6: Temperature Control Slider for Variant Generation
 As a user,
-I want filtering to work correctly without bugs,
-so that I can reliably filter assets by any column.
+I want to control how much variance the system introduces when generating headline variants,
+so that I can balance between conservative modifications and creative alternatives based on my campaign needs.
 
 **Acceptance Criteria**:
-1. Identify and document existing filter bugs
-2. Fix filter logic (backend or frontend)
-3. Test filtering on all existing columns
-4. Filters execute in <500ms (NFR2)
+1. Add temperature slider UI control to variant generation panel:
+   - Visual slider with range 0.0 to 1.0 (displayed as 0-100%)
+   - Default value: 0.7 (70% - balanced creativity)
+   - Three preset labels: "Conservative" (0.3), "Balanced" (0.7), "Creative" (1.0)
+   - Real-time preview of temperature value
+2. Temperature parameter definition:
+   - Low (0.0-0.4): Minimal changes, preserve original structure and tone
+   - Medium (0.5-0.7): Balanced variation, moderate creative adjustments
+   - High (0.8-1.0): Maximum creativity, significant reformulations
+3. Pass temperature value to OpenAI API calls:
+   - Update `generateAssetVariants()` to accept temperature parameter
+   - Pass to OpenAI `temperature` field in API request
+   - Store temperature value in Variant metadata
+4. Update variant generation prompts with temperature-aware instructions:
+   - Low temp: "Make minimal changes while preserving the core message and structure"
+   - Medium temp: "Create balanced variations that maintain intent but explore different phrasing"
+   - High temp: "Generate creative alternatives that reimagine the message with fresh approaches"
+5. Persist user's temperature preference:
+   - Store in localStorage/session state
+   - Remember last-used value across sessions
+   - Allow per-asset temperature override
+6. Display temperature value in variant preview:
+   - Show temperature used to generate each variant
+   - Include in variant metadata output
+7. Add informational tooltip explaining temperature impact:
+   - Examples of low vs high temperature outputs
+   - Use case guidance (when to use each setting)
 
 **Integration Verification**:
-- IV1: Filters work on Asset Text, Asset Type, all metrics
-- IV2: No console errors during filtering
-- IV3: Filter results are accurate
+- IV1: Slider updates temperature value in real-time
+- IV2: Temperature parameter correctly passed to OpenAI API
+- IV3: Low temperature produces conservative variants (minimal changes)
+- IV4: High temperature produces creative variants (significant reformulations)
+- IV5: Temperature value persists across user sessions
+- IV6: Variants display temperature metadata
+- IV7: Tooltip provides clear guidance on temperature usage
 
----
+**Technical Notes**:
+- OpenAI temperature range: 0.0 to 2.0 (but 0.0-1.0 recommended for production)
+- Current hardcoded value: 0.8 in `openai.service.ts:479`
+- Affects all variant generation strategies (marginal-tweak, emotional, benefit-focused)
+- Does NOT affect suggestion generation (separate use case with fixed temperature)
 
-## Story 8.7: Address Performance Issues
-As a user,
-I want the balance sheet to load quickly,
-so that I can work efficiently with existing data.
+**Implementation Strategy - Prompt Strategy Library**:
+As of the marginal-tweak refactor, we now have a library of different prompt strategies that can be leveraged for temperature control:
 
-**Acceptance Criteria**:
-1. Balance sheet loads existing assets in <2 seconds (NFR1)
-2. Implement pagination or virtualization if needed
-3. Optimize rendering performance
+1. **Marginal-Tweak Strategy** (Current Default)
+   - Location: `MARGINAL_TWEAK_VARIANT_PROMPT` in `prompts.service.ts`
+   - Focus: Small word swaps, ~5% changes (e.g., "Buy Now" → "Order Now")
+   - Best for: Conservative A/B testing, minimal risk
+   - Maps to: Low-Medium temperature (0.3-0.7)
 
-**Integration Verification**:
-- IV1: Initial load meets NFR1
-- IV2: Scrolling is smooth (virtualization working)
-- IV3: No memory leaks
+2. **Emotional Strategy** (Available, not default)
+   - Location: `EMOTIONAL_VARIANT_PROMPT` in `prompts.service.ts`
+   - Focus: Urgency, FOMO, emotional appeal
+   - Best for: Driving action, creating scarcity
+   - Maps to: Medium-High temperature (0.7-0.9)
 
----
+3. **Benefit-Focused Strategy** (Available, not default)
+   - Location: `BENEFIT_FOCUSED_VARIANT_PROMPT` in `prompts.service.ts`
+   - Focus: Clear value proposition, "What's in it for me?"
+   - Best for: Feature/value testing
+   - Maps to: Medium temperature (0.6-0.8)
 
-## Story 8.8: Manual Testing & Bug Triage
-As a developer,
-I want to manually test all existing features and fix critical bugs,
-so that the base is stable before adding new features.
+4. **Generic Variants** (Old system, legacy)
+   - Location: `VARIANTS_PROMPT` in `prompts.service.ts`
+   - Focus: 5 marginal variations in one call
+   - Used by: `/api/variants` endpoint (consider deprecating)
+   - Maps to: Medium temperature (0.7-0.8)
 
-**Acceptance Criteria**:
-1. Create manual testing checklist
-2. Test all existing user flows
-3. Fix critical bugs found during testing
-4. Document known issues for post-MVP
+**Temperature Slider Implementation Options**:
 
-**Integration Verification**:
-- IV1: Existing user flows complete without errors
-- IV2: Edge cases handled gracefully (no data, API errors, etc.)
-- IV3: Known issues documented
+**Option A: Temperature + Fixed Strategy** (Simpler)
+- User selects temperature (0.0-1.0)
+- Always use marginal-tweak strategy
+- Temperature controls how conservative/creative the word swaps are
+- Pros: Simple UX, consistent strategy
+- Cons: Less explicit control over variant type
+
+**Option B: Strategy Selection + Temperature** (More Control)
+- User selects strategy (marginal/emotional/benefit)
+- User selects temperature for that strategy
+- Each strategy has recommended temperature range
+- Pros: Maximum control, explicit intent
+- Cons: More complex UX, potential confusion
+
+**Option C: Preset Modes** (Best UX?)
+- "Conservative" → marginal-tweak at temp 0.3
+- "Balanced" → marginal-tweak at temp 0.7
+- "Creative" → emotional at temp 0.9
+- User can customize if desired
+- Pros: Easy to understand, good defaults
+- Cons: Less granular control
+
+**Current Status**:
+- All variant generation now uses marginal-tweak by default
+- Other prompts (emotional, benefit-focused) preserved for future temperature slider
+- Both `/api/variants` (5 variants) and `/api/generate-variants` (3 variants per asset) use marginal adjustments
+- Test scripts in `backend/scripts/test-variants-*.ts` validate marginal-tweak approach
+
+**Next Steps for Implementation**:
+1. Decide on temperature slider UX approach (Option A/B/C)
+2. Add temperature parameter to API endpoints
+3. Build UI slider component
+4. Map temperature to prompt strategy selection
+5. Store user preference in localStorage
+6. Add temperature to variant metadata
 
 ---

@@ -59,7 +59,7 @@ export async function generateVariants(
  * @returns Array of 3 marginal-tweak variants
  * @throws Error if generation fails
  */
-async function generateVariantsForAsset(headline: Headline): Promise<Variant[]> {
+export async function generateVariantsForAsset(headline: Headline): Promise<Variant[]> {
   const assetText = headline.text;
 
   // Generate 3 marginal-tweak variant texts using OpenAI
