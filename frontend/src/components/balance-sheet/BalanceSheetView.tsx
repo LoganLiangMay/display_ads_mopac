@@ -41,9 +41,7 @@ export function BalanceSheetView() {
 
   const handleModalContinue = async (metric: OptimizationMetric) => {
     try {
-      // TODO: Replace hardcoded URL with environment variable (violates coding standards)
-      // Should use: const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
-      const response = await fetch("http://localhost:3001/api/suggestions", {
+      const response = await fetch("/api/suggestions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
