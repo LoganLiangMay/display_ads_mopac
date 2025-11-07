@@ -58,14 +58,16 @@ export function BalanceSheetView() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          assetIds: selectedAssetIds.map(id => id.toString()),
+          assetIds: selectedAssetIds.map((id) => id.toString()),
           optimizationMetric: metric,
         }),
       });
 
       if (!response.ok) {
         const errorText = await response.text();
-        throw new Error(`Failed to fetch suggestions: ${response.status} ${errorText}`);
+        throw new Error(
+          `Failed to fetch suggestions: ${response.status} ${errorText}`
+        );
       }
 
       const suggestions = await response.json();
@@ -76,27 +78,30 @@ export function BalanceSheetView() {
 
       // Store suggestions in AppContext
       // API returns array of { assetId, suggestion, metrics } - convert to Record<number, SuggestionData>
-      const suggestionsMap: Record<number, import("@/types").SuggestionData> = {};
+      const suggestionsMap: Record<number, import("@/types").SuggestionData> =
+        {};
       if (Array.isArray(suggestions)) {
-        suggestions.forEach((item: {
-          assetId: string;
-          suggestion: string;
-          metrics: {
-            impressions: number;
-            clicks: number;
-            ctr: number;
-            conversions: number;
-            cvr: number;
-            revenue: number;
-            roas: number;
-          } | null;
-        }) => {
-          const assetId = parseInt(item.assetId, 10);
-          suggestionsMap[assetId] = {
-            text: item.suggestion,
-            metrics: item.metrics
-          };
-        });
+        suggestions.forEach(
+          (item: {
+            assetId: string;
+            suggestion: string;
+            metrics: {
+              impressions: number;
+              clicks: number;
+              ctr: number;
+              conversions: number;
+              cvr: number;
+              revenue: number;
+              roas: number;
+            } | null;
+          }) => {
+            const assetId = parseInt(item.assetId, 10);
+            suggestionsMap[assetId] = {
+              text: item.suggestion,
+              metrics: item.metrics,
+            };
+          }
+        );
       }
       actions.setBulkSuggestions(suggestionsMap);
 
@@ -105,11 +110,14 @@ export function BalanceSheetView() {
       actions.nextStep();
 
       toast.success("Suggestions generated", {
-        description: `Generated ${Object.keys(suggestionsMap).length} replacement suggestions`,
+        description: `Generated ${
+          Object.keys(suggestionsMap).length
+        } replacement suggestions`,
       });
     } catch (error) {
       console.error("Error fetching suggestions:", error);
-      const errorMessage = error instanceof Error ? error.message : "Failed to fetch suggestions";
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to fetch suggestions";
       toast.error("Error", {
         description: errorMessage,
       });
@@ -147,7 +155,8 @@ export function BalanceSheetView() {
       // TODO: Refresh assets data (for now, just clear selection since it's mock)
     } catch (error) {
       // Show error toast
-      const errorMessage = error instanceof Error ? error.message : "Failed to delete assets";
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to delete assets";
       toast.error("Error", {
         description: errorMessage,
       });
@@ -177,7 +186,7 @@ export function BalanceSheetView() {
         <div className="flex justify-between items-start">
           <div>
             <h1 className="text-2xl font-semibold text-gray-900">
-              Copy Refresher
+              Headline Report
             </h1>
             <p className="text-sm text-gray-600 mt-1">
               View and filter asset performance data
@@ -211,7 +220,7 @@ export function BalanceSheetView() {
           className="bg-red-600 hover:bg-red-700 text-white"
         >
           <Trash2 className="w-4 h-4 mr-2" />
-          Delete
+          Delete Headlines
         </Button>
       </div>
 
@@ -226,7 +235,7 @@ export function BalanceSheetView() {
       <DeleteConfirmationModal
         open={deleteModalOpen}
         onOpenChange={setDeleteModalOpen}
-        selectedAssets={getSelectedAssets().map(asset => ({
+        selectedAssets={getSelectedAssets().map((asset) => ({
           id: asset.id,
           adId: asset.adId.toString(),
           adGroup: asset.adGroup,

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import SelectedHeadlinesPanel from "./SelectedHeadlinesPanel";
 import SuggestionsPanel from "./SuggestionsPanel";
 import ActionButtons from "./ActionButtons";
@@ -46,6 +46,10 @@ export default function ReplacementPanel({
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(50);
+
+  // Refs for scroll synchronization
+  const leftPanelRef = useRef<HTMLDivElement>(null);
+  const rightPanelRef = useRef<HTMLDivElement>(null);
 
   // Pagination calculation
   const totalPages = Math.ceil(selectedHeadlines.length / itemsPerPage);
@@ -169,6 +173,36 @@ export default function ReplacementPanel({
     }
   }, [selectedHeadlines.length, onBack]);
 
+  // Synchronize vertical scroll between panels
+  useEffect(() => {
+    const leftPanel = leftPanelRef.current;
+    const rightPanel = rightPanelRef.current;
+
+    if (!leftPanel || !rightPanel) return;
+
+    let isSyncing = false;
+
+    const syncScroll = (source: HTMLDivElement, target: HTMLDivElement) => {
+      if (isSyncing) return;
+      isSyncing = true;
+      target.scrollTop = source.scrollTop;
+      requestAnimationFrame(() => {
+        isSyncing = false;
+      });
+    };
+
+    const handleLeftScroll = () => syncScroll(leftPanel, rightPanel);
+    const handleRightScroll = () => syncScroll(rightPanel, leftPanel);
+
+    leftPanel.addEventListener('scroll', handleLeftScroll);
+    rightPanel.addEventListener('scroll', handleRightScroll);
+
+    return () => {
+      leftPanel.removeEventListener('scroll', handleLeftScroll);
+      rightPanel.removeEventListener('scroll', handleRightScroll);
+    };
+  }, []);
+
   return (
     <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden">
       {/* Loading Overlay */}
@@ -250,29 +284,35 @@ export default function ReplacementPanel({
           </div>
         </div>
 
-        {/* Single Unified Scroll Container - Only vertical scroll */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400">
-          <div className="flex">
-            <div className="w-[50vw] border-r border-gray-200">
-              <SelectedHeadlinesPanel
-                headlines={paginatedHeadlines}
-                onBack={onBack}
-                selectedRows={selectedRows}
-                onSelectRow={setSelectedRows}
-              />
-            </div>
+        {/* Split Panel Container - Each panel scrolls independently */}
+        <div className="flex-1 flex min-h-0">
+          {/* Left Panel - Independent horizontal scroll, synced vertical scroll */}
+          <div
+            ref={leftPanelRef}
+            className="w-[50vw] border-r border-gray-200 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
+          >
+            <SelectedHeadlinesPanel
+              headlines={paginatedHeadlines}
+              onBack={onBack}
+              selectedRows={selectedRows}
+              onSelectRow={setSelectedRows}
+            />
+          </div>
 
-            <div className="w-[50vw]">
-              <SuggestionsPanel
-                headlines={paginatedHeadlines}
-                suggestions={suggestions}
-                loadingSuggestions={loadingSuggestions}
-                onApply={onApply}
-                onCreateTest={onCreateTest}
-                onGenerateVariants={onGenerateVariants}
-                onDone={onDone}
-              />
-            </div>
+          {/* Right Panel - Independent horizontal scroll, synced vertical scroll */}
+          <div
+            ref={rightPanelRef}
+            className="w-[50vw] overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
+          >
+            <SuggestionsPanel
+              headlines={paginatedHeadlines}
+              suggestions={suggestions}
+              loadingSuggestions={loadingSuggestions}
+              onApply={onApply}
+              onCreateTest={onCreateTest}
+              onGenerateVariants={onGenerateVariants}
+              onDone={onDone}
+            />
           </div>
         </div>
       </div>

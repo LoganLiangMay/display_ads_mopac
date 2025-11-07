@@ -64,7 +64,12 @@ export async function deleteAssets(assetIds: number[] | string[]): Promise<{
  */
 export async function generateVariants(assetIds: number[]): Promise<Variant[]> {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+  // Extended timeout for large batches: ~2 seconds per asset (conservative estimate)
+  // For 2000 assets, this allows up to ~67 minutes
+  const timeoutMs = Math.max(300000, assetIds.length * 2000); // Minimum 5 minutes
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  console.log(`🔄 Generating variants for ${assetIds.length} assets (timeout: ${Math.round(timeoutMs / 1000)}s)`);
 
   try {
     const response = await fetch('/api/generate-variants', {

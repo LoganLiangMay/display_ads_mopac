@@ -48,14 +48,14 @@ export function formatVariantsOutput(
 
 /**
  * Format multiple assets with their variants
- * 
+ *
  * @param variantsMap - Map of asset ID to variants
  * @param originalsMap - Map of asset ID to original text
  * @returns Array of formatted variant outputs
  */
 export function formatMultipleVariants(
-  variantsMap: Map<string, Variant[]>,
-  originalsMap: Map<string, string>
+  variantsMap: Map<number, Variant[]>,
+  originalsMap: Map<number, string>
 ): VariantOutput[] {
   const results: VariantOutput[] = [];
 

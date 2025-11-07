@@ -1,8 +1,8 @@
-import { useState } from 'react';
-import { Button } from './ui/button';
-import FilterChip from './FilterChip';
-import FilterConfigModal from './FilterConfigModal';
-import type { Filter } from '../types';
+import { useState } from "react";
+import { Button } from "./ui/button";
+import FilterChip from "./FilterChip";
+import FilterConfigModal from "./FilterConfigModal";
+import type { Filter } from "../types";
 
 interface FilterBarProps {
   activeFilters: Filter[];
@@ -14,16 +14,16 @@ interface FilterBarProps {
 }
 
 const AVAILABLE_METRICS = [
-  'Impressions',
-  'Clicks',
-  'Conversions',
-  'CTR',
-  'ROAS',
-  'CVR',
-  'CPC',
-  'CPA',
-  'Revenue',
-  'Spend',
+  "Impressions",
+  "Clicks",
+  "Conversions",
+  "CTR",
+  "ROAS",
+  "CVR",
+  "CPC",
+  "CPA",
+  "Revenue",
+  "Spend",
 ];
 
 export default function FilterBar({
@@ -47,10 +47,10 @@ export default function FilterBar({
   const handleApplyFilter = (operator: string, value: string) => {
     if (!selectedMetric) return;
 
-    const unit = ['Efficiency', 'CTR', 'CVR'].includes(selectedMetric)
-      ? '%'
-      : ['CPC', 'CPA', 'Revenue', 'Spend'].includes(selectedMetric)
-      ? '$'
+    const unit = ["Efficiency", "CTR", "CVR"].includes(selectedMetric)
+      ? "%"
+      : ["CPC", "CPA", "Revenue", "Spend"].includes(selectedMetric)
+      ? "$"
       : undefined;
 
     const newFilter: Filter = {
@@ -86,7 +86,7 @@ export default function FilterBar({
                   className="fixed inset-0 z-30"
                   onClick={() => setIsDropdownOpen(false)}
                 />
-                <div className="absolute top-full left-0 mt-1 w-[160px] bg-white border border-[#dadce0] rounded-md shadow-lg z-40 py-1">
+                <div className="absolute top-full left-0 mt-1 w-[160px] bg-white border border-[#dadce0] rounded-md shadow-lg py-1">
                   {AVAILABLE_METRICS.map((metric) => (
                     <button
                       key={metric}

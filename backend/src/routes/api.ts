@@ -7,9 +7,6 @@ import { Router, Request, Response } from 'express';
 import { getHeadlines, getHeadlinesCount, isDataLoaded } from '../services/headlines.service';
 import { generateSuggestion, generateVariants } from '../services/openai.service';
 import { generateVariants as generateAssetVariants } from '../services/variants.service';
-import { sanitizeUserMessage } from '../utils/sanitizeUserMessage';
-import { extractSuggestions } from '../utils/extractSuggestions';
-import { formatMultipleVariants } from '../utils/formatVariants';
 import { getAssets, isAssetsDataLoaded } from '../services/assets.service';
 import { applyFilters, AssetFilters } from '../utils/filters';
 import { applySorting, SortableField, SortDirection } from '../utils/sorting';
@@ -466,20 +463,15 @@ router.post('/generate-variants', async (req: Request, res: Response) => {
     // Call variants service to generate variants
     const variantsMap = await generateAssetVariants(assetIds, count);
 
-    // Get all headlines to build originals map
-    const headlines = getHeadlines();
-    const originalsMap = new Map<string, string>();
-    headlines.forEach(h => {
-      if (assetIds.includes(h.id)) {
-        originalsMap.set(h.id, h.text);
-      }
+    // Convert variantsMap to object for JSON response
+    // Frontend expects: { assetId: Variant[], assetId2: Variant[], ... }
+    const result: Record<number, any[]> = {};
+    variantsMap.forEach((variants, assetId) => {
+      result[assetId] = variants;
     });
 
-    // Format using standardized format
-    const formattedResults = formatMultipleVariants(variantsMap, originalsMap);
-
     // Send response
-    res.json(formattedResults);
+    res.json(result);
 
     // Log request performance
     const latency = Date.now() - startTime;
@@ -695,6 +687,30 @@ router.get('/ads/:adId', async (req: Request, res: Response) => {
     res.status(500).json({
       error: 'Failed to load ad context'
     });
+  }
+});
+
+/**
+ * GET /api/debug/asset-ids
+ * Returns asset ID range for debugging
+ */
+router.get('/debug/asset-ids', (req: Request, res: Response) => {
+  try {
+    const assets = getAssets();
+    const ids = assets.map(a => a.id);
+    const minId = Math.min(...ids);
+    const maxId = Math.max(...ids);
+
+    res.json({
+      total: assets.length,
+      minId,
+      maxId,
+      firstFive: ids.slice(0, 5),
+      lastFive: ids.slice(-5),
+      sample: assets.slice(0, 3).map(a => ({ id: a.id, text: a.assetText }))
+    });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to get asset IDs' });
   }
 });
 

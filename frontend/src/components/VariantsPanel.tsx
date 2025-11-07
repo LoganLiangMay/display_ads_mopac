@@ -54,7 +54,7 @@ export default function VariantsPanel({
   };
 
   return (
-    <div className="pr-6 pb-6">
+    <div className="pb-6">
       <Table className="w-full border-collapse">
         <TableHeader>
           <TableRow className="sticky top-0 bg-white z-30 after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-gray-200 after:z-10">
@@ -125,11 +125,6 @@ export default function VariantsPanel({
                           <p className="text-sm text-gray-900 leading-relaxed break-words">
                             {variant1.variantText}
                           </p>
-                          {variant1.variantType && (
-                            <span className="inline-block mt-2 px-2 py-0.5 text-xs font-medium rounded bg-blue-100 text-blue-800">
-                              {variant1.variantType}
-                            </span>
-                          )}
                         </div>
                       </div>
                     ) : (
@@ -158,11 +153,6 @@ export default function VariantsPanel({
                           <p className="text-sm text-gray-900 leading-relaxed break-words">
                             {variant2.variantText}
                           </p>
-                          {variant2.variantType && (
-                            <span className="inline-block mt-2 px-2 py-0.5 text-xs font-medium rounded bg-blue-100 text-blue-800">
-                              {variant2.variantType}
-                            </span>
-                          )}
                         </div>
                       </div>
                     )}
@@ -185,11 +175,6 @@ export default function VariantsPanel({
                           <p className="text-sm text-gray-900 leading-relaxed break-words">
                             {variant3.variantText}
                           </p>
-                          {variant3.variantType && (
-                            <span className="inline-block mt-2 px-2 py-0.5 text-xs font-medium rounded bg-blue-100 text-blue-800">
-                              {variant3.variantType}
-                            </span>
-                          )}
                         </div>
                       </div>
                     )}

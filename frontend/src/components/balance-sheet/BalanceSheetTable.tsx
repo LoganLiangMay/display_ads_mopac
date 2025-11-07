@@ -77,17 +77,17 @@ export function BalanceSheetTable({
   // Handle ESC key to close dropdown
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isDropdownOpen) {
+      if (e.key === "Escape" && isDropdownOpen) {
         setIsDropdownOpen(false);
       }
     };
 
     if (isDropdownOpen) {
-      document.addEventListener('keydown', handleKeyDown);
+      document.addEventListener("keydown", handleKeyDown);
     }
 
     return () => {
-      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener("keydown", handleKeyDown);
     };
   }, [isDropdownOpen]);
 
@@ -279,7 +279,10 @@ export function BalanceSheetTable({
       column === "costPerConversion" ||
       column === "revenuePerConversion"
     ) {
-      return `$${Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      return `$${Number(value).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`;
     }
 
     // Format ROAS as percentage
@@ -338,7 +341,8 @@ export function BalanceSheetTable({
     <div className="w-full flex flex-col">
       {/* Selected count display - always visible */}
       <div className="mb-2 text-sm text-gray-600">
-        {getSelectedCount()} headline{getSelectedCount() !== 1 ? "s" : ""} selected
+        {getSelectedCount()} headline{getSelectedCount() !== 1 ? "s" : ""}{" "}
+        selected
       </div>
 
       {/* Table */}
@@ -367,7 +371,7 @@ export function BalanceSheetTable({
                       className="fixed inset-0 z-30"
                       onClick={() => setIsDropdownOpen(false)}
                     />
-                    <div className="absolute top-full left-0 mt-1 w-[160px] bg-white border border-[#dadce0] rounded-md shadow-lg z-40 py-1">
+                    <div className="absolute top-full left-0 mt-1 w-[160px] bg-white border border-[#dadce0] rounded-md shadow-lg py-1">
                       {AVAILABLE_METRICS.map((metric) => (
                         <button
                           key={metric}
@@ -410,8 +414,9 @@ export function BalanceSheetTable({
               <TableRow className="sticky top-0 bg-white z-30 after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-gray-200 after:z-10">
                 {/* Checkbox column */}
                 <TableHead
-                  className="whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 text-center sticky left-0 z-50 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
+                  className="whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 text-center sticky left-0 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10 cursor-pointer hover:bg-gray-50"
                   style={{ minWidth: "60px", width: "60px" }}
+                  onClick={() => handleSelectAll(!selectedAssetIds.size || selectedAssetIds.size < sortedAssets.length)}
                 >
                   <div className="flex items-center justify-center">
                     <Checkbox
@@ -423,7 +428,7 @@ export function BalanceSheetTable({
                         selectedAssetIds.size > 0 &&
                         selectedAssetIds.size < sortedAssets.length
                       }
-                      onCheckedChange={handleSelectAll}
+                      onCheckedChange={() => {}}
                       aria-label="Select all assets"
                     />
                   </div>
@@ -439,11 +444,9 @@ export function BalanceSheetTable({
                         : "text-left"
                     } ${
                       index === 0
-                        ? "sticky left-[60px] z-40 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
+                        ? "sticky left-[60px] bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
                         : "bg-white border-r border-gray-300"
-                    } ${
-                      index !== 0 ? "cursor-pointer hover:bg-gray-50" : ""
-                    }`}
+                    } ${index !== 0 ? "cursor-pointer hover:bg-gray-50" : ""}`}
                     style={
                       index === 0
                         ? { minWidth: "300px", width: "300px" }
@@ -500,13 +503,14 @@ export function BalanceSheetTable({
                   >
                     {/* Checkbox cell */}
                     <TableCell
-                      className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 text-center sticky left-0 z-20 bg-white group-hover:bg-gray-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
+                      className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 text-center sticky left-0 z-20 bg-white group-hover:bg-gray-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10 cursor-pointer"
                       style={{ minWidth: "60px", width: "60px" }}
+                      onClick={() => handleSelectAsset(asset.id)}
                     >
                       <div className="flex items-center justify-center">
                         <Checkbox
                           checked={selectedAssetIds.has(asset.id)}
-                          onCheckedChange={() => handleSelectAsset(asset.id)}
+                          onCheckedChange={() => {}}
                           aria-label={`Select asset ${asset.id}`}
                         />
                       </div>

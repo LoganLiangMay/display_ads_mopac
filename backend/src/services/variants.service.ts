@@ -5,7 +5,8 @@
 
 import { Variant, VariantType, Headline } from '../types/index';
 import { generateAssetVariants } from './openai.service';
-import { getHeadlines } from './headlines.service';
+import { getAssets } from './assets.service';
+import { Asset } from '../../../types/models';
 
 // Global counter for generating unique 10-digit IDs
 let variantIdCounter = 1000000000;
@@ -31,25 +32,51 @@ export async function generateVariants(
     throw new Error('count must be 3 (only 3 variants supported currently)');
   }
 
-  // Get all headlines to validate asset IDs
-  const headlines = getHeadlines();
-  const headlineMap = new Map<number, Headline>();
-  headlines.forEach((h) => headlineMap.set(h.id, h));
+  // Get all assets to validate asset IDs
+  const assets = getAssets();
+  const assetMap = new Map<number, Asset>();
+  assets.forEach((a) => assetMap.set(a.id, a));
 
   // Validate all asset IDs exist
-  const invalidIds = assetIds.filter((id) => !headlineMap.has(id));
+  const invalidIds = assetIds.filter((id) => !assetMap.has(id));
   if (invalidIds.length > 0) {
+    console.error(`[ERROR] Invalid asset IDs found: ${invalidIds.slice(0, 10).join(', ')}${invalidIds.length > 10 ? ` (and ${invalidIds.length - 10} more)` : ''}`);
     throw new Error(`Invalid asset IDs: ${invalidIds.join(', ')}`);
   }
 
-  // Generate variants for each asset
+  // Generate variants for each asset in parallel with concurrency limit
   const result = new Map<number, Variant[]>();
+  const CONCURRENCY_LIMIT = 10; // Process 10 assets at a time to respect rate limits
 
-  for (const assetId of assetIds) {
-    const headline = headlineMap.get(assetId)!;
-    const variants = await generateVariantsForAsset(headline);
-    result.set(assetId, variants);
+  console.log(`⚡ Starting parallel variant generation for ${assetIds.length} assets (concurrency: ${CONCURRENCY_LIMIT})`);
+  const startTime = Date.now();
+
+  // Process assets in batches
+  for (let i = 0; i < assetIds.length; i += CONCURRENCY_LIMIT) {
+    const batch = assetIds.slice(i, i + CONCURRENCY_LIMIT);
+    const batchStartTime = Date.now();
+
+    // Process batch in parallel
+    const batchPromises = batch.map(async (assetId) => {
+      const asset = assetMap.get(assetId)!;
+      const variants = await generateVariantsForAsset(asset);
+      return { assetId, variants };
+    });
+
+    const batchResults = await Promise.all(batchPromises);
+
+    // Store results
+    batchResults.forEach(({ assetId, variants }) => {
+      result.set(assetId, variants);
+    });
+
+    const batchTime = Date.now() - batchStartTime;
+    const progress = Math.round(((i + batch.length) / assetIds.length) * 100);
+    console.log(`  📊 Progress: ${progress}% (${i + batch.length}/${assetIds.length} assets, batch took ${batchTime}ms)`);
   }
+
+  const totalTime = Date.now() - startTime;
+  console.log(`✅ Generated variants for ${assetIds.length} assets in ${totalTime}ms (avg ${Math.round(totalTime / assetIds.length)}ms per asset)`);
 
   return result;
 }
@@ -57,12 +84,12 @@ export async function generateVariants(
 /**
  * Generate 3 marginal-tweak variants for a single asset
  *
- * @param headline - The headline to generate variants for
+ * @param asset - The asset to generate variants for
  * @returns Array of 3 marginal-tweak variants
  * @throws Error if generation fails
  */
-export async function generateVariantsForAsset(headline: Headline): Promise<Variant[]> {
-  const assetText = headline.text;
+export async function generateVariantsForAsset(asset: Asset): Promise<Variant[]> {
+  const assetText = asset.assetText;
 
   // Generate 3 marginal-tweak variant texts using OpenAI
   const variantTexts = await generateAssetVariants(assetText);
@@ -71,7 +98,7 @@ export async function generateVariantsForAsset(headline: Headline): Promise<Vari
   const variants: Variant[] = variantTexts.map((text) => {
     return {
       id: variantIdCounter++,
-      originalAssetId: headline.id,
+      originalAssetId: asset.id,
       variantText: text,
       variantType: 'marginal-tweak',
       characterCount: text.length,

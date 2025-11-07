@@ -5,39 +5,93 @@
  * Provides data-driven suggestions based on aggregated asset performance.
  *
  * Responsibilities:
- * - Load aggregated assets data
+ * - Generate aggregated assets from loaded data
  * - Sort by optimization metric
  * - Fetch ad context for de-duplication
  * - Return deduplicated suggestions or empty state message
  */
 
-import fs from 'fs';
-import path from 'path';
-import type { AggregatedAsset, OptimizationMetric } from '../../../types/models.js';
+import type { AggregatedAsset, Asset, OptimizationMetric } from '../../../types/models.js';
 import { getAdContext } from './ads.service.js';
+import { getAssets } from './assets.service.js';
 import { deduplicateSuggestions } from '../utils/deduplicate.js';
-
-const AGGREGATED_ASSETS_PATH = path.join(__dirname, '../data/aggregated-assets.json');
 
 let aggregatedAssetsCache: AggregatedAsset[] | null = null;
 
 /**
- * Load aggregated assets from JSON file
- * Uses in-memory cache after first load
+ * Generate aggregated assets from loaded assets data
+ * Groups assets by assetTextId and aggregates metrics across all ads
+ * Uses in-memory cache after first computation
  */
-function loadAggregatedAssets(): AggregatedAsset[] {
+function generateAggregatedAssets(): AggregatedAsset[] {
   if (aggregatedAssetsCache) {
     return aggregatedAssetsCache;
   }
 
-  const fileContent = fs.readFileSync(AGGREGATED_ASSETS_PATH, 'utf-8');
+  // Get all assets from loaded data
+  const assets = getAssets();
 
-  // Remove comments from JSON (lines starting with /** and ending with */)
-  const jsonStart = fileContent.indexOf('[');
-  const jsonContent = fileContent.substring(jsonStart);
+  // Group assets by assetTextId
+  const groupedAssets = new Map<number, Asset[]>();
 
-  aggregatedAssetsCache = JSON.parse(jsonContent);
-  return aggregatedAssetsCache!;
+  for (const asset of assets) {
+    const existing = groupedAssets.get(asset.assetTextId) || [];
+    existing.push(asset);
+    groupedAssets.set(asset.assetTextId, existing);
+  }
+
+  // Aggregate metrics for each group
+  const aggregatedAssets: AggregatedAsset[] = [];
+
+  groupedAssets.forEach((assetGroup, assetTextId) => {
+    // Take representative metadata from first occurrence
+    const firstAsset = assetGroup[0];
+
+    // Sum metrics across all ads
+    const totals = assetGroup.reduce((acc, asset) => ({
+      impressions: acc.impressions + asset.impressions,
+      clicks: acc.clicks + asset.clicks,
+      conversions: acc.conversions + asset.conversions,
+      cost: acc.cost + asset.cost,
+      revenue: acc.revenue + asset.revenue,
+    }), { impressions: 0, clicks: 0, conversions: 0, cost: 0, revenue: 0 });
+
+    // Calculate derived metrics from aggregated totals
+    const ctr = totals.impressions > 0 ? (totals.clicks / totals.impressions) * 100 : 0;
+    const cvr = totals.clicks > 0 ? (totals.conversions / totals.clicks) * 100 : 0;
+    const cpc = totals.clicks > 0 ? totals.cost / totals.clicks : 0;
+    const cpa = totals.conversions > 0 ? totals.cost / totals.conversions : 0;
+    const roas = totals.cost > 0 ? totals.revenue / totals.cost : 0;
+
+    // Collect unique ad IDs
+    const adIds = [...new Set(assetGroup.map(a => a.adId))];
+
+    // Create aggregated asset
+    aggregatedAssets.push({
+      assetTextId,
+      assetText: firstAsset.assetText,
+      assetType: firstAsset.assetType,
+      impressions: totals.impressions,
+      clicks: totals.clicks,
+      ctr,
+      conversions: totals.conversions,
+      cvr,
+      cpc,
+      cpa,
+      cost: totals.cost,
+      revenue: totals.revenue,
+      roas,
+      adsAffected: adIds.length,
+      adIds,
+      campaign: firstAsset.campaign,
+      adGroup: firstAsset.adGroup,
+    });
+  });
+
+  // Cache the results
+  aggregatedAssetsCache = aggregatedAssets;
+
+  return aggregatedAssetsCache;
 }
 
 /**
@@ -104,8 +158,8 @@ export async function getSuggestions(
 ): Promise<SuggestionsResponse> {
   const startTime = Date.now();
 
-  // Load and sort aggregated assets
-  const aggregatedAssets = loadAggregatedAssets();
+  // Generate and sort aggregated assets
+  const aggregatedAssets = generateAggregatedAssets();
   const sortedAssets = sortByMetric(aggregatedAssets, optimizationMetric);
 
   // Fetch ad context for de-duplication
