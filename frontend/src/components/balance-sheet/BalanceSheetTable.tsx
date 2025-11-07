@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo } from "react";
 import {
   Table,
   TableHeader,
@@ -6,16 +6,16 @@ import {
   TableRow,
   TableHead,
   TableCell,
-} from '@/components/ui/table';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Plus } from 'lucide-react';
-import FilterChip from '../FilterChip';
-import FilterConfigModal from '../FilterConfigModal';
-import type { Asset, Filter } from '@/types';
+} from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Plus } from "lucide-react";
+import FilterChip from "../FilterChip";
+import FilterConfigModal from "../FilterConfigModal";
+import type { Asset, Filter } from "@/types";
 
-type SortDirection = 'asc' | 'desc';
+type SortDirection = "asc" | "desc";
 
 interface BalanceSheetTableProps {
   assets: Asset[];
@@ -32,37 +32,38 @@ interface BalanceSheetTableProps {
 }
 
 const AVAILABLE_METRICS = [
-  'Impressions',
-  'Clicks',
-  'Conversions',
-  'CTR',
-  'ROAS',
-  'CVR',
-  'CPC',
-  'CPA',
-  'Revenue',
-  'Spend',
+  "Impressions",
+  "Clicks",
+  "Conversions",
+  "CTR",
+  "ROAS",
+  "CVR",
+  "CPC",
+  "CPA",
+  "Revenue",
+  "Spend",
 ];
 
 export function BalanceSheetTable({
   assets,
   onSort,
-  currentSortColumn = 'impressions',
-  currentSortDirection = 'desc',
+  currentSortColumn = "impressions",
+  currentSortDirection = "desc",
   // Filter props with defaults
   activeFilters = [],
   onAddFilter,
   onRemoveFilter,
   onClearAllFilters,
-  filteredCount,
-  totalCount,
+  filteredCount: _filteredCount,
+  totalCount: _totalCount,
 }: BalanceSheetTableProps) {
   const [sortColumn, setSortColumn] = useState<keyof Asset>(currentSortColumn);
-  const [sortDirection, setSortDirection] = useState<SortDirection>(currentSortDirection);
+  const [sortDirection, setSortDirection] =
+    useState<SortDirection>(currentSortDirection);
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(50);
+  const [itemsPerPage] = useState(50);
 
   // Filter state (for inline column filters)
   const [filters, setFilters] = useState<Record<string, string>>({});
@@ -73,7 +74,9 @@ export function BalanceSheetTable({
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Selection state
-  const [selectedAssetIds, setSelectedAssetIds] = useState<Set<number>>(new Set());
+  const [selectedAssetIds, setSelectedAssetIds] = useState<Set<number>>(
+    new Set()
+  );
 
   // Apply filters
   const filteredAssets = useMemo(() => {
@@ -85,12 +88,12 @@ export function BalanceSheetTable({
         if (assetValue === null || assetValue === undefined) return false;
 
         // Case-insensitive partial match for strings
-        if (typeof assetValue === 'string') {
+        if (typeof assetValue === "string") {
           return assetValue.toLowerCase().includes(value.toLowerCase());
         }
 
         // Exact match for numbers (or could implement range filters)
-        if (typeof assetValue === 'number') {
+        if (typeof assetValue === "number") {
           return assetValue.toString().includes(value);
         }
 
@@ -108,14 +111,14 @@ export function BalanceSheetTable({
       if (aValue === null || aValue === undefined) return 1;
       if (bValue === null || bValue === undefined) return -1;
 
-      if (typeof aValue === 'string' && typeof bValue === 'string') {
-        return sortDirection === 'asc'
+      if (typeof aValue === "string" && typeof bValue === "string") {
+        return sortDirection === "asc"
           ? aValue.localeCompare(bValue)
           : bValue.localeCompare(aValue);
       }
 
-      if (typeof aValue === 'number' && typeof bValue === 'number') {
-        return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
+      if (typeof aValue === "number" && typeof bValue === "number") {
+        return sortDirection === "asc" ? aValue - bValue : bValue - aValue;
       }
 
       return 0;
@@ -132,7 +135,7 @@ export function BalanceSheetTable({
 
   const handleSort = (column: keyof Asset) => {
     const newDirection: SortDirection =
-      sortColumn === column && sortDirection === 'asc' ? 'desc' : 'asc';
+      sortColumn === column && sortDirection === "asc" ? "desc" : "asc";
 
     setSortColumn(column);
     setSortDirection(newDirection);
@@ -164,7 +167,7 @@ export function BalanceSheetTable({
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
-      const allVisibleIds = new Set(paginatedAssets.map(asset => asset.id));
+      const allVisibleIds = new Set(paginatedAssets.map((asset) => asset.id));
       setSelectedAssetIds(allVisibleIds);
     } else {
       setSelectedAssetIds(new Set());
@@ -184,10 +187,10 @@ export function BalanceSheetTable({
   const handleApplyFilter = (operator: string, value: string) => {
     if (!selectedMetric || !onAddFilter) return;
 
-    const unit = ['Efficiency', 'CTR', 'CVR'].includes(selectedMetric)
-      ? '%'
-      : ['CPC', 'CPA', 'Revenue', 'Spend'].includes(selectedMetric)
-      ? '$'
+    const unit = ["Efficiency", "CTR", "CVR"].includes(selectedMetric)
+      ? "%"
+      : ["CPC", "CPA", "Revenue", "Spend"].includes(selectedMetric)
+      ? "$"
       : undefined;
 
     const newFilter: Filter = {
@@ -203,96 +206,97 @@ export function BalanceSheetTable({
     setSelectedMetric(null);
   };
 
-  const formatValue = (value: Asset[keyof Asset], column: keyof Asset): string => {
-    if (value === null || value === undefined) return '--';
+  const formatValue = (
+    value: Asset[keyof Asset],
+    column: keyof Asset
+  ): string => {
+    if (value === null || value === undefined) return "--";
 
     // Format percentages
-    if (column === 'ctr' || column === 'cvr') {
+    if (column === "ctr" || column === "cvr") {
       return `${Number(value).toFixed(2)}%`;
     }
 
     // Format currency
-    if (column === 'cpc' || column === 'cpa' || column === 'revenue' || column === 'cost' ||
-        column === 'costPerConversion' || column === 'revenuePerConversion') {
+    if (
+      column === "cpc" ||
+      column === "cpa" ||
+      column === "revenue" ||
+      column === "cost" ||
+      column === "costPerConversion" ||
+      column === "revenuePerConversion"
+    ) {
       return `$${Number(value).toFixed(2)}`;
     }
 
     // Format ROAS
-    if (column === 'roas') {
+    if (column === "roas") {
       return Number(value).toFixed(2);
     }
 
     // Format numbers
-    if (typeof value === 'number') {
+    if (typeof value === "number") {
       return value.toLocaleString();
     }
 
     return String(value);
   };
 
-  const SortIcon = ({ active, direction }: { active: boolean; direction: SortDirection }) => {
+  const SortIcon = ({
+    active,
+    direction,
+  }: {
+    active: boolean;
+    direction: SortDirection;
+  }) => {
     if (!active) {
       return null;
     }
-    return <span className="ml-1 text-xs">{direction === 'asc' ? '▲' : '▼'}</span>;
+    return (
+      <span className="ml-1 text-xs">{direction === "asc" ? "▲" : "▼"}</span>
+    );
   };
 
-  const columns: Array<{ key: keyof Asset; label: string; align?: 'left' | 'right' | 'center' }> = [
-    { key: 'assetText', label: 'Asset Text', align: 'left' },
-    { key: 'pinPosition', label: 'Pin', align: 'center' },
-    { key: 'campaign', label: 'Campaign', align: 'left' },
-    { key: 'adGroup', label: 'Ad Group', align: 'left' },
-    { key: 'adId', label: 'Ad ID', align: 'left' },
-    { key: 'impressions', label: 'Impressions', align: 'right' },
-    { key: 'clicks', label: 'Clicks', align: 'right' },
-    { key: 'ctr', label: 'CTR', align: 'right' },
-    { key: 'conversions', label: 'Conversions', align: 'right' },
-    { key: 'cvr', label: 'CVR', align: 'right' },
-    { key: 'cpc', label: 'CPC', align: 'right' },
-    { key: 'cpa', label: 'CPA', align: 'right' },
-    { key: 'costPerConversion', label: 'Cost/Conv', align: 'right' },
-    { key: 'revenuePerConversion', label: 'Rev/Conv', align: 'right' },
-    { key: 'revenue', label: 'Revenue', align: 'right' },
-    { key: 'cost', label: 'Cost', align: 'right' },
-    { key: 'roas', label: 'ROAS', align: 'right' },
+  const columns: Array<{
+    key: keyof Asset;
+    label: string;
+    align?: "left" | "right" | "center";
+  }> = [
+    { key: "assetText", label: "Asset Text", align: "left" },
+    { key: "pinPosition", label: "Pin", align: "center" },
+    { key: "campaign", label: "Campaign", align: "left" },
+    { key: "adGroup", label: "Ad Group", align: "left" },
+    { key: "adId", label: "Ad ID", align: "left" },
+    { key: "impressions", label: "Impressions", align: "right" },
+    { key: "clicks", label: "Clicks", align: "right" },
+    { key: "ctr", label: "CTR", align: "right" },
+    { key: "conversions", label: "Conversions", align: "right" },
+    { key: "cvr", label: "CVR", align: "right" },
+    { key: "cpc", label: "CPC", align: "right" },
+    { key: "cpa", label: "CPA", align: "right" },
+    { key: "costPerConversion", label: "Cost/Conv", align: "right" },
+    { key: "revenuePerConversion", label: "Rev/Conv", align: "right" },
+    { key: "revenue", label: "Revenue", align: "right" },
+    { key: "cost", label: "Cost", align: "right" },
+    { key: "roas", label: "ROAS", align: "right" },
   ];
 
   return (
     <div className="w-full flex flex-col">
-      {/* Pagination info and controls at top */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="text-sm text-gray-600">
-          Showing {startIndex + 1}-{Math.min(endIndex, sortedAssets.length)} of {sortedAssets.length} assets
+      {/* Selected count display */}
+      {getSelectedCount() > 0 && (
+        <div className="mb-2 text-sm text-gray-600">
+          {getSelectedCount()} asset{getSelectedCount() !== 1 ? "s" : ""} selected
         </div>
-        <div className="flex items-center gap-4">
-          {getSelectedCount() > 0 && (
-            <div className="text-sm text-gray-700 font-medium">
-              {getSelectedCount()} selected
-            </div>
-          )}
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-600">Items per page:</span>
-            <select
-              value={itemsPerPage}
-              onChange={(e) => {
-                setItemsPerPage(Number(e.target.value));
-                setCurrentPage(1);
-              }}
-              className="border border-gray-300 rounded px-2 py-1 text-sm"
-            >
-              <option value={50}>50</option>
-              <option value={100}>100</option>
-              <option value={200}>200</option>
-              <option value={500}>500</option>
-            </select>
-          </div>
-        </div>
-      </div>
+      )}
 
       {/* Table */}
-      <div className="w-full border border-gray-200 rounded-lg flex flex-col" style={{ height: 'calc(100vh - 340px)' }}>
+      <div
+        className="w-full border border-gray-200 rounded-lg flex flex-col"
+        style={{ height: "calc(100vh - 340px)" }}
+      >
         {/* Filter Bar - Integrated into table */}
-        <div className="bg-[#f5f5f5] px-4 py-3 border-b border-[#dadce0] flex-shrink-0">
+        <div className="bg-white px-4 py-3 border-b border-[#dadce0] flex-shrink-0">
           <div className="flex items-center justify-between mb-2">
             <div className="relative">
               <Button
@@ -349,107 +353,141 @@ export function BalanceSheetTable({
           )}
         </div>
 
-        <div className="flex-1 overflow-auto [&::-webkit-scrollbar]:h-3 [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-400 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:hover:bg-gray-500">
-          <Table className="w-full table-fixed" style={{ minWidth: '2400px' }}>
-          <TableHeader>
-            {/* Header row with column names */}
-            <TableRow className="bg-white border-b border-gray-200">
-              {/* Checkbox column */}
-              <TableHead
-                className="whitespace-nowrap px-4 py-2 text-xs font-medium text-gray-700 text-center sticky left-0 z-30 bg-white"
-                style={{ width: '60px' }}
-              >
-                <div className="flex items-center justify-center">
-                  <Checkbox
-                    checked={paginatedAssets.length > 0 && selectedAssetIds.size === paginatedAssets.length}
-                    onCheckedChange={handleSelectAll}
-                    aria-label="Select all assets"
-                  />
-                </div>
-              </TableHead>
-              {columns.map((column, index) => (
+        <div className="flex-1 overflow-auto relative [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400">
+          <Table className="w-full border-collapse">
+            <TableHeader>
+              {/* Header row with column names */}
+              <TableRow className="bg-white border-b-2 border-gray-200">
+                {/* Checkbox column */}
                 <TableHead
-                  key={String(column.key)}
-                  className={`whitespace-nowrap px-4 py-2 text-xs font-medium text-gray-700 ${
-                    column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left'
-                  } ${
-                    index === 0
-                      ? 'sticky left-[60px] z-20 bg-white border-r-2 border-gray-300'
-                      : index > 0
-                      ? 'bg-white border-r border-gray-200'
-                      : 'bg-white'
-                  } ${index !== 0 ? 'cursor-pointer hover:bg-gray-200/50' : ''}`}
-                  style={index === 0 ? { width: '300px' } : { width: '160px' }}
-                  onClick={index !== 0 ? () => handleSort(column.key) : undefined}
+                  className="whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 text-center sticky left-0 z-30 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
+                  style={{ minWidth: "60px", width: "60px" }}
                 >
-                  {index === 0 ? (
-                    <div className="flex items-center gap-3">
-                      <span className="font-medium">{column.label}</span>
-                      <Input
-                        placeholder="Search"
-                        value={filters[column.key] || ''}
-                        onChange={(e) => handleFilterChange(column.key, e.target.value)}
-                        className="h-7 text-xs bg-white flex-1"
-                        onClick={(e) => e.stopPropagation()}
-                      />
-                    </div>
-                  ) : (
-                    <div className="flex items-center justify-between cursor-pointer hover:bg-gray-200/50 -mx-4 px-4 -my-2 py-2" onClick={() => handleSort(column.key)}>
-                      <span>{column.label}</span>
-                      <SortIcon
-                        active={sortColumn === column.key}
-                        direction={sortDirection}
-                      />
-                    </div>
-                  )}
+                  <div className="flex items-center justify-center">
+                    <Checkbox
+                      checked={
+                        paginatedAssets.length > 0 &&
+                        selectedAssetIds.size === paginatedAssets.length
+                      }
+                      indeterminate={
+                        selectedAssetIds.size > 0 &&
+                        selectedAssetIds.size < paginatedAssets.length
+                      }
+                      onCheckedChange={handleSelectAll}
+                      aria-label="Select all assets"
+                    />
+                  </div>
                 </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {paginatedAssets.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={columns.length + 1} className="text-center py-8 text-gray-500">
-                  No assets found
-                </TableCell>
-              </TableRow>
-            ) : (
-              paginatedAssets.map((asset) => (
-                <TableRow key={asset.id} className="hover:bg-[#EEEEEE] group bg-white border-b border-gray-100">
-                  {/* Checkbox cell */}
-                  <TableCell
-                    className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 text-center sticky left-0 z-20 bg-white group-hover:bg-[#EEEEEE]"
-                    style={{ width: '60px' }}
+                {columns.map((column, index) => (
+                  <TableHead
+                    key={String(column.key)}
+                    className={`whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 ${
+                      column.align === "right"
+                        ? "text-right"
+                        : column.align === "center"
+                        ? "text-center"
+                        : "text-left"
+                    } ${
+                      index === 0
+                        ? "sticky left-[60px] z-20 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
+                        : "bg-white border-r border-gray-300"
+                    } ${
+                      index !== 0 ? "cursor-pointer hover:bg-gray-50" : ""
+                    }`}
+                    style={
+                      index === 0
+                        ? { minWidth: "300px", width: "300px" }
+                        : { minWidth: "120px" }
+                    }
+                    onClick={
+                      index !== 0 ? () => handleSort(column.key) : undefined
+                    }
                   >
-                    <div className="flex items-center justify-center">
-                      <Checkbox
-                        checked={selectedAssetIds.has(asset.id)}
-                        onCheckedChange={() => handleSelectAsset(asset.id)}
-                        aria-label={`Select asset ${asset.id}`}
-                      />
-                    </div>
+                    {index === 0 ? (
+                      <div className="flex items-center gap-3">
+                        <span className="font-medium">{column.label}</span>
+                        <Input
+                          placeholder="Search"
+                          value={filters[column.key] || ""}
+                          onChange={(e) =>
+                            handleFilterChange(column.key, e.target.value)
+                          }
+                          className="h-7 text-xs bg-white flex-1 border-gray-300"
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                      </div>
+                    ) : (
+                      <div
+                        className="flex items-center justify-between"
+                        onClick={() => handleSort(column.key)}
+                      >
+                        <span>{column.label}</span>
+                        <SortIcon
+                          active={sortColumn === column.key}
+                          direction={sortDirection}
+                        />
+                      </div>
+                    )}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {paginatedAssets.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={columns.length + 1}
+                    className="text-center py-8 text-gray-500"
+                  >
+                    No assets found
                   </TableCell>
-                  {columns.map((column, index) => (
-                    <TableCell
-                      key={`${asset.id}-${String(column.key)}`}
-                      className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 ${
-                        column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left'
-                      } ${
-                        index === 0
-                          ? 'sticky left-[60px] z-10 bg-white group-hover:bg-[#EEEEEE] border-r-2 border-gray-300'
-                          : index > 0
-                          ? 'bg-white group-hover:bg-[#EEEEEE] border-r border-gray-200'
-                          : 'bg-white group-hover:bg-[#EEEEEE]'
-                      }`}
-                      style={index === 0 ? { width: '300px' } : { width: '160px' }}
-                    >
-                      {formatValue(asset[column.key], column.key)}
-                    </TableCell>
-                  ))}
                 </TableRow>
-              ))
-            )}
-          </TableBody>
+              ) : (
+                paginatedAssets.map((asset) => (
+                  <TableRow
+                    key={asset.id}
+                    className="hover:bg-gray-50 group bg-white border-b border-gray-100 transition-colors"
+                  >
+                    {/* Checkbox cell */}
+                    <TableCell
+                      className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 text-center sticky left-0 z-20 bg-white group-hover:bg-gray-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
+                      style={{ minWidth: "60px", width: "60px" }}
+                    >
+                      <div className="flex items-center justify-center">
+                        <Checkbox
+                          checked={selectedAssetIds.has(asset.id)}
+                          onCheckedChange={() => handleSelectAsset(asset.id)}
+                          aria-label={`Select asset ${asset.id}`}
+                        />
+                      </div>
+                    </TableCell>
+                    {columns.map((column, index) => (
+                      <TableCell
+                        key={`${asset.id}-${String(column.key)}`}
+                        className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 ${
+                          column.align === "right"
+                            ? "text-right"
+                            : column.align === "center"
+                            ? "text-center"
+                            : "text-left"
+                        } ${
+                          index === 0
+                            ? "sticky left-[60px] z-10 bg-white group-hover:bg-gray-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
+                            : "bg-white group-hover:bg-gray-50 border-r border-gray-300"
+                        }`}
+                        style={
+                          index === 0
+                            ? { minWidth: "300px", width: "300px" }
+                            : { minWidth: "120px" }
+                        }
+                      >
+                        {formatValue(asset[column.key], column.key)}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
           </Table>
         </div>
       </div>
@@ -464,10 +502,14 @@ export function BalanceSheetTable({
           {getSelectedCount() > 0 && (
             <>
               <Button
-                variant="destructive"
                 size="sm"
                 disabled={getSelectedCount() === 0}
-                onClick={() => console.log('Under Performers action for', Array.from(selectedAssetIds))}
+                onClick={() =>
+                  console.log(
+                    "Under Performers action for",
+                    Array.from(selectedAssetIds)
+                  )
+                }
               >
                 Under Performers
               </Button>
@@ -475,7 +517,12 @@ export function BalanceSheetTable({
                 variant="default"
                 size="sm"
                 disabled={getSelectedCount() === 0}
-                onClick={() => console.log('Over Performers action for', Array.from(selectedAssetIds))}
+                onClick={() =>
+                  console.log(
+                    "Over Performers action for",
+                    Array.from(selectedAssetIds)
+                  )
+                }
                 className="bg-green-600 hover:bg-green-700 text-white"
               >
                 Over Performers
@@ -505,7 +552,9 @@ export function BalanceSheetTable({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+            onClick={() =>
+              setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+            }
             disabled={currentPage === totalPages}
           >
             Next

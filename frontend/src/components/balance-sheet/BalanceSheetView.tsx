@@ -3,6 +3,7 @@ import { useAppContext } from "@/contexts/AppContext";
 import { filterAssets } from "@/utils/filterAssets";
 import { BalanceSheetTable } from "./BalanceSheetTable";
 import { Button } from "@/components/ui/button";
+import { DateRangePicker } from "@/components/shared/DateRangePicker";
 
 export function BalanceSheetView() {
   const { state, actions } = useAppContext();
@@ -20,10 +21,15 @@ export function BalanceSheetView() {
     <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden">
       {/* Header */}
       <div className="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
-        <h1 className="text-2xl font-semibold text-gray-900">Balance Sheet</h1>
-        <p className="text-sm text-gray-600 mt-1">
-          View and filter asset performance data
-        </p>
+        <div className="flex justify-between items-start">
+          <div>
+            <h1 className="text-2xl font-semibold text-gray-900">Balance Sheet</h1>
+            <p className="text-sm text-gray-600 mt-1">
+              View and filter asset performance data
+            </p>
+          </div>
+          <DateRangePicker />
+        </div>
       </div>
 
       {/* Table Container with integrated filters */}

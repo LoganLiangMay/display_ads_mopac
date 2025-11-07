@@ -32,8 +32,8 @@ export default function FilterBar({
   onAddFilter,
   onRemoveFilter,
   onClearAllFilters,
-  filteredCount,
-  totalCount,
+  filteredCount: _filteredCount,
+  totalCount: _totalCount,
 }: FilterBarProps) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [selectedMetric, setSelectedMetric] = useState<string | null>(null);

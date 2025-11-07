@@ -45,3 +45,5 @@ Thumbs.db
 # Misc
 *.tsbuildinfo
 .eslintcache
+
+cookies.json

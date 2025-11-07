@@ -14,8 +14,8 @@ import type {
   Asset,
 } from "../types";
 
-// Backend Headline structure from headlines.json
-interface BackendHeadline {
+// Backend Headline structure from headlines.json (currently unused - kept for future reference)
+/* interface BackendHeadline {
   id: number;
   text: string;
   impressions: number;
@@ -32,7 +32,7 @@ interface BackendHeadline {
   revenue: number | null;
   spend: number | null;
   roas: number | null;
-}
+} */
 
 // Action types
 type Action =
@@ -291,39 +291,26 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(appReducer, initialState);
 
-  // Load mock data from local JSON file on mount
+  // Load assets data from backend API on mount
   useEffect(() => {
-    async function loadMockData() {
+    async function loadAssetsData() {
       try {
-        const response = await fetch("/headlines.json");
+        const response = await fetch("http://localhost:3001/api/assets?limit=2000");
         const data = await response.json();
 
-        // Transform backend data to frontend Asset format
-        const assets: Asset[] = data.headlines.map((hl: BackendHeadline) => ({
-          id: hl.id,
-          assetText: hl.text,
-          assetType: 'Headline' as const,
-          adId: String(hl.id), // Use headline ID as adId for now
-          adGroup: hl.category, // Use category as adGroup for now
-          campaign: 'Campaign 1', // Placeholder
-          pinPosition: null, // Placeholder
-          impressions: hl.impressions,
-          clicks: hl.clicks ?? 0,
-          ctr: hl.ctr ?? 0,
-          conversions: hl.conversions ?? 0,
-          cvr: hl.cvr ?? 0,
-          cpc: hl.cpc ?? 0,
-          cpa: hl.cpa ?? 0,
-          costPerConversion: hl.cpa ?? 0, // Using cpa as placeholder
-          revenuePerConversion: 0, // Placeholder
-          revenue: hl.revenue ?? 0,
-          cost: hl.spend ?? 0,
-          roas: hl.roas ?? 0,
-        }));
+        // Backend already returns data in the correct Asset format
+        const assets: Asset[] = data.assets;
 
-        console.log('📊 Loaded data:', {
+        console.log('📊 Loaded assets from backend:', {
           totalAssets: assets.length,
-          sampleAssets: assets.slice(0, 5).map(a => ({ id: a.id, text: a.assetText }))
+          sampleAssets: assets.slice(0, 5).map(a => ({
+            id: a.id,
+            text: a.assetText,
+            assetTextId: a.assetTextId,
+            adId: a.adId
+          })),
+          // Show duplicate text examples
+          duplicateExample: assets.filter(a => a.assetText === assets[0]?.assetText)
         });
 
         dispatch({
@@ -334,14 +321,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         });
 
         console.log(
-          `✅ Loaded ${assets.length} assets`
+          `✅ Loaded ${assets.length} assets from backend API (includes 1 headline : many ads relationship)`
         );
       } catch (error) {
-        console.error("❌ Failed to load mock data:", error);
+        console.error("❌ Failed to load assets from backend:", error);
       }
     }
 
-    loadMockData();
+    loadAssetsData();
   }, []);
 
   const actions = useMemo<AppActions>(

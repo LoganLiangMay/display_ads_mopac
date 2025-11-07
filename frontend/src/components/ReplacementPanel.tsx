@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import SelectedHeadlinesPanel from "./SelectedHeadlinesPanel";
 import SuggestionsPanel from "./SuggestionsPanel";
 import type { HeadlineData } from "@/types";
+import { DateRangePicker } from "@/components/shared/DateRangePicker";
 
 interface ReplacementPanelProps {
   selectedHeadlines: HeadlineData[];
@@ -89,9 +90,12 @@ export default function ReplacementPanel({
   return (
     <div className="min-h-screen bg-gray-50 p-6">
       <div className="max-w-7xl mx-auto">
-        <h1 className="text-2xl font-bold mb-6">
-          Step 2: Replacement Suggestions
-        </h1>
+        <div className="flex justify-between items-start mb-6">
+          <h1 className="text-2xl font-bold">
+            Step 2: Replacement Suggestions
+          </h1>
+          <DateRangePicker />
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-[calc(100vh-12rem)]">
           <SelectedHeadlinesPanel
