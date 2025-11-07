@@ -1,46 +1,284 @@
+import { useState, useMemo } from 'react';
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@/components/ui/table';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import type { HeadlineData } from '@/types';
+
+type SortDirection = 'asc' | 'desc';
 
 interface SelectedHeadlinesPanelProps {
   headlines: HeadlineData[];
   onBack: () => void;
+  onSelectRow?: (selectedIds: Set<number>) => void;
+  selectedRows?: Set<number>;
 }
 
-export default function SelectedHeadlinesPanel({ headlines, onBack }: SelectedHeadlinesPanelProps) {
+export default function SelectedHeadlinesPanel({
+  headlines,
+  onBack,
+  onSelectRow,
+  selectedRows: externalSelectedRows,
+}: SelectedHeadlinesPanelProps) {
+  // Selection state (internal if not controlled by parent)
+  const [internalSelectedRows, setInternalSelectedRows] = useState<Set<number>>(new Set());
+  const selectedRows = externalSelectedRows ?? internalSelectedRows;
+
+  // Sort state
+  const [sortColumn, setSortColumn] = useState<keyof HeadlineData>('impressions');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
+
+  // Format helper function (adapted from BalanceSheetTable)
+  const formatValue = (
+    value: HeadlineData[keyof HeadlineData],
+    column: keyof HeadlineData
+  ): string => {
+    if (value === null || value === undefined) return '--';
+
+    // Format percentages
+    if (column === 'ctr' || column === 'cvr') {
+      return `${Number(value).toFixed(2)}%`;
+    }
+
+    // Format currency (HeadlineData uses 'spend' instead of 'cost')
+    if (
+      column === 'cpc' ||
+      column === 'cpa' ||
+      column === 'revenue' ||
+      column === 'spend'
+    ) {
+      return `$${Number(value).toFixed(2)}`;
+    }
+
+    // Format ROAS
+    if (column === 'roas') {
+      return Number(value).toFixed(2);
+    }
+
+    // Format numbers
+    if (typeof value === 'number') {
+      return value.toLocaleString();
+    }
+
+    return String(value);
+  };
+
+  // SortIcon component (from BalanceSheetTable)
+  const SortIcon = ({
+    active,
+    direction,
+  }: {
+    active: boolean;
+    direction: SortDirection;
+  }) => {
+    if (!active) {
+      return null;
+    }
+    return (
+      <span className="ml-1 text-xs">{direction === 'asc' ? '▲' : '▼'}</span>
+    );
+  };
+
+  // Sort handler
+  const handleSort = (column: keyof HeadlineData) => {
+    const newDirection: SortDirection =
+      sortColumn === column && sortDirection === 'asc' ? 'desc' : 'asc';
+
+    setSortColumn(column);
+    setSortDirection(newDirection);
+  };
+
+  // Sorted headlines
+  const sortedHeadlines = useMemo(() => {
+    return [...headlines].sort((a, b) => {
+      const aValue = a[sortColumn];
+      const bValue = b[sortColumn];
+
+      if (aValue === null || aValue === undefined) return 1;
+      if (bValue === null || bValue === undefined) return -1;
+
+      if (typeof aValue === 'string' && typeof bValue === 'string') {
+        return sortDirection === 'asc'
+          ? aValue.localeCompare(bValue)
+          : bValue.localeCompare(aValue);
+      }
+
+      if (typeof aValue === 'number' && typeof bValue === 'number') {
+        return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
+      }
+
+      return 0;
+    });
+  }, [headlines, sortColumn, sortDirection]);
+
+  // Selection handlers
+  const handleSelectRow = (assetId: number) => {
+    const newSelected = new Set(selectedRows);
+    if (newSelected.has(assetId)) {
+      newSelected.delete(assetId);
+    } else {
+      newSelected.add(assetId);
+    }
+
+    if (!externalSelectedRows) {
+      setInternalSelectedRows(newSelected);
+    }
+    if (onSelectRow) {
+      onSelectRow(newSelected);
+    }
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    const newSelected = checked
+      ? new Set(headlines.map((h) => h.id))
+      : new Set<number>();
+
+    if (!externalSelectedRows) {
+      setInternalSelectedRows(newSelected);
+    }
+    if (onSelectRow) {
+      onSelectRow(newSelected);
+    }
+  };
+
+  // Column definitions
+  const columns: Array<{
+    key: keyof HeadlineData;
+    label: string;
+    align?: 'left' | 'right' | 'center';
+    width?: string;
+  }> = [
+    { key: 'text', label: 'Asset Text', align: 'left', width: '250px' },
+    { key: 'adGroup', label: 'Ad Group', align: 'left', width: '120px' },
+    { key: 'impressions', label: 'Impressions', align: 'right', width: '80px' },
+    { key: 'clicks', label: 'Clicks', align: 'right', width: '70px' },
+    { key: 'ctr', label: 'CTR', align: 'right', width: '70px' },
+    { key: 'conversions', label: 'Conversions', align: 'right', width: '80px' },
+    { key: 'cvr', label: 'CVR', align: 'right', width: '70px' },
+    { key: 'spend', label: 'Cost', align: 'right', width: '80px' },
+    { key: 'revenue', label: 'Revenue', align: 'right', width: '80px' },
+    { key: 'roas', label: 'ROAS', align: 'right', width: '70px' },
+  ];
+
   return (
     <div className="flex flex-col h-full">
-      <div className="p-4 border-b">
+      {/* Header */}
+      <div className="p-4 border-b border-gray-300">
         <h2 className="text-lg font-semibold">Selected Headlines ({headlines.length})</h2>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-3">
-        {headlines.map((headline) => (
-          <div
-            key={headline.id}
-            className="p-3 border rounded-md bg-gray-50"
-          >
-            <div className="flex items-center gap-2 mb-2">
-              <span
-                className={`px-2 py-1 text-xs font-medium rounded ${
-                  headline.efficiency < 0.5
-                    ? 'bg-red-100 text-red-800'
-                    : headline.efficiency < 0.8
-                    ? 'bg-yellow-100 text-yellow-800'
-                    : 'bg-green-100 text-green-800'
-                }`}
-              >
-                {(headline.efficiency * 100).toFixed(1)}% efficiency
-              </span>
-            </div>
-            <p className="text-sm text-gray-900">{headline.text}</p>
-            <div className="mt-2 text-xs text-gray-600">
-              {headline.impressions.toLocaleString()} impressions / {headline.opportunities.toLocaleString()} opportunities
-            </div>
-          </div>
-        ))}
+      {/* Table container with scroll */}
+      <div className="flex-1 overflow-y-auto">
+        <Table className="w-full border-collapse">
+          <TableHeader>
+            <TableRow className="bg-gray-100 border-b border-gray-300 h-12">
+              {/* Checkbox column */}
+              <TableHead className="text-center" style={{ width: '40px' }}>
+                <div className="flex items-center justify-center">
+                  <Checkbox
+                    checked={
+                      headlines.length > 0 &&
+                      selectedRows.size === headlines.length
+                    }
+                    indeterminate={
+                      selectedRows.size > 0 &&
+                      selectedRows.size < headlines.length
+                    }
+                    onCheckedChange={handleSelectAll}
+                    aria-label="Select all"
+                  />
+                </div>
+              </TableHead>
+
+              {/* Data columns */}
+              {columns.map((column) => (
+                <TableHead
+                  key={String(column.key)}
+                  className={`cursor-pointer hover:bg-gray-200 ${
+                    column.align === 'right'
+                      ? 'text-right'
+                      : column.align === 'center'
+                      ? 'text-center'
+                      : 'text-left'
+                  }`}
+                  style={{ width: column.width }}
+                  onClick={() => handleSort(column.key)}
+                >
+                  <div className={`flex items-center gap-1 ${
+                    column.align === 'right' ? 'justify-end' :
+                    column.align === 'center' ? 'justify-center' :
+                    'justify-start'
+                  }`}>
+                    <span className="text-sm font-semibold">{column.label}</span>
+                    <SortIcon
+                      active={sortColumn === column.key}
+                      direction={sortDirection}
+                    />
+                  </div>
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+
+          <TableBody>
+            {sortedHeadlines.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={columns.length + 1} className="text-center py-8 text-gray-500">
+                  No headlines selected
+                </TableCell>
+              </TableRow>
+            ) : (
+              sortedHeadlines.map((headline) => (
+                <TableRow
+                  key={headline.id}
+                  className={`h-12 border-b border-gray-300 last:border-b-0 hover:bg-gray-50 ${
+                    selectedRows.has(headline.id) ? 'border-l-2 border-l-blue-600' : ''
+                  }`}
+                >
+                  {/* Checkbox cell */}
+                  <TableCell className="text-center" style={{ width: '40px' }}>
+                    <div className="flex items-center justify-center">
+                      <Checkbox
+                        checked={selectedRows.has(headline.id)}
+                        onCheckedChange={() => handleSelectRow(headline.id)}
+                        aria-label={`Select headline ${headline.id}`}
+                      />
+                    </div>
+                  </TableCell>
+
+                  {/* Data cells */}
+                  {columns.map((column) => (
+                    <TableCell
+                      key={`${headline.id}-${String(column.key)}`}
+                      className={`text-sm text-gray-900 ${
+                        column.align === 'right'
+                          ? 'text-right'
+                          : column.align === 'center'
+                          ? 'text-center'
+                          : 'text-left'
+                      } ${
+                        column.key === 'text' ? 'truncate max-w-[250px]' : ''
+                      }`}
+                      style={{ width: column.width }}
+                    >
+                      {formatValue(headline[column.key], column.key)}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
       </div>
 
-      <div className="p-4 border-t">
+      {/* Back button */}
+      <div className="p-4 border-t border-gray-300">
         <Button variant="outline" onClick={onBack} className="w-full">
           Back
         </Button>
