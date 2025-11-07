@@ -103,6 +103,19 @@ export interface Filter {
   unit?: string;
 }
 
+// Optimization metric for replacement suggestions (Story 5.1)
+export type OptimizationMetric =
+  | "Impressions"
+  | "Clicks"
+  | "Conversions"
+  | "CTR"
+  | "ROAS"
+  | "CVR"
+  | "CPC"
+  | "CPA"
+  | "Revenue"
+  | "Spend";
+
 // Variant types (Epic 6)
 export type VariantType =
   | 'same-length'        // Matches original character count

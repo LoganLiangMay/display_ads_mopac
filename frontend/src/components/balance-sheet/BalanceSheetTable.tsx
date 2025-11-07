@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   Table,
   TableHeader,
@@ -29,6 +29,9 @@ interface BalanceSheetTableProps {
   onClearAllFilters?: () => void;
   filteredCount?: number;
   totalCount?: number;
+  // Selection callbacks
+  onMarkAsUnderPerformers?: (assetIds: number[]) => void;
+  onSelectionChange?: (assetIds: number[]) => void;
 }
 
 const AVAILABLE_METRICS = [
@@ -56,6 +59,8 @@ export function BalanceSheetTable({
   onClearAllFilters,
   filteredCount: _filteredCount,
   totalCount: _totalCount,
+  onMarkAsUnderPerformers,
+  onSelectionChange,
 }: BalanceSheetTableProps) {
   const [sortColumn, setSortColumn] = useState<keyof Asset>(currentSortColumn);
   const [sortDirection, setSortDirection] =
@@ -72,11 +77,29 @@ export function BalanceSheetTable({
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [selectedMetric, setSelectedMetric] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingFilter, setEditingFilter] = useState<Filter | null>(null);
 
   // Selection state
   const [selectedAssetIds, setSelectedAssetIds] = useState<Set<number>>(
     new Set()
   );
+
+  // Handle ESC key to close dropdown
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isDropdownOpen) {
+        setIsDropdownOpen(false);
+      }
+    };
+
+    if (isDropdownOpen) {
+      document.addEventListener('keydown', handleKeyDown);
+    }
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isDropdownOpen]);
 
   // Apply filters
   const filteredAssets = useMemo(() => {
@@ -161,16 +184,27 @@ export function BalanceSheetTable({
       } else {
         newSet.add(assetId);
       }
+      // Notify parent of selection change
+      if (onSelectionChange) {
+        onSelectionChange(Array.from(newSet));
+      }
       return newSet;
     });
   };
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
-      const allVisibleIds = new Set(paginatedAssets.map((asset) => asset.id));
-      setSelectedAssetIds(allVisibleIds);
+      // Select ALL assets across all pages, not just current page
+      const allAssetIds = new Set(sortedAssets.map((asset) => asset.id));
+      setSelectedAssetIds(allAssetIds);
+      if (onSelectionChange) {
+        onSelectionChange(Array.from(allAssetIds));
+      }
     } else {
       setSelectedAssetIds(new Set());
+      if (onSelectionChange) {
+        onSelectionChange([]);
+      }
     }
   };
 
@@ -181,11 +215,21 @@ export function BalanceSheetTable({
   const handleMetricSelect = (metric: string) => {
     setSelectedMetric(metric);
     setIsDropdownOpen(false);
+    setEditingFilter(null); // Clear editing state for new filter
     setIsModalOpen(true);
   };
 
+  const handleEditFilter = (filterId: number) => {
+    const filterToEdit = activeFilters.find((f) => f.id === filterId);
+    if (filterToEdit) {
+      setEditingFilter(filterToEdit);
+      setSelectedMetric(filterToEdit.metric);
+      setIsModalOpen(true);
+    }
+  };
+
   const handleApplyFilter = (operator: string, value: string) => {
-    if (!selectedMetric || !onAddFilter) return;
+    if (!selectedMetric) return;
 
     const unit = ["Efficiency", "CTR", "CVR"].includes(selectedMetric)
       ? "%"
@@ -193,17 +237,36 @@ export function BalanceSheetTable({
       ? "$"
       : undefined;
 
-    const newFilter: Filter = {
-      id: Date.now(),
-      metric: selectedMetric,
-      operator,
-      value: parseFloat(value) || 0,
-      unit,
-    };
+    if (editingFilter) {
+      // Update existing filter
+      if (onRemoveFilter && onAddFilter) {
+        onRemoveFilter(editingFilter.id);
+        const updatedFilter: Filter = {
+          id: Date.now(),
+          metric: selectedMetric,
+          operator,
+          value: parseFloat(value) || 0,
+          unit,
+        };
+        onAddFilter(updatedFilter);
+      }
+    } else {
+      // Add new filter
+      if (onAddFilter) {
+        const newFilter: Filter = {
+          id: Date.now(),
+          metric: selectedMetric,
+          operator,
+          value: parseFloat(value) || 0,
+          unit,
+        };
+        onAddFilter(newFilter);
+      }
+    }
 
-    onAddFilter(newFilter);
     setIsModalOpen(false);
     setSelectedMetric(null);
+    setEditingFilter(null);
   };
 
   const formatValue = (
@@ -283,12 +346,10 @@ export function BalanceSheetTable({
 
   return (
     <div className="w-full flex flex-col">
-      {/* Selected count display */}
-      {getSelectedCount() > 0 && (
-        <div className="mb-2 text-sm text-gray-600">
-          {getSelectedCount()} asset{getSelectedCount() !== 1 ? "s" : ""} selected
-        </div>
-      )}
+      {/* Selected count display - always visible */}
+      <div className="mb-2 text-sm text-gray-600">
+        {getSelectedCount()} headline{getSelectedCount() !== 1 ? "s" : ""} selected
+      </div>
 
       {/* Table */}
       <div
@@ -297,37 +358,48 @@ export function BalanceSheetTable({
       >
         {/* Filter Bar - Integrated into table */}
         <div className="bg-white px-4 py-3 border-b border-[#dadce0] flex-shrink-0">
-          <div className="flex items-center justify-between mb-2">
-            <div className="relative">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                className="h-8 bg-white border-[#dadce0] text-[#5f6368] hover:bg-[#f8f9fa] rounded-full px-3"
-              >
-                <Plus className="h-4 w-4 mr-1" />
-                Add filter
-              </Button>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="relative">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                  className="h-8 bg-white border-[#dadce0] text-[#5f6368] hover:bg-[#f8f9fa] rounded-full px-3"
+                >
+                  <Plus className="h-4 w-4 mr-1" />
+                  Add filter
+                </Button>
 
-              {isDropdownOpen && (
-                <>
-                  <div
-                    className="fixed inset-0 z-30"
-                    onClick={() => setIsDropdownOpen(false)}
-                  />
-                  <div className="absolute top-full left-0 mt-1 w-[160px] bg-white border border-[#dadce0] rounded-md shadow-lg z-40 py-1">
-                    {AVAILABLE_METRICS.map((metric) => (
-                      <button
-                        key={metric}
-                        onClick={() => handleMetricSelect(metric)}
-                        className="w-full text-left px-4 py-2 text-sm text-[#202124] hover:bg-[#f8f9fa] transition-colors"
-                      >
-                        {metric}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
+                {isDropdownOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-30"
+                      onClick={() => setIsDropdownOpen(false)}
+                    />
+                    <div className="absolute top-full left-0 mt-1 w-[160px] bg-white border border-[#dadce0] rounded-md shadow-lg z-40 py-1">
+                      {AVAILABLE_METRICS.map((metric) => (
+                        <button
+                          key={metric}
+                          onClick={() => handleMetricSelect(metric)}
+                          className="w-full text-left px-4 py-2 text-sm text-[#202124] hover:bg-[#f8f9fa] transition-colors"
+                        >
+                          {metric}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {activeFilters.map((filter) => (
+                <FilterChip
+                  key={filter.id}
+                  filter={filter}
+                  onRemove={onRemoveFilter || (() => {})}
+                  onEdit={handleEditFilter}
+                />
+              ))}
             </div>
 
             {activeFilters.length > 0 && onClearAllFilters && (
@@ -339,18 +411,6 @@ export function BalanceSheetTable({
               </button>
             )}
           </div>
-
-          {activeFilters.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {activeFilters.map((filter) => (
-                <FilterChip
-                  key={filter.id}
-                  filter={filter}
-                  onRemove={onRemoveFilter || (() => {})}
-                />
-              ))}
-            </div>
-          )}
         </div>
 
         <div className="flex-1 overflow-auto relative [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400">
@@ -366,12 +426,12 @@ export function BalanceSheetTable({
                   <div className="flex items-center justify-center">
                     <Checkbox
                       checked={
-                        paginatedAssets.length > 0 &&
-                        selectedAssetIds.size === paginatedAssets.length
+                        sortedAssets.length > 0 &&
+                        selectedAssetIds.size === sortedAssets.length
                       }
                       indeterminate={
                         selectedAssetIds.size > 0 &&
-                        selectedAssetIds.size < paginatedAssets.length
+                        selectedAssetIds.size < sortedAssets.length
                       }
                       onCheckedChange={handleSelectAll}
                       aria-label="Select all assets"
@@ -492,44 +552,56 @@ export function BalanceSheetTable({
         </div>
       </div>
 
-      {/* Pagination controls and action buttons at bottom */}
-      <div className="flex items-center justify-between mt-4">
-        <div className="text-sm text-gray-600">
-          Page {currentPage} of {totalPages}
+      {/* Action buttons - centered, always visible */}
+      <div className="flex items-center justify-center gap-8 mt-6 mb-4">
+        <Button
+          size="lg"
+          disabled={getSelectedCount() === 0}
+          onClick={() => {
+            if (onMarkAsUnderPerformers) {
+              onMarkAsUnderPerformers(Array.from(selectedAssetIds));
+            }
+          }}
+          className={
+            getSelectedCount() === 0
+              ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
+              : "bg-red-600 hover:bg-red-700 text-white text-base px-8 py-3"
+          }
+        >
+          Replace Underperformers
+        </Button>
+        <Button
+          size="lg"
+          disabled={getSelectedCount() === 0}
+          onClick={() =>
+            console.log(
+              "Iterate Overperformers action for",
+              Array.from(selectedAssetIds)
+            )
+          }
+          className={
+            getSelectedCount() === 0
+              ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
+              : "bg-green-600 hover:bg-green-700 text-white text-base px-8 py-3"
+          }
+        >
+          Iterate Overperformers
+        </Button>
+      </div>
+
+      {/* Pagination controls at bottom */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <div className="text-sm text-gray-600">
+            Page {currentPage} of {totalPages}
+          </div>
+          {selectedAssetIds.size > 0 && (
+            <span className="text-sm text-gray-700 font-medium">
+              {selectedAssetIds.size} selected
+            </span>
+          )}
         </div>
         <div className="flex items-center gap-2">
-          {/* Action buttons */}
-          {getSelectedCount() > 0 && (
-            <>
-              <Button
-                size="sm"
-                disabled={getSelectedCount() === 0}
-                onClick={() =>
-                  console.log(
-                    "Under Performers action for",
-                    Array.from(selectedAssetIds)
-                  )
-                }
-              >
-                Under Performers
-              </Button>
-              <Button
-                variant="default"
-                size="sm"
-                disabled={getSelectedCount() === 0}
-                onClick={() =>
-                  console.log(
-                    "Over Performers action for",
-                    Array.from(selectedAssetIds)
-                  )
-                }
-                className="bg-green-600 hover:bg-green-700 text-white"
-              >
-                Over Performers
-              </Button>
-            </>
-          )}
-          {/* Pagination buttons */}
           <Button
             variant="outline"
             size="sm"
@@ -577,9 +649,12 @@ export function BalanceSheetTable({
           onClose={() => {
             setIsModalOpen(false);
             setSelectedMetric(null);
+            setEditingFilter(null);
           }}
           metric={selectedMetric}
           onApply={handleApplyFilter}
+          initialOperator={editingFilter?.operator}
+          initialValue={editingFilter?.value?.toString()}
         />
       )}
     </div>

@@ -47,3 +47,21 @@ export interface Asset {
   adGroup: string;               // Ad group name
   adId: number;                  // 6-digit integer Ad ID for this specific headline instance
 }
+
+/**
+ * OptimizationMetric Type
+ *
+ * Represents the metric used to optimize replacement suggestions.
+ * Corresponds to all available metrics in the Balance Sheet.
+ */
+export type OptimizationMetric =
+  | "Impressions"
+  | "Clicks"
+  | "Conversions"
+  | "CTR"
+  | "ROAS"
+  | "CVR"
+  | "CPC"
+  | "CPA"
+  | "Revenue"
+  | "Spend";

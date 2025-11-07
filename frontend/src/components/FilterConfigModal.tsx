@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Dialog, DialogContent } from './ui/dialog';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -8,6 +8,8 @@ interface FilterConfigModalProps {
   onClose: () => void;
   metric: string;
   onApply: (operator: string, value: string) => void;
+  initialOperator?: string;
+  initialValue?: string;
 }
 
 const OPERATORS = ['<', '≤', '>', '≥', '='];
@@ -40,9 +42,17 @@ export default function FilterConfigModal({
   onClose,
   metric,
   onApply,
+  initialOperator = '>',
+  initialValue = '',
 }: FilterConfigModalProps) {
-  const [operator, setOperator] = useState('>');
-  const [value, setValue] = useState('');
+  const [operator, setOperator] = useState(initialOperator);
+  const [value, setValue] = useState(initialValue);
+
+  // Update state when initial values change (for editing existing filters)
+  useEffect(() => {
+    setOperator(initialOperator);
+    setValue(initialValue);
+  }, [initialOperator, initialValue, isOpen]);
 
   const unit = METRIC_UNITS[metric] || '';
   const abbreviatedMetric = METRIC_ABBREVIATIONS[metric] || metric;
@@ -55,11 +65,28 @@ export default function FilterConfigModal({
     }
   };
 
-  const handleCancel = () => {
+  const handleCancel = useCallback(() => {
     setValue('');
     setOperator('>');
     onClose();
-  };
+  }, [onClose]);
+
+  // Handle ESC key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) {
+        handleCancel();
+      }
+    };
+
+    if (isOpen) {
+      document.addEventListener('keydown', handleKeyDown);
+    }
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, handleCancel]);
 
   return (
     <Dialog open={isOpen} onOpenChange={handleCancel}>

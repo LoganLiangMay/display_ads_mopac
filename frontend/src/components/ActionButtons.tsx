@@ -20,7 +20,7 @@ export default function ActionButtons({
       <Button
         onClick={onDeleteHeadlines}
         disabled={selectedCount === 0}
-        className="bg-red-600 hover:bg-red-700 text-white h-10 px-4"
+        className="bg-red-600 hover:bg-red-700 text-white h-11 px-6 py-2.5"
       >
         <Trash2 className="w-4 h-4 mr-2" />
         Delete Headlines
@@ -32,7 +32,7 @@ export default function ActionButtons({
           variant="outline"
           onClick={onApplyReplacements}
           disabled={selectedCount === 0}
-          className="bg-white hover:bg-gray-50 border border-gray-400 h-10 px-5"
+          className="bg-white hover:bg-gray-50 border border-gray-400 h-11 px-6 py-2.5"
         >
           Apply Direct
         </Button>
@@ -41,7 +41,7 @@ export default function ActionButtons({
           variant="default"
           onClick={onStartABTest}
           disabled={selectedCount === 0}
-          className="h-10 px-5"
+          className="h-11 px-6 py-2.5"
         >
           Create A/B Tests
         </Button>

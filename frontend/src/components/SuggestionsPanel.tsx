@@ -156,7 +156,7 @@ export default function SuggestionsPanel({
                       key={headline.id}
                       className="hover:bg-blue-100 group bg-blue-50 border-b border-gray-100 transition-colors"
                     >
-                      {columns.map((column, index) => {
+                      {columns.map((column) => {
                         // Handle special columns
                         if (column.key === 'text') {
                           return (
