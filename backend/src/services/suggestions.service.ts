@@ -45,7 +45,7 @@ function loadAggregatedAssets(): AggregatedAsset[] {
  *
  * @param assets - Array of aggregated assets
  * @param metric - Optimization metric to sort by
- * @returns Sorted array (descending order - higher is better)
+ * @returns Sorted array (optimized order based on metric type)
  */
 function sortByMetric(
   assets: AggregatedAsset[],
@@ -66,13 +66,14 @@ function sortByMetric(
 
   const field = metricMap[metric];
 
-  // Sort descending (higher is better for most metrics)
-  // Note: For CPC and CPA, lower is better, but we'll keep descending order
-  // as the story doesn't specify different sorting for cost metrics
+  // For cost metrics (CPC, CPA, Spend), lower is better - sort ascending
+  // For all other metrics, higher is better - sort descending
+  const isLowerBetter = metric === 'CPC' || metric === 'CPA' || metric === 'Spend';
+
   return [...assets].sort((a, b) => {
     const aVal = a[field] as number;
     const bVal = b[field] as number;
-    return bVal - aVal;
+    return isLowerBetter ? (aVal - bVal) : (bVal - aVal);
   });
 }
 
