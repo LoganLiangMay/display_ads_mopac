@@ -9,7 +9,7 @@ export interface Headline {
   impressions: number;
   expected_impressions: number;
   efficiency_metric: number;
-  category: string;
+  category: string; // @deprecated - Present in data but not used by application logic (cleanup in Story 1.1)
   hasRichMetrics: boolean;
 
   // Rich metrics fields (populated when hasRichMetrics: true, null otherwise)
