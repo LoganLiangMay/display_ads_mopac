@@ -109,16 +109,15 @@ export default function VariantsPanel({
                 >
                   {/* Variant 1 */}
                   <TableCell
-                    className="px-4 py-3 text-sm text-gray-900 bg-white group-hover:bg-blue-50 border-r border-gray-300 align-top"
-                    style={{ width: '33.33%', verticalAlign: 'top' }}
+                    className="px-4 py-3 text-sm text-gray-900 bg-white group-hover:bg-blue-50 border-r border-gray-300 align-middle"
+                    style={{ width: '33.33%', verticalAlign: 'middle' }}
                   >
                     {variant1 ? (
-                      <div className="flex items-start gap-3">
+                      <div className="flex items-center gap-3">
                         <Checkbox
                           checked={selectedVariants.has(variant1.id)}
                           onCheckedChange={() => handleSelectVariant(variant1.id)}
                           aria-label={`Select variant ${variant1.id}`}
-                          className="mt-0.5"
                         />
                         <div className="flex-1 min-w-0">
                           <p className="text-sm text-gray-900 leading-relaxed break-words">
@@ -137,16 +136,15 @@ export default function VariantsPanel({
 
                   {/* Variant 2 */}
                   <TableCell
-                    className="px-4 py-3 text-sm text-gray-900 bg-white group-hover:bg-blue-50 border-r border-gray-300 align-top"
-                    style={{ width: '33.33%', verticalAlign: 'top' }}
+                    className="px-4 py-3 text-sm text-gray-900 bg-white group-hover:bg-blue-50 border-r border-gray-300 align-middle"
+                    style={{ width: '33.33%', verticalAlign: 'middle' }}
                   >
                     {variant2 && (
-                      <div className="flex items-start gap-3">
+                      <div className="flex items-center gap-3">
                         <Checkbox
                           checked={selectedVariants.has(variant2.id)}
                           onCheckedChange={() => handleSelectVariant(variant2.id)}
                           aria-label={`Select variant ${variant2.id}`}
-                          className="mt-0.5"
                         />
                         <div className="flex-1 min-w-0">
                           <p className="text-sm text-gray-900 leading-relaxed break-words">
@@ -159,16 +157,15 @@ export default function VariantsPanel({
 
                   {/* Variant 3 */}
                   <TableCell
-                    className="px-4 py-3 text-sm text-gray-900 bg-white group-hover:bg-blue-50 border-r border-gray-300 align-top"
-                    style={{ width: '33.33%', verticalAlign: 'top' }}
+                    className="px-4 py-3 text-sm text-gray-900 bg-white group-hover:bg-blue-50 border-r border-gray-300 align-middle"
+                    style={{ width: '33.33%', verticalAlign: 'middle' }}
                   >
                     {variant3 && (
-                      <div className="flex items-start gap-3">
+                      <div className="flex items-center gap-3">
                         <Checkbox
                           checked={selectedVariants.has(variant3.id)}
                           onCheckedChange={() => handleSelectVariant(variant3.id)}
                           aria-label={`Select variant ${variant3.id}`}
-                          className="mt-0.5"
                         />
                         <div className="flex-1 min-w-0">
                           <p className="text-sm text-gray-900 leading-relaxed break-words">
