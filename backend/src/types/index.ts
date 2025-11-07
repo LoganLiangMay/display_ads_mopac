@@ -36,17 +36,3 @@ export interface HeadlinesData {
   };
 }
 
-export const CATEGORIES = [
-  'CTA',
-  'Discount/Promotion',
-  'Availability/Urgency',
-  'Product Features',
-  'Product Type/Style',
-  'Collection/Season',
-  'Brand Name',
-  'Fit/Size Messaging',
-  'Social Proof',
-  'Sustainability/Values'
-] as const;
-
-export type Category = typeof CATEGORIES[number];
