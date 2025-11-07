@@ -1,4 +1,5 @@
 import { useAppContext } from "@/contexts/AppContext";
+import { BalanceSheetView } from "./balance-sheet/BalanceSheetView";
 import ReplacementPanel from "./ReplacementPanel";
 import type { HeadlineData } from "@/types";
 
@@ -23,6 +24,9 @@ export default function AppRouter() {
 
   return (
     <>
+      {/* Step 1: Balance Sheet */}
+      {state.currentStep === 1 && <BalanceSheetView />}
+
       {/* Step 2: Replacement Panel */}
       {state.currentStep === 2 && (
         <ReplacementPanel
