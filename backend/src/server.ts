@@ -42,10 +42,12 @@ async function startServer(): Promise<void> {
 
     // Load headlines data before starting server
     try {
-      loadHeadlines();
-      const count = getHeadlinesCount();
+      const headlinesInfo = loadHeadlines();
       console.log('✅ Headlines data loaded successfully');
-      console.log(`   Loaded ${count} headlines`);
+      console.log(`   Loaded ${headlinesInfo.count} headlines in ${headlinesInfo.loadTime}ms`);
+      if (headlinesInfo.loadTime >= 100) {
+        console.warn(`   ⚠️  Load time (${headlinesInfo.loadTime}ms) exceeds target of <100ms`);
+      }
     } catch (error) {
       console.error('❌ Failed to load headlines:', error instanceof Error ? error.message : error);
       process.exit(1);

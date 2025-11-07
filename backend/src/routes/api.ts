@@ -9,6 +9,7 @@ import { generateSuggestion, generateVariants, generateBrainstormStream } from '
 import { generateVariants as generateAssetVariants } from '../services/variants.service';
 import { sanitizeUserMessage } from '../utils/sanitizeUserMessage';
 import { extractSuggestions } from '../utils/extractSuggestions';
+import { formatMultipleVariants } from '../utils/formatVariants';
 import { getAssets, isAssetsDataLoaded } from '../services/assets.service';
 import { generateSuggestion, generateVariants } from '../services/openai.service';
 import { applyFilters, AssetFilters } from '../utils/filters';
@@ -354,7 +355,7 @@ router.post('/variants', async (req: Request, res: Response) => {
 
 /**
  * POST /api/generate-variants
- * Generates 3 variants for each selected asset (same-length, emotional, benefit-focused)
+ * Generates 3 variants for each selected asset (marginal-tweak, emotional, benefit-focused)
  */
 router.post('/generate-variants', async (req: Request, res: Response) => {
   const startTime = Date.now();
@@ -382,16 +383,22 @@ router.post('/generate-variants', async (req: Request, res: Response) => {
     }
 
     // Call variants service to generate variants
-    const result = await generateAssetVariants(assetIds, count);
+    const variantsMap = await generateAssetVariants(assetIds, count);
 
-    // Convert Map to plain object for JSON response
-    const response: Record<string, any[]> = {};
-    result.forEach((variants, assetId) => {
-      response[assetId] = variants;
+    // Get all headlines to build originals map
+    const headlines = getHeadlines();
+    const originalsMap = new Map<string, string>();
+    headlines.forEach(h => {
+      if (assetIds.includes(h.id)) {
+        originalsMap.set(h.id, h.text);
+      }
     });
 
+    // Format using standardized format
+    const formattedResults = formatMultipleVariants(variantsMap, originalsMap);
+
     // Send response
-    res.json(response);
+    res.json(formattedResults);
 
     // Log request performance
     const latency = Date.now() - startTime;

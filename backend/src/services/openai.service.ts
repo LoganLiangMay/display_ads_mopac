@@ -17,7 +17,7 @@ export const MODELS = {
  * Default configuration for OpenAI API calls
  */
 export const CONFIG = {
-  temperature: 0.7,
+  temperature: 0,
   max_tokens: 100,
   timeout: 10000, // 10s
 };
@@ -277,7 +277,7 @@ export async function generateVariants(
       const response = await openai.chat.completions.create(
         {
           model: MODELS.GPT_4O,
-          temperature: 0.8, // Higher for more variety
+          temperature: 0, // Higher for more variety
           max_tokens: 150, // More tokens for 5 headlines
           messages: [
             {
@@ -446,18 +446,18 @@ export async function* generateBrainstormStream(
  */
 async function generateSingleVariant(
   assetText: string,
-  variantType: 'same-length' | 'emotional' | 'benefit-focused'
+  variantType: 'marginal-tweak' | 'emotional' | 'benefit-focused'
 ): Promise<string> {
   const {
-    SAME_LENGTH_VARIANT_PROMPT,
+    MARGINAL_TWEAK_VARIANT_PROMPT,
     EMOTIONAL_VARIANT_PROMPT,
     BENEFIT_FOCUSED_VARIANT_PROMPT,
   } = await import('./prompts.service');
 
   let prompt: string;
   switch (variantType) {
-    case 'same-length':
-      prompt = SAME_LENGTH_VARIANT_PROMPT(assetText, assetText.length);
+    case 'marginal-tweak':
+      prompt = MARGINAL_TWEAK_VARIANT_PROMPT(assetText);
       break;
     case 'emotional':
       prompt = EMOTIONAL_VARIANT_PROMPT(assetText);
@@ -470,7 +470,7 @@ async function generateSingleVariant(
   const response = await openai.chat.completions.create(
     {
       model: MODELS.GPT_4O,
-      temperature: 0.8,
+      temperature: 0,
       max_tokens: 50,
       messages: [
         {
@@ -495,10 +495,10 @@ async function generateSingleVariant(
 }
 
 /**
- * Generate 3 variants for a single asset using different strategies
+ * Generate 3 marginal-tweak variants for a single asset
  *
  * @param assetText - The original headline text
- * @returns Promise with array of 3 variant texts (same-length, emotional, benefit-focused)
+ * @returns Promise with array of 3 marginal-tweak variant texts
  * @throws Error if API call fails
  */
 export async function generateAssetVariants(assetText: string): Promise<string[]> {
@@ -506,19 +506,52 @@ export async function generateAssetVariants(assetText: string): Promise<string[]
     throw new Error('assetText is required and cannot be empty');
   }
 
-  const strategies: Array<'same-length' | 'emotional' | 'benefit-focused'> = [
-    'same-length',
-    'emotional',
-    'benefit-focused',
-  ];
+  const { THREE_MARGINAL_TWEAKS_PROMPT } = await import('./prompts.service');
+  const prompt = THREE_MARGINAL_TWEAKS_PROMPT(assetText);
 
   try {
-    // Generate all 3 variants in parallel
-    const variants = await Promise.all(
-      strategies.map((strategy) => generateSingleVariant(assetText, strategy))
+    const response = await openai.chat.completions.create(
+      {
+        model: MODELS.GPT_4O,
+        temperature: 0.7, // Higher temperature for variation
+        max_tokens: 150,
+        messages: [
+          {
+            role: 'user',
+            content: prompt,
+          },
+        ],
+      },
+      {
+        timeout: CONFIG.timeout,
+      }
     );
 
-    return variants;
+    const content = response.choices[0]?.message?.content?.trim() || '';
+
+    if (!content) {
+      throw new Error('OpenAI returned empty response');
+    }
+
+    // Parse JSON array response
+    let variants: string[];
+    try {
+      variants = JSON.parse(content);
+    } catch (parseError) {
+      throw new Error(`Failed to parse OpenAI response as JSON: ${content}`);
+    }
+
+    // Validate we got exactly 3 variants
+    if (!Array.isArray(variants) || variants.length !== 3) {
+      throw new Error(`Expected 3 variants, got ${variants?.length || 0}`);
+    }
+
+    // Clean up variants (remove any quotation marks, trim whitespace)
+    const cleanedVariants = variants.map(v => 
+      v.replace(/^["']|["']$/g, '').trim()
+    );
+
+    return cleanedVariants;
   } catch (error: any) {
     // Handle specific OpenAI error types
     if (error?.status === 401) {
