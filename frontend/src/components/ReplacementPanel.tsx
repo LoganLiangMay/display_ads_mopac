@@ -2,18 +2,19 @@ import { useEffect } from "react";
 import SelectedHeadlinesPanel from "./SelectedHeadlinesPanel";
 import SuggestionsPanel from "./SuggestionsPanel";
 import type { HeadlineData } from "@/types";
+import { DateRangePicker } from "@/components/shared/DateRangePicker";
 
 interface ReplacementPanelProps {
   selectedHeadlines: HeadlineData[];
-  suggestions: Record<string, string>;
-  loadingSuggestions: Record<string, boolean>;
+  suggestions: Record<number, string>;
+  loadingSuggestions: Record<number, boolean>;
   onBack: () => void;
-  onApply: (headlineId: string, suggestion: string) => void;
-  onCreateTest: (headlineId: string, suggestion: string) => void;
-  onGenerateVariants: (headlineId: string) => void;
+  onApply: (headlineId: number, suggestion: string) => void;
+  onCreateTest: (headlineId: number, suggestion: string) => void;
+  onGenerateVariants: (headlineId: number) => void;
   onDone: () => void;
-  setSuggestion: (headlineId: string, suggestion: string) => void;
-  setLoadingSuggestion: (headlineId: string, loading: boolean) => void;
+  setSuggestion: (headlineId: number, suggestion: string) => void;
+  setLoadingSuggestion: (headlineId: number, loading: boolean) => void;
 }
 
 /**
@@ -89,9 +90,12 @@ export default function ReplacementPanel({
   return (
     <div className="min-h-screen bg-gray-50 p-6">
       <div className="max-w-7xl mx-auto">
-        <h1 className="text-2xl font-bold mb-6">
-          Step 2: Replacement Suggestions
-        </h1>
+        <div className="flex justify-between items-start mb-6">
+          <h1 className="text-2xl font-bold">
+            Step 2: Replacement Suggestions
+          </h1>
+          <DateRangePicker />
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-[calc(100vh-12rem)]">
           <SelectedHeadlinesPanel

@@ -5,13 +5,12 @@
 
 import { Router, Request, Response } from 'express';
 import { getHeadlines, getHeadlinesCount, isDataLoaded } from '../services/headlines.service';
-import { generateSuggestion, generateVariants, generateBrainstormStream } from '../services/openai.service';
+import { generateSuggestion, generateVariants } from '../services/openai.service';
 import { generateVariants as generateAssetVariants } from '../services/variants.service';
 import { sanitizeUserMessage } from '../utils/sanitizeUserMessage';
 import { extractSuggestions } from '../utils/extractSuggestions';
 import { formatMultipleVariants } from '../utils/formatVariants';
 import { getAssets, isAssetsDataLoaded } from '../services/assets.service';
-import { generateSuggestion, generateVariants } from '../services/openai.service';
 import { applyFilters, AssetFilters } from '../utils/filters';
 import { applySorting, SortableField, SortDirection } from '../utils/sorting';
 import { applyPagination } from '../utils/pagination';
@@ -121,9 +120,9 @@ router.get('/assets', (req: Request, res: Response) => {
       return;
     }
 
-    if (parsedLimit < 1 || parsedLimit > 1000) {
+    if (parsedLimit < 1 || parsedLimit > 2000) {
       res.status(400).json({
-        error: 'limit must be between 1 and 1000',
+        error: 'limit must be between 1 and 2000',
         code: 'INVALID_LIMIT'
       });
       return;
@@ -141,7 +140,7 @@ router.get('/assets', (req: Request, res: Response) => {
 
     // Validate sortBy field name if provided
     const validSortFields = [
-      'id', 'assetText', 'assetType', 'impressions', 'clicks', 'ctr',
+      'id', 'assetText', 'assetTextId', 'assetType', 'impressions', 'clicks', 'ctr',
       'conversions', 'cvr', 'cpc', 'cpa', 'costPerConversion',
       'revenuePerConversion', 'revenue', 'cost', 'roas',
       'pinPosition', 'campaign', 'adGroup', 'adId'
@@ -385,6 +384,10 @@ router.post('/generate-variants', async (req: Request, res: Response) => {
     // Call variants service to generate variants
     const variantsMap = await generateAssetVariants(assetIds, count);
 
+    // Convert Map to plain object for JSON response
+    const response: Record<number, any[]> = {};
+    result.forEach((variants, assetId) => {
+      response[assetId] = variants;
     // Get all headlines to build originals map
     const headlines = getHeadlines();
     const originalsMap = new Map<string, string>();
@@ -474,10 +477,9 @@ router.post('/categorize-ai', async (req: Request, res: Response) => {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
 
     console.error(`[${timestamp}] POST /api/categorize-ai 500 ${latency}ms`);
-    console.error(`[${timestamp}] POST /api/variants ${statusCode} ${latency}ms`);
     console.error('Error:', errorMessage);
 
-    res.status(statusCode).json({
+    res.status(500).json({
       error: errorMessage
     });
   }

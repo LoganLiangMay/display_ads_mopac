@@ -14,35 +14,55 @@ import type {
   Asset,
 } from "../types";
 
+// Backend Headline structure from headlines.json (currently unused - kept for future reference)
+/* interface BackendHeadline {
+  id: number;
+  text: string;
+  impressions: number;
+  expected_impressions: number;
+  efficiency_metric: number;
+  category: string;
+  hasRichMetrics: boolean;
+  clicks: number | null;
+  conversions: number | null;
+  ctr: number | null;
+  cvr: number | null;
+  cpc: number | null;
+  cpa: number | null;
+  revenue: number | null;
+  spend: number | null;
+  roas: number | null;
+} */
+
 // Action types
 type Action =
   | { type: "SET_THRESHOLDS"; payload: ThresholdConfig }
   | { type: "SET_CURRENT_STEP"; payload: -1 | 0 | 1 | 2 | 3 }
   | { type: "SET_CURRENT_TAB"; payload: "lowPerformers" | "highPerformers" }
-  | { type: "TOGGLE_HEADLINE_SELECTION"; payload: string }
-  | { type: "SET_SELECTED_HEADLINES"; payload: string[] }
+  | { type: "TOGGLE_HEADLINE_SELECTION"; payload: number }
+  | { type: "SET_SELECTED_HEADLINES"; payload: number[] }
   | {
       type: "SET_SUGGESTION";
-      payload: { headlineId: string; suggestion: string };
+      payload: { headlineId: number; suggestion: string };
     }
   | {
       type: "SET_LOADING_SUGGESTION";
-      payload: { headlineId: string; loading: boolean };
+      payload: { headlineId: number; loading: boolean };
     }
   | { type: "ADD_MESSAGE"; payload: Message }
-  | { type: "ADD_VARIANT"; payload: { headlineId: string; variant: string } }
+  | { type: "ADD_VARIANT"; payload: { headlineId: number; variant: string } }
   | {
       type: "OPEN_CONFIRMATION_MODAL";
-      payload: { action: "apply" | "test"; headlineId: string };
+      payload: { action: "apply" | "test"; headlineId: number };
     }
   | { type: "CLOSE_CONFIRMATION_MODAL" }
   // Filter actions (Story 3.6.3)
   | { type: "ADD_FILTER"; payload: import("../types").Filter }
-  | { type: "REMOVE_FILTER"; payload: string }
+  | { type: "REMOVE_FILTER"; payload: number }
   | {
       type: "UPDATE_FILTER";
       payload: {
-        filterId: string;
+        filterId: number;
         updates: Partial<import("../types").Filter>;
       };
     }
@@ -53,13 +73,13 @@ type Action =
   | {
       type: "LOAD_MOCK_DATA";
       payload: {
-        assets: any[];
+        assets: Asset[];
       };
     }
   // Epic 6 - Variant actions
   | { type: "SET_GENERATED_VARIANTS"; payload: import("../types").Variant[] }
   | { type: "ADD_GENERATED_VARIANTS"; payload: import("../types").Variant[] }
-  | { type: "TOGGLE_VARIANT_SELECTION"; payload: string }
+  | { type: "TOGGLE_VARIANT_SELECTION"; payload: number }
   | { type: "SET_LOADING_VARIANTS"; payload: boolean };
 
 // Initial state
@@ -69,7 +89,7 @@ const initialState: AppState = {
     highPerformers: { minOpportunities: 100, minEfficiency: 0.8 },
   },
   currentTab: "lowPerformers",
-  currentStep: 2,
+  currentStep: 1,
   performanceData: null,
   loadingPerformanceReport: false,
   selectedHeadlines: [],
@@ -271,37 +291,26 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(appReducer, initialState);
 
-  // Load mock data from local JSON file on mount
+  // Load assets data from backend API on mount
   useEffect(() => {
-    async function loadMockData() {
+    async function loadAssetsData() {
       try {
-        const response = await fetch("/headlines.json");
+        const response = await fetch("http://localhost:3001/api/assets?limit=2000");
         const data = await response.json();
 
-        // Transform backend data to frontend Asset format
-        const assets: Asset[] = data.headlines.map((hl: any) => ({
-          id: hl.id,
-          text: hl.text,
-          adId: hl.id, // Use headline ID as adId for now
-          adGroup: hl.category, // Use category as adGroup for now
-          impressions: hl.impressions,
-          opportunities: hl.expected_impressions,
-          efficiency: hl.efficiency_metric,
-          hasRichMetrics: hl.hasRichMetrics,
-          clicks: hl.clicks ?? null,
-          conversions: hl.conversions ?? null,
-          ctr: hl.ctr ?? null,
-          cvr: hl.cvr ?? null,
-          cpc: hl.cpc ?? null,
-          cpa: hl.cpa ?? null,
-          revenue: hl.revenue ?? null,
-          spend: hl.spend ?? null,
-          roas: hl.roas ?? null,
-        }));
+        // Backend already returns data in the correct Asset format
+        const assets: Asset[] = data.assets;
 
-        console.log('📊 Loaded data:', {
+        console.log('📊 Loaded assets from backend:', {
           totalAssets: assets.length,
-          sampleAssets: assets.slice(0, 5).map(a => ({ id: a.id, text: a.text }))
+          sampleAssets: assets.slice(0, 5).map(a => ({
+            id: a.id,
+            text: a.assetText,
+            assetTextId: a.assetTextId,
+            adId: a.adId
+          })),
+          // Show duplicate text examples
+          duplicateExample: assets.filter(a => a.assetText === assets[0]?.assetText)
         });
 
         dispatch({
@@ -312,14 +321,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         });
 
         console.log(
-          `✅ Loaded ${assets.length} assets`
+          `✅ Loaded ${assets.length} assets from backend API (includes 1 headline : many ads relationship)`
         );
       } catch (error) {
-        console.error("❌ Failed to load mock data:", error);
+        console.error("❌ Failed to load assets from backend:", error);
       }
     }
 
-    loadMockData();
+    loadAssetsData();
   }, []);
 
   const actions = useMemo<AppActions>(

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo } from "react";
 import {
   Table,
   TableHeader,
@@ -6,55 +6,136 @@ import {
   TableRow,
   TableHead,
   TableCell,
-} from '@/components/ui/table';
-import type { Asset } from '@/types';
+} from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Plus } from "lucide-react";
+import FilterChip from "../FilterChip";
+import FilterConfigModal from "../FilterConfigModal";
+import type { Asset, Filter } from "@/types";
 
-type SortDirection = 'asc' | 'desc';
+type SortDirection = "asc" | "desc";
 
 interface BalanceSheetTableProps {
   assets: Asset[];
   onSort?: (column: keyof Asset, direction: SortDirection) => void;
   currentSortColumn?: keyof Asset;
   currentSortDirection?: SortDirection;
+  // Filter props
+  activeFilters?: Filter[];
+  onAddFilter?: (filter: Filter) => void;
+  onRemoveFilter?: (filterId: number) => void;
+  onClearAllFilters?: () => void;
+  filteredCount?: number;
+  totalCount?: number;
 }
+
+const AVAILABLE_METRICS = [
+  "Impressions",
+  "Clicks",
+  "Conversions",
+  "CTR",
+  "ROAS",
+  "CVR",
+  "CPC",
+  "CPA",
+  "Revenue",
+  "Spend",
+];
 
 export function BalanceSheetTable({
   assets,
   onSort,
-  currentSortColumn = 'impressions',
-  currentSortDirection = 'desc',
+  currentSortColumn = "impressions",
+  currentSortDirection = "desc",
+  // Filter props with defaults
+  activeFilters = [],
+  onAddFilter,
+  onRemoveFilter,
+  onClearAllFilters,
+  filteredCount: _filteredCount,
+  totalCount: _totalCount,
 }: BalanceSheetTableProps) {
   const [sortColumn, setSortColumn] = useState<keyof Asset>(currentSortColumn);
-  const [sortDirection, setSortDirection] = useState<SortDirection>(currentSortDirection);
+  const [sortDirection, setSortDirection] =
+    useState<SortDirection>(currentSortDirection);
+
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(50);
+
+  // Filter state (for inline column filters)
+  const [filters, setFilters] = useState<Record<string, string>>({});
+
+  // Metric filter state (for FilterBar-style filters)
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [selectedMetric, setSelectedMetric] = useState<string | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  // Selection state
+  const [selectedAssetIds, setSelectedAssetIds] = useState<Set<number>>(
+    new Set()
+  );
+
+  // Apply filters
+  const filteredAssets = useMemo(() => {
+    return assets.filter((asset) => {
+      return Object.entries(filters).every(([key, value]) => {
+        if (!value) return true;
+
+        const assetValue = asset[key as keyof Asset];
+        if (assetValue === null || assetValue === undefined) return false;
+
+        // Case-insensitive partial match for strings
+        if (typeof assetValue === "string") {
+          return assetValue.toLowerCase().includes(value.toLowerCase());
+        }
+
+        // Exact match for numbers (or could implement range filters)
+        if (typeof assetValue === "number") {
+          return assetValue.toString().includes(value);
+        }
+
+        return true;
+      });
+    });
+  }, [assets, filters]);
 
   // Sort assets based on current sort column and direction
   const sortedAssets = useMemo(() => {
-    const sorted = [...assets].sort((a, b) => {
+    const sorted = [...filteredAssets].sort((a, b) => {
       const aValue = a[sortColumn];
       const bValue = b[sortColumn];
 
       if (aValue === null || aValue === undefined) return 1;
       if (bValue === null || bValue === undefined) return -1;
 
-      if (typeof aValue === 'string' && typeof bValue === 'string') {
-        return sortDirection === 'asc'
+      if (typeof aValue === "string" && typeof bValue === "string") {
+        return sortDirection === "asc"
           ? aValue.localeCompare(bValue)
           : bValue.localeCompare(aValue);
       }
 
-      if (typeof aValue === 'number' && typeof bValue === 'number') {
-        return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
+      if (typeof aValue === "number" && typeof bValue === "number") {
+        return sortDirection === "asc" ? aValue - bValue : bValue - aValue;
       }
 
       return 0;
     });
 
     return sorted;
-  }, [assets, sortColumn, sortDirection]);
+  }, [filteredAssets, sortColumn, sortDirection]);
+
+  // Pagination
+  const totalPages = Math.ceil(sortedAssets.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedAssets = sortedAssets.slice(startIndex, endIndex);
 
   const handleSort = (column: keyof Asset) => {
     const newDirection: SortDirection =
-      sortColumn === column && sortDirection === 'asc' ? 'desc' : 'asc';
+      sortColumn === column && sortDirection === "asc" ? "desc" : "asc";
 
     setSortColumn(column);
     setSortDirection(newDirection);
@@ -64,102 +145,443 @@ export function BalanceSheetTable({
     }
   };
 
-  const formatValue = (value: any, column: keyof Asset): string => {
-    if (value === null || value === undefined) return '--';
+  const handleFilterChange = (column: string, value: string) => {
+    setFilters((prev) => ({
+      ...prev,
+      [column]: value,
+    }));
+    setCurrentPage(1); // Reset to first page when filtering
+  };
+
+  const handleSelectAsset = (assetId: number) => {
+    setSelectedAssetIds((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(assetId)) {
+        newSet.delete(assetId);
+      } else {
+        newSet.add(assetId);
+      }
+      return newSet;
+    });
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      const allVisibleIds = new Set(paginatedAssets.map((asset) => asset.id));
+      setSelectedAssetIds(allVisibleIds);
+    } else {
+      setSelectedAssetIds(new Set());
+    }
+  };
+
+  const getSelectedCount = (): number => {
+    return selectedAssetIds.size;
+  };
+
+  const handleMetricSelect = (metric: string) => {
+    setSelectedMetric(metric);
+    setIsDropdownOpen(false);
+    setIsModalOpen(true);
+  };
+
+  const handleApplyFilter = (operator: string, value: string) => {
+    if (!selectedMetric || !onAddFilter) return;
+
+    const unit = ["Efficiency", "CTR", "CVR"].includes(selectedMetric)
+      ? "%"
+      : ["CPC", "CPA", "Revenue", "Spend"].includes(selectedMetric)
+      ? "$"
+      : undefined;
+
+    const newFilter: Filter = {
+      id: Date.now(),
+      metric: selectedMetric,
+      operator,
+      value: parseFloat(value) || 0,
+      unit,
+    };
+
+    onAddFilter(newFilter);
+    setIsModalOpen(false);
+    setSelectedMetric(null);
+  };
+
+  const formatValue = (
+    value: Asset[keyof Asset],
+    column: keyof Asset
+  ): string => {
+    if (value === null || value === undefined) return "--";
 
     // Format percentages
-    if (column === 'ctr' || column === 'cvr') {
+    if (column === "ctr" || column === "cvr") {
       return `${Number(value).toFixed(2)}%`;
     }
 
     // Format currency
-    if (column === 'cpc' || column === 'cpa' || column === 'revenue' || column === 'spend') {
+    if (
+      column === "cpc" ||
+      column === "cpa" ||
+      column === "revenue" ||
+      column === "cost" ||
+      column === "costPerConversion" ||
+      column === "revenuePerConversion"
+    ) {
       return `$${Number(value).toFixed(2)}`;
     }
 
     // Format ROAS
-    if (column === 'roas') {
+    if (column === "roas") {
       return Number(value).toFixed(2);
     }
 
     // Format numbers
-    if (typeof value === 'number') {
+    if (typeof value === "number") {
       return value.toLocaleString();
     }
 
     return String(value);
   };
 
-  const SortIcon = ({ active, direction }: { active: boolean; direction: SortDirection }) => {
+  const SortIcon = ({
+    active,
+    direction,
+  }: {
+    active: boolean;
+    direction: SortDirection;
+  }) => {
     if (!active) {
-      return <span className="ml-1 text-gray-400">↕</span>;
+      return null;
     }
-    return <span className="ml-1">{direction === 'asc' ? '↑' : '↓'}</span>;
+    return (
+      <span className="ml-1 text-xs">{direction === "asc" ? "▲" : "▼"}</span>
+    );
   };
 
-  const columns: Array<{ key: keyof Asset; label: string; align?: 'left' | 'right' }> = [
-    { key: 'text', label: 'Asset Text', align: 'left' },
-    { key: 'impressions', label: 'Impressions', align: 'right' },
-    { key: 'clicks', label: 'Clicks', align: 'right' },
-    { key: 'ctr', label: 'CTR', align: 'right' },
-    { key: 'conversions', label: 'Conversions', align: 'right' },
-    { key: 'cvr', label: 'CVR', align: 'right' },
-    { key: 'cpc', label: 'CPC', align: 'right' },
-    { key: 'cpa', label: 'CPA', align: 'right' },
-    { key: 'revenue', label: 'Revenue', align: 'right' },
-    { key: 'spend', label: 'Cost', align: 'right' },
-    { key: 'roas', label: 'ROAS', align: 'right' },
-    { key: 'adGroup', label: 'Ad Group', align: 'left' },
-    { key: 'adId', label: 'Ad ID', align: 'left' },
+  const columns: Array<{
+    key: keyof Asset;
+    label: string;
+    align?: "left" | "right" | "center";
+  }> = [
+    { key: "assetText", label: "Asset Text", align: "left" },
+    { key: "pinPosition", label: "Pin", align: "center" },
+    { key: "campaign", label: "Campaign", align: "left" },
+    { key: "adGroup", label: "Ad Group", align: "left" },
+    { key: "adId", label: "Ad ID", align: "left" },
+    { key: "impressions", label: "Impressions", align: "right" },
+    { key: "clicks", label: "Clicks", align: "right" },
+    { key: "ctr", label: "CTR", align: "right" },
+    { key: "conversions", label: "Conversions", align: "right" },
+    { key: "cvr", label: "CVR", align: "right" },
+    { key: "cpc", label: "CPC", align: "right" },
+    { key: "cpa", label: "CPA", align: "right" },
+    { key: "costPerConversion", label: "Cost/Conv", align: "right" },
+    { key: "revenuePerConversion", label: "Rev/Conv", align: "right" },
+    { key: "revenue", label: "Revenue", align: "right" },
+    { key: "cost", label: "Cost", align: "right" },
+    { key: "roas", label: "ROAS", align: "right" },
   ];
 
   return (
-    <div className="w-full overflow-x-auto border border-gray-200 rounded-lg">
-      <Table>
-        <TableHeader>
-          <TableRow className="bg-gray-50">
-            {columns.map((column) => (
-              <TableHead
-                key={String(column.key)}
-                className={`cursor-pointer hover:bg-gray-100 ${
-                  column.align === 'right' ? 'text-right' : 'text-left'
-                }`}
-                onClick={() => handleSort(column.key)}
+    <div className="w-full flex flex-col">
+      {/* Selected count display */}
+      {getSelectedCount() > 0 && (
+        <div className="mb-2 text-sm text-gray-600">
+          {getSelectedCount()} asset{getSelectedCount() !== 1 ? "s" : ""} selected
+        </div>
+      )}
+
+      {/* Table */}
+      <div
+        className="w-full border border-gray-200 rounded-lg flex flex-col"
+        style={{ height: "calc(100vh - 340px)" }}
+      >
+        {/* Filter Bar - Integrated into table */}
+        <div className="bg-white px-4 py-3 border-b border-[#dadce0] flex-shrink-0">
+          <div className="flex items-center justify-between mb-2">
+            <div className="relative">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                className="h-8 bg-white border-[#dadce0] text-[#5f6368] hover:bg-[#f8f9fa] rounded-full px-3"
               >
-                <div className="flex items-center justify-between">
-                  <span>{column.label}</span>
-                  <SortIcon
-                    active={sortColumn === column.key}
-                    direction={sortDirection}
+                <Plus className="h-4 w-4 mr-1" />
+                Add filter
+              </Button>
+
+              {isDropdownOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-30"
+                    onClick={() => setIsDropdownOpen(false)}
                   />
-                </div>
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {sortedAssets.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={columns.length} className="text-center py-8 text-gray-500">
-                No assets found
-              </TableCell>
-            </TableRow>
-          ) : (
-            sortedAssets.map((asset) => (
-              <TableRow key={asset.id} className="hover:bg-gray-50">
-                {columns.map((column) => (
-                  <TableCell
-                    key={`${asset.id}-${String(column.key)}`}
-                    className={column.align === 'right' ? 'text-right' : 'text-left'}
+                  <div className="absolute top-full left-0 mt-1 w-[160px] bg-white border border-[#dadce0] rounded-md shadow-lg z-40 py-1">
+                    {AVAILABLE_METRICS.map((metric) => (
+                      <button
+                        key={metric}
+                        onClick={() => handleMetricSelect(metric)}
+                        className="w-full text-left px-4 py-2 text-sm text-[#202124] hover:bg-[#f8f9fa] transition-colors"
+                      >
+                        {metric}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+
+            {activeFilters.length > 0 && onClearAllFilters && (
+              <button
+                onClick={onClearAllFilters}
+                className="text-sm text-[#1a73e8] hover:underline"
+              >
+                Clear all
+              </button>
+            )}
+          </div>
+
+          {activeFilters.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {activeFilters.map((filter) => (
+                <FilterChip
+                  key={filter.id}
+                  filter={filter}
+                  onRemove={onRemoveFilter || (() => {})}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="flex-1 overflow-auto relative [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400">
+          <Table className="w-full border-collapse">
+            <TableHeader>
+              {/* Header row with column names */}
+              <TableRow className="bg-white border-b-2 border-gray-200">
+                {/* Checkbox column */}
+                <TableHead
+                  className="whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 text-center sticky left-0 z-30 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
+                  style={{ minWidth: "60px", width: "60px" }}
+                >
+                  <div className="flex items-center justify-center">
+                    <Checkbox
+                      checked={
+                        paginatedAssets.length > 0 &&
+                        selectedAssetIds.size === paginatedAssets.length
+                      }
+                      indeterminate={
+                        selectedAssetIds.size > 0 &&
+                        selectedAssetIds.size < paginatedAssets.length
+                      }
+                      onCheckedChange={handleSelectAll}
+                      aria-label="Select all assets"
+                    />
+                  </div>
+                </TableHead>
+                {columns.map((column, index) => (
+                  <TableHead
+                    key={String(column.key)}
+                    className={`whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 ${
+                      column.align === "right"
+                        ? "text-right"
+                        : column.align === "center"
+                        ? "text-center"
+                        : "text-left"
+                    } ${
+                      index === 0
+                        ? "sticky left-[60px] z-20 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
+                        : "bg-white border-r border-gray-300"
+                    } ${
+                      index !== 0 ? "cursor-pointer hover:bg-gray-50" : ""
+                    }`}
+                    style={
+                      index === 0
+                        ? { minWidth: "300px", width: "300px" }
+                        : { minWidth: "120px" }
+                    }
+                    onClick={
+                      index !== 0 ? () => handleSort(column.key) : undefined
+                    }
                   >
-                    {formatValue(asset[column.key], column.key)}
-                  </TableCell>
+                    {index === 0 ? (
+                      <div className="flex items-center gap-3">
+                        <span className="font-medium">{column.label}</span>
+                        <Input
+                          placeholder="Search"
+                          value={filters[column.key] || ""}
+                          onChange={(e) =>
+                            handleFilterChange(column.key, e.target.value)
+                          }
+                          className="h-7 text-xs bg-white flex-1 border-gray-300"
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                      </div>
+                    ) : (
+                      <div
+                        className="flex items-center justify-between"
+                        onClick={() => handleSort(column.key)}
+                      >
+                        <span>{column.label}</span>
+                        <SortIcon
+                          active={sortColumn === column.key}
+                          direction={sortDirection}
+                        />
+                      </div>
+                    )}
+                  </TableHead>
                 ))}
               </TableRow>
-            ))
+            </TableHeader>
+            <TableBody>
+              {paginatedAssets.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={columns.length + 1}
+                    className="text-center py-8 text-gray-500"
+                  >
+                    No assets found
+                  </TableCell>
+                </TableRow>
+              ) : (
+                paginatedAssets.map((asset) => (
+                  <TableRow
+                    key={asset.id}
+                    className="hover:bg-gray-50 group bg-white border-b border-gray-100 transition-colors"
+                  >
+                    {/* Checkbox cell */}
+                    <TableCell
+                      className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 text-center sticky left-0 z-20 bg-white group-hover:bg-gray-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
+                      style={{ minWidth: "60px", width: "60px" }}
+                    >
+                      <div className="flex items-center justify-center">
+                        <Checkbox
+                          checked={selectedAssetIds.has(asset.id)}
+                          onCheckedChange={() => handleSelectAsset(asset.id)}
+                          aria-label={`Select asset ${asset.id}`}
+                        />
+                      </div>
+                    </TableCell>
+                    {columns.map((column, index) => (
+                      <TableCell
+                        key={`${asset.id}-${String(column.key)}`}
+                        className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 ${
+                          column.align === "right"
+                            ? "text-right"
+                            : column.align === "center"
+                            ? "text-center"
+                            : "text-left"
+                        } ${
+                          index === 0
+                            ? "sticky left-[60px] z-10 bg-white group-hover:bg-gray-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
+                            : "bg-white group-hover:bg-gray-50 border-r border-gray-300"
+                        }`}
+                        style={
+                          index === 0
+                            ? { minWidth: "300px", width: "300px" }
+                            : { minWidth: "120px" }
+                        }
+                      >
+                        {formatValue(asset[column.key], column.key)}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+
+      {/* Pagination controls and action buttons at bottom */}
+      <div className="flex items-center justify-between mt-4">
+        <div className="text-sm text-gray-600">
+          Page {currentPage} of {totalPages}
+        </div>
+        <div className="flex items-center gap-2">
+          {/* Action buttons */}
+          {getSelectedCount() > 0 && (
+            <>
+              <Button
+                size="sm"
+                disabled={getSelectedCount() === 0}
+                onClick={() =>
+                  console.log(
+                    "Under Performers action for",
+                    Array.from(selectedAssetIds)
+                  )
+                }
+              >
+                Under Performers
+              </Button>
+              <Button
+                variant="default"
+                size="sm"
+                disabled={getSelectedCount() === 0}
+                onClick={() =>
+                  console.log(
+                    "Over Performers action for",
+                    Array.from(selectedAssetIds)
+                  )
+                }
+                className="bg-green-600 hover:bg-green-700 text-white"
+              >
+                Over Performers
+              </Button>
+            </>
           )}
-        </TableBody>
-      </Table>
+          {/* Pagination buttons */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCurrentPage(1)}
+            disabled={currentPage === 1}
+          >
+            First
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+            disabled={currentPage === 1}
+          >
+            Previous
+          </Button>
+          <span className="text-sm text-gray-600 px-2">
+            {currentPage} / {totalPages}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+            }
+            disabled={currentPage === totalPages}
+          >
+            Next
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCurrentPage(totalPages)}
+            disabled={currentPage === totalPages}
+          >
+            Last
+          </Button>
+        </div>
+      </div>
+
+      {/* Filter Configuration Modal */}
+      {selectedMetric && (
+        <FilterConfigModal
+          isOpen={isModalOpen}
+          onClose={() => {
+            setIsModalOpen(false);
+            setSelectedMetric(null);
+          }}
+          metric={selectedMetric}
+          onApply={handleApplyFilter}
+        />
+      )}
     </div>
   );
 }

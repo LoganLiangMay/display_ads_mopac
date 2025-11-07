@@ -22,8 +22,9 @@
  */
 export interface Asset {
   // Identity
-  id: string;                    // UUID
+  id: number;                    // 10-digit integer ID (unique per row)
   assetText: string;             // Headline text (max 30 chars for Google Ads)
+  assetTextId: number;           // Grouping ID for same headline text across multiple ads
   assetType: 'Headline' | 'Description';  // Asset type (MVP: Headline only)
 
   // Performance Metrics (from FR2)
@@ -44,5 +45,5 @@ export interface Asset {
   pinPosition: number | null;    // Pin position (1, 2, 3) or null if unpinned
   campaign: string;              // Campaign name
   adGroup: string;               // Ad group name
-  adId: string;                  // Ad ID for this specific headline instance
+  adId: number;                  // 6-digit integer Ad ID for this specific headline instance
 }

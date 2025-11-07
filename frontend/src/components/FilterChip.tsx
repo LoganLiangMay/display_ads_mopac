@@ -3,8 +3,8 @@ import type { Filter } from '../types';
 
 interface FilterChipProps {
   filter: Filter;
-  onRemove: (filterId: string) => void;
-  onEdit?: (filterId: string) => void;
+  onRemove: (filterId: number) => void;
+  onEdit?: (filterId: number) => void;
 }
 
 export default function FilterChip({ filter, onRemove, onEdit }: FilterChipProps) {

@@ -49,7 +49,7 @@ export function loadAssets(): void {
 
     // Validate first asset has required fields
     const firstAsset = data[0];
-    const requiredFields = ['id', 'assetText', 'assetType', 'impressions', 'clicks', 'ctr',
+    const requiredFields = ['id', 'assetText', 'assetTextId', 'assetType', 'impressions', 'clicks', 'ctr',
                             'conversions', 'cvr', 'cpc', 'cpa', 'costPerConversion',
                             'revenuePerConversion', 'revenue', 'cost', 'roas',
                             'campaign', 'adGroup', 'adId'];

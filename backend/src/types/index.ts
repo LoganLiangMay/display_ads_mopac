@@ -13,7 +13,7 @@ export type { Asset } from '../../../types/models.js';
 
 export interface Headline {
   // Base fields (always present)
-  id: string;
+  id: number;
   text: string;
   impressions: number;
   expected_impressions: number;
@@ -71,8 +71,8 @@ export type VariantType =
   | 'urgency';           // Time-sensitive language (future)
 
 export interface Variant {
-  id: string;                    // Variant UUID
-  originalAssetId: string;       // Reference to source Asset
+  id: number;                    // 10-digit integer ID
+  originalAssetId: number;       // Reference to source Asset
   variantText: string;           // Generated headline text
   variantType: VariantType;      // Strategy used for generation
   characterCount: number;        // Length of variantText

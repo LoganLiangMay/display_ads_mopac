@@ -4,6 +4,7 @@ import { VariantTable } from './VariantTable';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { generateVariants } from '../../api/client';
+import { DateRangePicker } from '../shared/DateRangePicker';
 
 export function VariantGenerationPanel() {
   const { state, actions } = useAppContext();
@@ -57,6 +58,19 @@ export function VariantGenerationPanel() {
 
   return (
     <div className="flex flex-col h-full">
+      {/* Header */}
+      <div className="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
+        <div className="flex justify-between items-start">
+          <div>
+            <h1 className="text-2xl font-semibold text-gray-900">Variant Generation</h1>
+            <p className="text-sm text-gray-600 mt-1">
+              Generate and manage variant copies
+            </p>
+          </div>
+          <DateRangePicker />
+        </div>
+      </div>
+
       {/* Main Content Area - Split Panel */}
       <div className="flex-1 flex gap-6 p-6 overflow-hidden">
         {/* Left Side: High Performers Table */}
@@ -80,7 +94,7 @@ export function VariantGenerationPanel() {
                   {highPerformers.map((asset) => (
                     <tr key={asset.id} className="border-t hover:bg-gray-50">
                       <td className="px-4 py-2 text-gray-900 max-w-xs truncate">
-                        {asset.text}
+                        {asset.assetText}
                       </td>
                       <td className="px-4 py-2 text-right text-gray-600">
                         {asset.ctr != null ? `${(asset.ctr * 100).toFixed(2)}%` : 'N/A'}
