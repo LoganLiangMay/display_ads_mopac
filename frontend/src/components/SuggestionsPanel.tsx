@@ -31,10 +31,6 @@ export default function SuggestionsPanel({
   headlines,
   suggestions,
   loadingSuggestions,
-  onApply: _onApply,
-  onCreateTest: _onCreateTest,
-  onGenerateVariants: _onGenerateVariants,
-  onDone: _onDone,
   sortColumn,
   sortDirection,
   onSelectRow,
@@ -141,46 +137,7 @@ export default function SuggestionsPanel({
     return 5 + (headlineId % 11);
   };
 
-  // Calculate totals for summary row (using suggestion metrics)
-  const totals = useMemo(() => {
-    return sortedHeadlines.reduce(
-      (acc, headline) => {
-        const suggestionData = suggestions[headline.id];
-        const suggestionMetrics = suggestionData?.metrics;
 
-        // Use suggestion metrics if available, otherwise use headline metrics
-        const metrics = suggestionMetrics || headline;
-
-        return {
-          impressions: acc.impressions + (metrics.impressions || 0),
-          clicks: acc.clicks + (metrics.clicks || 0),
-          conversions: acc.conversions + (metrics.conversions || 0),
-          spend: acc.spend + (headline.spend || 0), // Always use original spend
-          revenue: acc.revenue + (metrics.revenue || 0),
-          adsAffected: acc.adsAffected + getAdsAffectedCount(headline.id),
-        };
-      },
-      {
-        impressions: 0,
-        clicks: 0,
-        conversions: 0,
-        spend: 0,
-        revenue: 0,
-        adsAffected: 0,
-      }
-    );
-  }, [sortedHeadlines, suggestions]);
-
-  // Calculate derived metrics for summary row
-  const summaryMetrics = useMemo(() => {
-    const ctr =
-      totals.clicks > 0 ? (totals.clicks / totals.impressions) * 100 : 0;
-    const cvr =
-      totals.clicks > 0 ? (totals.conversions / totals.clicks) * 100 : 0;
-    const roas = totals.spend > 0 ? totals.revenue / totals.spend : 0;
-
-    return { ctr, cvr, roas };
-  }, [totals]);
 
   // Column definitions - MUST match left panel + # Ads column
   const columns: Array<{
@@ -290,11 +247,11 @@ export default function SuggestionsPanel({
                   return (
                     <TableRow
                       key={headline.id}
-                      className="hover:bg-blue-100 group bg-blue-50 border-b border-gray-100 transition-colors"
+                      className="hover:bg-gray-50 group bg-white border-b border-gray-100 transition-colors"
                     >
                       {/* Checkbox cell - sticky */}
                       <TableCell
-                        className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 text-center sticky left-0 z-20 bg-blue-50 group-hover:bg-blue-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
+                        className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 text-center sticky left-0 z-20 bg-white group-hover:bg-gray-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
                         style={{ minWidth: "60px", width: "60px" }}
                       >
                         <div className="flex items-center justify-center">
@@ -313,7 +270,7 @@ export default function SuggestionsPanel({
                           return (
                             <TableCell
                               key={`${headline.id}-${String(column.key)}`}
-                              className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 sticky left-[60px] z-10 bg-blue-50 group-hover:bg-blue-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
+                              className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 sticky left-[60px] z-10 bg-white group-hover:bg-gray-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
                               style={{ minWidth: "300px", width: "300px" }}
                             >
                               {isLoading ? (
@@ -321,7 +278,7 @@ export default function SuggestionsPanel({
                                   Loading...
                                 </span>
                               ) : suggestionText ? (
-                                <span className="text-blue-900 font-medium">
+                                <span className="text-gray-900 font-medium">
                                   {suggestionText}
                                 </span>
                               ) : (
@@ -337,7 +294,7 @@ export default function SuggestionsPanel({
                           return (
                             <TableCell
                               key={`${headline.id}-campaign`}
-                              className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 bg-blue-50 group-hover:bg-blue-100 border-r border-gray-300"
+                              className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 bg-white group-hover:bg-gray-50 border-r border-gray-300"
                               style={{ width: column.width }}
                             >
                               {hasValidSuggestion
@@ -351,7 +308,7 @@ export default function SuggestionsPanel({
                           return (
                             <TableCell
                               key={`${headline.id}-adsAffected`}
-                              className="whitespace-nowrap px-4 py-3 text-sm text-gray-700 text-right bg-blue-50 group-hover:bg-blue-100 border-r border-gray-300"
+                              className="whitespace-nowrap px-4 py-3 text-sm text-gray-700 text-right bg-white group-hover:bg-gray-50 border-r border-gray-300"
                               style={{ width: column.width }}
                             >
                               {hasValidSuggestion ? (

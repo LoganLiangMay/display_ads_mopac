@@ -13,7 +13,7 @@ import { applySorting, SortableField, SortDirection } from '../utils/sorting';
 import { applyPagination } from '../utils/pagination';
 import { getAdContext } from '../services/ads.service';
 import { getSuggestions } from '../services/suggestions.service';
-import { scoreSemanticRelevance } from '../services/semantic.service';
+import { scoreSemanticRelevance, scoreSemanticRelevanceParallel } from '../services/semantic.service';
 
 const router = Router();
 
@@ -304,10 +304,18 @@ router.post('/suggestions', async (req: Request, res: Response) => {
 
         // Apply semantic filtering to rank by relevance
         console.log(`\n📊 [SUGGESTIONS] Processing assetId=${assetId} (adId=${asset.adId})`);
-        const semanticScores = await scoreSemanticRelevance(
-          asset.adId.toString(),
-          unusedSuggestions.slice(0, 10) // Score top 10 candidates
-        );
+
+        // Use parallel scoring if feature flag is enabled
+        const enableParallelScoring = process.env.ENABLE_PARALLEL_SCORING === 'true';
+        const semanticScores = enableParallelScoring
+          ? await scoreSemanticRelevanceParallel(
+              asset.adId.toString(),
+              unusedSuggestions.slice(0, 10) // Score top 10 candidates
+            )
+          : await scoreSemanticRelevance(
+              asset.adId.toString(),
+              unusedSuggestions.slice(0, 10) // Score top 10 candidates
+            );
 
         // Combine performance score (normalized) with relevance score
         // Performance weight: 40%, Relevance weight: 60%

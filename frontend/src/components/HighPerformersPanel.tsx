@@ -3,7 +3,7 @@ import HighPerformersHeadlinesPanel from "./HighPerformersHeadlinesPanel";
 import VariantsPanel from "./VariantsPanel";
 import type { HeadlineData } from "@/types";
 import { DateRangePicker, LoadingSpinner } from "@/components/shared";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAppContext } from "@/contexts/AppContext";
 import { generateVariants } from "@/api/client";
@@ -21,7 +21,6 @@ interface HighPerformersPanelProps {
 export default function HighPerformersPanel({
   selectedHeadlines,
   onBack,
-  onGenerateVariants: _onGenerateVariants,
   onCreateABTest,
 }: HighPerformersPanelProps) {
   const { state, actions } = useAppContext();
@@ -122,6 +121,7 @@ export default function HighPerformersPanel({
     };
 
     fetchInitialVariants();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Only run on mount
 
   // Synchronize vertical scroll between panels
@@ -155,7 +155,8 @@ export default function HighPerformersPanel({
   }, []);
 
   return (
-    <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden">
+    <div className="flex flex-col h-screen overflow-hidden">
+      <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden mx-auto">
       {/* Loading Overlay */}
       {isLoadingVariants && (
         <LoadingSpinner fullScreen message="Generating variants..." size="lg" />
@@ -184,15 +185,17 @@ export default function HighPerformersPanel({
       </div>
 
       {/* Split Panel Container with Unified Scrolling */}
-      <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+      <div className="flex-1 flex flex-col min-h-0 overflow-hidden px-6">
+        {/* Border wrapper around entire table */}
+        <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden">
         {/* Panel Headers - Fixed */}
         <div className="flex shrink-0 bg-white border-b border-gray-200">
-          <div className="w-[50vw] border-r border-gray-200 px-6 py-3">
+          <div className="w-1/2 border-r border-gray-200 px-6 py-3">
             <h2 className="text-sm font-medium text-gray-900 uppercase tracking-wide text-left">
               Current Asset Text
             </h2>
           </div>
-          <div className="w-[50vw] px-6 py-3">
+          <div className="w-1/2 px-6 py-3">
             <h2 className="text-sm font-medium text-gray-900 uppercase tracking-wide text-left">
               Generated Variants
             </h2>
@@ -204,7 +207,7 @@ export default function HighPerformersPanel({
           {/* Left Panel - Independent horizontal scroll, synced vertical scroll */}
           <div
             ref={leftPanelRef}
-            className="w-[50vw] border-r border-gray-200 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
+            className="w-1/2 border-r border-gray-200 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
           >
             <HighPerformersHeadlinesPanel
               headlines={paginatedHeadlines}
@@ -221,7 +224,7 @@ export default function HighPerformersPanel({
           {/* Right Panel - Independent horizontal scroll, synced vertical scroll */}
           <div
             ref={rightPanelRef}
-            className="w-[50vw] overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
+            className="w-1/2 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
           >
             <VariantsPanel
               headlines={paginatedHeadlines}
@@ -231,12 +234,11 @@ export default function HighPerformersPanel({
             />
           </div>
         </div>
+        </div>
       </div>
 
-      {/* Action Button Bar - A/B Tests and Apply */}
-      <div className="flex justify-between items-center w-full px-8 py-4 bg-white border-t border-gray-300 shrink-0">
-        {/* Left: Pagination controls (if applicable) */}
-        {totalPages > 1 ? (
+      {/* Pagination Bar */}
+      <div className="w-full px-8 py-2 bg-white shrink-0">
           <div className="flex items-center gap-3">
             <div className="text-sm text-gray-600">
               Page {currentPage} of {totalPages}
@@ -249,7 +251,7 @@ export default function HighPerformersPanel({
                 disabled={currentPage === 1}
                 className="h-10 w-10 p-0"
               >
-                ←
+                <ChevronLeft className="h-4 w-4" />
               </Button>
               <Button
                 variant="outline"
@@ -260,14 +262,14 @@ export default function HighPerformersPanel({
                 disabled={currentPage === totalPages}
                 className="h-10 w-10 p-0"
               >
-                →
+                <ChevronRight className="h-4 w-4" />
               </Button>
             </div>
           </div>
-        ) : (
-          <div />
-        )}
+      </div>
 
+      {/* Action Button Bar - A/B Tests and Apply */}
+      <div className="flex justify-end items-center w-full px-8 py-2 bg-white shrink-0">
         {/* Right: A/B Tests and Apply buttons */}
         <div className="flex gap-4">
           <Button
@@ -295,6 +297,7 @@ export default function HighPerformersPanel({
             Apply
           </Button>
         </div>
+      </div>
       </div>
     </div>
   );

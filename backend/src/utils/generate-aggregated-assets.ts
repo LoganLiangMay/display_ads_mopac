@@ -10,6 +10,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import type { Asset } from '../../../types/models.js';
 import { aggregateAssets } from './aggregate-assets';
 import assetsData from '../data/assets.json';
 
@@ -17,7 +18,7 @@ import assetsData from '../data/assets.json';
 console.log('Aggregating assets...');
 console.log(`Input: ${assetsData.length} individual asset entries`);
 
-const aggregated = aggregateAssets(assetsData);
+const aggregated = aggregateAssets(assetsData as Asset[]);
 
 console.log(`Output: ${aggregated.length} unique aggregated assets`);
 console.log(`Average ads per asset: ${(assetsData.length / aggregated.length).toFixed(1)}`);

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import React from "react";
 import {
   Table,
   TableHeader,
@@ -21,7 +21,6 @@ interface HighPerformersHeadlinesPanelProps {
 
 export default function HighPerformersHeadlinesPanel({
   headlines,
-  onBack: _onBack,
   sortColumn,
   sortDirection,
   onSort,
@@ -85,32 +84,7 @@ export default function HighPerformersHeadlinesPanel({
     onSort(column, newDirection);
   };
 
-  // Calculate totals for summary row
-  const totals = useMemo(() => {
-    return headlines.reduce(
-      (acc, headline) => ({
-        impressions: acc.impressions + (headline.impressions || 0),
-        clicks: acc.clicks + (headline.clicks || 0),
-        conversions: acc.conversions + (headline.conversions || 0),
-        spend: acc.spend + (headline.spend || 0),
-        revenue: acc.revenue + (headline.revenue || 0),
-      }),
-      { impressions: 0, clicks: 0, conversions: 0, spend: 0, revenue: 0 }
-    );
-  }, [headlines]);
 
-  // Calculate derived metrics for summary row
-  const summaryMetrics = useMemo(() => {
-    const ctr =
-      totals.clicks > 0 ? (totals.clicks / totals.impressions) * 100 : 0;
-    const cvr =
-      totals.clicks > 0 ? (totals.conversions / totals.clicks) * 100 : 0;
-    const cpc = totals.clicks > 0 ? totals.spend / totals.clicks : 0;
-    const cpa = totals.conversions > 0 ? totals.spend / totals.conversions : 0;
-    const roas = totals.spend > 0 ? totals.revenue / totals.spend : 0;
-
-    return { ctr, cvr, cpc, cpa, roas };
-  }, [totals]);
 
   // Column definitions - MUST match Replace Underperformers layout
   const columns: Array<{

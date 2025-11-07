@@ -10,7 +10,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus } from "lucide-react";
 import FilterChip from "../FilterChip";
 import FilterConfigModal from "../FilterConfigModal";
 import type { Asset, Filter } from "@/types";
@@ -46,10 +46,6 @@ export function BalanceSheetTable({
   onAddFilter,
   onRemoveFilter,
   onClearAllFilters,
-  filteredCount: _filteredCount,
-  totalCount: _totalCount,
-  onMarkAsUnderPerformers,
-  onIterateOverperformers,
   onSelectionChange,
 }: BalanceSheetTableProps) {
   const [sortColumn, setSortColumn] = useState<keyof Asset>(currentSortColumn);
@@ -156,7 +152,6 @@ export function BalanceSheetTable({
   }, [filteredAssets, sortColumn, sortDirection]);
 
   // Pagination
-  const totalPages = Math.ceil(sortedAssets.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
   const paginatedAssets = sortedAssets.slice(startIndex, endIndex);

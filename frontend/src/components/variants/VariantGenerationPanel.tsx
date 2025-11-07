@@ -184,7 +184,7 @@ export function VariantGenerationPanel() {
                   </tr>
                 </thead>
                 <tbody>
-                  {highPerformers.map((asset, index) => (
+                  {highPerformers.map((asset) => (
                     <tr key={asset.id} className="border-b hover:bg-gray-50 h-[60px]">
                       <td className="px-4 py-3 text-gray-900 align-middle">
                         <input
