@@ -20,9 +20,6 @@ export default function SelectedHeadlinesPanel({ headlines, onBack }: SelectedHe
             className="p-3 border rounded-md bg-gray-50"
           >
             <div className="flex items-center gap-2 mb-2">
-              <span className="px-2 py-1 text-xs font-medium rounded bg-blue-100 text-blue-800">
-                {headline.category}
-              </span>
               <span
                 className={`px-2 py-1 text-xs font-medium rounded ${
                   headline.efficiency < 0.5

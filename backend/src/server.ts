@@ -3,7 +3,8 @@ import path from 'path';
 import express, { Express } from 'express';
 import cors from 'cors';
 import { validateApiKey } from './services/openai.service';
-import { loadHeadlines } from './services/headlines.service';
+import { loadHeadlines, getHeadlinesCount } from './services/headlines.service';
+import { loadAssets, getAssetsCount } from './services/assets.service';
 import apiRoutes from './routes/api';
 import { errorHandler } from './middleware/errorHandler';
 
@@ -49,6 +50,17 @@ async function startServer(): Promise<void> {
       }
     } catch (error) {
       console.error('❌ Failed to load headlines:', error instanceof Error ? error.message : error);
+      process.exit(1);
+    }
+
+    // Load assets data before starting server
+    try {
+      loadAssets();
+      const assetsCount = getAssetsCount();
+      console.log('✅ Assets data loaded successfully');
+      console.log(`   Loaded ${assetsCount} assets`);
+    } catch (error) {
+      console.error('❌ Failed to load assets:', error instanceof Error ? error.message : error);
       process.exit(1);
     }
 

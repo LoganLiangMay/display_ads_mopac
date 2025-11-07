@@ -8,6 +8,7 @@
     "start": "tsx src/server.ts",
     "test-variants": "tsx src/cli/test-variants.ts",
     "generate-test-input": "tsx scripts/generate-test-input.ts"
+    "generate-mock-data": "tsx scripts/generate-mock-data.ts"
   },
   "keywords": [],
   "author": "",

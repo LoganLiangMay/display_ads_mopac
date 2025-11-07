@@ -11,7 +11,6 @@ interface ReplacementPanelProps {
   onApply: (headlineId: string, suggestion: string) => void;
   onCreateTest: (headlineId: string, suggestion: string) => void;
   onGenerateVariants: (headlineId: string) => void;
-  onBrainstorm: (headlineId: string) => void;
   onDone: () => void;
   setSuggestion: (headlineId: string, suggestion: string) => void;
   setLoadingSuggestion: (headlineId: string, loading: boolean) => void;
@@ -21,15 +20,13 @@ interface ReplacementPanelProps {
  * Fetches a suggestion for a headline from the API
  */
 async function fetchSuggestion(
-  originalHeadline: string,
-  category: string
+  originalHeadline: string
 ): Promise<string> {
   const response = await fetch("/api/suggestions", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       original_headline: originalHeadline,
-      category: category,
     }),
   });
 
@@ -49,7 +46,6 @@ export default function ReplacementPanel({
   onApply,
   onCreateTest,
   onGenerateVariants,
-  onBrainstorm,
   onDone,
   setSuggestion,
   setLoadingSuggestion,
@@ -66,8 +62,7 @@ export default function ReplacementPanel({
         setLoadingSuggestion(headline.id, true);
         try {
           const suggestion = await fetchSuggestion(
-            headline.text,
-            headline.category
+            headline.text
           );
           setSuggestion(headline.id, suggestion);
         } catch (error) {
@@ -111,7 +106,6 @@ export default function ReplacementPanel({
             onApply={onApply}
             onCreateTest={onCreateTest}
             onGenerateVariants={onGenerateVariants}
-            onBrainstorm={onBrainstorm}
             onDone={onDone}
           />
         </div>
