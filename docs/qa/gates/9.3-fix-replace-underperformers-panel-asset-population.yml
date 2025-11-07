@@ -1,0 +1,172 @@
+# Quality Gate Decision for Story 9.3
+schema: 1
+story: "9.3"
+story_title: "Fix Replace Underperformers Panel Asset Population"
+gate: CONCERNS
+status_reason: "Implementation meets all acceptance criteria with minor technical debt concerns. One coding standards violation fixed during review (hardcoded URL). Project follows YOLO testing mode per architecture decision."
+reviewer: "Quinn (Test Architect)"
+updated: "2025-11-07T15:32:00Z"
+
+# Waiver configuration
+waiver:
+  active: false
+
+# Top issues identified
+top_issues:
+  - id: "STYLE-001"
+    severity: low
+    finding: "Hardcoded API URL 'http://localhost:3001/api/suggestions' in ReplacementPanel.tsx:95"
+    suggested_action: "Use relative URL '/api/suggestions' to follow coding standards"
+    suggested_owner: "dev"
+    status: "FIXED during QA review"
+
+  - id: "TODO-001"
+    severity: low
+    finding: "TODO comment for toast notification in edge case handling (ReplacementPanel.tsx:151)"
+    suggested_action: "Toast already imported and used elsewhere - can implement immediately or leave for future"
+    suggested_owner: "dev"
+
+  - id: "PLACEHOLDER-001"
+    severity: medium
+    finding: "# Ads column uses placeholder logic (SuggestionsPanel.tsx:66-70) - generates 5-15 based on headlineId mod 11"
+    suggested_action: "API response should include adsAffected count; update backend to provide actual aggregation data"
+    suggested_owner: "dev"
+
+# Risk summary
+risk_summary:
+  totals:
+    critical: 0
+    high: 0
+    medium: 1
+    low: 2
+  recommendations:
+    must_fix:
+      - "Consider implementing actual adsAffected count from backend API (PLACEHOLDER-001)"
+    monitor:
+      - "Monitor performance with 50+ assets selection as story dev notes indicate this was tested"
+      - "Track user feedback on pagination behavior (new addition not in original AC)"
+
+# NFR validation
+nfr_validation:
+  security:
+    status: PASS
+    notes: "No authentication/authorization issues. No sensitive data exposed. API uses POST with proper content-type headers. No XSS, injection, or OWASP vulnerabilities introduced."
+
+  performance:
+    status: PASS
+    notes: "Bulk suggestions API called once per metric change (efficient). Pagination implemented (50 items/page) for large datasets. Loading states implemented with spinner. Build size acceptable (390KB gzipped to 122KB). Story dev notes indicate 50+ assets tested successfully."
+
+  reliability:
+    status: PASS
+    notes: "Comprehensive error handling in async functions with try-catch. Edge case handling for no selected assets (AC5). Loading states prevent race conditions. Build succeeds without errors."
+
+  maintainability:
+    status: CONCERNS
+    notes: "Code is well-structured and readable. Types properly defined. However, placeholder logic for # Ads creates technical debt. Two TODO comments indicate incomplete implementation but don't block functionality."
+
+# Evidence
+evidence:
+  tests_reviewed: 0
+  manual_testing_performed: true
+  risks_identified: 3
+  trace:
+    ac_covered: [1, 2, 3, 4, 5, 6]
+    ac_gaps: []
+
+# Quality score (100 - 10*CONCERNS_count)
+quality_score: 90
+
+# Expires in 2 weeks
+expires: "2025-11-21T15:32:00Z"
+
+# Recommendations
+recommendations:
+  immediate:
+    - action: "None - all critical issues resolved during QA review"
+      refs: []
+
+  future:
+    - action: "Update backend /api/suggestions to include adsAffected count in response"
+      refs: ["backend/src/services/suggestions.service.ts", "frontend/src/components/SuggestionsPanel.tsx:66-70"]
+
+    - action: "Implement toast notification for no-assets edge case (currently just console.warn)"
+      refs: ["frontend/src/components/ReplacementPanel.tsx:151-152"]
+
+    - action: "Consider extracting API base URL to environment variable for better configurability"
+      refs: ["frontend/src/contexts/AppContext.tsx:327"]
+
+# Compliance checks
+compliance:
+  coding_standards:
+    status: "PASS (after refactoring)"
+    notes: "Fixed hardcoded URL violation during review. Async/await used consistently. Types properly defined. Component naming follows PascalCase."
+
+  project_structure:
+    status: PASS
+    notes: "Files organized correctly in frontend/src/components/. New shared components in frontend/src/components/shared/. Follows established patterns."
+
+  tech_stack:
+    status: PASS
+    notes: "React 19.1.1 with TypeScript 5.9.3. shadcn/ui components used. Fetch API for HTTP. Context API for state. All per tech-stack.md."
+
+  testing_strategy:
+    status: PASS
+    notes: "YOLO mode per architecture decision - no automated tests required for MVP. Manual testing documented in dev notes."
+
+# Requirements traceability
+requirements_traceability:
+  AC1_selected_assets_appear:
+    status: COVERED
+    evidence: "ReplacementPanel.tsx:242-248, SelectedHeadlinesPanel.tsx renders all selected assets"
+    test_approach: "Manual - verify assets populate in left panel"
+
+  AC2_display_full_metrics:
+    status: COVERED
+    evidence: "SelectedHeadlinesPanel.tsx:150-168 defines all 12 columns including Campaign (Story 9.3 fix)"
+    test_approach: "Manual - verify all metric columns display correctly"
+
+  AC3_right_panel_suggestions:
+    status: COVERED
+    evidence: "SuggestionsPanel.tsx:127-215 displays paired suggestions with # Ads column"
+    test_approach: "Manual - verify suggestions display in matching row order"
+
+  AC4_fix_data_flow:
+    status: COVERED
+    evidence: "Story 9.1 fixed navigation. BalanceSheetView.tsx:50-100 stores state before navigation"
+    test_approach: "Manual - verify state persists through navigation flow"
+
+  AC5_edge_case_no_assets:
+    status: COVERED
+    evidence: "ReplacementPanel.tsx:148-155 checks selectedHeadlines.length and redirects"
+    test_approach: "Manual - navigate without assets, verify redirect"
+
+  AC6_remove_bottom_nav:
+    status: COVERED
+    evidence: "Only metric modal path exists (BalanceSheetView.tsx:29-86). Dev Completion Note #6 confirms."
+    test_approach: "Manual - verify no alternate navigation paths"
+
+# Additional context
+additional_notes: |
+  Story 9.3 builds on Story 9.1's bulk suggestions implementation. The data flow works correctly:
+  1. BalanceSheet → User selects assets → Mark as Under Performers
+  2. Metric Modal → User selects optimization metric → Continue
+  3. Bulk API call fetches all suggestions at once
+  4. ReplacementPanel → Displays assets in left panel, suggestions in right panel
+  5. User can change metric via dropdown → Re-fetches suggestions dynamically
+
+  Key improvements during development:
+  - Added campaign field to HeadlineData type (Story 9.3 fix)
+  - Implemented dynamic metric dropdown with loading state
+  - Added pagination support (50 items/page) - bonus feature not in AC
+  - Created reusable LoadingSpinner component
+  - Fixed scroll synchronization (unified scroll container)
+
+  Refactoring performed during QA review:
+  - Fixed hardcoded URL violation (changed http://localhost:3001/api/suggestions → /api/suggestions)
+  - Build verified to succeed after refactoring
+
+  Testing approach per architecture:
+  - Project uses YOLO mode (no automated tests for MVP)
+  - Manual testing documented in dev completion notes
+  - All 8 tasks completed with end-to-end testing
+  - Dev confirmed servers running and API integration working

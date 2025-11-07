@@ -43,7 +43,7 @@ type Action =
   | { type: "SET_SELECTED_HEADLINES"; payload: number[] }
   | {
       type: "SET_SUGGESTION";
-      payload: { headlineId: number; suggestion: string };
+      payload: { headlineId: number; suggestion: import("../types").SuggestionData };
     }
   | {
       type: "SET_LOADING_SUGGESTION";
@@ -84,7 +84,7 @@ type Action =
   // Story 9.1 - Replacement flow actions
   | { type: "SET_SELECTED_METRIC"; payload: import("../types").OptimizationMetric | null }
   | { type: "SET_SELECTED_ASSET_IDS"; payload: number[] }
-  | { type: "SET_BULK_SUGGESTIONS"; payload: Record<number, string> };
+  | { type: "SET_BULK_SUGGESTIONS"; payload: Record<number, import("../types").SuggestionData> };
 
 // Initial state
 const initialState: AppState = {

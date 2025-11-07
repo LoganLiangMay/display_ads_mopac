@@ -1,5 +1,4 @@
 import { useState, useMemo } from 'react';
-import type { RefObject } from 'react';
 import {
   Table,
   TableHeader,
@@ -18,8 +17,6 @@ interface SelectedHeadlinesPanelProps {
   onBack: () => void;
   onSelectRow?: (selectedIds: Set<number>) => void;
   selectedRows?: Set<number>;
-  scrollRef?: RefObject<HTMLDivElement | null>;
-  onScroll?: () => void;
 }
 
 export default function SelectedHeadlinesPanel({
@@ -27,8 +24,6 @@ export default function SelectedHeadlinesPanel({
   onBack: _onBack,
   onSelectRow,
   selectedRows: externalSelectedRows,
-  scrollRef,
-  onScroll,
 }: SelectedHeadlinesPanelProps) {
   // Selection state (internal if not controlled by parent)
   const [internalSelectedRows, setInternalSelectedRows] = useState<Set<number>>(new Set());
@@ -121,6 +116,31 @@ export default function SelectedHeadlinesPanel({
     });
   }, [headlines, sortColumn, sortDirection]);
 
+  // Calculate totals for summary row
+  const totals = useMemo(() => {
+    return headlines.reduce(
+      (acc, headline) => ({
+        impressions: acc.impressions + (headline.impressions || 0),
+        clicks: acc.clicks + (headline.clicks || 0),
+        conversions: acc.conversions + (headline.conversions || 0),
+        spend: acc.spend + (headline.spend || 0),
+        revenue: acc.revenue + (headline.revenue || 0),
+      }),
+      { impressions: 0, clicks: 0, conversions: 0, spend: 0, revenue: 0 }
+    );
+  }, [headlines]);
+
+  // Calculate derived metrics for summary row
+  const summaryMetrics = useMemo(() => {
+    const ctr = totals.clicks > 0 ? (totals.clicks / totals.impressions) * 100 : 0;
+    const cvr = totals.clicks > 0 ? (totals.conversions / totals.clicks) * 100 : 0;
+    const cpc = totals.clicks > 0 ? totals.spend / totals.clicks : 0;
+    const cpa = totals.conversions > 0 ? totals.spend / totals.conversions : 0;
+    const roas = totals.spend > 0 ? totals.revenue / totals.spend : 0;
+
+    return { ctr, cvr, cpc, cpa, roas };
+  }, [totals]);
+
   // Selection handlers
   const handleSelectRow = (assetId: number) => {
     const newSelected = new Set(selectedRows);
@@ -173,28 +193,13 @@ export default function SelectedHeadlinesPanel({
   ];
 
   return (
-    <div className="flex flex-col h-full pt-6 pl-6 pb-6">
-      {/* Table with integrated header - matches BalanceSheetTable pattern */}
-      <div className="flex-1 border border-gray-200 rounded-lg flex flex-col overflow-hidden">
-        {/* Header bar - integrated into table like BalanceSheetTable */}
-        <div className="bg-white px-4 py-3 border-b border-gray-200 flex-shrink-0">
-          <h2 className="text-sm font-medium text-gray-900">
-            Current Headlines ({headlines.length})
-          </h2>
-        </div>
-
-        {/* Scrollable table content - matches BalanceSheetTable pattern */}
-        <div
-          ref={scrollRef}
-          onScroll={onScroll}
-          className="flex-1 overflow-auto relative [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
-        >
-          <Table className="w-full border-collapse"  style={{ minWidth: '1400px' }}>
+    <div className="pl-6 pb-6">
+      <Table className="w-full border-collapse" style={{ minWidth: '1400px' }}>
             <TableHeader>
-              <TableRow className="bg-white border-b-2 border-gray-200">
+              <TableRow className="sticky top-0 bg-white z-30 after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-gray-200 after:z-10">
                 {/* Checkbox column - sticky */}
                 <TableHead
-                  className="whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 text-center sticky left-0 z-30 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
+                  className="whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 text-center sticky left-0 z-50 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
                   style={{ minWidth: '60px', width: '60px' }}
                 >
                   <div className="flex items-center justify-center">
@@ -227,7 +232,7 @@ export default function SelectedHeadlinesPanel({
                           : 'text-left'
                       } ${
                         index === 0
-                          ? 'sticky left-[60px] z-20 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10'
+                          ? 'sticky left-[60px] z-40 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10'
                           : 'bg-white border-r border-gray-300'
                       } ${
                         isSortable ? 'cursor-pointer hover:bg-gray-50' : ''
@@ -269,7 +274,71 @@ export default function SelectedHeadlinesPanel({
                 </TableCell>
               </TableRow>
             ) : (
-              sortedHeadlines.map((headline) => (
+              <>
+                {/* Summary Row - Google Ads style */}
+                <TableRow className="bg-[#f8f9fa] border-b border-gray-200 font-medium">
+                  {/* Empty checkbox cell */}
+                  <TableCell
+                    className="whitespace-nowrap px-4 py-3 text-sm sticky left-0 z-20 bg-[#f8f9fa] after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
+                    style={{ minWidth: '60px', width: '60px' }}
+                  />
+
+                  {columns.map((column, index) => {
+                    const key = column.key as keyof HeadlineData;
+
+                    // For the first column (Asset Text), show "Total: Selected"
+                    if (index === 0) {
+                      return (
+                        <TableCell
+                          key={`summary-${String(column.key)}`}
+                          className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 font-semibold sticky left-[60px] z-10 bg-[#f8f9fa] after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
+                          style={{ minWidth: '300px', width: '300px' }}
+                        >
+                          Total: Selected
+                        </TableCell>
+                      );
+                    }
+
+                    // For non-numeric columns (campaign, adGroup, adId), show empty
+                    if (column.key === 'campaign' || key === 'adGroup' || key === 'adId') {
+                      return (
+                        <TableCell
+                          key={`summary-${String(column.key)}`}
+                          className="whitespace-nowrap px-4 py-3 text-sm bg-[#f8f9fa] border-r border-gray-300"
+                          style={{ width: column.width }}
+                        />
+                      );
+                    }
+
+                    // For numeric columns, show totals or calculated metrics
+                    let value: string | number = '--';
+                    if (key === 'impressions') value = totals.impressions.toLocaleString();
+                    else if (key === 'clicks') value = totals.clicks.toLocaleString();
+                    else if (key === 'ctr') value = `${summaryMetrics.ctr.toFixed(2)}%`;
+                    else if (key === 'conversions') value = totals.conversions.toLocaleString();
+                    else if (key === 'cvr') value = `${summaryMetrics.cvr.toFixed(2)}%`;
+                    else if (key === 'cpc') value = `$${summaryMetrics.cpc.toFixed(2)}`;
+                    else if (key === 'cpa') value = `$${summaryMetrics.cpa.toFixed(2)}`;
+                    else if (key === 'spend') value = `$${totals.spend.toFixed(2)}`;
+                    else if (key === 'revenue') value = `$${totals.revenue.toFixed(2)}`;
+                    else if (key === 'roas') value = summaryMetrics.roas.toFixed(2);
+
+                    return (
+                      <TableCell
+                        key={`summary-${String(column.key)}`}
+                        className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 bg-[#f8f9fa] border-r border-gray-300 ${
+                          column.align === 'right' ? 'text-right' : 'text-left'
+                        }`}
+                        style={{ width: column.width }}
+                      >
+                        {value}
+                      </TableCell>
+                    );
+                  })}
+                </TableRow>
+
+                {/* Regular data rows */}
+                {sortedHeadlines.map((headline) => (
                 <TableRow
                   key={headline.id}
                   className="hover:bg-gray-50 group bg-white border-b border-gray-100 transition-colors"
@@ -318,11 +387,11 @@ export default function SelectedHeadlinesPanel({
                   })}
                 </TableRow>
               ))
+              }
+              </>
             )}
           </TableBody>
-        </Table>
-        </div>
-      </div>
+      </Table>
     </div>
   );
 }

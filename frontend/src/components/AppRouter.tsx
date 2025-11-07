@@ -1,7 +1,7 @@
 import { useAppContext } from "@/contexts/AppContext";
 import { BalanceSheetView } from "./balance-sheet/BalanceSheetView";
 import ReplacementPanel from "./ReplacementPanel";
-import { VariantGenerationPanel } from "./variants/VariantGenerationPanel";
+import HighPerformersPanel from "./HighPerformersPanel";
 import type { HeadlineData } from "@/types";
 
 export default function AppRouter() {
@@ -64,8 +64,20 @@ export default function AppRouter() {
         />
       )}
 
-      {/* Step 3: Variant Generation Panel (Epic 6) */}
-      {state.currentStep === 3 && <VariantGenerationPanel />}
+      {/* Step 3: High Performers Panel (Epic 6) */}
+      {state.currentStep === 3 && (
+        <HighPerformersPanel
+          selectedHeadlines={getSelectedHeadlines()}
+          onBack={() => actions.setCurrentStep(1)}
+          onGenerateVariants={(headlineId) => {
+            console.log("Generate variants for:", headlineId);
+          }}
+          onCreateABTest={() => {
+            console.log("Create A/B test clicked");
+            // Future: Open A/B test modal
+          }}
+        />
+      )}
     </>
   );
 }

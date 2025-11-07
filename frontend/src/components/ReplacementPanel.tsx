@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo } from "react";
 import SelectedHeadlinesPanel from "./SelectedHeadlinesPanel";
 import SuggestionsPanel from "./SuggestionsPanel";
 import ActionButtons from "./ActionButtons";
 import type { HeadlineData, OptimizationMetric } from "@/types";
-import { DateRangePicker } from "@/components/shared/DateRangePicker";
+import { DateRangePicker, LoadingSpinner } from "@/components/shared";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,34 +41,20 @@ export default function ReplacementPanel({
   // Track selection state from SelectedHeadlinesPanel
   const [selectedRows, setSelectedRows] = useState<Set<number>>(new Set());
   const [isLoadingMetricChange, setIsLoadingMetricChange] = useState(false);
+  const [isMetricDropdownOpen, setIsMetricDropdownOpen] = useState(false);
 
-  // Scroll synchronization refs
-  const leftScrollRef = useRef<HTMLDivElement>(null);
-  const rightScrollRef = useRef<HTMLDivElement>(null);
-  const isSyncingScroll = useRef(false);
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(50);
 
-  // Scroll event handlers for synchronization
-  const handleLeftScroll = () => {
-    if (isSyncingScroll.current) return;
-    if (!leftScrollRef.current || !rightScrollRef.current) return;
-
-    isSyncingScroll.current = true;
-    rightScrollRef.current.scrollTop = leftScrollRef.current.scrollTop;
-    requestAnimationFrame(() => {
-      isSyncingScroll.current = false;
-    });
-  };
-
-  const handleRightScroll = () => {
-    if (isSyncingScroll.current) return;
-    if (!leftScrollRef.current || !rightScrollRef.current) return;
-
-    isSyncingScroll.current = true;
-    leftScrollRef.current.scrollTop = rightScrollRef.current.scrollTop;
-    requestAnimationFrame(() => {
-      isSyncingScroll.current = false;
-    });
-  };
+  // Pagination calculation
+  const totalPages = Math.ceil(selectedHeadlines.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedHeadlines = useMemo(
+    () => selectedHeadlines.slice(startIndex, endIndex),
+    [selectedHeadlines, startIndex, endIndex]
+  );
 
   const handleApplyReplacements = () => {
     console.log("Apply Direct clicked", {
@@ -94,13 +80,19 @@ export default function ReplacementPanel({
       `🔄 Metric changed from ${state.selectedMetric} to ${newMetric}`
     );
 
+    // Close the dropdown
+    setIsMetricDropdownOpen(false);
+
+    // Reset pagination to first page when metric changes
+    setCurrentPage(1);
+
     // Update selected metric in context
     actions.setSelectedMetric(newMetric);
 
     // Re-fetch suggestions with new metric
     setIsLoadingMetricChange(true);
     try {
-      const response = await fetch("http://localhost:3001/api/suggestions", {
+      const response = await fetch("/api/suggestions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -115,13 +107,28 @@ export default function ReplacementPanel({
 
       const data = await response.json();
 
-      // Transform API response array to Record<number, string>
-      // API returns array of { assetId, suggestion } - convert to Record<number, string>
-      const suggestionsMap: Record<number, string> = {};
+      // Transform API response array to Record<number, SuggestionData>
+      // API returns array of { assetId, suggestion, metrics } - convert to Record<number, SuggestionData>
+      const suggestionsMap: Record<number, import("@/types").SuggestionData> = {};
       if (Array.isArray(data)) {
-        data.forEach((item: { assetId: string; suggestion: string }) => {
+        data.forEach((item: {
+          assetId: string;
+          suggestion: string;
+          metrics: {
+            impressions: number;
+            clicks: number;
+            ctr: number;
+            conversions: number;
+            cvr: number;
+            revenue: number;
+            roas: number;
+          } | null;
+        }) => {
           const assetId = parseInt(item.assetId, 10);
-          suggestionsMap[assetId] = item.suggestion;
+          suggestionsMap[assetId] = {
+            text: item.suggestion,
+            metrics: item.metrics
+          };
         });
       }
 
@@ -164,6 +171,15 @@ export default function ReplacementPanel({
 
   return (
     <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden">
+      {/* Loading Overlay */}
+      {isLoadingMetricChange && (
+        <LoadingSpinner
+          fullScreen
+          message="loading"
+          size="lg"
+        />
+      )}
+
       {/* Header */}
       <div className="bg-white border-b border-gray-200 px-6 py-4 shrink-0">
         <div className="flex justify-between items-start">
@@ -193,11 +209,13 @@ export default function ReplacementPanel({
                   handleMetricChange(value as OptimizationMetric)
                 }
                 disabled={isLoadingMetricChange}
+                open={isMetricDropdownOpen}
+                onOpenChange={setIsMetricDropdownOpen}
               >
                 <SelectTrigger className="w-[180px]">
                   <SelectValue placeholder="Select metric" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-white">
                   {optimizationMetrics.map((metric) => (
                     <SelectItem key={metric} value={metric}>
                       {metric}
@@ -216,31 +234,46 @@ export default function ReplacementPanel({
         </div>
       </div>
 
-      {/* Split Panel Container */}
-      <div className="flex-1 flex min-h-0 overflow-hidden">
-        <div className="w-[50vw] border-r border-gray-200 overflow-hidden">
-          <SelectedHeadlinesPanel
-            headlines={selectedHeadlines}
-            onBack={onBack}
-            selectedRows={selectedRows}
-            onSelectRow={setSelectedRows}
-            scrollRef={leftScrollRef}
-            onScroll={handleLeftScroll}
-          />
+      {/* Split Panel Container with Unified Scrolling */}
+      <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+        {/* Panel Headers - Fixed */}
+        <div className="flex shrink-0 bg-white border-b border-gray-200">
+          <div className="w-[50vw] border-r border-gray-200 px-10 py-3">
+            <h2 className="text-sm font-medium text-gray-900">
+              Current Headlines ({selectedHeadlines.length} total)
+            </h2>
+          </div>
+          <div className="w-[50vw] px-10 py-3">
+            <h2 className="text-sm font-medium text-gray-900">
+              Suggested Replacements
+            </h2>
+          </div>
         </div>
 
-        <div className="w-[50vw] overflow-hidden">
-          <SuggestionsPanel
-            headlines={selectedHeadlines}
-            suggestions={suggestions}
-            loadingSuggestions={loadingSuggestions}
-            onApply={onApply}
-            onCreateTest={onCreateTest}
-            onGenerateVariants={onGenerateVariants}
-            onDone={onDone}
-            scrollRef={rightScrollRef}
-            onScroll={handleRightScroll}
-          />
+        {/* Single Unified Scroll Container - Only vertical scroll */}
+        <div className="flex-1 overflow-y-auto overflow-x-hidden [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400">
+          <div className="flex">
+            <div className="w-[50vw] border-r border-gray-200">
+              <SelectedHeadlinesPanel
+                headlines={paginatedHeadlines}
+                onBack={onBack}
+                selectedRows={selectedRows}
+                onSelectRow={setSelectedRows}
+              />
+            </div>
+
+            <div className="w-[50vw]">
+              <SuggestionsPanel
+                headlines={paginatedHeadlines}
+                suggestions={suggestions}
+                loadingSuggestions={loadingSuggestions}
+                onApply={onApply}
+                onCreateTest={onCreateTest}
+                onGenerateVariants={onGenerateVariants}
+                onDone={onDone}
+              />
+            </div>
+          </div>
         </div>
       </div>
 
@@ -249,6 +282,12 @@ export default function ReplacementPanel({
         selectedCount={selectedRows.size}
         onApplyReplacements={handleApplyReplacements}
         onStartABTest={handleStartABTest}
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPreviousPage={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+        onNextPage={() =>
+          setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+        }
       />
     </div>
   );

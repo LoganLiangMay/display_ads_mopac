@@ -3,7 +3,7 @@ import { useAppContext } from "@/contexts/AppContext";
 import { filterAssets } from "@/utils/filterAssets";
 import { BalanceSheetTable } from "./BalanceSheetTable";
 import { Button } from "@/components/ui/button";
-import { DateRangePicker } from "@/components/shared/DateRangePicker";
+import { DateRangePicker, LoadingSpinner } from "@/components/shared";
 import { OptimizationMetricModal } from "@/components/approval/OptimizationMetricModal";
 import { DeleteConfirmationModal } from "@/components/approval/DeleteConfirmationModal";
 import { deleteAssets } from "@/api/client";
@@ -16,6 +16,7 @@ export function BalanceSheetView() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedAssetIds, setSelectedAssetIds] = useState<number[]>([]);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
 
   // Filter assets based on active filters
   const filteredAssets = useMemo(() => {
@@ -34,6 +35,10 @@ export function BalanceSheetView() {
   const handleIterateOverperformers = (assetIds: number[]) => {
     // Store selected asset IDs in AppContext
     actions.setSelectedHeadlines(assetIds);
+    // Clear selectedAssetIds to prevent AppRouter from using stale replacement flow IDs
+    actions.setSelectedAssetIds([]);
+    // Clear previous variants to allow fresh generation
+    actions.setGeneratedVariants([]);
     // Navigate to Variant Generation Panel (step 3)
     actions.setCurrentStep(3);
   };
@@ -47,6 +52,7 @@ export function BalanceSheetView() {
   };
 
   const handleModalContinue = async (metric: OptimizationMetric) => {
+    setIsLoadingSuggestions(true);
     try {
       const response = await fetch("/api/suggestions", {
         method: "POST",
@@ -69,12 +75,27 @@ export function BalanceSheetView() {
       actions.setSelectedMetric(metric);
 
       // Store suggestions in AppContext
-      // API returns array of { assetId, suggestion } - convert to Record<number, string>
-      const suggestionsMap: Record<number, string> = {};
+      // API returns array of { assetId, suggestion, metrics } - convert to Record<number, SuggestionData>
+      const suggestionsMap: Record<number, import("@/types").SuggestionData> = {};
       if (Array.isArray(suggestions)) {
-        suggestions.forEach((item: { assetId: string; suggestion: string }) => {
+        suggestions.forEach((item: {
+          assetId: string;
+          suggestion: string;
+          metrics: {
+            impressions: number;
+            clicks: number;
+            ctr: number;
+            conversions: number;
+            cvr: number;
+            revenue: number;
+            roas: number;
+          } | null;
+        }) => {
           const assetId = parseInt(item.assetId, 10);
-          suggestionsMap[assetId] = item.suggestion;
+          suggestionsMap[assetId] = {
+            text: item.suggestion,
+            metrics: item.metrics
+          };
         });
       }
       actions.setBulkSuggestions(suggestionsMap);
@@ -92,6 +113,8 @@ export function BalanceSheetView() {
       toast.error("Error", {
         description: errorMessage,
       });
+    } finally {
+      setIsLoadingSuggestions(false);
     }
   };
 
@@ -140,6 +163,15 @@ export function BalanceSheetView() {
 
   return (
     <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden">
+      {/* Loading Overlay */}
+      {isLoadingSuggestions && (
+        <LoadingSpinner
+          fullScreen
+          message="Generating suggestions..."
+          size="lg"
+        />
+      )}
+
       {/* Header */}
       <div className="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
         <div className="flex justify-between items-start">

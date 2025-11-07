@@ -407,10 +407,10 @@ export function BalanceSheetTable({
           <Table className="w-full border-collapse">
             <TableHeader>
               {/* Header row with column names */}
-              <TableRow className="bg-white border-b-2 border-gray-200">
+              <TableRow className="sticky top-0 bg-white z-30 after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-gray-200 after:z-10">
                 {/* Checkbox column */}
                 <TableHead
-                  className="whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 text-center sticky left-0 z-30 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
+                  className="whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 text-center sticky left-0 z-50 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
                   style={{ minWidth: "60px", width: "60px" }}
                 >
                   <div className="flex items-center justify-center">
@@ -439,7 +439,7 @@ export function BalanceSheetTable({
                         : "text-left"
                     } ${
                       index === 0
-                        ? "sticky left-[60px] z-20 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
+                        ? "sticky left-[60px] z-40 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
                         : "bg-white border-r border-gray-300"
                     } ${
                       index !== 0 ? "cursor-pointer hover:bg-gray-50" : ""

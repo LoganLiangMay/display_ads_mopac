@@ -137,6 +137,20 @@ export interface Variant {
   createdAt: string;             // ISO timestamp
 }
 
+// Suggestion data structure (Story 9.3)
+export interface SuggestionData {
+  text: string;                  // Suggestion headline text
+  metrics: {                     // Aggregated metrics from the suggested asset
+    impressions: number;
+    clicks: number;
+    ctr: number;
+    conversions: number;
+    cvr: number;
+    revenue: number;
+    roas: number;
+  } | null;                      // null when no suggestion available
+}
+
 // App state
 export interface AppState {
   // Threshold configuration (OLD - Epic 1-2)
@@ -162,7 +176,7 @@ export interface AppState {
   expandedCategories: string[]; // Category expansion state
 
   // Suggestions state
-  suggestions: Record<number, string>; // headlineId -> suggestion
+  suggestions: Record<number, SuggestionData>; // headlineId -> suggestion with metrics
   loadingSuggestions: Record<number, boolean>;
 
   // Replacement flow state (Story 9.1)
@@ -195,7 +209,7 @@ export interface AppActions {
   setCurrentTab: (tab: 'lowPerformers' | 'highPerformers') => void;
   toggleHeadlineSelection: (id: number) => void;
   setSelectedHeadlines: (ids: number[]) => void;
-  setSuggestion: (headlineId: number, suggestion: string) => void;
+  setSuggestion: (headlineId: number, suggestion: SuggestionData) => void;
   addMessage: (message: Message) => void;
   setLoadingSuggestion: (headlineId: number, loading: boolean) => void;
   addVariant: (headlineId: number, variant: string) => void;
@@ -217,5 +231,5 @@ export interface AppActions {
   // Story 9.1 - Replacement flow actions
   setSelectedMetric: (metric: OptimizationMetric | null) => void;
   setSelectedAssetIds: (assetIds: number[]) => void;
-  setBulkSuggestions: (suggestions: Record<number, string>) => void;
+  setBulkSuggestions: (suggestions: Record<number, SuggestionData>) => void;
 }
