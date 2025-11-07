@@ -18,6 +18,7 @@ export interface HeadlineData {
   id: number;
   adId: string;
   adGroup: string;
+  campaign: string; // Campaign name (Story 9.3)
   text: string;
   impressions: number;
   opportunities: number;
@@ -103,6 +104,19 @@ export interface Filter {
   unit?: string;
 }
 
+// Optimization metric for replacement suggestions (Story 5.1)
+export type OptimizationMetric =
+  | "Impressions"
+  | "Clicks"
+  | "Conversions"
+  | "CTR"
+  | "ROAS"
+  | "CVR"
+  | "CPC"
+  | "CPA"
+  | "Revenue"
+  | "Spend";
+
 // Variant types (Epic 6)
 export type VariantType =
   | 'same-length'        // Matches original character count
@@ -121,6 +135,45 @@ export interface Variant {
   estimatedCVR?: number;         // AI-predicted CVR (future feature)
   estimatedROAS?: number;        // AI-predicted ROAS (future feature)
   createdAt: string;             // ISO timestamp
+}
+
+// Suggestion data structure (Story 9.3)
+export interface SuggestionData {
+  text: string;                  // Suggestion headline text
+  metrics: {                     // Aggregated metrics from the suggested asset
+    impressions: number;
+    clicks: number;
+    ctr: number;
+    conversions: number;
+    cvr: number;
+    revenue: number;
+    roas: number;
+  } | null;                      // null when no suggestion available
+}
+
+// Ad Variation types (Story 9.6)
+export interface AdVariationRequest {
+  // Ad Selection (Section 1)
+  campaigns: string[] | "all";
+
+  // Find and Replace (Section 2)
+  findText: string;
+  replaceWith: string;
+  targetFields: "headlines"; // Only headlines supported (no descriptions in system)
+  matchCase: boolean;
+  matchWholeWords: boolean;
+
+  // Variation Details (Section 3)
+  variationName: string;
+  startDate: string;
+  endDate: string;
+  experimentSplit: number;
+}
+
+export interface AdVariationResponse {
+  success: boolean;
+  variationId: string;
+  message: string;
 }
 
 // App state
@@ -148,8 +201,12 @@ export interface AppState {
   expandedCategories: string[]; // Category expansion state
 
   // Suggestions state
-  suggestions: Record<number, string>; // headlineId -> suggestion
+  suggestions: Record<number, SuggestionData>; // headlineId -> suggestion with metrics
   loadingSuggestions: Record<number, boolean>;
+
+  // Replacement flow state (Story 9.1)
+  selectedMetric: OptimizationMetric | null;
+  selectedAssetIds: number[]; // Asset IDs selected for replacement
 
   // Variants (Epic 6 - NEW structure)
   generatedVariants: Variant[]; // All generated variants
@@ -177,7 +234,7 @@ export interface AppActions {
   setCurrentTab: (tab: 'lowPerformers' | 'highPerformers') => void;
   toggleHeadlineSelection: (id: number) => void;
   setSelectedHeadlines: (ids: number[]) => void;
-  setSuggestion: (headlineId: number, suggestion: string) => void;
+  setSuggestion: (headlineId: number, suggestion: SuggestionData) => void;
   addMessage: (message: Message) => void;
   setLoadingSuggestion: (headlineId: number, loading: boolean) => void;
   addVariant: (headlineId: number, variant: string) => void;
@@ -195,4 +252,9 @@ export interface AppActions {
   addGeneratedVariants: (variants: Variant[]) => void;
   toggleVariantSelection: (variantId: number) => void;
   setLoadingVariants: (loading: boolean) => void;
+
+  // Story 9.1 - Replacement flow actions
+  setSelectedMetric: (metric: OptimizationMetric | null) => void;
+  setSelectedAssetIds: (assetIds: number[]) => void;
+  setBulkSuggestions: (suggestions: Record<number, SuggestionData>) => void;
 }

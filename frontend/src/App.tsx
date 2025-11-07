@@ -1,4 +1,5 @@
 import AppRouter from './components/AppRouter';
+import { Toaster } from '@/components/ui/sonner';
 
 function App() {
   return (
@@ -7,6 +8,7 @@ function App() {
       <main className="flex-1">
         <AppRouter />
       </main>
+      <Toaster />
     </div>
   );
 }

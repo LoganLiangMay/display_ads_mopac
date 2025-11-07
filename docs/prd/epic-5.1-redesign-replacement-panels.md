@@ -201,6 +201,45 @@
 
 ---
 
+### Story 5.1.5: Update Filter UI to Match Google Ads Design
+**As a** user,
+**I want** a clean, Google Ads-inspired filter interface,
+**so that** I can efficiently filter asset data with a familiar, professional UI pattern.
+
+**Acceptance Criteria**:
+1. **Add Filter Button**: Remove Plus icon, change from rounded-full to rounded-md
+   - Width: `w-[85px]`, Height: `h-8`
+   - Border: `border border-[#dadce0]`, Border Radius: `rounded` (4px)
+   - Text: "Add filter" (no icon)
+2. **Inline Chip Layout**: Chips appear inline next to "Add filter" button on same row
+   - Layout: `[Add filter] [Chip 1] [Chip 2] ... [Clear all]`
+   - Spacing: 12px gap between button and first chip, 8px between chips
+   - "Clear all" stays right-aligned
+3. **Simplified Modal**: Update FilterConfigModal to match Google Ads style
+   - Title: Use abbreviated metric name ("Impr.", "CTR", "Conv.", etc.)
+   - Operator and Value fields side-by-side (currently stacked vertically)
+   - Operator width: `w-[70px]`, Value width: `w-[140px]`
+   - Gap: `gap-2.5` (10px) between fields
+4. **Responsive Behavior**: Chips wrap to next row if overflow
+   - Use `flex-wrap` on chip container
+   - "Add filter" button always visible on first row
+
+**Design Spec Reference**:
+- docs/ux/google-ads-filter-ui-spec.md (complete specification)
+- docs/ux/designs/filter state 1-4.png (visual states)
+
+**Files to Modify**:
+- `frontend/src/components/FilterBar.tsx` (button style, inline chip layout)
+- `frontend/src/components/FilterConfigModal.tsx` (abbreviated titles, side-by-side layout)
+
+**Integration Verification**:
+- IV1: Button renders without Plus icon with rectangular shape
+- IV2: Chips appear inline with button on same row
+- IV3: Modal shows abbreviated metric names with side-by-side fields
+- IV4: All existing filter functionality preserved
+
+---
+
 ## Technical Notes
 
 ### Current Component Structure

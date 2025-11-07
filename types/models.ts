@@ -47,3 +47,86 @@ export interface Asset {
   adGroup: string;               // Ad group name
   adId: number;                  // 6-digit integer Ad ID for this specific headline instance
 }
+
+/**
+ * AggregatedAsset Interface
+ *
+ * Represents aggregated performance metrics for a unique asset (headline/description)
+ * across ALL ads where it appears. This prevents cherry-picking by showing true
+ * cross-ad performance.
+ *
+ * Key Features:
+ * - One entry per unique assetTextId (unique asset text)
+ * - Metrics are aggregated totals across all ads (sum of impressions, clicks, etc.)
+ * - Rates are recalculated from aggregated totals (not averaged)
+ * - Includes transparency fields (adsAffected, adIds) showing data sources
+ * - Representative metadata taken from first occurrence
+ *
+ * Anti-Cherry-Picking Strategy:
+ * If "Free Shipping" appears in 12 ads, aggregate CTR = total clicks across
+ * all 12 ads / total impressions across all 12 ads. This prevents users from
+ * selecting assets that perform well in one ad but poorly overall.
+ */
+export interface AggregatedAsset {
+  // Identity
+  assetTextId: number;           // Unique identifier for asset text
+  assetText: string;             // Headline text
+  assetType: 'Headline' | 'Description';
+
+  // Aggregated Performance Metrics (totals across all ads)
+  impressions: number;           // Total impressions across all ads
+  clicks: number;                // Total clicks across all ads
+  ctr: number;                   // Aggregated CTR = (total clicks / total impressions) * 100
+  conversions: number;           // Total conversions across all ads
+  cvr: number;                   // Aggregated CVR = (total conversions / total clicks) * 100
+  cpc: number;                   // Aggregated CPC = total cost / total clicks
+  cpa: number;                   // Aggregated CPA = total cost / total conversions
+  cost: number;                  // Total cost across all ads
+  revenue: number;               // Total revenue across all ads
+  roas: number;                  // Aggregated ROAS = total revenue / total cost
+
+  // Aggregation Metadata (transparency)
+  adsAffected: number;           // Number of ads this asset appears in
+  adIds: number[];               // List of all ad IDs where asset appears
+
+  // Representative Metadata (from first occurrence)
+  campaign: string;              // Campaign name
+  adGroup: string;               // Ad group name
+}
+
+/**
+ * OptimizationMetric Type
+ *
+ * Represents the metric used to optimize replacement suggestions.
+ * Corresponds to all available metrics in the Balance Sheet.
+ */
+export type OptimizationMetric =
+  | "Impressions"
+  | "Clicks"
+  | "Conversions"
+  | "CTR"
+  | "ROAS"
+  | "CVR"
+  | "CPC"
+  | "CPA"
+  | "Revenue"
+  | "Spend";
+
+/**
+ * AdContext Interface
+ *
+ * Represents all assets (headlines) contained within a specific ad.
+ * Used for de-duplication to prevent suggesting assets that already
+ * exist in the target ad.
+ *
+ * Key Features:
+ * - Contains list of all assetTextIds currently in an ad
+ * - Used to filter out duplicate suggestions
+ * - Includes metadata for context (campaign, ad group)
+ */
+export interface AdContext {
+  adId: string;                  // Ad identifier
+  assetIds: number[];            // List of all assetTextId values in this ad
+  campaign: string;              // Campaign name (for context)
+  adGroup: string;               // Ad group name (for context)
+}

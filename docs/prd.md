@@ -35,6 +35,7 @@
 5. [Epic 5: Build Replace Losers Logic](./epic-5-build-replace-losers-logic.md) (MOST DIFFICULT)
 6. [Epic 6: Build Generate Variants Logic](./epic-6-build-generate-variants-logic.md)
 7. [Epic 7: Build Approval Actions](./epic-7-build-approval-actions.md) (MOCKED)
+9. [Epic 9: Cleanup](./epic-9-cleanup.md) (PRE-STRETCH GOALS)
 8. [Epic 8: Stretch Goals](./epic-8-stretch-goals.md) (POST-24HR MVP)
 
 ### Future Planning

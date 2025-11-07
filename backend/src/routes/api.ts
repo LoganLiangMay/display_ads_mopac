@@ -7,13 +7,13 @@ import { Router, Request, Response } from 'express';
 import { getHeadlines, getHeadlinesCount, isDataLoaded } from '../services/headlines.service';
 import { generateSuggestion, generateVariants } from '../services/openai.service';
 import { generateVariants as generateAssetVariants } from '../services/variants.service';
-import { sanitizeUserMessage } from '../utils/sanitizeUserMessage';
-import { extractSuggestions } from '../utils/extractSuggestions';
-import { formatMultipleVariants } from '../utils/formatVariants';
 import { getAssets, isAssetsDataLoaded } from '../services/assets.service';
 import { applyFilters, AssetFilters } from '../utils/filters';
 import { applySorting, SortableField, SortDirection } from '../utils/sorting';
 import { applyPagination } from '../utils/pagination';
+import { getAdContext } from '../services/ads.service';
+import { getSuggestions } from '../services/suggestions.service';
+import { scoreSemanticRelevance } from '../services/semantic.service';
 
 const router = Router();
 
@@ -226,19 +226,192 @@ router.get('/assets', (req: Request, res: Response) => {
 
 /**
  * POST /api/suggestions
- * Generates a single AI-powered headline replacement
+ * Story 9.1: Generates replacement suggestions for multiple assets based on optimization metric
+ * OR (legacy): Generates a single AI-powered headline replacement
  */
 router.post('/suggestions', async (req: Request, res: Response) => {
   const startTime = Date.now();
 
   try {
     // Extract request body fields
-    const { original_headline, context } = req.body;
+    const { original_headline, context, assetIds, optimizationMetric } = req.body;
 
-    // Validate required fields
+    // Story 9.1: Bulk suggestions with optimization metric
+    if (assetIds && optimizationMetric) {
+      // Validate assetIds
+      if (!Array.isArray(assetIds) || assetIds.length === 0) {
+        res.status(400).json({
+          error: 'assetIds must be a non-empty array',
+          code: 'INVALID_ASSET_IDS'
+        });
+        return;
+      }
+
+      // Validate optimizationMetric
+      const validMetrics = ['Impressions', 'Clicks', 'Conversions', 'CTR', 'ROAS', 'CVR', 'CPC', 'CPA', 'Revenue', 'Spend'];
+      if (!validMetrics.includes(optimizationMetric)) {
+        res.status(400).json({
+          error: `Invalid optimization metric: ${optimizationMetric}. Valid options: ${validMetrics.join(', ')}`,
+          code: 'INVALID_METRIC'
+        });
+        return;
+      }
+
+      // Get all assets to look up each asset's adId
+      const allAssets = getAssets();
+
+      // Map each selected assetId to a suggestion deduplicated against its own ad
+      const results = [];
+      const usedSuggestions = new Set<string>(); // Track used suggestions globally to avoid duplicates
+
+      for (let i = 0; i < assetIds.length; i++) {
+        const assetId = assetIds[i];
+
+        // Find the asset to get its adId
+        const asset = allAssets.find(a => a.id.toString() === assetId);
+
+        if (!asset) {
+          results.push({
+            assetId: assetId,
+            suggestion: 'No suggestions available',
+            metrics: null
+          });
+          continue;
+        }
+
+        // Get more suggestions than needed for semantic filtering
+        const suggestionsResponse = await getSuggestions(
+          asset.adId.toString(),
+          optimizationMetric,
+          20 // Get top 20 candidates for semantic filtering
+        );
+
+        // Filter out already-used suggestions
+        const unusedSuggestions = suggestionsResponse.suggestions.filter(
+          s => !usedSuggestions.has(s.assetText)
+        );
+
+        if (unusedSuggestions.length === 0) {
+          results.push({
+            assetId: assetId,
+            suggestion: 'No suggestions available',
+            metrics: null,
+            relevanceScore: null,
+            reasoning: null
+          });
+          continue;
+        }
+
+        // Apply semantic filtering to rank by relevance
+        console.log(`\n📊 [SUGGESTIONS] Processing assetId=${assetId} (adId=${asset.adId})`);
+        const semanticScores = await scoreSemanticRelevance(
+          asset.adId.toString(),
+          unusedSuggestions.slice(0, 10) // Score top 10 candidates
+        );
+
+        // Combine performance score (normalized) with relevance score
+        // Performance weight: 40%, Relevance weight: 60%
+        const maxMetric = Math.max(...unusedSuggestions.slice(0, 10).map(s => {
+          if (optimizationMetric === 'CTR') return s.ctr;
+          if (optimizationMetric === 'ROAS') return s.roas;
+          if (optimizationMetric === 'CVR') return s.cvr;
+          if (optimizationMetric === 'Conversions') return s.conversions;
+          if (optimizationMetric === 'Revenue') return s.revenue;
+          return s.roas;
+        }));
+
+        const scoredCandidates = unusedSuggestions.slice(0, 10).map((sug, idx) => {
+          const performanceMetric = (() => {
+            if (optimizationMetric === 'CTR') return sug.ctr;
+            if (optimizationMetric === 'ROAS') return sug.roas;
+            if (optimizationMetric === 'CVR') return sug.cvr;
+            if (optimizationMetric === 'Conversions') return sug.conversions;
+            if (optimizationMetric === 'Revenue') return sug.revenue;
+            return sug.roas;
+          })();
+
+          const normalizedPerformance = maxMetric > 0 ? (performanceMetric / maxMetric) * 100 : 0;
+          const relevance = semanticScores.results[idx]?.relevanceScore || 0;
+          const combinedScore = (normalizedPerformance * 0.4) + (relevance * 0.6);
+
+          return {
+            suggestion: sug,
+            semanticScore: semanticScores.results[idx],
+            combinedScore
+          };
+        });
+
+        console.log(`📊 [SUGGESTIONS] Combined scores (Performance 40% + Relevance 60%):`);
+        scoredCandidates.forEach((c, idx) => {
+          const perfMetric = (() => {
+            if (optimizationMetric === 'CTR') return c.suggestion.ctr;
+            if (optimizationMetric === 'ROAS') return c.suggestion.roas;
+            if (optimizationMetric === 'CVR') return c.suggestion.cvr;
+            return c.suggestion.roas;
+          })();
+          console.log(`     ${idx + 1}. "${c.suggestion.assetText}"`);
+          console.log(`        Performance: ${perfMetric.toFixed(2)} | Relevance: ${c.semanticScore.relevanceScore} | Combined: ${c.combinedScore.toFixed(1)}`);
+        });
+
+        // Filter out low-relevance suggestions (< 50)
+        const relevantCandidates = scoredCandidates.filter(
+          c => c.semanticScore.relevanceScore >= 50
+        );
+
+        console.log(`📊 [SUGGESTIONS] Filtered to ${relevantCandidates.length} candidates with relevance >= 50`);
+
+        if (relevantCandidates.length === 0) {
+          // No relevant suggestions found
+          results.push({
+            assetId: assetId,
+            suggestion: 'No relevant suggestions available',
+            metrics: null,
+            relevanceScore: null,
+            reasoning: 'All candidates scored below relevance threshold (50)'
+          });
+          continue;
+        }
+
+        // Sort by combined score and pick the best
+        relevantCandidates.sort((a, b) => b.combinedScore - a.combinedScore);
+        const bestCandidate = relevantCandidates[0];
+
+        console.log(`✅ [SUGGESTIONS] Selected: "${bestCandidate.suggestion.assetText}" (Score: ${bestCandidate.combinedScore.toFixed(1)})`);
+
+        usedSuggestions.add(bestCandidate.suggestion.assetText);
+        results.push({
+          assetId: assetId,
+          suggestion: bestCandidate.suggestion.assetText,
+          metrics: {
+            impressions: bestCandidate.suggestion.impressions,
+            clicks: bestCandidate.suggestion.clicks,
+            ctr: bestCandidate.suggestion.ctr,
+            conversions: bestCandidate.suggestion.conversions,
+            cvr: bestCandidate.suggestion.cvr,
+            revenue: bestCandidate.suggestion.revenue,
+            roas: bestCandidate.suggestion.roas,
+          },
+          relevanceScore: bestCandidate.semanticScore.relevanceScore,
+          reasoning: bestCandidate.semanticScore.reasoning,
+          combinedScore: Math.round(bestCandidate.combinedScore)
+        });
+      }
+
+      // Send response
+      res.json(results);
+
+      // Log request performance
+      const latency = Date.now() - startTime;
+      const timestamp = new Date().toISOString();
+      console.log(`[${timestamp}] POST /api/suggestions (bulk) 200 ${latency}ms - ${results.length} suggestions`);
+
+      return;
+    }
+
+    // Legacy: Single headline suggestion via AI
     if (!original_headline) {
       res.status(400).json({
-        error: 'original_headline is required',
+        error: 'original_headline or assetIds+optimizationMetric is required',
         code: 'MISSING_FIELD'
       });
       return;
@@ -384,24 +557,15 @@ router.post('/generate-variants', async (req: Request, res: Response) => {
     // Call variants service to generate variants
     const variantsMap = await generateAssetVariants(assetIds, count);
 
-    // Convert Map to plain object for JSON response
-    const response: Record<number, any[]> = {};
-    result.forEach((variants, assetId) => {
-      response[assetId] = variants;
-    // Get all headlines to build originals map
-    const headlines = getHeadlines();
-    const originalsMap = new Map<string, string>();
-    headlines.forEach(h => {
-      if (assetIds.includes(h.id)) {
-        originalsMap.set(h.id, h.text);
-      }
+    // Convert variantsMap to object for JSON response
+    // Frontend expects: { assetId: Variant[], assetId2: Variant[], ... }
+    const result: Record<number, any[]> = {};
+    variantsMap.forEach((variants, assetId) => {
+      result[assetId] = variants;
     });
 
-    // Format using standardized format
-    const formattedResults = formatMultipleVariants(variantsMap, originalsMap);
-
     // Send response
-    res.json(formattedResults);
+    res.json(result);
 
     // Log request performance
     const latency = Date.now() - startTime;
@@ -481,6 +645,241 @@ router.post('/categorize-ai', async (req: Request, res: Response) => {
 
     res.status(500).json({
       error: errorMessage
+    });
+  }
+});
+
+/**
+ * DELETE /api/assets
+ * Deletes selected headlines/assets (MVP: mock deletion)
+ */
+router.delete('/assets', async (req: Request, res: Response) => {
+  const startTime = Date.now();
+
+  try {
+    // Extract request body fields
+    const { assetIds } = req.body;
+
+    // Validate required fields
+    if (!assetIds) {
+      res.status(400).json({
+        success: false,
+        error: 'assetIds is required',
+        code: 'MISSING_FIELD'
+      });
+      return;
+    }
+
+    // Validate assetIds is an array
+    if (!Array.isArray(assetIds)) {
+      res.status(400).json({
+        success: false,
+        error: 'assetIds must be an array',
+        code: 'INVALID_TYPE'
+      });
+      return;
+    }
+
+    // Validate assetIds is not empty
+    if (assetIds.length === 0) {
+      res.status(400).json({
+        success: false,
+        error: 'assetIds array cannot be empty',
+        code: 'EMPTY_ARRAY'
+      });
+      return;
+    }
+
+    // MVP: Mock deletion - just return success without modifying data
+    const deletedCount = assetIds.length;
+
+    // Send response
+    res.json({
+      success: true,
+      deletedCount,
+      message: `${deletedCount} headline${deletedCount !== 1 ? 's' : ''} deleted`
+    });
+
+    // Log request performance
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.log(`[${timestamp}] DELETE /api/assets 200 ${latency}ms - Deleted ${deletedCount} assets (mock)`);
+
+  } catch (error) {
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+
+    console.error(`[${timestamp}] DELETE /api/assets 500 ${latency}ms`);
+    console.error('Error:', errorMessage);
+
+    res.status(500).json({
+      success: false,
+      error: 'Failed to delete assets'
+    });
+  }
+});
+
+/**
+ * GET /api/ads/:adId
+ * Returns ad context (all assets in the specified ad)
+ * Used for de-duplication to prevent suggesting assets already in an ad
+ */
+router.get('/ads/:adId', async (req: Request, res: Response) => {
+  const startTime = Date.now();
+
+  try {
+    // Extract adId from URL parameters
+    const { adId } = req.params;
+
+    // Validate adId is provided
+    if (!adId) {
+      res.status(400).json({
+        error: 'adId is required',
+        code: 'MISSING_AD_ID'
+      });
+      return;
+    }
+
+    // Fetch ad context from service
+    const adContext = await getAdContext(adId);
+
+    // Handle 404 case
+    if (!adContext) {
+      const latency = Date.now() - startTime;
+      const timestamp = new Date().toISOString();
+      console.log(`[${timestamp}] GET /api/ads/${adId} 404 ${latency}ms`);
+
+      res.status(404).json({
+        error: `Ad not found: ${adId}`,
+        code: 'AD_NOT_FOUND'
+      });
+      return;
+    }
+
+    // Send response
+    res.json(adContext);
+
+    // Log request performance
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.log(`[${timestamp}] GET /api/ads/${adId} 200 ${latency}ms`);
+
+    // Warn if latency exceeds target (NFR1: <2s)
+    if (latency >= 2000) {
+      console.warn(`⚠️  Ad context API latency (${latency}ms) exceeds target of <2000ms`);
+    }
+
+  } catch (error) {
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+
+    console.error(`[${timestamp}] GET /api/ads/:adId 500 ${latency}ms`);
+    console.error('Error:', errorMessage);
+
+    res.status(500).json({
+      error: 'Failed to load ad context'
+    });
+  }
+});
+
+/**
+ * GET /api/debug/asset-ids
+ * Returns asset ID range for debugging
+ */
+router.get('/debug/asset-ids', (req: Request, res: Response) => {
+  try {
+    const assets = getAssets();
+    const ids = assets.map(a => a.id);
+    const minId = Math.min(...ids);
+    const maxId = Math.max(...ids);
+
+    res.json({
+      total: assets.length,
+      minId,
+      maxId,
+      firstFive: ids.slice(0, 5),
+      lastFive: ids.slice(-5),
+      sample: assets.slice(0, 3).map(a => ({ id: a.id, text: a.assetText }))
+    });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to get asset IDs' });
+  }
+});
+
+/**
+ * POST /api/variations
+ * Create ad variation using find-and-replace (Story 9.6 - mock endpoint)
+ */
+router.post('/variations', async (req: Request, res: Response) => {
+  const startTime = Date.now();
+
+  try {
+    // Extract request body fields
+    const {
+      campaigns,
+      findText,
+      replaceWith,
+      targetFields,
+      matchCase,
+      matchWholeWords,
+      variationName,
+      startDate,
+      endDate,
+      experimentSplit
+    } = req.body;
+
+    // Validate required fields
+    if (!campaigns || !findText || !replaceWith || !variationName || !startDate || !endDate) {
+      res.status(400).json({
+        success: false,
+        error: 'Missing required fields: campaigns, findText, replaceWith, variationName, startDate, endDate',
+        code: 'MISSING_FIELDS'
+      });
+      return;
+    }
+
+    // Log request for debugging
+    console.log('[API] POST /api/variations - Creating ad variation:');
+    console.log('  Campaigns:', campaigns);
+    console.log('  Find:', findText);
+    console.log('  Replace:', replaceWith);
+    console.log('  Target:', targetFields);
+    console.log('  Match case:', matchCase);
+    console.log('  Match whole words:', matchWholeWords);
+    console.log('  Variation name:', variationName);
+    console.log('  Start date:', startDate);
+    console.log('  End date:', endDate);
+    console.log('  Experiment split:', experimentSplit);
+
+    // Generate mock UUID for variation ID
+    const variationId = `var-${Math.random().toString(36).substring(2, 15)}-${Date.now()}`;
+
+    // Mock success response
+    const response = {
+      success: true,
+      variationId,
+      message: 'Variation created successfully'
+    };
+
+    // Send response
+    res.json(response);
+
+    // Log request performance
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.log(`[${timestamp}] POST /api/variations 200 ${latency}ms`);
+
+  } catch (error) {
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.error(`[${timestamp}] POST /api/variations 500 ${latency}ms`);
+    console.error('Error:', error);
+
+    res.status(500).json({
+      success: false,
+      error: 'Failed to create ad variation'
     });
   }
 });

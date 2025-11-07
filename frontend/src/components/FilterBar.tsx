@@ -1,9 +1,8 @@
-import { useState } from 'react';
-import { Plus } from 'lucide-react';
-import { Button } from './ui/button';
-import FilterChip from './FilterChip';
-import FilterConfigModal from './FilterConfigModal';
-import type { Filter } from '../types';
+import { useState } from "react";
+import { Button } from "./ui/button";
+import FilterChip from "./FilterChip";
+import FilterConfigModal from "./FilterConfigModal";
+import type { Filter } from "../types";
 
 interface FilterBarProps {
   activeFilters: Filter[];
@@ -15,16 +14,16 @@ interface FilterBarProps {
 }
 
 const AVAILABLE_METRICS = [
-  'Impressions',
-  'Clicks',
-  'Conversions',
-  'CTR',
-  'ROAS',
-  'CVR',
-  'CPC',
-  'CPA',
-  'Revenue',
-  'Spend',
+  "Impressions",
+  "Clicks",
+  "Conversions",
+  "CTR",
+  "ROAS",
+  "CVR",
+  "CPC",
+  "CPA",
+  "Revenue",
+  "Spend",
 ];
 
 export default function FilterBar({
@@ -48,10 +47,10 @@ export default function FilterBar({
   const handleApplyFilter = (operator: string, value: string) => {
     if (!selectedMetric) return;
 
-    const unit = ['Efficiency', 'CTR', 'CVR'].includes(selectedMetric)
-      ? '%'
-      : ['CPC', 'CPA', 'Revenue', 'Spend'].includes(selectedMetric)
-      ? '$'
+    const unit = ["Efficiency", "CTR", "CVR"].includes(selectedMetric)
+      ? "%"
+      : ["CPC", "CPA", "Revenue", "Spend"].includes(selectedMetric)
+      ? "$"
       : undefined;
 
     const newFilter: Filter = {
@@ -69,37 +68,46 @@ export default function FilterBar({
 
   return (
     <div className="bg-[#f5f5f5] px-4 py-3 border-b border-[#dadce0]">
-      <div className="flex items-center justify-between mb-3">
-        <div className="relative">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-            className="h-8 bg-white border-[#dadce0] text-[#5f6368] hover:bg-[#f8f9fa] rounded-full px-3"
-          >
-            <Plus className="h-4 w-4 mr-1" />
-            Add filter
-          </Button>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="relative">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+              className="h-8 w-[85px] bg-white border-[#dadce0] text-[#5f6368] hover:bg-[#f8f9fa] rounded px-3"
+            >
+              Add filter
+            </Button>
 
-          {isDropdownOpen && (
-            <>
-              <div
-                className="fixed inset-0 z-30"
-                onClick={() => setIsDropdownOpen(false)}
-              />
-              <div className="absolute top-full left-0 mt-1 w-[160px] bg-white border border-[#dadce0] rounded-md shadow-lg z-40 py-1">
-                {AVAILABLE_METRICS.map((metric) => (
-                  <button
-                    key={metric}
-                    onClick={() => handleMetricSelect(metric)}
-                    className="w-full text-left px-4 py-2 text-sm text-[#202124] hover:bg-[#f8f9fa] transition-colors"
-                  >
-                    {metric}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
+            {isDropdownOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-30"
+                  onClick={() => setIsDropdownOpen(false)}
+                />
+                <div className="absolute top-full left-0 mt-1 w-[160px] bg-white border border-[#dadce0] rounded-md shadow-lg py-1">
+                  {AVAILABLE_METRICS.map((metric) => (
+                    <button
+                      key={metric}
+                      onClick={() => handleMetricSelect(metric)}
+                      className="w-full text-left px-4 py-2 text-sm text-[#202124] hover:bg-[#f8f9fa] transition-colors"
+                    >
+                      {metric}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+
+          {activeFilters.map((filter) => (
+            <FilterChip
+              key={filter.id}
+              filter={filter}
+              onRemove={onRemoveFilter}
+            />
+          ))}
         </div>
 
         {activeFilters.length > 0 && (
@@ -111,18 +119,6 @@ export default function FilterBar({
           </button>
         )}
       </div>
-
-      {activeFilters.length > 0 && (
-        <div className="flex flex-wrap gap-2 mb-2">
-          {activeFilters.map((filter) => (
-            <FilterChip
-              key={filter.id}
-              filter={filter}
-              onRemove={onRemoveFilter}
-            />
-          ))}
-        </div>
-      )}
 
       {selectedMetric && (
         <FilterConfigModal

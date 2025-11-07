@@ -8,16 +8,14 @@ interface TableProps {
 
 export function Table({ children, className = '' }: TableProps) {
   return (
-    <div className="w-full overflow-auto">
-      <table className={`w-full border-collapse ${className}`}>
-        {children}
-      </table>
-    </div>
+    <table className={`w-full border-collapse ${className}`}>
+      {children}
+    </table>
   );
 }
 
 export function TableHeader({ children, className = '' }: TableProps) {
-  return <thead className={`border-b ${className}`}>{children}</thead>;
+  return <thead className={className}>{children}</thead>;
 }
 
 export function TableBody({ children, className = '' }: TableProps) {
@@ -27,7 +25,7 @@ export function TableBody({ children, className = '' }: TableProps) {
 export function TableRow({ children, className = '', onClick }: TableProps) {
   return (
     <tr
-      className={`border-b ${className}`}
+      className={className}
       onClick={onClick}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}

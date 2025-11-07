@@ -15,4 +15,12 @@ export default defineConfig({
       '@shared/types': path.resolve(__dirname, '../types/models'),
     },
   },
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://localhost:3001',
+        changeOrigin: true,
+      },
+    },
+  },
 })

@@ -43,7 +43,7 @@ type Action =
   | { type: "SET_SELECTED_HEADLINES"; payload: number[] }
   | {
       type: "SET_SUGGESTION";
-      payload: { headlineId: number; suggestion: string };
+      payload: { headlineId: number; suggestion: import("../types").SuggestionData };
     }
   | {
       type: "SET_LOADING_SUGGESTION";
@@ -80,7 +80,11 @@ type Action =
   | { type: "SET_GENERATED_VARIANTS"; payload: import("../types").Variant[] }
   | { type: "ADD_GENERATED_VARIANTS"; payload: import("../types").Variant[] }
   | { type: "TOGGLE_VARIANT_SELECTION"; payload: number }
-  | { type: "SET_LOADING_VARIANTS"; payload: boolean };
+  | { type: "SET_LOADING_VARIANTS"; payload: boolean }
+  // Story 9.1 - Replacement flow actions
+  | { type: "SET_SELECTED_METRIC"; payload: import("../types").OptimizationMetric | null }
+  | { type: "SET_SELECTED_ASSET_IDS"; payload: number[] }
+  | { type: "SET_BULK_SUGGESTIONS"; payload: Record<number, import("../types").SuggestionData> };
 
 // Initial state
 const initialState: AppState = {
@@ -99,6 +103,9 @@ const initialState: AppState = {
   expandedCategories: [],
   suggestions: {},
   loadingSuggestions: {},
+  // Story 9.1 - Replacement flow state
+  selectedMetric: null,
+  selectedAssetIds: [],
   // Epic 6 - Variant state
   generatedVariants: [],
   selectedVariants: [],
@@ -259,18 +266,55 @@ function appReducer(state: AppState, action: Action): AppState {
         generatedVariants: [...state.generatedVariants, ...action.payload],
       };
 
-    case "TOGGLE_VARIANT_SELECTION":
+    case "TOGGLE_VARIANT_SELECTION": {
+      // Find the variant being toggled
+      const clickedVariant = state.generatedVariants.find(v => v.id === action.payload);
+      if (!clickedVariant) return state;
+
+      // Remove any other selected variants for the same asset
+      const filteredVariants = state.selectedVariants.filter((id) => {
+        const variant = state.generatedVariants.find(v => v.id === id);
+        return variant?.originalAssetId !== clickedVariant.originalAssetId;
+      });
+
+      // If the clicked variant was already selected, deselect it (radio button behavior allows unselecting)
+      // Otherwise, add it to the selection
+      const isAlreadySelected = state.selectedVariants.includes(action.payload);
+
       return {
         ...state,
-        selectedVariants: state.selectedVariants.includes(action.payload)
-          ? state.selectedVariants.filter((id) => id !== action.payload)
-          : [...state.selectedVariants, action.payload],
+        selectedVariants: isAlreadySelected
+          ? filteredVariants
+          : [...filteredVariants, action.payload],
       };
+    }
 
     case "SET_LOADING_VARIANTS":
       return {
         ...state,
         loadingVariants: action.payload,
+      };
+
+    // Story 9.1 - Replacement flow reducers
+    case "SET_SELECTED_METRIC":
+      return {
+        ...state,
+        selectedMetric: action.payload,
+      };
+
+    case "SET_SELECTED_ASSET_IDS":
+      return {
+        ...state,
+        selectedAssetIds: action.payload,
+      };
+
+    case "SET_BULK_SUGGESTIONS":
+      return {
+        ...state,
+        suggestions: {
+          ...state.suggestions,
+          ...action.payload,
+        },
       };
 
     default:
@@ -402,6 +446,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       setLoadingVariants: (loading) =>
         dispatch({ type: "SET_LOADING_VARIANTS", payload: loading }),
+
+      // Story 9.1 - Replacement flow actions
+      setSelectedMetric: (metric) =>
+        dispatch({ type: "SET_SELECTED_METRIC", payload: metric }),
+
+      setSelectedAssetIds: (assetIds) =>
+        dispatch({ type: "SET_SELECTED_ASSET_IDS", payload: assetIds }),
+
+      setBulkSuggestions: (suggestions) =>
+        dispatch({ type: "SET_BULK_SUGGESTIONS", payload: suggestions }),
     }),
     []
   );
