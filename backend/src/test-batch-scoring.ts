@@ -24,7 +24,12 @@ async function runBatchScoringTests() {
   // Test 1: Small batch (10 candidates)
   console.log('TEST 1: Small batch (10 candidates)');
   console.log('─'.repeat(50));
-  const smallBatch = allAssets.slice(0, 10);
+  // Convert Asset[] to AggregatedAsset[] by adding required fields
+  const smallBatch: AggregatedAsset[] = allAssets.slice(0, 10).map(asset => ({
+    ...asset,
+    adsAffected: 0,
+    adIds: []
+  }));
   const targetAdId = '100000'; // Use first ad as target (valid ID)
 
   try {
@@ -46,7 +51,11 @@ async function runBatchScoringTests() {
   // Test 2: Medium batch (20 candidates)
   console.log('TEST 2: Medium batch (20 candidates)');
   console.log('─'.repeat(50));
-  const mediumBatch = allAssets.slice(0, 20);
+  const mediumBatch: AggregatedAsset[] = allAssets.slice(0, 20).map(asset => ({
+    ...asset,
+    adsAffected: 0,
+    adIds: []
+  }));
 
   try {
     const result2 = await scoreBatchSemanticRelevance(targetAdId, mediumBatch);
@@ -63,7 +72,11 @@ async function runBatchScoringTests() {
   // Test 3: Large batch (50 candidates)
   console.log('TEST 3: Large batch (50 candidates)');
   console.log('─'.repeat(50));
-  const largeBatch = allAssets.slice(0, 50);
+  const largeBatch: AggregatedAsset[] = allAssets.slice(0, 50).map(asset => ({
+    ...asset,
+    adsAffected: 0,
+    adIds: []
+  }));
 
   try {
     const result3 = await scoreBatchSemanticRelevance(targetAdId, largeBatch);
@@ -80,7 +93,11 @@ async function runBatchScoringTests() {
   // Test 4: Type contract validation
   console.log('TEST 4: Type Contract Validation');
   console.log('─'.repeat(50));
-  const validationBatch = allAssets.slice(0, 5);
+  const validationBatch: AggregatedAsset[] = allAssets.slice(0, 5).map(asset => ({
+    ...asset,
+    adsAffected: 0,
+    adIds: []
+  }));
 
   try {
     const result4 = await scoreBatchSemanticRelevance(targetAdId, validationBatch);

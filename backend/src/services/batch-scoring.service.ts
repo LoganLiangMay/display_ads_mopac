@@ -137,6 +137,11 @@ export async function scoreBatchSemanticRelevance(
           throw new Error('OpenAI response is not an array');
         }
 
+        // Validate array length matches candidates
+        if (parsed.length !== candidates.length) {
+          console.warn(`⚠️  [BATCH-SCORING] Response length mismatch: expected ${candidates.length}, got ${parsed.length}`);
+        }
+
         // Map results to candidates
         const results: SemanticScore[] = candidates.map((candidate, index) => {
           const score = parsed[index];
