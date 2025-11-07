@@ -441,3 +441,105 @@ export async function* generateBrainstormStream(
     throw new Error(`OpenAI API error: ${error?.message || 'Unknown error'}`);
   }
 }
+
+/**
+ * Generate a single variant using a specific strategy
+ *
+ * @param assetText - The original headline text
+ * @param variantType - The strategy to use for generation
+ * @returns Promise with variant text
+ * @throws Error if API call fails
+ */
+async function generateSingleVariant(
+  assetText: string,
+  variantType: 'same-length' | 'emotional' | 'benefit-focused'
+): Promise<string> {
+  const {
+    SAME_LENGTH_VARIANT_PROMPT,
+    EMOTIONAL_VARIANT_PROMPT,
+    BENEFIT_FOCUSED_VARIANT_PROMPT,
+  } = await import('./prompts.service');
+
+  let prompt: string;
+  switch (variantType) {
+    case 'same-length':
+      prompt = SAME_LENGTH_VARIANT_PROMPT(assetText, assetText.length);
+      break;
+    case 'emotional':
+      prompt = EMOTIONAL_VARIANT_PROMPT(assetText);
+      break;
+    case 'benefit-focused':
+      prompt = BENEFIT_FOCUSED_VARIANT_PROMPT(assetText);
+      break;
+  }
+
+  const response = await openai.chat.completions.create(
+    {
+      model: MODELS.GPT_4O,
+      temperature: 0.8,
+      max_tokens: 50,
+      messages: [
+        {
+          role: 'user',
+          content: prompt,
+        },
+      ],
+    },
+    {
+      timeout: CONFIG.timeout,
+    }
+  );
+
+  const variantText = response.choices[0]?.message?.content?.trim() || '';
+
+  if (!variantText) {
+    throw new Error(`OpenAI returned empty response for ${variantType} variant`);
+  }
+
+  // Clean up the variant (remove any quotation marks)
+  return variantText.replace(/^["']|["']$/g, '');
+}
+
+/**
+ * Generate 3 variants for a single asset using different strategies
+ *
+ * @param assetText - The original headline text
+ * @returns Promise with array of 3 variant texts (same-length, emotional, benefit-focused)
+ * @throws Error if API call fails
+ */
+export async function generateAssetVariants(assetText: string): Promise<string[]> {
+  if (!assetText || assetText.trim().length === 0) {
+    throw new Error('assetText is required and cannot be empty');
+  }
+
+  const strategies: Array<'same-length' | 'emotional' | 'benefit-focused'> = [
+    'same-length',
+    'emotional',
+    'benefit-focused',
+  ];
+
+  try {
+    // Generate all 3 variants in parallel
+    const variants = await Promise.all(
+      strategies.map((strategy) => generateSingleVariant(assetText, strategy))
+    );
+
+    return variants;
+  } catch (error: any) {
+    // Handle specific OpenAI error types
+    if (error?.status === 401) {
+      throw new Error('OpenAI API authentication failed. Check your API key.');
+    }
+
+    if (error?.status === 429) {
+      throw new Error('OpenAI API rate limit exceeded. Please try again later.');
+    }
+
+    if (error?.code === 'ECONNABORTED' || error?.message?.includes('timeout')) {
+      throw new Error('OpenAI API request timeout');
+    }
+
+    // Re-throw with context
+    throw new Error(`OpenAI API error: ${error?.message || 'Unknown error'}`);
+  }
+}

@@ -81,3 +81,73 @@ Suggestions:
 2. [Headline 2]
 3. [Headline 3]
 `.trim();
+
+/**
+ * Variant Generation Strategy Prompts
+ *
+ * These prompts generate variants using specific strategies for A/B testing.
+ */
+
+/**
+ * Generate a same-length variant that matches the original character count
+ *
+ * @param original - The original headline text
+ * @param charCount - Character count of the original
+ * @returns Formatted prompt string for OpenAI API
+ */
+export const SAME_LENGTH_VARIANT_PROMPT = (original: string, charCount: number): string => `
+You are an expert Google Ads copywriter specializing in A/B testing.
+
+Original headline: "${original}"
+Character count: ${charCount}
+
+Generate a new headline with EXACTLY ${charCount} characters that:
+- Maintains the same core message and intent
+- Uses different wording or phrasing
+- Is compelling and click-worthy
+- Fits Google Ads headline requirements
+
+Output only the headline text. No quotation marks, no explanation.
+`.trim();
+
+/**
+ * Generate an emotional variant with urgency, FOMO, and emotional appeal
+ *
+ * @param original - The original headline text
+ * @returns Formatted prompt string for OpenAI API
+ */
+export const EMOTIONAL_VARIANT_PROMPT = (original: string): string => `
+You are an expert Google Ads copywriter specializing in emotional marketing.
+
+Original headline: "${original}"
+
+Generate a new headline that:
+- Creates urgency or FOMO (fear of missing out)
+- Uses emotional appeal (excitement, desire, scarcity)
+- Is under 30 characters (strict Google Ads limit)
+- Maintains relevance to the original intent
+- Uses power words like "Now", "Limited", "Don't Miss", "Today Only", etc.
+
+Output only the headline text. No quotation marks, no explanation.
+`.trim();
+
+/**
+ * Generate a benefit-focused variant with clear value proposition
+ *
+ * @param original - The original headline text
+ * @returns Formatted prompt string for OpenAI API
+ */
+export const BENEFIT_FOCUSED_VARIANT_PROMPT = (original: string): string => `
+You are an expert Google Ads copywriter specializing in value-driven marketing.
+
+Original headline: "${original}"
+
+Generate a new headline that:
+- Clearly states the benefit or value proposition
+- Answers "What's in it for me?" for the customer
+- Is under 30 characters (strict Google Ads limit)
+- Maintains relevance to the original intent
+- Focuses on outcomes, results, or advantages
+
+Output only the headline text. No quotation marks, no explanation.
+`.trim();
