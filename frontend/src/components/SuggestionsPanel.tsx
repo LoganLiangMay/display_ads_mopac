@@ -99,7 +99,7 @@ export default function SuggestionsPanel({
         {/* Header bar - integrated into table like BalanceSheetTable */}
         <div className="bg-white px-4 py-3 border-b border-gray-200 flex-shrink-0">
           <h2 className="text-sm font-medium text-gray-900">
-            Replacements
+            Suggested Replacements
           </h2>
         </div>
 
@@ -229,13 +229,6 @@ export default function SuggestionsPanel({
             </Table>
           </TooltipProvider>
         </div>
-      </div>
-
-      {/* Done button at bottom */}
-      <div className="mt-4">
-        <Button onClick={onDone} className="w-full bg-blue-600 hover:bg-blue-700 text-white">
-          Done
-        </Button>
       </div>
     </div>
   );

@@ -111,3 +111,22 @@ export type OptimizationMetric =
   | "CPA"
   | "Revenue"
   | "Spend";
+
+/**
+ * AdContext Interface
+ *
+ * Represents all assets (headlines) contained within a specific ad.
+ * Used for de-duplication to prevent suggesting assets that already
+ * exist in the target ad.
+ *
+ * Key Features:
+ * - Contains list of all assetTextIds currently in an ad
+ * - Used to filter out duplicate suggestions
+ * - Includes metadata for context (campaign, ad group)
+ */
+export interface AdContext {
+  adId: string;                  // Ad identifier
+  assetIds: number[];            // List of all assetTextId values in this ad
+  campaign: string;              // Campaign name (for context)
+  adGroup: string;               // Ad group name (for context)
+}

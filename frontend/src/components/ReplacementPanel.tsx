@@ -4,6 +4,8 @@ import SuggestionsPanel from "./SuggestionsPanel";
 import ActionButtons from "./ActionButtons";
 import type { HeadlineData } from "@/types";
 import { DateRangePicker } from "@/components/shared/DateRangePicker";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface ReplacementPanelProps {
   selectedHeadlines: HeadlineData[];
@@ -55,17 +57,26 @@ export default function ReplacementPanel({
 
   // Placeholder handlers for action buttons
   const handleDeleteHeadlines = () => {
-    console.log("Delete Headlines clicked", { selectedCount: selectedRows.size, selectedIds: Array.from(selectedRows) });
+    console.log("Delete Headlines clicked", {
+      selectedCount: selectedRows.size,
+      selectedIds: Array.from(selectedRows),
+    });
     // Future: Show confirmation modal, call DELETE endpoint
   };
 
   const handleApplyReplacements = () => {
-    console.log("Apply Direct clicked", { selectedCount: selectedRows.size, selectedIds: Array.from(selectedRows) });
+    console.log("Apply Direct clicked", {
+      selectedCount: selectedRows.size,
+      selectedIds: Array.from(selectedRows),
+    });
     // Future: Open ApprovalModal with "apply" action
   };
 
   const handleStartABTest = () => {
-    console.log("Create A/B Tests clicked", { selectedCount: selectedRows.size, selectedIds: Array.from(selectedRows) });
+    console.log("Create A/B Tests clicked", {
+      selectedCount: selectedRows.size,
+      selectedIds: Array.from(selectedRows),
+    });
     // Future: Open ApprovalModal with "ab_test" action
   };
 
@@ -108,13 +119,18 @@ export default function ReplacementPanel({
       {/* Header */}
       <div className="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
         <div className="flex justify-between items-start">
-          <div>
-            <h1 className="text-2xl font-semibold text-gray-900">
-              Replacement Suggestions
-            </h1>
-            <p className="text-sm text-gray-600 mt-1">
-              Review and apply AI-generated replacements
-            </p>
+          <div className="flex items-start gap-4">
+            <Button variant="ghost" size="sm" onClick={onBack} className="mt-1">
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+            <div>
+              <h1 className="text-2xl font-semibold text-gray-900">
+                Replace Underperformers
+              </h1>
+              <p className="text-sm text-gray-600 mt-1">
+                Review and apply AI-generated replacements
+              </p>
+            </div>
           </div>
           <DateRangePicker />
         </div>

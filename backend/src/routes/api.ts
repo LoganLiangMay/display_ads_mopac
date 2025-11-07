@@ -14,6 +14,7 @@ import { getAssets, isAssetsDataLoaded } from '../services/assets.service';
 import { applyFilters, AssetFilters } from '../utils/filters';
 import { applySorting, SortableField, SortDirection } from '../utils/sorting';
 import { applyPagination } from '../utils/pagination';
+import { getAdContext } from '../services/ads.service';
 
 const router = Router();
 
@@ -477,6 +478,70 @@ router.post('/categorize-ai', async (req: Request, res: Response) => {
 
     res.status(500).json({
       error: errorMessage
+    });
+  }
+});
+
+/**
+ * GET /api/ads/:adId
+ * Returns ad context (all assets in the specified ad)
+ * Used for de-duplication to prevent suggesting assets already in an ad
+ */
+router.get('/ads/:adId', async (req: Request, res: Response) => {
+  const startTime = Date.now();
+
+  try {
+    // Extract adId from URL parameters
+    const { adId } = req.params;
+
+    // Validate adId is provided
+    if (!adId) {
+      res.status(400).json({
+        error: 'adId is required',
+        code: 'MISSING_AD_ID'
+      });
+      return;
+    }
+
+    // Fetch ad context from service
+    const adContext = await getAdContext(adId);
+
+    // Handle 404 case
+    if (!adContext) {
+      const latency = Date.now() - startTime;
+      const timestamp = new Date().toISOString();
+      console.log(`[${timestamp}] GET /api/ads/${adId} 404 ${latency}ms`);
+
+      res.status(404).json({
+        error: `Ad not found: ${adId}`,
+        code: 'AD_NOT_FOUND'
+      });
+      return;
+    }
+
+    // Send response
+    res.json(adContext);
+
+    // Log request performance
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.log(`[${timestamp}] GET /api/ads/${adId} 200 ${latency}ms`);
+
+    // Warn if latency exceeds target (NFR1: <2s)
+    if (latency >= 2000) {
+      console.warn(`⚠️  Ad context API latency (${latency}ms) exceeds target of <2000ms`);
+    }
+
+  } catch (error) {
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+
+    console.error(`[${timestamp}] GET /api/ads/:adId 500 ${latency}ms`);
+    console.error('Error:', errorMessage);
+
+    res.status(500).json({
+      error: 'Failed to load ad context'
     });
   }
 });

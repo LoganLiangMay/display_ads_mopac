@@ -175,7 +175,7 @@ export default function SelectedHeadlinesPanel({
         {/* Header bar - integrated into table like BalanceSheetTable */}
         <div className="bg-white px-4 py-3 border-b border-gray-200 flex-shrink-0">
           <h2 className="text-sm font-medium text-gray-900">
-            Selected Headlines ({headlines.length})
+            Current Headlines ({headlines.length})
           </h2>
         </div>
 
@@ -335,13 +335,6 @@ export default function SelectedHeadlinesPanel({
           </TableBody>
         </Table>
         </div>
-      </div>
-
-      {/* Back button */}
-      <div className="mt-4">
-        <Button variant="outline" onClick={onBack} className="w-full">
-          Back
-        </Button>
       </div>
     </div>
   );
