@@ -23,6 +23,7 @@ export default function AppRouter() {
         id: asset.id,
         adId: asset.adId.toString(),
         adGroup: asset.adGroup,
+        campaign: asset.campaign, // Story 9.3: Include campaign field
         text: asset.assetText,
         impressions: asset.impressions,
         opportunities: 0, // Not used in replacement flow
@@ -49,8 +50,6 @@ export default function AppRouter() {
       {state.currentStep === 2 && (
         <ReplacementPanel
           selectedHeadlines={getSelectedHeadlines()}
-          suggestions={state.suggestions}
-          loadingSuggestions={state.loadingSuggestions}
           onBack={() => actions.prevStep()}
           onApply={(headlineId) => {
             actions.openConfirmationModal("apply", headlineId);
@@ -62,8 +61,6 @@ export default function AppRouter() {
             console.log("Generate variants for:", headlineId);
           }}
           onDone={() => actions.prevStep()}
-          setSuggestion={actions.setSuggestion}
-          setLoadingSuggestion={actions.setLoadingSuggestion}
         />
       )}
 

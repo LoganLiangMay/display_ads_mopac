@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import type { RefObject } from 'react';
 import {
   Table,
   TableHeader,
@@ -17,6 +18,8 @@ interface SelectedHeadlinesPanelProps {
   onBack: () => void;
   onSelectRow?: (selectedIds: Set<number>) => void;
   selectedRows?: Set<number>;
+  scrollRef?: RefObject<HTMLDivElement | null>;
+  onScroll?: () => void;
 }
 
 export default function SelectedHeadlinesPanel({
@@ -24,6 +27,8 @@ export default function SelectedHeadlinesPanel({
   onBack: _onBack,
   onSelectRow,
   selectedRows: externalSelectedRows,
+  scrollRef,
+  onScroll,
 }: SelectedHeadlinesPanelProps) {
   // Selection state (internal if not controlled by parent)
   const [internalSelectedRows, setInternalSelectedRows] = useState<Set<number>>(new Set());
@@ -179,7 +184,11 @@ export default function SelectedHeadlinesPanel({
         </div>
 
         {/* Scrollable table content - matches BalanceSheetTable pattern */}
-        <div className="flex-1 overflow-auto relative [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400">
+        <div
+          ref={scrollRef}
+          onScroll={onScroll}
+          className="flex-1 overflow-auto relative [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
+        >
           <Table className="w-full border-collapse"  style={{ minWidth: '1400px' }}>
             <TableHeader>
               <TableRow className="bg-white border-b-2 border-gray-200">
@@ -281,28 +290,7 @@ export default function SelectedHeadlinesPanel({
 
                   {/* Data cells */}
                   {columns.map((column, index) => {
-                    // Handle campaign column (not in HeadlineData)
-                    if (column.key === 'campaign') {
-                      return (
-                        <TableCell
-                          key={`${headline.id}-campaign`}
-                          className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 ${
-                            index === 0
-                              ? 'sticky left-[60px] z-10 bg-white group-hover:bg-gray-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10'
-                              : 'bg-white group-hover:bg-gray-50 border-r border-gray-300'
-                          }`}
-                          style={
-                            index === 0
-                              ? { minWidth: '300px', width: '300px' }
-                              : { width: column.width }
-                          }
-                        >
-                          --
-                        </TableCell>
-                      );
-                    }
-
-                    // Regular data columns
+                    // Regular data columns (campaign now included in HeadlineData)
                     const key = column.key as keyof HeadlineData;
                     return (
                       <TableCell

@@ -18,6 +18,7 @@ export interface HeadlineData {
   id: number;
   adId: string;
   adGroup: string;
+  campaign: string; // Campaign name (Story 9.3)
   text: string;
   impressions: number;
   opportunities: number;

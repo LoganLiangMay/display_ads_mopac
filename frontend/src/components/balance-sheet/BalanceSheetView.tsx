@@ -22,9 +22,7 @@ export function BalanceSheetView() {
     return filterAssets(state.assets, state.activeFilters);
   }, [state.assets, state.activeFilters]);
 
-  const handleNext = () => {
-    actions.nextStep();
-  };
+  // Removed unused handleNext function (Story 9.3 cleanup)
 
   const handleMarkAsUnderPerformers = (assetIds: number[]) => {
     setSelectedAssetIds(assetIds);
@@ -200,6 +198,7 @@ export function BalanceSheetView() {
           id: asset.id,
           adId: asset.adId.toString(),
           adGroup: asset.adGroup,
+          campaign: asset.campaign, // Story 9.3: Required field
           text: asset.assetText,
           impressions: asset.impressions,
           opportunities: 0, // Not used in delete modal

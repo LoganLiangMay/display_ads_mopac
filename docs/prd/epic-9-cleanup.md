@@ -201,6 +201,39 @@ so that I can efficiently test copy changes across campaigns.
 
 ---
 
+## Story 9.7: Replace Underperformers UI Cleanup
+
+As a user,
+I want the Replace Underperformers panel to have synchronized scrolling, frozen headers, standardized number formatting, and proper empty state handling,
+So that I can review and compare underperformers with their suggested replacements efficiently without UI glitches.
+
+**Acceptance Criteria**:
+
+1. **Synchronized Scrolling**: Both left panel (underperformers) and right panel (suggestions) scroll vertically in sync
+2. **Frozen Header Row**: First row (header) remains fixed for both panels when scrolling
+   - Apply to both Replace Underperformers and Copy Refresher panels
+3. **Standardized Number Formatting**: All numeric values display with comma separators
+   - Cost values: Format as currency (e.g., $1,234.56)
+   - Revenue values: Format as currency (e.g., $12,345.67)
+   - Impressions, Clicks, Conversions: Format with comma separators (e.g., 1,234)
+   - Percentages (CTR, CVR, ROAS): Display with % symbol (e.g., 3.45%)
+   - Update JSON data structure or rendering logic to enforce consistent formatting
+4. **Empty State Handling**: Proper messages when suggestions are unavailable
+   - When `/api/suggestions` returns empty array, display: "No suggestions available"
+   - When API returns error, display: "Unable to load suggestions. Please try again."
+   - Investigate and fix root cause of "nothing returned" appearing for some assets
+
+**Integration Verification**:
+
+- IV1: Both panels scroll in sync vertically when either is scrolled
+- IV2: Header rows remain fixed at top for both Replace Underperformers and Copy Refresher
+- IV3: All numeric columns display with proper formatting (commas, currency symbols, percentages)
+- IV4: Empty states show clear, actionable messages
+- IV5: No performance degradation with synchronized scrolling
+- IV6: Existing functionality for both panels works unchanged
+
+---
+
 ## Compatibility Requirements
 
 - [ ] Existing navigation patterns remain consistent

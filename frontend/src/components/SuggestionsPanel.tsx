@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import {
   Table,
   TableHeader,
@@ -17,6 +18,8 @@ interface SuggestionsPanelProps {
   onCreateTest: (headlineId: number, suggestion: string) => void;
   onGenerateVariants: (headlineId: number) => void;
   onDone: () => void;
+  scrollRef?: RefObject<HTMLDivElement | null>;
+  onScroll?: () => void;
 }
 
 export default function SuggestionsPanel({
@@ -27,6 +30,8 @@ export default function SuggestionsPanel({
   onCreateTest: _onCreateTest,
   onGenerateVariants: _onGenerateVariants,
   onDone: _onDone,
+  scrollRef,
+  onScroll,
 }: SuggestionsPanelProps) {
   // Format helper function (adapted from BalanceSheetTable)
   const formatValue = (
@@ -103,7 +108,11 @@ export default function SuggestionsPanel({
         </div>
 
         {/* Scrollable table content - matches BalanceSheetTable pattern */}
-        <div className="flex-1 overflow-auto relative [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400">
+        <div
+          ref={scrollRef}
+          onScroll={onScroll}
+          className="flex-1 overflow-auto relative [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
+        >
           <TooltipProvider>
             <Table className="w-full border-collapse" style={{ minWidth: '1400px' }}>
             <TableHeader>
@@ -176,14 +185,14 @@ export default function SuggestionsPanel({
                         }
 
                         if (column.key === 'campaign') {
-                          // Campaign field not in HeadlineData - use placeholder
+                          // Campaign field now in HeadlineData (Story 9.3)
                           return (
                             <TableCell
                               key={`${headline.id}-campaign`}
                               className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 bg-blue-50 group-hover:bg-blue-100 border-r border-gray-300"
                               style={{ width: column.width }}
                             >
-                              --
+                              {headline.campaign || '--'}
                             </TableCell>
                           );
                         }
