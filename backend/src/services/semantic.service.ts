@@ -97,77 +97,109 @@ export async function scoreSemanticRelevance(
     candidates.map(c => c.assetText)
   );
 
-  try {
-    console.log(`🎯 [SEMANTIC] Calling OpenAI API...`);
-    // Call OpenAI API
-    const response = await openai.chat.completions.create({
-      model: MODELS.GPT_4O,
-      temperature: 0, // Deterministic scoring
-      max_tokens: 1000, // Enough for multiple candidates
-      messages: [
-        {
-          role: 'system',
-          content: 'You are an expert ad copy analyst evaluating semantic relevance for Google Ads.'
-        },
-        {
-          role: 'user',
-          content: prompt
-        }
-      ]
-    });
+  // Retry logic for OpenAI API calls
+  const maxRetries = 3;
+  const baseDelay = 1000; // 1 second
 
-    const content = response.choices[0]?.message?.content;
+  let lastError: Error | null = null;
 
-    if (!content) {
-      throw new Error('Empty response from OpenAI');
-    }
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    try {
+      console.log(`🎯 [SEMANTIC] Calling OpenAI API... (attempt ${attempt + 1}/${maxRetries})`);
 
-    // Parse the JSON response
-    const parsed = JSON.parse(content);
+      // Call OpenAI API
+      const response = await openai.chat.completions.create({
+        model: MODELS.GPT_4O,
+        temperature: 0, // Deterministic scoring
+        max_tokens: 1000, // Enough for multiple candidates
+        messages: [
+          {
+            role: 'system',
+            content: 'You are an expert ad copy analyst evaluating semantic relevance for Google Ads.'
+          },
+          {
+            role: 'user',
+            content: prompt
+          }
+        ]
+      });
 
-    // Map the results back to our candidates
-    const results: SemanticScore[] = candidates.map((candidate, index) => {
-      const score = parsed[index];
-      return {
-        assetTextId: candidate.assetTextId,
-        assetText: candidate.assetText,
-        relevanceScore: score?.score || 0,
-        reasoning: score?.reasoning || 'No reasoning provided',
-        redFlags: score?.redFlags || []
-      };
-    });
+      const content = response.choices[0]?.message?.content;
 
-    const duration = Date.now() - startTime;
-
-    console.log(`✓ [SEMANTIC] Scoring completed for adId=${targetAdId} (${duration}ms)`);
-    console.log(`🎯 [SEMANTIC] Results:`);
-    results.forEach((r, i) => {
-      console.log(`     ${i + 1}. "${r.assetText}" - Score: ${r.relevanceScore}/100`);
-      console.log(`        Reasoning: ${r.reasoning}`);
-      if (r.redFlags.length > 0) {
-        console.log(`        ⚠️  Red flags: ${r.redFlags.join(', ')}`);
+      if (!content) {
+        throw new Error('Empty response from OpenAI');
       }
-    });
 
-    return {
-      results,
-      latency_ms: duration
-    };
+      // Parse the JSON response
+      const parsed = JSON.parse(content);
 
-  } catch (error) {
-    const duration = Date.now() - startTime;
-    console.error(`❌ Semantic scoring failed for adId=${targetAdId} (${duration}ms):`, error);
+      // Map the results back to our candidates
+      const results: SemanticScore[] = candidates.map((candidate, index) => {
+        const score = parsed[index];
+        return {
+          assetTextId: candidate.assetTextId,
+          assetText: candidate.assetText,
+          relevanceScore: score?.score || 0,
+          reasoning: score?.reasoning || 'No reasoning provided',
+          redFlags: score?.redFlags || []
+        };
+      });
 
-    // Return neutral scores on error
-    return {
-      results: candidates.map(c => ({
-        assetTextId: c.assetTextId,
-        assetText: c.assetText,
-        relevanceScore: 50, // Neutral score on error
-        reasoning: 'Error during semantic analysis',
-        redFlags: ['Analysis failed']
-      })),
-      latency_ms: duration
-    };
+      const duration = Date.now() - startTime;
+
+      console.log(`✓ [SEMANTIC] Scoring completed for adId=${targetAdId} (${duration}ms)`);
+      console.log(`🎯 [SEMANTIC] Results:`);
+      results.forEach((r, i) => {
+        console.log(`     ${i + 1}. "${r.assetText}" - Score: ${r.relevanceScore}/100`);
+        console.log(`        Reasoning: ${r.reasoning}`);
+        if (r.redFlags.length > 0) {
+          console.log(`        ⚠️  Red flags: ${r.redFlags.join(', ')}`);
+        }
+      });
+
+      return {
+        results,
+        latency_ms: duration
+      };
+
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error(String(error));
+      const errorMessage = lastError.message.toLowerCase();
+
+      // Check if it's a rate limit error
+      if (errorMessage.includes('rate limit') || errorMessage.includes('429')) {
+        const delay = baseDelay * Math.pow(2, attempt); // Exponential backoff
+        console.warn(`⚠️  Rate limit hit on attempt ${attempt + 1}. Retrying in ${delay}ms...`);
+
+        if (attempt < maxRetries - 1) {
+          await new Promise(resolve => setTimeout(resolve, delay));
+          continue; // Retry
+        }
+      }
+
+      // For non-rate-limit errors or final retry, log and break
+      console.error(`❌ OpenAI API error on attempt ${attempt + 1}:`, lastError.message);
+
+      // Don't retry for non-rate-limit errors
+      if (!errorMessage.includes('rate limit') && !errorMessage.includes('429')) {
+        break;
+      }
+    }
   }
+
+  // If we've exhausted all retries or hit a non-retryable error
+  const duration = Date.now() - startTime;
+  console.error(`❌ Semantic scoring failed for adId=${targetAdId} after ${maxRetries} attempts (${duration}ms)`);
+
+  // Return neutral scores on error
+  return {
+    results: candidates.map(c => ({
+      assetTextId: c.assetTextId,
+      assetText: c.assetText,
+      relevanceScore: 50, // Neutral score on error
+      reasoning: lastError ? `Error: ${lastError.message}` : 'Error during semantic analysis',
+      redFlags: ['Analysis failed']
+    })),
+    latency_ms: duration
+  };
 }

@@ -247,6 +247,16 @@ router.post('/suggestions', async (req: Request, res: Response) => {
         return;
       }
 
+      // Validate optimizationMetric
+      const validMetrics = ['Impressions', 'Clicks', 'Conversions', 'CTR', 'ROAS', 'CVR', 'CPC', 'CPA', 'Revenue', 'Spend'];
+      if (!validMetrics.includes(optimizationMetric)) {
+        res.status(400).json({
+          error: `Invalid optimization metric: ${optimizationMetric}. Valid options: ${validMetrics.join(', ')}`,
+          code: 'INVALID_METRIC'
+        });
+        return;
+      }
+
       // Get all assets to look up each asset's adId
       const allAssets = getAssets();
 
