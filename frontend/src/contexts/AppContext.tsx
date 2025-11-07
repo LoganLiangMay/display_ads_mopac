@@ -80,7 +80,11 @@ type Action =
   | { type: "SET_GENERATED_VARIANTS"; payload: import("../types").Variant[] }
   | { type: "ADD_GENERATED_VARIANTS"; payload: import("../types").Variant[] }
   | { type: "TOGGLE_VARIANT_SELECTION"; payload: number }
-  | { type: "SET_LOADING_VARIANTS"; payload: boolean };
+  | { type: "SET_LOADING_VARIANTS"; payload: boolean }
+  // Story 9.1 - Replacement flow actions
+  | { type: "SET_SELECTED_METRIC"; payload: import("../types").OptimizationMetric | null }
+  | { type: "SET_SELECTED_ASSET_IDS"; payload: number[] }
+  | { type: "SET_BULK_SUGGESTIONS"; payload: Record<number, string> };
 
 // Initial state
 const initialState: AppState = {
@@ -99,6 +103,9 @@ const initialState: AppState = {
   expandedCategories: [],
   suggestions: {},
   loadingSuggestions: {},
+  // Story 9.1 - Replacement flow state
+  selectedMetric: null,
+  selectedAssetIds: [],
   // Epic 6 - Variant state
   generatedVariants: [],
   selectedVariants: [],
@@ -273,6 +280,28 @@ function appReducer(state: AppState, action: Action): AppState {
         loadingVariants: action.payload,
       };
 
+    // Story 9.1 - Replacement flow reducers
+    case "SET_SELECTED_METRIC":
+      return {
+        ...state,
+        selectedMetric: action.payload,
+      };
+
+    case "SET_SELECTED_ASSET_IDS":
+      return {
+        ...state,
+        selectedAssetIds: action.payload,
+      };
+
+    case "SET_BULK_SUGGESTIONS":
+      return {
+        ...state,
+        suggestions: {
+          ...state.suggestions,
+          ...action.payload,
+        },
+      };
+
     default:
       return state;
   }
@@ -402,6 +431,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       setLoadingVariants: (loading) =>
         dispatch({ type: "SET_LOADING_VARIANTS", payload: loading }),
+
+      // Story 9.1 - Replacement flow actions
+      setSelectedMetric: (metric) =>
+        dispatch({ type: "SET_SELECTED_METRIC", payload: metric }),
+
+      setSelectedAssetIds: (assetIds) =>
+        dispatch({ type: "SET_SELECTED_ASSET_IDS", payload: assetIds }),
+
+      setBulkSuggestions: (suggestions) =>
+        dispatch({ type: "SET_BULK_SUGGESTIONS", payload: suggestions }),
     }),
     []
   );

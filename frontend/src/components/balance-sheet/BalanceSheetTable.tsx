@@ -10,7 +10,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus } from "lucide-react";
+import { Plus, ChevronLeft, ChevronRight } from "lucide-react";
 import FilterChip from "../FilterChip";
 import FilterConfigModal from "../FilterConfigModal";
 import type { Asset, Filter } from "@/types";
@@ -277,12 +277,12 @@ export function BalanceSheetTable({
       column === "costPerConversion" ||
       column === "revenuePerConversion"
     ) {
-      return `$${Number(value).toFixed(2)}`;
+      return `$${Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }
 
-    // Format ROAS
+    // Format ROAS as percentage
     if (column === "roas") {
-      return Number(value).toFixed(2);
+      return `${(Number(value) * 100).toFixed(0)}%`;
     }
 
     // Format numbers
@@ -540,92 +540,71 @@ export function BalanceSheetTable({
         </div>
       </div>
 
-      {/* Action buttons - centered, always visible */}
-      <div className="flex items-center justify-center gap-8 mt-6 mb-4">
-        <Button
-          size="lg"
-          disabled={getSelectedCount() === 0}
-          onClick={() => {
-            if (onMarkAsUnderPerformers) {
-              onMarkAsUnderPerformers(Array.from(selectedAssetIds));
-            }
-          }}
-          className={
-            getSelectedCount() === 0
-              ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
-              : "bg-red-600 hover:bg-red-700 text-white text-base px-8 py-3"
-          }
-        >
-          Replace Underperformers
-        </Button>
-        <Button
-          size="lg"
-          disabled={getSelectedCount() === 0}
-          onClick={() =>
-            console.log(
-              "Iterate Overperformers action for",
-              Array.from(selectedAssetIds)
-            )
-          }
-          className={
-            getSelectedCount() === 0
-              ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
-              : "bg-green-600 hover:bg-green-700 text-white text-base px-8 py-3"
-          }
-        >
-          Iterate Overperformers
-        </Button>
-      </div>
-
-      {/* Pagination controls at bottom */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      {/* Combined action buttons and pagination controls */}
+      <div className="flex items-center justify-between mt-3 mb-4">
+        {/* Left: Page info and pagination controls */}
+        <div className="flex items-center gap-3">
           <div className="text-sm text-gray-600">
             Page {currentPage} of {totalPages}
           </div>
-          {selectedAssetIds.size > 0 && (
-            <span className="text-sm text-gray-700 font-medium">
-              {selectedAssetIds.size} selected
-            </span>
-          )}
+          <div className="flex items-center gap-1">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+              disabled={currentPage === 1}
+              className="h-10 w-10 p-0"
+            >
+              <ChevronLeft className="h-6 w-6" />
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+              }
+              disabled={currentPage === totalPages}
+              className="h-10 w-10 p-0"
+            >
+              <ChevronRight className="h-6 w-6" />
+            </Button>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
+
+        {/* Right: Action buttons */}
+        <div className="flex items-center gap-4">
           <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setCurrentPage(1)}
-            disabled={currentPage === 1}
-          >
-            First
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-            disabled={currentPage === 1}
-          >
-            Previous
-          </Button>
-          <span className="text-sm text-gray-600 px-2">
-            {currentPage} / {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+            size="lg"
+            disabled={getSelectedCount() === 0}
+            onClick={() => {
+              if (onMarkAsUnderPerformers) {
+                onMarkAsUnderPerformers(Array.from(selectedAssetIds));
+              }
+            }}
+            className={
+              getSelectedCount() === 0
+                ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
+                : "bg-red-600 hover:bg-red-700 text-white text-base px-8 py-3"
             }
-            disabled={currentPage === totalPages}
           >
-            Next
+            Replace Underperformers
           </Button>
           <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setCurrentPage(totalPages)}
-            disabled={currentPage === totalPages}
+            size="lg"
+            disabled={getSelectedCount() === 0}
+            onClick={() =>
+              console.log(
+                "Iterate Overperformers action for",
+                Array.from(selectedAssetIds)
+              )
+            }
+            className={
+              getSelectedCount() === 0
+                ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
+                : "bg-green-600 hover:bg-green-700 text-white text-base px-8 py-3"
+            }
           >
-            Last
+            Iterate Overperformers
           </Button>
         </div>
       </div>

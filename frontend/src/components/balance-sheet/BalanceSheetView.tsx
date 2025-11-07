@@ -28,6 +28,8 @@ export function BalanceSheetView() {
 
   const handleMarkAsUnderPerformers = (assetIds: number[]) => {
     setSelectedAssetIds(assetIds);
+    // Store in AppContext for replacement flow
+    actions.setSelectedAssetIds(assetIds);
     setIsModalOpen(true);
   };
 
@@ -50,19 +52,41 @@ export function BalanceSheetView() {
         }),
       });
 
-      if (response.ok) {
-        const suggestions = await response.json();
-        console.log("Suggestions received:", suggestions);
-        // TODO: Store suggestions in context and navigate to Screen 2A
-        setIsModalOpen(false);
-        actions.nextStep(); // Navigate to replacement panel
-      } else {
-        console.error("Failed to fetch suggestions");
-        // TODO: Show error toast
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Failed to fetch suggestions: ${response.status} ${errorText}`);
       }
+
+      const suggestions = await response.json();
+      console.log("Suggestions received:", suggestions);
+
+      // Store selected metric in AppContext
+      actions.setSelectedMetric(metric);
+
+      // Store suggestions in AppContext
+      // API returns array of { assetId, suggestion } - convert to Record<number, string>
+      const suggestionsMap: Record<number, string> = {};
+      if (Array.isArray(suggestions)) {
+        suggestions.forEach((item: { assetId: string; suggestion: string }) => {
+          const assetId = parseInt(item.assetId, 10);
+          suggestionsMap[assetId] = item.suggestion;
+        });
+      }
+      actions.setBulkSuggestions(suggestionsMap);
+
+      // Close modal and navigate to replacement panel
+      setIsModalOpen(false);
+      actions.nextStep();
+
+      toast.success("Suggestions generated", {
+        description: `Generated ${Object.keys(suggestionsMap).length} replacement suggestions`,
+      });
     } catch (error) {
       console.error("Error fetching suggestions:", error);
-      // TODO: Show error toast
+      const errorMessage = error instanceof Error ? error.message : "Failed to fetch suggestions";
+      toast.error("Error", {
+        description: errorMessage,
+      });
     }
   };
 
@@ -142,27 +166,15 @@ export function BalanceSheetView() {
       </div>
 
       {/* Action Bar */}
-      <div className="bg-white border-t border-gray-200 px-6 py-4 flex-shrink-0">
-        <div className="flex justify-between items-center">
-          {/* Left: Delete Button */}
-          <Button
-            onClick={handleDelete}
-            disabled={selectedAssetIds.length === 0}
-            className="bg-red-600 hover:bg-red-700 text-white"
-          >
-            <Trash2 className="w-4 h-4 mr-2" />
-            Delete
-          </Button>
-
-          {/* Right: Next Button */}
-          <Button
-            onClick={handleNext}
-            disabled={filteredAssets.length === 0}
-            className="bg-blue-600 hover:bg-blue-700 text-white"
-          >
-            Next: Replacement Panel
-          </Button>
-        </div>
+      <div className="px-6 py-4 flex-shrink-0">
+        <Button
+          onClick={handleDelete}
+          disabled={selectedAssetIds.length === 0}
+          className="bg-red-600 hover:bg-red-700 text-white"
+        >
+          <Trash2 className="w-4 h-4 mr-2" />
+          Delete
+        </Button>
       </div>
 
       {/* Optimization Metric Modal */}

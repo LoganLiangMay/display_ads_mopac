@@ -15,6 +15,7 @@ import { applyFilters, AssetFilters } from '../utils/filters';
 import { applySorting, SortableField, SortDirection } from '../utils/sorting';
 import { applyPagination } from '../utils/pagination';
 import { getAdContext } from '../services/ads.service';
+import { getSuggestions } from '../services/suggestions.service';
 
 const router = Router();
 
@@ -227,19 +228,99 @@ router.get('/assets', (req: Request, res: Response) => {
 
 /**
  * POST /api/suggestions
- * Generates a single AI-powered headline replacement
+ * Story 9.1: Generates replacement suggestions for multiple assets based on optimization metric
+ * OR (legacy): Generates a single AI-powered headline replacement
  */
 router.post('/suggestions', async (req: Request, res: Response) => {
   const startTime = Date.now();
 
   try {
     // Extract request body fields
-    const { original_headline, context } = req.body;
+    const { original_headline, context, assetIds, optimizationMetric } = req.body;
 
-    // Validate required fields
+    // Story 9.1: Bulk suggestions with optimization metric
+    if (assetIds && optimizationMetric) {
+      // Validate assetIds
+      if (!Array.isArray(assetIds) || assetIds.length === 0) {
+        res.status(400).json({
+          error: 'assetIds must be a non-empty array',
+          code: 'INVALID_ASSET_IDS'
+        });
+        return;
+      }
+
+      // Get global suggestions sorted by optimization metric
+      // Use first selected asset's adId for de-duplication context
+      const allAssets = getAssets();
+      const firstAsset = allAssets.find(a => a.id.toString() === assetIds[0]);
+
+      if (!firstAsset) {
+        res.status(400).json({
+          error: 'First asset not found',
+          code: 'ASSET_NOT_FOUND'
+        });
+        return;
+      }
+
+      // Get global suggestions for the ad, sorted by metric
+      const suggestionsResponse = await getSuggestions(
+        firstAsset.adId.toString(),
+        optimizationMetric as any,
+        assetIds.length * 3 // Get more suggestions than needed to ensure uniqueness
+      );
+
+      // Map each selected assetId to a unique suggestion
+      const results = [];
+      const usedSuggestions = new Set<string>();
+
+      for (let i = 0; i < assetIds.length; i++) {
+        const assetId = assetIds[i];
+
+        // Find next unused suggestion
+        const suggestion = suggestionsResponse.suggestions.find(
+          s => !usedSuggestions.has(s.assetText)
+        );
+
+        if (suggestion) {
+          usedSuggestions.add(suggestion.assetText);
+          results.push({
+            assetId: assetId,
+            suggestion: suggestion.assetText,
+            metrics: {
+              impressions: suggestion.impressions,
+              clicks: suggestion.clicks,
+              ctr: suggestion.ctr,
+              conversions: suggestion.conversions,
+              cvr: suggestion.cvr,
+              revenue: suggestion.revenue,
+              roas: suggestion.roas,
+            }
+          });
+        } else {
+          // No more unique suggestions available
+          results.push({
+            assetId: assetId,
+            suggestion: 'No suggestions available',
+            metrics: null
+          });
+        }
+      }
+
+      // Send response
+      res.json(results);
+
+      // Log request performance
+      const latency = Date.now() - startTime;
+      const timestamp = new Date().toISOString();
+      console.log(`[${timestamp}] POST /api/suggestions (bulk) 200 ${latency}ms - ${results.length} suggestions`);
+
+      return;
+    }
+
+    // Legacy: Single headline suggestion via AI
     if (!original_headline) {
       res.status(400).json({
-        error: 'original_headline is required',
+        error: 'original_headline or assetIds+optimizationMetric is required',
         code: 'MISSING_FIELD'
       });
       return;

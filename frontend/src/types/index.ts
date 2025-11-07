@@ -164,6 +164,10 @@ export interface AppState {
   suggestions: Record<number, string>; // headlineId -> suggestion
   loadingSuggestions: Record<number, boolean>;
 
+  // Replacement flow state (Story 9.1)
+  selectedMetric: OptimizationMetric | null;
+  selectedAssetIds: number[]; // Asset IDs selected for replacement
+
   // Variants (Epic 6 - NEW structure)
   generatedVariants: Variant[]; // All generated variants
   selectedVariants: number[]; // IDs of selected variants
@@ -208,4 +212,9 @@ export interface AppActions {
   addGeneratedVariants: (variants: Variant[]) => void;
   toggleVariantSelection: (variantId: number) => void;
   setLoadingVariants: (loading: boolean) => void;
+
+  // Story 9.1 - Replacement flow actions
+  setSelectedMetric: (metric: OptimizationMetric | null) => void;
+  setSelectedAssetIds: (assetIds: number[]) => void;
+  setBulkSuggestions: (suggestions: Record<number, string>) => void;
 }
