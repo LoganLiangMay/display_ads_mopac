@@ -137,7 +137,7 @@ router.get('/assets', (req: Request, res: Response) => {
 
     // Validate sortBy field name if provided
     const validSortFields = [
-      'id', 'assetText', 'assetType', 'impressions', 'clicks', 'ctr',
+      'id', 'assetText', 'assetTextId', 'assetType', 'impressions', 'clicks', 'ctr',
       'conversions', 'cvr', 'cpc', 'cpa', 'costPerConversion',
       'revenuePerConversion', 'revenue', 'cost', 'roas',
       'pinPosition', 'campaign', 'adGroup', 'adId'

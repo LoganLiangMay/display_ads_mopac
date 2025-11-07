@@ -1,27 +1,26 @@
 /**
  * Mock Data Generation Script
  *
- * Generates 2,000 mock headline assets with realistic performance metrics.
- * Output: backend/src/data/assets.json
+ * Generates 2,000 mock headline asset rows with realistic performance metrics.
+ * Each row represents one headline text in one specific ad (flat structure with grouping).
  *
+ * Strategy:
+ * - Generate ~500-600 unique headline texts
+ * - Each headline appears in 1-3 ads (some popular, some niche)
+ * - Each headline + ad combination gets independent random metrics
+ * - Result: ~2000 total rows (some headlines repeated across multiple ads)
+ *
+ * Output: backend/src/data/assets.json
  * Usage: npm run generate-mock-data
  */
 
 import { Asset } from '../../types/models';
 import { writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
-import { randomUUID } from 'crypto';
 
 // ============================================================================
 // UTILITY FUNCTIONS
 // ============================================================================
-
-/**
- * Generate a UUID v4
- */
-function generateUUID(): string {
-  return randomUUID();
-}
 
 /**
  * Generate random integer between min and max (inclusive)
@@ -38,8 +37,24 @@ function randomFloat(min: number, max: number, decimals: number = 2): number {
   return Number(value.toFixed(decimals));
 }
 
+/**
+ * Generate unique 10-digit integer ID
+ */
+let assetIdCounter = 1000000000;
+function generateAssetId(): number {
+  return assetIdCounter++;
+}
+
+/**
+ * Generate unique 6-digit integer Ad ID
+ */
+let adIdCounter = 100000;
+function generateAdId(): number {
+  return adIdCounter++;
+}
+
 // ============================================================================
-// DATA POOLS (Campaigns, Ad Groups, Ad IDs)
+// DATA POOLS (Campaigns, Ad Groups)
 // ============================================================================
 
 const CAMPAIGNS = [
@@ -101,8 +116,8 @@ const AD_GROUPS = [
   'Display - Video Remarketing',
 ];
 
-// Generate 750 unique Ad IDs (middle of 500-1000 range)
-const AD_IDS: string[] = Array.from({ length: 750 }, () => `ad-${generateUUID()}`);
+// Generate 750 unique Ad IDs (6-digit integers: 100000-100749)
+const AD_IDS: number[] = Array.from({ length: 750 }, () => generateAdId());
 
 /**
  * Get random campaign name from pool
@@ -121,7 +136,7 @@ function getRandomAdGroup(): string {
 /**
  * Get random Ad ID from pool
  */
-function getRandomAdId(): string {
+function getRandomAdId(): number {
   return AD_IDS[randomInt(0, AD_IDS.length - 1)];
 }
 
@@ -437,32 +452,39 @@ function assignPinPosition(): number | null {
 }
 
 // ============================================================================
-// AD ID ASSIGNMENT WITH USAGE CAP
+// HEADLINE DEFINITION WITH MULTI-AD SUPPORT
 // ============================================================================
 
-const MAX_HEADLINES_PER_AD = 15; // Max 15 headlines per Ad ID
-const adIdUsageCount = new Map<string, number>(); // Track usage of each Ad ID
+interface HeadlineDefinition {
+  assetTextId: number;
+  assetText: string;
+  numAds: number; // How many ads this headline appears in (1-3)
+}
 
 /**
- * Get random Ad ID that hasn't exceeded usage cap
+ * Generate unique headline definitions
+ * Each definition includes the headline text and how many ads it should appear in
  */
-function getAvailableAdId(): string {
-  // Shuffle Ad IDs to randomize selection
-  const shuffledAdIds = [...AD_IDS].sort(() => Math.random() - 0.5);
+function generateHeadlineDefinitions(targetTotalRows: number): HeadlineDefinition[] {
+  const definitions: HeadlineDefinition[] = [];
+  let assetTextIdCounter = 1000000;
+  let totalRowsEstimate = 0;
 
-  for (const adId of shuffledAdIds) {
-    const currentUsage = adIdUsageCount.get(adId) || 0;
-    if (currentUsage < MAX_HEADLINES_PER_AD) {
-      // Increment usage count
-      adIdUsageCount.set(adId, currentUsage + 1);
-      return adId;
-    }
+  // Generate headlines until we reach target row count
+  while (totalRowsEstimate < targetTotalRows) {
+    const headlineText = generateHeadlineText();
+    const numAds = randomInt(1, 3); // Each headline appears in 1-3 ads
+
+    definitions.push({
+      assetTextId: assetTextIdCounter++,
+      assetText: headlineText,
+      numAds,
+    });
+
+    totalRowsEstimate += numAds;
   }
 
-  // Fallback: return random Ad ID (shouldn't happen with 750 Ad IDs and 2,000 assets)
-  const fallbackAdId = AD_IDS[randomInt(0, AD_IDS.length - 1)];
-  adIdUsageCount.set(fallbackAdId, (adIdUsageCount.get(fallbackAdId) || 0) + 1);
-  return fallbackAdId;
+  return definitions;
 }
 
 // ============================================================================
@@ -470,60 +492,79 @@ function getAvailableAdId(): string {
 // ============================================================================
 
 /**
- * Generate 2,000 mock asset with realistic performance distribution:
- * - 20% Type A (High CTR + Low ROAS) = 400 assets
- * - 20% Type B (High ROAS + Low CTR) = 400 assets
- * - 30% Type C (Balanced) = 600 assets
- * - 30% Type D (Underperformers) = 600 assets
+ * Generate 2,000 mock asset rows with realistic performance distribution:
+ * - ~500-600 unique headline texts
+ * - Each headline appears in 1-3 ads
+ * - Each row represents one headline in one specific ad
+ * - Performance distribution across all rows:
+ *   - 20% Type A (High CTR + Low ROAS) = 400 rows
+ *   - 20% Type B (High ROAS + Low CTR) = 400 rows
+ *   - 30% Type C (Balanced) = 600 rows
+ *   - 30% Type D (Underperformers) = 600 rows
  */
 function generateMockAssets(): Asset[] {
+  const TOTAL_TARGET_ROWS = 2000;
+
+  console.log('📝 Generating headline definitions...');
+  const headlineDefinitions = generateHeadlineDefinitions(TOTAL_TARGET_ROWS);
+  console.log(`   Generated ${headlineDefinitions.length} unique headlines`);
+  console.log(`   Estimated total rows: ${headlineDefinitions.reduce((sum, def) => sum + def.numAds, 0)}\n`);
+
   const assets: Asset[] = [];
-  const TOTAL_ASSETS = 2000;
 
-  // Performance type distribution
-  const distribution = [
-    { type: 'A' as PerformanceType, count: 400 },  // 20%
-    { type: 'B' as PerformanceType, count: 400 },  // 20%
-    { type: 'C' as PerformanceType, count: 600 },  // 30%
-    { type: 'D' as PerformanceType, count: 600 },  // 30%
-  ];
+  // Performance type distribution (same proportions, applied to all generated rows)
+  const performanceTypes: PerformanceType[] = [];
 
-  console.log('📝 Generating assets by performance type:');
+  // Pre-generate performance type assignments to match desired distribution
+  const targetRows = headlineDefinitions.reduce((sum, def) => sum + def.numAds, 0);
+  const typeACounts = Math.round(targetRows * 0.20);
+  const typeBCounts = Math.round(targetRows * 0.20);
+  const typeCCounts = Math.round(targetRows * 0.30);
+  const typeDCounts = targetRows - typeACounts - typeBCounts - typeCCounts;
 
-  for (const { type, count } of distribution) {
-    console.log(`   Type ${type}: Generating ${count} assets...`);
+  for (let i = 0; i < typeACounts; i++) performanceTypes.push('A');
+  for (let i = 0; i < typeBCounts; i++) performanceTypes.push('B');
+  for (let i = 0; i < typeCCounts; i++) performanceTypes.push('C');
+  for (let i = 0; i < typeDCounts; i++) performanceTypes.push('D');
 
-    for (let i = 0; i < count; i++) {
-      const metrics = generatePerformanceMetrics(type);
-      const headline = generateHeadlineText();
+  // Shuffle to randomize
+  performanceTypes.sort(() => Math.random() - 0.5);
+
+  console.log('📊 Performance type distribution:');
+  console.log(`   Type A (High CTR + Low ROAS): ${typeACounts} rows (${((typeACounts/targetRows)*100).toFixed(1)}%)`);
+  console.log(`   Type B (High ROAS + Low CTR): ${typeBCounts} rows (${((typeBCounts/targetRows)*100).toFixed(1)}%)`);
+  console.log(`   Type C (Balanced): ${typeCCounts} rows (${((typeCCounts/targetRows)*100).toFixed(1)}%)`);
+  console.log(`   Type D (Underperformers): ${typeDCounts} rows (${((typeDCounts/targetRows)*100).toFixed(1)}%)\n`);
+
+  console.log('🏗️  Generating asset rows...');
+
+  let rowIndex = 0;
+
+  // For each headline definition, create rows for each ad it appears in
+  for (const definition of headlineDefinitions) {
+    const { assetTextId, assetText, numAds } = definition;
+
+    // Generate unique ad IDs for this headline (no duplicates)
+    const selectedAdIds = new Set<number>();
+    while (selectedAdIds.size < numAds) {
+      selectedAdIds.add(getRandomAdId());
+    }
+
+    // Create one Asset row for each ad this headline appears in
+    for (const adId of selectedAdIds) {
+      // Get performance type for this row from pre-shuffled array
+      const performanceType = performanceTypes[rowIndex % performanceTypes.length];
+      const metrics = generatePerformanceMetrics(performanceType);
       const pinPosition = assignPinPosition();
-
-      // Get primary Ad ID for this asset instance
-      const primaryAdId = getAvailableAdId();
-
-      // Generate adIds array (1-3 ad IDs per asset for transparency)
-      // Some assets appear in 1 ad (niche), others in 2-3 ads (popular)
-      const numAds = randomInt(1, 3);
-      const adIds = [primaryAdId];
-
-      // Add additional ad IDs if needed (ensure uniqueness)
-      if (numAds > 1) {
-        const availableAdIds = AD_IDS.filter(id => id !== primaryAdId);
-        for (let j = 1; j < numAds; j++) {
-          const additionalAdId = availableAdIds[randomInt(0, availableAdIds.length - 1)];
-          if (!adIds.includes(additionalAdId)) {
-            adIds.push(additionalAdId);
-          }
-        }
-      }
 
       const asset: Asset = {
         // Identity
-        id: generateUUID(),
-        assetText: headline,
+        id: generateAssetId(),
+        assetText,
+        assetTextId, // Same for all rows with this headline text
         assetType: 'Headline',
 
-        // Performance Metrics
+        // Performance Metrics (independent per row)
         impressions: metrics.impressions,
         clicks: metrics.clicks,
         ctr: metrics.ctr,
@@ -541,25 +582,34 @@ function generateMockAssets(): Asset[] {
         pinPosition,
         campaign: getRandomCampaign(),
         adGroup: getRandomAdGroup(),
-        adId: primaryAdId, // Primary Ad ID for this headline instance
-
-        // Aggregation Metadata (FR13 - transparency feature)
-        adIds: adIds, // All Ad IDs where this asset appears (for "# Ads" count)
+        adId, // 6-digit integer Ad ID
       };
 
       assets.push(asset);
+      rowIndex++;
     }
   }
 
-  console.log(`✅ Generated ${assets.length} assets\n`);
+  console.log(`✅ Generated ${assets.length} total asset rows\n`);
 
-  // Log Ad ID usage statistics
-  const usageCounts = Array.from(adIdUsageCount.values());
-  console.log('📊 Ad ID Usage Stats:');
-  console.log(`   Total Ad IDs used: ${adIdUsageCount.size}`);
-  console.log(`   Max headlines per Ad: ${Math.max(...usageCounts)}`);
-  console.log(`   Min headlines per Ad: ${Math.min(...usageCounts)}`);
-  console.log(`   Avg headlines per Ad: ${(usageCounts.reduce((a, b) => a + b, 0) / usageCounts.length).toFixed(1)}\n`);
+  // Calculate actual statistics
+  const headlineUsageMap = new Map<number, number>();
+  assets.forEach(asset => {
+    const count = headlineUsageMap.get(asset.assetTextId) || 0;
+    headlineUsageMap.set(asset.assetTextId, count + 1);
+  });
+
+  const usageCounts = Array.from(headlineUsageMap.values());
+  const singleAdCount = usageCounts.filter(c => c === 1).length;
+  const twoAdCount = usageCounts.filter(c => c === 2).length;
+  const threeAdCount = usageCounts.filter(c => c === 3).length;
+
+  console.log('📊 Headline Distribution Stats:');
+  console.log(`   Unique headlines: ${headlineUsageMap.size}`);
+  console.log(`   Headlines in 1 ad: ${singleAdCount} (${((singleAdCount/headlineUsageMap.size)*100).toFixed(1)}%)`);
+  console.log(`   Headlines in 2 ads: ${twoAdCount} (${((twoAdCount/headlineUsageMap.size)*100).toFixed(1)}%)`);
+  console.log(`   Headlines in 3 ads: ${threeAdCount} (${((threeAdCount/headlineUsageMap.size)*100).toFixed(1)}%)`);
+  console.log(`   Avg ads per headline: ${(usageCounts.reduce((a, b) => a + b, 0) / usageCounts.length).toFixed(2)}\n`);
 
   return assets;
 }
@@ -567,7 +617,7 @@ function generateMockAssets(): Asset[] {
 async function main() {
   console.log('🚀 Starting mock data generation...\n');
 
-  // Generate 2,000 mock assets
+  // Generate 2,000 mock asset rows
   const assets = generateMockAssets();
 
   // Validate all assets have required fields
@@ -575,7 +625,7 @@ async function main() {
   let valid = true;
   for (let i = 0; i < assets.length; i++) {
     const asset = assets[i];
-    if (!asset.id || !asset.assetText || !asset.adId) {
+    if (!asset.id || !asset.assetText || !asset.assetTextId || !asset.adId) {
       console.error(`❌ Asset ${i} missing required fields:`, asset);
       valid = false;
     }
@@ -596,7 +646,7 @@ async function main() {
   const outputPath = join(outputDir, 'assets.json');
   writeFileSync(outputPath, JSON.stringify(assets, null, 2));
 
-  console.log(`✅ Generated ${assets.length} mock assets → backend/src/data/assets.json\n`);
+  console.log(`✅ Generated ${assets.length} mock asset rows → backend/src/data/assets.json\n`);
 }
 
 // Execute script

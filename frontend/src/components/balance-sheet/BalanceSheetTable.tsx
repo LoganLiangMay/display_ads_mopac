@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import type { Asset } from '@/types';
 
 type SortDirection = 'asc' | 'desc';
@@ -35,6 +36,9 @@ export function BalanceSheetTable({
 
   // Filter state
   const [filters, setFilters] = useState<Record<string, string>>({});
+
+  // Selection state
+  const [selectedAssetIds, setSelectedAssetIds] = useState<Set<number>>(new Set());
 
   // Apply filters
   const filteredAssets = useMemo(() => {
@@ -111,6 +115,31 @@ export function BalanceSheetTable({
     setCurrentPage(1); // Reset to first page when filtering
   };
 
+  const handleSelectAsset = (assetId: number) => {
+    setSelectedAssetIds((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(assetId)) {
+        newSet.delete(assetId);
+      } else {
+        newSet.add(assetId);
+      }
+      return newSet;
+    });
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      const allVisibleIds = new Set(paginatedAssets.map(asset => asset.id));
+      setSelectedAssetIds(allVisibleIds);
+    } else {
+      setSelectedAssetIds(new Set());
+    }
+  };
+
+  const getSelectedCount = (): number => {
+    return selectedAssetIds.size;
+  };
+
   const formatValue = (value: Asset[keyof Asset], column: keyof Asset): string => {
     if (value === null || value === undefined) return '--';
 
@@ -172,21 +201,28 @@ export function BalanceSheetTable({
         <div className="text-sm text-gray-600">
           Showing {startIndex + 1}-{Math.min(endIndex, sortedAssets.length)} of {sortedAssets.length} assets
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-600">Items per page:</span>
-          <select
-            value={itemsPerPage}
-            onChange={(e) => {
-              setItemsPerPage(Number(e.target.value));
-              setCurrentPage(1);
-            }}
-            className="border border-gray-300 rounded px-2 py-1 text-sm"
-          >
-            <option value={50}>50</option>
-            <option value={100}>100</option>
-            <option value={200}>200</option>
-            <option value={500}>500</option>
-          </select>
+        <div className="flex items-center gap-4">
+          {getSelectedCount() > 0 && (
+            <div className="text-sm text-gray-700 font-medium">
+              {getSelectedCount()} selected
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-gray-600">Items per page:</span>
+            <select
+              value={itemsPerPage}
+              onChange={(e) => {
+                setItemsPerPage(Number(e.target.value));
+                setCurrentPage(1);
+              }}
+              className="border border-gray-300 rounded px-2 py-1 text-sm"
+            >
+              <option value={50}>50</option>
+              <option value={100}>100</option>
+              <option value={200}>200</option>
+              <option value={500}>500</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -198,6 +234,19 @@ export function BalanceSheetTable({
           <TableHeader>
             {/* Header row with column names */}
             <TableRow className="bg-white border-b border-gray-200">
+              {/* Checkbox column */}
+              <TableHead
+                className="whitespace-nowrap px-4 py-2 text-xs font-medium text-gray-700 text-center sticky left-0 z-30 bg-white border-r-2 border-gray-300"
+                style={{ width: '60px' }}
+              >
+                <div className="flex items-center justify-center">
+                  <Checkbox
+                    checked={paginatedAssets.length > 0 && selectedAssetIds.size === paginatedAssets.length}
+                    onCheckedChange={handleSelectAll}
+                    aria-label="Select all assets"
+                  />
+                </div>
+              </TableHead>
               {columns.map((column, index) => (
                 <TableHead
                   key={String(column.key)}
@@ -205,7 +254,7 @@ export function BalanceSheetTable({
                     column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left'
                   } ${
                     index === 0
-                      ? 'sticky left-0 z-20 bg-white border-r-2 border-gray-300'
+                      ? 'sticky left-[60px] z-20 bg-white border-r-2 border-gray-300'
                       : index > 0
                       ? 'bg-white border-r border-gray-200'
                       : 'bg-white'
@@ -225,12 +274,17 @@ export function BalanceSheetTable({
             </TableRow>
             {/* Filter row */}
             <TableRow className="bg-gray-50 border-b-2 border-gray-200">
+              {/* Empty cell for checkbox column */}
+              <TableHead
+                className="px-4 py-2 sticky left-0 z-30 bg-gray-50 border-r-2 border-gray-300"
+                style={{ width: '60px' }}
+              />
               {columns.map((column, index) => (
                 <TableHead
                   key={`filter-${String(column.key)}`}
                   className={`px-4 py-2 ${
                     index === 0
-                      ? 'sticky left-0 z-20 bg-gray-50 border-r-2 border-gray-300'
+                      ? 'sticky left-[60px] z-20 bg-gray-50 border-r-2 border-gray-300'
                       : index > 0
                       ? 'bg-gray-50 border-r border-gray-200'
                       : 'bg-gray-50'
@@ -251,13 +305,26 @@ export function BalanceSheetTable({
           <TableBody>
             {paginatedAssets.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={columns.length} className="text-center py-8 text-gray-500">
+                <TableCell colSpan={columns.length + 1} className="text-center py-8 text-gray-500">
                   No assets found
                 </TableCell>
               </TableRow>
             ) : (
               paginatedAssets.map((asset) => (
                 <TableRow key={asset.id} className="hover:bg-[#EEEEEE] group bg-white border-b border-gray-100">
+                  {/* Checkbox cell */}
+                  <TableCell
+                    className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 text-center sticky left-0 z-20 bg-white group-hover:bg-[#EEEEEE] border-r-2 border-gray-300"
+                    style={{ width: '60px' }}
+                  >
+                    <div className="flex items-center justify-center">
+                      <Checkbox
+                        checked={selectedAssetIds.has(asset.id)}
+                        onCheckedChange={() => handleSelectAsset(asset.id)}
+                        aria-label={`Select asset ${asset.id}`}
+                      />
+                    </div>
+                  </TableCell>
                   {columns.map((column, index) => (
                     <TableCell
                       key={`${asset.id}-${String(column.key)}`}
@@ -265,7 +332,7 @@ export function BalanceSheetTable({
                         column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left'
                       } ${
                         index === 0
-                          ? 'sticky left-0 z-10 bg-white group-hover:bg-[#EEEEEE] border-r-2 border-gray-300'
+                          ? 'sticky left-[60px] z-10 bg-white group-hover:bg-[#EEEEEE] border-r-2 border-gray-300'
                           : index > 0
                           ? 'bg-white group-hover:bg-[#EEEEEE] border-r border-gray-200'
                           : 'bg-white group-hover:bg-[#EEEEEE]'
@@ -284,12 +351,35 @@ export function BalanceSheetTable({
         </div>
       </div>
 
-      {/* Pagination controls at bottom */}
+      {/* Pagination controls and action buttons at bottom */}
       <div className="flex items-center justify-between mt-4">
         <div className="text-sm text-gray-600">
           Page {currentPage} of {totalPages}
         </div>
         <div className="flex items-center gap-2">
+          {/* Action buttons */}
+          {getSelectedCount() > 0 && (
+            <>
+              <Button
+                variant="destructive"
+                size="sm"
+                disabled={getSelectedCount() === 0}
+                onClick={() => console.log('Under Performers action for', Array.from(selectedAssetIds))}
+              >
+                Under Performers
+              </Button>
+              <Button
+                variant="default"
+                size="sm"
+                disabled={getSelectedCount() === 0}
+                onClick={() => console.log('Over Performers action for', Array.from(selectedAssetIds))}
+                className="bg-green-600 hover:bg-green-700 text-white"
+              >
+                Over Performers
+              </Button>
+            </>
+          )}
+          {/* Pagination buttons */}
           <Button
             variant="outline"
             size="sm"

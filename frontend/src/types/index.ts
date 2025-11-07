@@ -40,6 +40,7 @@ export interface Asset {
   // Identity
   id: number;
   assetText: string;
+  assetTextId: number; // Grouping ID for same headline text across multiple ads
   assetType: 'Headline' | 'Description';
 
   // Performance Metrics (all FR2 columns)
@@ -60,7 +61,7 @@ export interface Asset {
   pinPosition: number | null;
   campaign: string;
   adGroup: string;
-  adId: string;
+  adId: number; // 6-digit integer Ad ID for this specific headline instance
 }
 
 export interface PerformanceReport {
