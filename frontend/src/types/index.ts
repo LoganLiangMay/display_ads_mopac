@@ -1,3 +1,9 @@
+// Import shared NEW Asset type from project root (for future use in Story 3.3)
+// Temporarily aliased to avoid conflicts with current Asset interface
+export type { Asset as AssetV2 } from '../../../types/models.js';
+
+// CURRENT TYPES (In use until Story 3.3 migration)
+
 // Headline data structure
 export interface Headline {
   id: string;
@@ -7,7 +13,7 @@ export interface Headline {
   efficiency: number;
 }
 
-// Performance Report data structures
+// Performance Report data structures (DEPRECATED - use Asset instead)
 export interface HeadlineData {
   id: string;
   adId: string;
@@ -29,7 +35,7 @@ export interface HeadlineData {
   roas?: number | null;
 }
 
-// Asset data structure with rich metrics support (Story 3.5.6 / Epic 3.6)
+// Asset data structure with rich metrics support (currently in use)
 export interface Asset {
   id: string;
   text: string;

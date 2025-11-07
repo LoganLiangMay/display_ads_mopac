@@ -1,6 +1,15 @@
 /**
- * Type definitions for Headlines data
+ * Backend Type Definitions
+ *
+ * This file contains backend-specific types.
+ * Shared types (Asset, etc.) are imported from @shared/types.
  */
+
+// Import shared types from project root
+export type { Asset } from '../../../types/models.js';
+
+// OLD TYPES - DEPRECATED - TO BE REMOVED IN STORY 3.3
+// Keeping for backward compatibility until data migration is complete
 
 export interface Headline {
   // Base fields (always present)
