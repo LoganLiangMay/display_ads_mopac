@@ -4,6 +4,7 @@ import TabbedPerformanceReport from "./TabbedPerformanceReport";
 import ReplacementPanel from "./ReplacementPanel";
 import { BrainstormChat } from "./BrainstormChat";
 import { CategoryDefinition } from "./CategoryDefinition";
+import { VariantGenerationPanel } from "./variants/VariantGenerationPanel";
 import type { HeadlineData } from "@/types";
 
 export default function AppRouter() {
@@ -55,7 +56,14 @@ export default function AppRouter() {
           onViewChange={actions.setCurrentView}
           onCategoryClick={actions.setSelectedCategory}
           onSelectionChange={actions.setSelectedHeadlines}
-          onNext={() => actions.nextStep()}
+          onNext={() => {
+            // Route based on current tab: highPerformers → Variant Generation (Step 3), lowPerformers → Replacement (Step 2)
+            if (state.currentTab === 'highPerformers') {
+              actions.setCurrentStep(3);
+            } else {
+              actions.nextStep();
+            }
+          }}
         />
       )}
 
@@ -83,6 +91,11 @@ export default function AppRouter() {
           setSuggestion={actions.setSuggestion}
           setLoadingSuggestion={actions.setLoadingSuggestion}
         />
+      )}
+
+      {/* Step 3: Variant Generation Panel (Epic 6) */}
+      {state.currentStep === 3 && (
+        <VariantGenerationPanel />
       )}
 
       {/* Brainstorm Chat Modal */}

@@ -68,7 +68,12 @@ type Action =
         aiCategories: string[];
         categoryAssignments: Record<string, string>;
       };
-    };
+    }
+  // Epic 6 - Variant actions
+  | { type: "SET_GENERATED_VARIANTS"; payload: import("../types").Variant[] }
+  | { type: "ADD_GENERATED_VARIANTS"; payload: import("../types").Variant[] }
+  | { type: "TOGGLE_VARIANT_SELECTION"; payload: string }
+  | { type: "SET_LOADING_VARIANTS"; payload: boolean };
 
 // Initial state
 const initialState: AppState = {
@@ -95,6 +100,11 @@ const initialState: AppState = {
   expandedCategories: [],
   suggestions: {},
   loadingSuggestions: {},
+  // Epic 6 - Variant state
+  generatedVariants: [],
+  selectedVariants: [],
+  loadingVariants: false,
+  // OLD - Deprecated
   variants: {},
   conversationHistory: [],
   brainstormSuggestions: [],
@@ -344,6 +354,33 @@ function appReducer(state: AppState, action: Action): AppState {
           : [...state.expandedCategories, action.payload],
       };
 
+    // Epic 6 - Variant actions
+    case "SET_GENERATED_VARIANTS":
+      return {
+        ...state,
+        generatedVariants: action.payload,
+      };
+
+    case "ADD_GENERATED_VARIANTS":
+      return {
+        ...state,
+        generatedVariants: [...state.generatedVariants, ...action.payload],
+      };
+
+    case "TOGGLE_VARIANT_SELECTION":
+      return {
+        ...state,
+        selectedVariants: state.selectedVariants.includes(action.payload)
+          ? state.selectedVariants.filter((id) => id !== action.payload)
+          : [...state.selectedVariants, action.payload],
+      };
+
+    case "SET_LOADING_VARIANTS":
+      return {
+        ...state,
+        loadingVariants: action.payload,
+      };
+
     default:
       return state;
   }
@@ -515,6 +552,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       nextStep: () => dispatch({ type: "NEXT_STEP" }),
 
       prevStep: () => dispatch({ type: "PREV_STEP" }),
+
+      // Epic 6 - Variant actions
+      setGeneratedVariants: (variants) =>
+        dispatch({ type: "SET_GENERATED_VARIANTS", payload: variants }),
+
+      addGeneratedVariants: (variants) =>
+        dispatch({ type: "ADD_GENERATED_VARIANTS", payload: variants }),
+
+      toggleVariantSelection: (variantId) =>
+        dispatch({ type: "TOGGLE_VARIANT_SELECTION", payload: variantId }),
+
+      setLoadingVariants: (loading) =>
+        dispatch({ type: "SET_LOADING_VARIANTS", payload: loading }),
     }),
     []
   );
