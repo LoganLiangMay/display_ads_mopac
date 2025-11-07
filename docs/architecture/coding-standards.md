@@ -1,31 +1,23 @@
 # Coding Standards
 
-## Overview
+## Critical Rules
 
-This document will be populated as coding standards are established during development.
+- **Type Sharing**: Define types in `types/models.ts`, import everywhere
+- **API Error Handling**: Use standard error handler middleware
+- **Environment Variables**: Access via config objects only
+- **State Updates**: Never mutate Context state directly
+- **Service Layer**: Routes delegate to services
+- **Mock Data Access**: Use MockDataStore functions only
+- **No Hardcoded URLs**: Use env vars for API URLs
+- **Async/Await**: Use async/await, not .then()/.catch()
 
-## TypeScript Standards
+## Naming Conventions
 
-- Use TypeScript 5.3+ strict mode
-- Prefer explicit typing over `any`
-- Use interfaces for data structures
-
-## React Standards
-
-- Functional components with hooks
-- Props typed with TypeScript interfaces
-- Component files use PascalCase
-
-## Node.js/Express Standards
-
-- Async/await for asynchronous operations
-- Proper error handling with try/catch
-- Environment variables via dotenv
-
-## Code Style
-
-- ESLint + Prettier for formatting
-- 2-space indentation
-- Semicolons required
+| Element | Convention | Example |
+|---------|-----------|---------|
+| Components | PascalCase | `BalanceSheetTable.tsx` |
+| Hooks | camelCase with 'use' | `useAssets.ts` |
+| Services | kebab-case.service.ts | `suggestions.service.ts` |
+| Types | PascalCase | `Asset`, `Variant` |
 
 ---

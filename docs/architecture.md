@@ -1,1231 +1,859 @@
-# Technical Architecture Document
-## Marin Software - Ad Copy Optimization Tool
+# CopyCleanup Fullstack Architecture Document
 
-**Version:** 1.0
-**Date:** 2025-11-04
-**Status:** Ready for Implementation
-**Sprint Duration:** 12-20 hours
-**Launch Target:** 2025-11-05
+## Introduction
 
----
+This document outlines the complete fullstack architecture for **CopyCleanup**, a Marin Software ad copy optimization tool. It serves as the single source of truth for AI-driven development, ensuring consistency across the entire technology stack.
 
-## Table of Contents
+CopyCleanup v5 represents a **major UX pivot** from the previous v4 categorization-based workflow. The new system implements a **unified balance sheet approach** where all RSA (Responsive Search Ads) headlines are aggregated into one filterable view, allowing users to:
 
-1. [Executive Summary](#executive-summary)
-2. [System Architecture Overview](#system-architecture-overview)
-3. [Technology Stack](#technology-stack)
-4. [Repository Structure](#repository-structure)
-5. [Component Architecture](#component-architecture)
-6. [API Specifications](#api-specifications)
-7. [State Management Strategy](#state-management-strategy)
-8. [OpenAI Integration](#openai-integration)
-9. [Mock Data Schema & Generation](#mock-data-schema--generation)
-10. [Deployment Strategy](#deployment-strategy)
-11. [Performance & Monitoring](#performance--monitoring)
-12. [Security Considerations](#security-considerations)
-13. [Development Workflow](#development-workflow)
+1. **Replace underperforming assets** with top performers from other ad groups
+2. **Generate LLM-enhanced variants** of high performers to test new copy variations
 
----
+This enhancement **removes** the entire AI categorization flow and 4-path replacement system, replacing it with a simplified 2-action model:
+- **Replace Losers** - Smart suggestions from other ad groups
+- **Generate Variants** - LLM-powered headline variations
 
-## Executive Summary
+**Technology Stack:**
+- Frontend: React 19, TypeScript, Vite, Tailwind CSS v4, shadcn/ui
+- Backend: Node.js, Express 5, TypeScript
+- AI: OpenAI SDK v6
+- Deployment: Local development (no production deployment for MVP)
 
-This document defines the complete technical architecture for the Ad Copy Optimization Tool, a React + Express + OpenAI application that helps marketers identify low-performing ad headlines and generate AI-powered replacements through multiple optimization paths.
+**Project Type:**
+- **Brownfield Enhancement** - Major architectural changes to existing codebase
+- **MVP Scope** - Headlines only (descriptions deferred post-MVP)
 
-**Key Architectural Decisions:**
-- **Monorepo structure** with separate frontend/backend directories
-- **REST API** architecture (no GraphQL, no microservices)
-- **React 18+ with TypeScript** for type safety and modern patterns
-- **Express.js** backend with OpenAI SDK integration
-- **Server-Sent Events (SSE)** for streaming chat responses
-- **React Context API** for lightweight state management
-- **shadcn/ui + Tailwind CSS** for rapid UI development
-- **YOLO mode**: No tests, manual QA only, local deployment
+### Starter Template or Existing Project
 
----
+**Status**: Existing Project (v4) with Major Refactoring
 
-## System Architecture Overview
+This is a **brownfield enhancement** of an existing React + Express application (archived as v4). The enhancement involves:
 
-### High-Level Architecture Diagram
+**What Exists (v4 Archive):**
+- React 19 + Vite frontend scaffolding
+- Express backend with OpenAI integration
+- shadcn/ui component library
+- Tailwind CSS v4 configured
+- Mock data infrastructure
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                        USER BROWSER                          │
-│  ┌────────────────────────────────────────────────────────┐ │
-│  │         React Frontend (localhost:5173)                │ │
-│  │                                                         │ │
-│  │  ┌──────────────┐  ┌──────────────┐  ┌─────────────┐ │ │
-│  │  │ Low-Performers│  │ Replacement  │  │ Brainstorm  │ │ │
-│  │  │    Table     │→ │    Panel     │→ │    Chat     │ │ │
-│  │  └──────────────┘  └──────────────┘  └─────────────┘ │ │
-│  │                                                         │ │
-│  │              React Context (Global State)              │ │
-│  └─────────────────────┬───────────────────────────────────┘ │
-└────────────────────────┼─────────────────────────────────────┘
-                         │ HTTP/REST + SSE
-                         ↓
-┌─────────────────────────────────────────────────────────────┐
-│              Express Backend (localhost:3001)                │
-│  ┌────────────────────────────────────────────────────────┐ │
-│  │                   API Endpoints                         │ │
-│  │  GET  /api/headlines                                   │ │
-│  │  POST /api/suggestions    (Path A)                     │ │
-│  │  POST /api/variants       (Path C)                     │ │
-│  │  POST /api/brainstorm     (Path D - SSE streaming)     │ │
-│  └─────────────────────┬──────────────────────────────────┘ │
-│                        │                                     │
-│  ┌─────────────────────┴──────────────────────────────────┐ │
-│  │              Business Logic Layer                       │ │
-│  │  - Prompt Engineering                                   │ │
-│  │  - Data Filtering & Validation                          │ │
-│  │  - Error Handling                                       │ │
-│  └─────────────────────┬──────────────────────────────────┘ │
-│                        │                                     │
-│  ┌─────────────────────┴──────────────────────────────────┐ │
-│  │              Data Layer                                 │ │
-│  │  headlines.json (2000 mock records, in-memory)          │ │
-│  └─────────────────────────────────────────────────────────┘ │
-└────────────────────────┼─────────────────────────────────────┘
-                         │ HTTPS
-                         ↓
-                  ┌─────────────────┐
-                  │   OpenAI API    │
-                  │   GPT-4o        │
-                  └─────────────────┘
-```
+**What's Being Removed (Epic 1 - FIRST):**
+- Categorization logic (Epics 3.5, 3.6 from v4)
+- Tabbed report components (Category A/B/C views)
+- 4-path replacement system (A/B/C/D)
+- Multi-step wizard flow
+- Brainstorming conversational AI (Path D)
 
-### Data Flow
+**What's Being Added:**
+- Unified balance sheet table (2,000 assets)
+- Advanced filtering system (bug fixes included)
+- Smart replacement suggestion engine (**MOCKED for MVP** - pure data-driven sorting by selected metric, no LLM semantic matching until Epic 8 stretch goals)
+- LLM variant generation (**CORE MVP** - fully implemented with 3 variant types)
+- Simplified approval flow (Apply or A/B Test)
 
-#### Path A: Apply Suggested Replacement
-```
-User selects loser → Backend generates 1 suggestion → User clicks Apply → Confirmation
-```
+**Constraints Imposed by Existing Project:**
+- Must maintain React 19 + Express 5 stack (no framework changes)
+- Must reuse existing OpenAI client setup
+- Must leverage existing shadcn/ui components
+- Must maintain compatibility with existing file structure patterns
+- SSE streaming infrastructure available for reuse
 
-#### Path B: Create Test
-```
-User selects loser → Backend generates 1 suggestion → User clicks Create Test → Confirmation
-```
+### Change Log
 
-#### Path C: Generate Variants
-```
-User clicks "Generate Variants" → Backend returns 5 options → User selects one → Apply/Test
-```
-
-#### Path D: Brainstorm from Scratch
-```
-User clicks "Brainstorm" → Chat modal opens → User describes need → AI streams response →
-Suggestions extracted → User refines or selects → Apply/Test
-```
+| Date | Version | Description | Author |
+|------|---------|-------------|--------|
+| 2025-01-06 | v5.0 | Initial fullstack architecture for brownfield enhancement: Balance sheet model, remove categorization, add replace/variant features | Winston (Architect) |
 
 ---
 
-## Technology Stack
+## High Level Architecture
 
-### Frontend Stack
+### Technical Summary
 
-| Technology | Version | Purpose |
-|------------|---------|---------|
-| **React** | 18.3+ | UI framework |
-| **TypeScript** | 5.3+ | Type safety |
-| **Vite** | 5.0+ | Build tool & dev server |
-| **Tailwind CSS** | 3.4+ | Utility-first styling |
-| **shadcn/ui** | Latest | Pre-built accessible components |
-| **React Context API** | Built-in | State management |
-| **Fetch API** | Native | HTTP client |
-| **EventSource API** | Native | SSE streaming for chat |
+CopyCleanup is a **fullstack web application** built on a modern React + Express stack with OpenAI integration for AI-powered optimization features. The architecture follows a **client-server pattern** with a clear separation between frontend presentation and backend business logic.
 
-**Rationale:**
-- **Vite** chosen over Create React App for faster dev server and modern build tooling
-- **shadcn/ui** preferred over Material-UI for smaller bundle size and better Tailwind integration
-- **React Context** sufficient for this MVP scope (no Redux/Zustand needed)
-- **Native Fetch/EventSource** to avoid dependency bloat
+**Architecture Style**: Traditional client-server with RESTful APIs and server-side AI processing. The frontend is a single-page application (SPA) that communicates with a stateless Express backend via JSON REST APIs. OpenAI GPT-4 powers variant generation through synchronous API calls.
 
-### Backend Stack
+**Key Architectural Characteristics**:
+- **Frontend**: React 19 SPA with Context API for state management, Tailwind CSS v4 for styling, and shadcn/ui component library for UI primitives
+- **Backend**: Express 5 REST API server with in-memory mock data, OpenAI service layer for LLM operations
+- **Integration**: Frontend fetches data via REST endpoints, backend orchestrates OpenAI calls and data transformations
+- **Deployment**: Local development only (no production infrastructure for MVP)
 
-| Technology | Version | Purpose |
-|------------|---------|---------|
-| **Node.js** | 18+ LTS | Runtime |
-| **Express.js** | 4.18+ | Web framework |
-| **TypeScript** | 5.3+ | Type safety |
-| **OpenAI SDK** | 4.70+ | LLM integration |
-| **dotenv** | Latest | Environment config |
-| **cors** | Latest | Cross-origin requests |
-| **tsx** | Latest | TypeScript execution (dev) |
+**How This Achieves PRD Goals**:
+- **Unified balance sheet view** → Frontend DataTable component with 2,000 asset rows, advanced filtering, and sorting
+- **Smart replacement suggestions** → Backend `/api/suggestions` endpoint returns top performers sorted by selected metric (CTR/CVR/ROAS) with de-duplication logic
+- **LLM variant generation** → Backend `/api/generate-variants` endpoint calls OpenAI API to generate 3 variants per asset with type classification
+- **Simplified approval** → ApprovalModal component handles both "Apply" and "A/B Test" actions via single `/api/apply-changes` endpoint
 
-**Rationale:**
-- **Express** chosen for simplicity and widespread familiarity
-- **OpenAI SDK v4.x** for native streaming support and type safety
-- **tsx** for development (no build step needed in YOLO mode)
+### Platform and Infrastructure Choice
 
-### Development Tools
+Given this is a **local development MVP** with no production deployment requirements, the platform choice is simplified:
 
-| Tool | Purpose |
-|------|---------|
-| **ESLint** | Code quality (minimal config) |
-| **Prettier** | Code formatting |
-| **Concurrently** | Run frontend + backend simultaneously |
+**Selected Platform: Local Development Environment**
+
+**Rationale**:
+- PRD specifies "demo" and "MVP" scope with no production deployment
+- Existing v4 codebase already uses local dev setup (Vite dev server + tsx backend)
+- No need for cloud infrastructure, CI/CD, or hosting services for MVP
+- Post-MVP production deployment can leverage Vercel (frontend) + AWS Lambda/EC2 (backend) - see `docs/future-additions.md` #11
+
+**Key Services**:
+- **Frontend Dev Server**: Vite 7 (HMR, fast builds)
+- **Backend Dev Server**: tsx 4 (TypeScript execution without compilation)
+- **AI Service**: OpenAI API (external SaaS, API key required)
+- **Data Storage**: In-memory JavaScript objects (no database for MVP)
+
+**Deployment Host and Regions**:
+- Local: `localhost:5173` (frontend), `localhost:3001` (backend)
+- No regional deployment for MVP
+
+**Alternative Considered**:
+We considered Vercel + Supabase for rapid prototyping, but since PRD explicitly states "local dev environment" and "no database", this would be over-engineering for MVP. The simple local setup enables faster iteration without deployment overhead.
+
+### Repository Structure
+
+**Structure**: Monorepo (single repository, multiple packages)
+
+**Monorepo Tool**: npm workspaces (lightweight, no additional tooling needed)
+
+**Package Organization**:
+```
+copycleanup/
+├── frontend/          # React 19 SPA
+├── backend/           # Express 5 API server
+├── types/             # Shared TypeScript types (planned)
+└── docs/              # PRD, architecture, UX specs
+```
+
+**Rationale**:
+- npm workspaces provides sufficient monorepo management for 2-package setup (frontend + backend)
+- Shared types can live in `/types` package for both frontend and backend imports
+- No need for Turborepo or Nx overhead given small project size
+- Existing v4 structure already follows this pattern
+
+### High Level Architecture Diagram
+
+```mermaid
+graph TB
+    User[User Browser]
+
+    subgraph Frontend["Frontend (React 19 SPA)"]
+        UI[UI Components<br/>shadcn/ui + Tailwind]
+        State[State Management<br/>React Context API]
+        APIClient[API Client Layer]
+    end
+
+    subgraph Backend["Backend (Express 5)"]
+        API[REST API Routes<br/>/api/*]
+        Services[Business Logic Services]
+        MockData[Mock Data Store<br/>In-Memory JSON]
+    end
+
+    subgraph External["External Services"]
+        OpenAI[OpenAI API<br/>GPT-4]
+    end
+
+    User -->|HTTP| UI
+    UI <--> State
+    State --> APIClient
+    APIClient -->|REST JSON| API
+    API --> Services
+    Services --> MockData
+    Services -->|LLM Requests| OpenAI
+    OpenAI -->|Generated Text| Services
+```
+
+### Architectural Patterns
+
+**Overall Architecture Patterns:**
+
+- **Client-Server Architecture**: Clear separation between React frontend (client) and Express backend (server) with RESTful API boundary. Frontend owns presentation logic, backend owns business logic and data access.
+  - _Rationale:_ Standard web architecture pattern that scales well, enables independent frontend/backend development, and maintains clear separation of concerns.
+
+- **Stateless API**: Backend API is stateless (no sessions), all state managed client-side in React Context. Each request is self-contained.
+  - _Rationale:_ Simplifies backend, enables horizontal scaling post-MVP, and avoids session management complexity for demo.
+
+**Frontend Patterns:**
+
+- **Component-Based UI**: React components organized by feature (balance-sheet, replacement, variants) with reusable shadcn/ui primitives.
+  - _Rationale:_ Maintainability and reusability. Feature-based organization makes code navigation intuitive.
+
+- **Context API for State Management**: Single AppContext provides global state for assets, filters, selections, and modal state. No Redux or Zustand needed for MVP.
+  - _Rationale:_ React Context is sufficient for moderate state complexity. Avoids external dependency overhead. Can migrate to Zustand post-MVP if state grows complex.
+
+- **Presentational/Container Pattern**: Smart containers (Views) fetch data and manage state, dumb presentational components (Tables, Cards) receive props and render UI.
+  - _Rationale:_ Testability and reusability. Presentational components can be unit tested in isolation.
+
+**Backend Patterns:**
+
+- **Service Layer Pattern**: API routes delegate business logic to service modules (suggestions.service.ts, variants.service.ts, openai.service.ts). Routes handle HTTP concerns, services handle business logic.
+  - _Rationale:_ Separation of concerns, testability, and reusability. Services can be tested without HTTP layer, and logic can be reused across multiple routes.
+
+- **Mock Data Adapter Pattern**: Mock data stored as JSON, accessed through service functions that mimic future database queries. When switching to real database post-MVP, only service layer changes.
+  - _Rationale:_ Enables future database integration without touching API routes or frontend. Abstracts data source.
+
+**Integration Patterns:**
+
+- **Backend For Frontend (BFF) Lite**: Backend API endpoints are tailored to frontend needs (e.g., `/api/suggestions` returns exactly what ReplacementPanel needs). Not a separate BFF server, but API design follows BFF principles.
+  - _Rationale:_ Reduces frontend data transformation logic, improves performance by minimizing over-fetching.
+
+- **Synchronous API Calls (No Streaming for MVP)**: Variant generation and suggestions are synchronous POST requests. OpenAI SDK streaming available but not implemented for MVP.
+  - _Rationale:_ Simplicity for MVP. Can add SSE streaming post-MVP for better UX during long LLM operations (see `docs/future-additions.md` #14).
 
 ---
 
-## Repository Structure
+## Tech Stack
+
+This is the **DEFINITIVE** technology selection for the entire project. All development must use these exact versions.
+
+### Technology Stack Table
+
+| Category | Technology | Version | Purpose | Rationale |
+|----------|-----------|---------|---------|-----------|
+| **Frontend Language** | TypeScript | ~5.9.3 | Type-safe frontend development | Strict type checking prevents runtime errors. React 19 + TS combination provides excellent DX with autocomplete and refactoring support. |
+| **Frontend Framework** | React | ^19.1.1 | Core UI framework | React 19 includes compiler optimizations (auto-memoization), improved hooks, and modern concurrent features. Existing v4 codebase uses React 19. |
+| **UI Component Library** | shadcn/ui | Latest (components copied) | Pre-built accessible components | Copy-paste component library (no npm package). Provides DataTable, Dialog, Button, Input, Select with full customization. Tailwind v4 compatible. |
+| **State Management** | React Context API | Built-in (React 19) | Global state (assets, filters, selections) | Sufficient for moderate state complexity. Zero dependencies. Hooks-based API. Can migrate to Zustand post-MVP if state grows complex. |
+| **Backend Language** | TypeScript | ~5.9.3 | Type-safe backend development | Same TypeScript version as frontend for consistency. Enables shared types between frontend/backend. |
+| **Backend Framework** | Express | ^5.1.0 | RESTful API server | Express 5 brings new router features (`next("router")`), parameter modifiers (`?`, `*`, `+`), and improved error handling. Industry-standard, mature ecosystem. |
+| **API Style** | REST | N/A | JSON-based HTTP APIs | Traditional REST with GET/POST endpoints. Simple, well-understood, compatible with existing v4 patterns. No need for GraphQL/tRPC complexity for MVP. |
+| **Database** | None (Mock Data) | N/A | In-memory JSON for MVP | No database for MVP. Mock data stored as JavaScript objects in backend. Enables rapid iteration without database setup/migrations. Post-MVP: PostgreSQL or Supabase. |
+| **Cache** | None | N/A | No caching layer for MVP | Frontend state cache via Context API. No Redis/Memcached needed for local dev. Post-MVP: Add Redis for API response caching. |
+| **File Storage** | None | N/A | No file uploads in MVP | All data is in-memory. Post-MVP: S3 or Supabase Storage if users export CSV reports. |
+| **Authentication** | None | N/A | No auth for MVP demo | Open access for demo. Post-MVP: Auth0, Supabase Auth, or Google OAuth (see `docs/future-additions.md` #17). |
+| **Frontend Testing** | None (YOLO) | N/A | No tests for MVP | YOLO mode - speed to demo prioritized. Post-MVP: Vitest for unit/integration tests (see `docs/future-additions.md` #15). |
+| **Backend Testing** | None (YOLO) | N/A | No tests for MVP | YOLO mode - manual testing only. Post-MVP: Jest for unit tests (see `docs/future-additions.md` #15). |
+| **E2E Testing** | None (YOLO) | N/A | No E2E tests for MVP | YOLO mode - manual testing checklist. Post-MVP: Playwright for end-to-end workflows (see `docs/future-additions.md` #15). |
+| **Build Tool** | Vite | ^7.1.7 | Frontend dev server and production builds | Fast HMR (<50ms), optimized production builds, native ESM support. Vite 7 is latest stable. |
+| **Bundler** | Vite (uses esbuild/Rollup) | ^7.1.7 | JavaScript bundling and minification | Built into Vite. esbuild for dev (fast), Rollup for prod (optimized). No separate bundler config needed. |
+| **IaC Tool** | None | N/A | No infrastructure as code for MVP | Local dev only. Post-MVP: Terraform or AWS CDK for cloud deployment. |
+| **CI/CD** | None | N/A | Manual deployment for MVP | No CI/CD pipeline needed for local dev. Post-MVP: GitHub Actions for automated testing and deployment. |
+| **Monitoring** | Console logging | N/A | Debug logging to console | `console.log` for dev debugging. Post-MVP: Sentry (error tracking) + DataDog (APM). |
+| **Logging** | Console logging | N/A | Backend request/response logging | Simple console logs in Express middleware. Post-MVP: Winston or Pino for structured logging. |
+| **CSS Framework** | Tailwind CSS | ^4.1.16 | Utility-first styling | Tailwind v4 with new `@import "tailwindcss"` syntax, `@utility` API, and Vite plugin. Modern, fast, compatible with shadcn/ui. |
+| **Icon Library** | lucide-react | ^0.552.0 | React icon components | Tree-shakeable SVG icons. 1000+ icons. React 19 compatible. Used throughout shadcn/ui components. |
+| **HTTP Client** | Fetch API | Built-in (browser) | Frontend API requests | Native browser API. No axios dependency. Simple, modern, Promise-based. Custom wrapper in `lib/api.ts`. |
+| **Backend Runtime** | Node.js | v20+ recommended | JavaScript runtime | Modern LTS version. Native ES Modules support. Required for Express 5 and tsx. |
+| **Backend Dev Server** | tsx | ^4.20.6 | TypeScript execution without compilation | Fast TS execution. No `tsc` build step needed for dev. Hot reload support. |
+| **AI/LLM Integration** | OpenAI SDK | ^6.8.0 | GPT-4 chat completions and streaming | OpenAI SDK v6 with updated streaming API (`chat.completions.stream()`). Supports structured outputs, function calling (post-MVP). |
+| **CORS Middleware** | cors | ^2.8.5 | Cross-origin request handling | Standard Express middleware. Enables frontend (localhost:5173) to call backend (localhost:3001). |
+| **Environment Variables** | dotenv | ^17.2.3 | Load .env files | Manages OpenAI API key and other secrets. Standard Node.js pattern. |
+| **Utility Libraries** | clsx, tailwind-merge | ^2.1.1, ^3.3.1 | Conditional className composition | `cn()` utility for merging Tailwind classes. Used extensively in shadcn/ui components. |
+
+---
+
+## Data Models
+
+This section defines the core data models/entities shared between frontend and backend. All interfaces will live in `types/models.ts` for import by both packages.
+
+### Model: Asset
+
+**Purpose**: Represents a single RSA headline or description with all performance metrics and metadata.
+
+**Key Attributes**:
+- `id`: Unique identifier (string UUID)
+- `assetText`: The actual headline/description text
+- `assetType`: "Headline" or "Description" (MVP: Headline only)
+- **Performance Metrics**: Impressions, Clicks, CTR, Conversions, CVR, CPC, CPA, Cost/Conv, Rev/Conv, Revenue, Cost, ROAS
+- **Metadata**: Pin Position, Campaign, Ad Group, Ad ID
+- `adIds`: Array of Ad IDs where this asset appears (for aggregation transparency)
+
+#### TypeScript Interface
+
+```typescript
+export interface Asset {
+  // Identity
+  id: string;                    // UUID
+  assetText: string;             // Headline text (max 30 chars for Google Ads)
+  assetType: 'Headline' | 'Description';
+
+  // Performance Metrics (from FR2)
+  impressions: number;           // Total impressions
+  clicks: number;                // Total clicks
+  ctr: number;                   // Click-through rate (percentage, e.g., 5.2)
+  conversions: number;           // Total conversions
+  cvr: number;                   // Conversion rate (percentage)
+  cpc: number;                   // Cost per click (currency)
+  cpa: number;                   // Cost per acquisition (currency)
+  costPerConversion: number;     // Cost per conversion (currency)
+  revenuePerConversion: number;  // Revenue per conversion (currency)
+  revenue: number;               // Total revenue (currency)
+  cost: number;                  // Total cost (currency)
+  roas: number;                  // Return on ad spend (ratio, e.g., 3.5)
+
+  // Metadata (from FR2)
+  pinPosition: number | null;    // Pin position (1, 2, 3) or null if unpinned
+  campaign: string;              // Campaign name
+  adGroup: string;               // Ad group name
+  adId: string;                  // Primary Ad ID (for single-ad context)
+
+  // Aggregation Metadata
+  adIds: string[];               // All Ad IDs where this asset appears (for transparency)
+}
+```
+
+#### Relationships
+
+- **One-to-Many with Ads**: An asset can appear in multiple ads (tracked via `adIds` array)
+- **Many-to-One with Campaign**: Multiple assets belong to one campaign
+- **Many-to-One with Ad Group**: Multiple assets belong to one ad group
+
+---
+
+### Model: ReplacementSuggestion
+
+**Purpose**: Represents a top-performing asset suggested as a replacement for an underperformer.
+
+**Key Attributes**:
+- All `Asset` fields (inherits performance metrics)
+- `adsAffected`: Number of ads this suggestion is aggregated from (transparency for user confidence)
+- `relevanceScore`: Future field for LLM semantic matching (Epic 8 stretch goal)
+- `selectedMetric`: Which optimization metric drove this suggestion (CTR, CVR, ROAS, etc.)
+
+#### TypeScript Interface
+
+```typescript
+export interface ReplacementSuggestion extends Asset {
+  // Additional fields for suggestions
+  adsAffected: number;           // Number of ads aggregated (e.g., 12)
+  relevanceScore?: number;       // 0-100 (optional, for Epic 8 LLM matching)
+  selectedMetric: OptimizationMetric; // Which metric was optimized for
+}
+
+export type OptimizationMetric = 'CTR' | 'CVR' | 'ROAS' | 'Conversions' | 'Revenue';
+```
+
+#### Relationships
+
+- **Extends Asset**: Inherits all Asset properties
+- **One-to-One with UnderperformingAsset**: Each suggestion is paired with one underperformer (visual pairing in UI)
+
+---
+
+### Model: Variant
+
+**Purpose**: Represents an LLM-generated variation of a high-performing asset.
+
+**Key Attributes**:
+- `id`: Unique variant ID
+- `originalAssetId`: The high-performer this variant is based on
+- `variantText`: Generated headline text
+- `variantType`: Classification of variant strategy (same-length, emotional, benefit-focused)
+- `characterCount`: Length validation for Google Ads (headlines max 30 chars)
+- `estimatedMetrics`: Optional AI predictions for CTR/CVR/ROAS (future feature)
+
+#### TypeScript Interface
+
+```typescript
+export interface Variant {
+  // Identity
+  id: string;                    // Variant UUID
+  originalAssetId: string;       // Reference to source Asset
+
+  // Generated Content
+  variantText: string;           // Generated headline text
+  variantType: VariantType;      // Strategy used for generation
+  characterCount: number;        // Length of variantText
+
+  // Optional AI Predictions (future feature)
+  estimatedCTR?: number;         // AI-predicted CTR (percentage)
+  estimatedCVR?: number;         // AI-predicted CVR (percentage)
+  estimatedROAS?: number;        // AI-predicted ROAS (ratio)
+
+  // Metadata
+  createdAt: string;             // ISO timestamp
+}
+
+export type VariantType =
+  | 'same-length'                // Matches original character count
+  | 'emotional'                  // Urgency, FOMO, emotional appeal
+  | 'benefit-focused'            // Clear value proposition
+  | 'question'                   // Question format (future)
+  | 'urgency';                   // Time-sensitive language (future)
+```
+
+#### Relationships
+
+- **Many-to-One with Asset**: Multiple variants belong to one original asset
+- **Generated by OpenAI API**: Variants are created via LLM inference
+
+---
+
+### Model: ApprovalAction
+
+**Purpose**: Represents a pending change (replacement or variant test) awaiting user approval.
+
+**Key Attributes**:
+- `targetAssetId`: The underperformer being replaced (for replacements) or base asset (for variants)
+- `newAssetText`: The replacement/variant text
+- `actionType`: "apply" (implement immediately) or "ab_test" (create experiment)
+- `sourceType`: "replacement" or "variant"
+- `affectedAds`: List of ads that will be modified
+
+#### TypeScript Interface
+
+```typescript
+export interface ApprovalAction {
+  // Action Identity
+  id: string;                    // Action UUID
+  actionType: 'apply' | 'ab_test';
+  sourceType: 'replacement' | 'variant';
+
+  // Asset References
+  targetAssetId: string;         // Asset being replaced/tested
+  targetAssetText: string;       // Original text (for display)
+  newAssetText: string;          // Replacement/variant text
+  sourceId: string;              // ReplacementSuggestion.id or Variant.id
+
+  // Context (for display in ApprovalModal)
+  campaign: string;
+  adGroup: string;
+  affectedAds: string[];         // Ad IDs that will be modified
+
+  // Metadata
+  createdAt: string;             // ISO timestamp
+}
+```
+
+#### Relationships
+
+- **References Asset**: `targetAssetId` points to original Asset
+- **References Source**: `sourceId` points to either ReplacementSuggestion or Variant
+- **Temporary**: Deleted after approval (not persisted)
+
+---
+
+### Model: FilterState
+
+**Purpose**: Represents user's current filter selections for the balance sheet.
+
+**Key Attributes**:
+- Text search, dropdowns, range filters for all Asset columns
+- Used by frontend to filter displayed assets
+
+#### TypeScript Interface
+
+```typescript
+export interface FilterState {
+  // Text Search
+  assetText: string;             // Search asset text (partial match)
+
+  // Dropdowns
+  assetType: 'All' | 'Headline' | 'Description';
+  campaign: string;              // Empty string = all campaigns
+  adGroup: string;               // Empty string = all ad groups
+
+  // Range Filters (min, max)
+  impressionsRange: [number, number] | null;
+  clicksRange: [number, number] | null;
+  ctrRange: [number, number] | null;      // Percentage range
+  conversionsRange: [number, number] | null;
+  cvrRange: [number, number] | null;      // Percentage range
+  costRange: [number, number] | null;     // Currency range
+  revenueRange: [number, number] | null;  // Currency range
+  roasRange: [number, number] | null;     // Ratio range
+}
+```
+
+---
+
+### Model: DateRange
+
+**Purpose**: Represents the global date range filter applied to all data.
+
+#### TypeScript Interface
+
+```typescript
+export interface DateRange {
+  preset: 'Last 7 Days' | 'Last 30 Days' | 'Last 90 Days' | 'Last Year' | 'Custom';
+  startDate?: Date;              // Required if preset is 'Custom'
+  endDate?: Date;                // Required if preset is 'Custom'
+}
+```
+
+---
+
+### Model: PaginationState
+
+**Purpose**: Manages pagination for the balance sheet table.
+
+#### TypeScript Interface
+
+```typescript
+export interface PaginationState {
+  currentPage: number;           // 1-indexed
+  itemsPerPage: number;          // 50, 100, 200, 500
+  totalItems: number;            // Total assets matching filters
+  totalPages: number;            // Calculated: ceil(totalItems / itemsPerPage)
+}
+```
+
+---
+
+### Model: SortConfig
+
+**Purpose**: Tracks current sort column and direction for balance sheet.
+
+#### TypeScript Interface
+
+```typescript
+export interface SortConfig {
+  column: keyof Asset;           // Column to sort by
+  direction: 'asc' | 'desc';     // Sort direction
+}
+```
+
+---
+
+### Data Model Relationships Diagram
+
+```mermaid
+erDiagram
+    Asset ||--o{ Variant : "generates"
+    Asset ||--o{ ReplacementSuggestion : "suggests"
+    Asset ||--o{ ApprovalAction : "targets"
+
+    Asset {
+        string id PK
+        string assetText
+        string assetType
+        number impressions
+        number clicks
+        number ctr
+        string campaign
+        string adGroup
+        string adId
+        array adIds
+    }
+
+    ReplacementSuggestion {
+        string id PK
+        number adsAffected
+        number relevanceScore
+        string selectedMetric
+    }
+
+    Variant {
+        string id PK
+        string originalAssetId FK
+        string variantText
+        string variantType
+        number characterCount
+    }
+
+    ApprovalAction {
+        string id PK
+        string targetAssetId FK
+        string newAssetText
+        string actionType
+        string sourceType
+        string sourceId
+    }
+```
+
+---
+
+## API Specification
+
+This section defines the complete REST API for CopyCleanup. All endpoints follow RESTful conventions with JSON request/response bodies.
+
+**Base URL**: `http://localhost:3001/api`
+
+**Authentication**: None (MVP scope - open access)
+
+**Content-Type**: `application/json` for all requests/responses
+
+### Key API Endpoints
+
+#### GET /api/assets
+Fetch assets with filtering, sorting, and pagination. Supports text search, dropdown filters, range filters, and sorting by any column.
+
+**Parameters**: page, limit, sortBy, sortDirection, assetText, assetType, campaign, adGroup, ctrMin/Max, roasMin/Max
+
+**Response**: Returns paginated array of Asset objects with pagination metadata
+
+**Performance**: <2 seconds (NFR1)
+
+#### POST /api/suggestions
+Generate replacement suggestions for underperformers. **MVP: Pure data-driven** - sorts by selected optimization metric without LLM semantic matching.
+
+**Request**: Array of underperformers with adId, optimizationMetric (CTR/CVR/ROAS/Conversions/Revenue), count
+
+**Response**: Map of assetId → array of ReplacementSuggestion objects (up to 10 per asset)
+
+**Performance**: <3 seconds (NFR3)
+
+#### POST /api/generate-variants
+Generate LLM-powered variants using OpenAI API. **Core MVP feature** - creates 3 variants per asset (same-length, emotional, benefit-focused).
+
+**Request**: Array of assetIds, optional count (default 3)
+
+**Response**: Map of assetId → array of Variant objects
+
+**Performance**: <10 seconds (NFR4)
+
+#### POST /api/apply-changes
+Apply replacements/variants or create A/B tests. **Mocked for MVP** - returns success without real Google Ads API integration.
+
+**Request**: actions array (ApprovalAction objects), actionType ('apply' or 'ab_test')
+
+**Response**: Success status, appliedCount, details array
+
+#### DELETE /api/assets
+Delete selected headlines. Removes from all associated ads.
+
+**Request**: assetIds array
+
+**Response**: deletedCount, success message
+
+---
+
+## Components
+
+This section identifies major logical components across the fullstack and defines their boundaries, responsibilities, and interfaces.
+
+### Frontend Components
+
+**BalanceSheetView**: Main landing screen with filterable/sortable table, pagination, and action buttons
+
+**ReplacementActionPanel**: Screen 2A with split-panel layout showing underperformers and suggestions
+
+**VariantGenerationPanel**: Screen 2B with split-panel showing high performers and generated variant cards
+
+**AppContext**: Global state management via React Context API
+
+**API Client Layer**: Typed wrapper functions for all backend endpoints
+
+### Backend Components
+
+**Assets Route Handler**: GET/DELETE /api/assets with filtering, sorting, pagination logic
+
+**Suggestions Route Handler**: POST /api/suggestions orchestrating suggestion generation
+
+**Variants Route Handler**: POST /api/generate-variants orchestrating OpenAI variant generation
+
+**SuggestionsService**: Business logic for data-driven suggestions (sort by metric, de-duplicate)
+
+**VariantsService**: Business logic for LLM variant generation (3 types: same-length, emotional, benefit-focused)
+
+**OpenAIService**: Abstraction layer for OpenAI API calls with error handling
+
+**MockDataStore**: In-memory storage providing database-like query interface
+
+---
+
+## Frontend Architecture
+
+### Component Organization
+
+Components organized by feature in `frontend/src/components/`:
+- `balance-sheet/` - BalanceSheetView, BalanceSheetTable, FilterBar, PaginationControls, ActionButtons
+- `replacement/` - ReplacementActionPanel, ReplacementTable, ActionButtons
+- `variants/` - VariantGenerationPanel, VariantTable, VariantCard, ActionButtons
+- `approval/` - ApprovalModal, OptimizationMetricModal
+- `ui/` - shadcn/ui primitives (Button, Dialog, Input, Select, Table)
+
+### State Management
+
+**React Context API** with single AppContext managing:
+- Assets, filters, sorting, pagination, selections
+- Underperformers, suggestions, replacements
+- Over performers, variants, selected variants
+- Loading states, error states, modal state
+
+### Routing
+
+**Simple state-based routing** (no React Router for MVP):
+- Screen enum: 'balance-sheet' | 'replacement' | 'variants'
+- Conditional rendering based on screen state
+- Post-MVP: add React Router for URL-based navigation
+
+---
+
+## Backend Architecture
+
+### Service Layer Pattern
+
+Routes delegate to services:
+- `routes/` - HTTP handlers (assets, suggestions, variants, changes)
+- `services/` - Business logic (suggestions.service, variants.service, openai.service, deduplicate.service)
+- `data/` - Mock data store (assets.json with 2,000 assets)
+- `utils/` - Helpers (pagination, filters)
+- `middleware/` - CORS, error handler
+
+### Key Service Implementations
+
+**SuggestionsService**: Pure data-driven suggestions by sorting assets by selected metric and de-duplicating
+
+**VariantsService**: OpenAI integration generating 3 variants per asset with strategy-specific prompts
+
+**OpenAIService**: Wrapper for OpenAI SDK v6 with error handling and retry logic
+
+---
+
+## Unified Project Structure
 
 ```
 copycleanup/
-├── frontend/
+├── frontend/                   # React 19 SPA
 │   ├── src/
-│   │   ├── components/
-│   │   │   ├── LowPerformersTable.tsx
-│   │   │   ├── ReplacementPanel.tsx
-│   │   │   ├── BrainstormChat.tsx
-│   │   │   ├── ConfirmationModal.tsx
-│   │   │   └── ui/                      # shadcn/ui components
-│   │   ├── contexts/
-│   │   │   └── AppContext.tsx           # Global state
-│   │   ├── hooks/
-│   │   │   ├── useHeadlines.ts
-│   │   │   ├── useSuggestions.ts
-│   │   │   └── useBrainstorm.ts
-│   │   ├── types/
-│   │   │   └── index.ts                 # TypeScript types
-│   │   ├── api/
-│   │   │   └── client.ts                # API utility functions
-│   │   ├── App.tsx
-│   │   └── main.tsx
-│   ├── package.json
-│   ├── tsconfig.json
-│   ├── tailwind.config.js
-│   └── vite.config.ts
-│
-├── backend/
+│   │   ├── components/         # Feature-organized components
+│   │   ├── contexts/           # AppContext
+│   │   ├── hooks/              # Custom hooks
+│   │   ├── lib/                # API client, utilities
+│   │   └── App.tsx
+│   └── package.json
+├── backend/                    # Express 5 API
 │   ├── src/
-│   │   ├── routes/
-│   │   │   └── api.ts                   # All API endpoints
-│   │   ├── services/
-│   │   │   ├── openai.service.ts        # OpenAI integration
-│   │   │   ├── headlines.service.ts     # Data operations
-│   │   │   └── prompts.service.ts       # Prompt templates
-│   │   ├── types/
-│   │   │   └── index.ts
-│   │   ├── middleware/
-│   │   │   └── errorHandler.ts
-│   │   ├── data/
-│   │   │   └── headlines.json           # 2000 mock headlines (50% with rich metrics)
-│   │   └── server.ts                    # Express app
-│   ├── scripts/
-│   │   └── generateMockData.ts          # Data generation script
-│   ├── package.json
-│   ├── tsconfig.json
-│   └── .env.example
-│
-├── docs/
-│   ├── prd/
-│   ├── architecture.md                  # This file
-│   └── architecture/
-│       ├── api-specs.md                 # Detailed API contracts
-│       ├── component-hierarchy.md       # React component tree
-│       ├── state-management.md          # Context API patterns
-│       └── streaming-implementation.md  # SSE details
-│
-├── .gitignore
-├── package.json                         # Root workspace config
-└── README.md
-```
-
-**Key Structure Decisions:**
-- **Monorepo** with separate `frontend/` and `backend/` directories
-- **Shared types** can be symlinked or duplicated (keep simple for MVP)
-- **Scripts** directory for one-off utilities (mock data generation)
-- **Detailed architecture docs** in `docs/architecture/` for reference
-
----
-
-## Component Architecture
-
-### Frontend Component Hierarchy
-
-```
-App (AppContext.Provider)
-├── StepNavigation (Step indicator)
-├── Step 2: LowPerformersTable
-│   ├── DataTable (shadcn/ui)
-│   ├── Checkbox (multi-select)
-│   ├── LoadingSpinner
-│   └── NextButton
-│
-├── Step 3: ReplacementPanel
-│   ├── SelectedLosersPanel (read-only)
-│   ├── SuggestionsPanel
-│   │   ├── SuggestionRow (Original | Suggested)
-│   │   └── LoadingSpinner
-│   ├── ActionButtons
-│   │   ├── ApplyButton
-│   │   ├── CreateTestButton
-│   │   ├── GenerateVariantsButton
-│   │   └── BrainstormButton
-│   └── VariantsList (conditional, Path C)
-│
-├── BrainstormChat (Modal, Path D)
-│   ├── ChatHistory
-│   │   ├── UserMessage
-│   │   └── AIMessage (streaming)
-│   ├── ChatInput
-│   ├── SuggestionsList
-│   └── DoneButton
-│
-└── ConfirmationModal (Step 4)
-    ├── SuccessMessage
-    └── ContinueButton
-```
-
-### Component Responsibilities
-
-#### `LowPerformersTable.tsx`
-- **Purpose:** Display low-performing headlines with multi-select
-- **Props:** `headlines: Headline[]`, `onSelect: (ids: string[]) => void`, `selectedIds: string[]`
-- **State:** Local checkbox state synced with AppContext
-- **API Calls:** Fetches `GET /api/headlines?filter=low_performers` on mount
-
-#### `ReplacementPanel.tsx`
-- **Purpose:** Show suggestions for selected headlines and action buttons
-- **Props:** `selectedHeadlines: Headline[]`
-- **State:** Suggestions array, loading states, active path (A/B/C/D)
-- **API Calls:**
-  - `POST /api/suggestions` (one per selected headline, parallel)
-  - `POST /api/variants` (on Generate Variants click)
-
-#### `BrainstormChat.tsx`
-- **Purpose:** Conversational chat interface with streaming
-- **Props:** `originalHeadline: Headline`, `onClose: () => void`, `onApply: (suggestion: string) => void`
-- **State:** Conversation history, streaming message buffer, suggestions list
-- **API Calls:** `POST /api/brainstorm` (SSE streaming)
-
-#### `ConfirmationModal.tsx`
-- **Purpose:** Show success message after Apply or Create Test
-- **Props:** `action: 'apply' | 'test'`, `headline: string`, `onClose: () => void`
-- **State:** None (stateless presentation)
-
----
-
-## API Specifications
-
-### Base URL
-```
-http://localhost:3001/api
-```
-
-### Authentication
-None required (internal tool, YOLO mode)
-
-### Error Response Format
-```json
-{
-  "error": "Human-readable error message",
-  "code": "ERROR_CODE",
-  "details": {} // Optional debugging info
-}
-```
-
----
-
-### Endpoint 1: Get Headlines
-
-**Endpoint:** `GET /api/headlines`
-
-**Query Parameters:**
-| Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `filter` | string | No | `all` | Filter type: `all`, `low_performers`, `high_performers` |
-| `limit` | number | No | `2000` | Max results |
-
-**Request Example:**
-```bash
-GET /api/headlines?filter=low_performers&limit=50
-```
-
-**Response (200 OK):**
-```json
-{
-  "headlines": [
-    {
-      "id": "hl_001",
-      "text": "Buy Now and Save 20%",
-      "impressions": 1250,
-      "impression_opportunities": 3125,
-      "efficiency_metric": 40.0,
-      "category": "Offer"
-    }
-  ],
-  "count": 50,
-  "filter": "low_performers"
-}
-```
-
-**Error Responses:**
-- `400 Bad Request`: Invalid filter parameter
-- `500 Internal Server Error`: Data loading failure
-
-**Implementation Notes:**
-- Low performers: `efficiency_metric < 60%`
-- High performers: `efficiency_metric > 80%`
-- Sort by `efficiency_metric` ascending (worst first) for low performers
-- Load from `backend/src/data/headlines.json` (in-memory cache)
-
----
-
-### Endpoint 2: Generate Suggestion
-
-**Endpoint:** `POST /api/suggestions`
-
-**Request Body:**
-```json
-{
-  "original_headline": "Buy Now and Save 20%",
-  "category": "Offer",
-  "context": "Black Friday sale for electronics" // Optional
-}
-```
-
-**Response (200 OK):**
-```json
-{
-  "suggestion": "Black Friday Deal: Save 20% on Electronics Today",
-  "latency_ms": 2341
-}
-```
-
-**Error Responses:**
-- `400 Bad Request`: Missing `original_headline`
-- `500 Internal Server Error`: OpenAI API failure
-- `503 Service Unavailable`: OpenAI rate limit
-
-**Implementation Notes:**
-- Use OpenAI `gpt-4o` model
-- Temperature: `0.7` (balance creativity & relevance)
-- Max tokens: `50` (headlines are short)
-- Prompt template in `backend/src/services/prompts.service.ts`
-- Timeout: 10s (fail fast)
-
-**Sample Prompt:**
-```
-You are an expert Google Ads copywriter. Generate ONE improved headline that:
-- Is semantically related to: "{original_headline}"
-- Fits the category: {category}
-- Is max 30 characters
-- Is compelling and distinct
-- Uses proven ad copy techniques
-
-Context: {context}
-
-Output only the headline text, no explanation.
-```
-
----
-
-### Endpoint 3: Generate Variants
-
-**Endpoint:** `POST /api/variants`
-
-**Request Body:**
-```json
-{
-  "original_headline": "Buy Now and Save 20%",
-  "variants_count": 5
-}
-```
-
-**Response (200 OK):**
-```json
-{
-  "variants": [
-    "Save 20% Today Only – Shop Now",
-    "Limited Time: 20% Off Your Order",
-    "Exclusive Deal: 20% Savings Inside",
-    "Shop Smart, Save 20% – Act Fast",
-    "Your 20% Discount Awaits – Click Here"
-  ],
-  "latency_ms": 3210
-}
-```
-
-**Error Responses:**
-- `400 Bad Request`: Invalid `variants_count` (must be 1-10)
-- `500 Internal Server Error`: OpenAI API failure
-
-**Implementation Notes:**
-- Generate all 5 variants in single API call (more efficient than 5 separate calls)
-- Use `n=5` parameter in OpenAI API or structure prompt to return JSON array
-- Ensure variants are distinct (deduplicate if needed)
-- Temperature: `0.9` (higher for diversity)
-
-**Sample Prompt:**
-```
-Generate 5 distinct Google Ads headlines inspired by: "{original_headline}"
-
-Requirements:
-- All max 30 characters
-- All semantically related but with different angles (urgency, value, exclusivity, etc.)
-- No duplicates
-- Compelling and click-worthy
-
-Output as JSON array: ["variant1", "variant2", ...]
-```
-
----
-
-### Endpoint 4: Brainstorm (Streaming)
-
-**Endpoint:** `POST /api/brainstorm`
-
-**Request Body:**
-```json
-{
-  "conversation_history": [
-    {"role": "user", "content": "I need a headline for a summer sale"},
-    {"role": "assistant", "content": "Great! Here are 3 options..."}
-  ],
-  "user_message": "Make them shorter and more urgent"
-}
-```
-
-**Response (Server-Sent Events):**
-
-Stream format:
-```
-event: message
-data: {"type": "text", "content": "Here are "}
-
-event: message
-data: {"type": "text", "content": "shorter, urgent "}
-
-event: message
-data: {"type": "text", "content": "options:\n\n"}
-
-event: suggestions
-data: {"suggestions": ["Summer Sale Ends Soon!", "Last Chance: Save Big", "Hurry – Sale Ends Today"]}
-
-event: done
-data: {}
-```
-
-**Error Responses:**
-- `400 Bad Request`: Malformed conversation history
-- `500 Internal Server Error`: OpenAI streaming error
-
-**Implementation Notes:**
-- Use `text/event-stream` content type
-- OpenAI SDK streaming with `stream: true`
-- Parse suggestions from AI response (regex or structured output)
-- Maintain conversation context (max 10 turns to avoid token limits)
-- Streaming starts within 2s, completes within 5s total
-
-**Frontend EventSource Example:**
-```typescript
-const eventSource = new EventSource('/api/brainstorm', {
-  method: 'POST',
-  body: JSON.stringify({ conversation_history, user_message })
-});
-
-eventSource.addEventListener('message', (e) => {
-  const data = JSON.parse(e.data);
-  if (data.type === 'text') {
-    appendToChat(data.content);
-  }
-});
-
-eventSource.addEventListener('suggestions', (e) => {
-  const { suggestions } = JSON.parse(e.data);
-  displaySuggestions(suggestions);
-});
-
-eventSource.addEventListener('done', () => {
-  eventSource.close();
-});
-```
-
-**System Prompt for Brainstorm:**
-```
-You are an expert Google Ads headline brainstorming assistant.
-
-Your role:
-- Help users iteratively refine headline ideas through conversation
-- Generate 3-5 headline suggestions per response
-- Respond to feedback like "shorter", "more casual", "add urgency"
-- Maintain context across conversation turns
-- Keep headlines max 30 characters
-
-Format:
-- First, respond conversationally to the user's request
-- Then output suggestions as a list
-
-Example:
-"Absolutely! Here are shorter, more urgent options:
-
-1. Summer Sale Ends Soon!
-2. Last Day – Save Big
-3. Hurry – Sale Ends Today"
-```
-
----
-
-## State Management Strategy
-
-### React Context Structure
-
-We use **React Context API** for global state (sufficient for MVP scope).
-
-**File:** `frontend/src/contexts/AppContext.tsx`
-
-```typescript
-interface AppState {
-  // Step navigation
-  currentStep: 2 | 3 | 4;
-
-  // Headlines data
-  headlines: Headline[];
-  selectedHeadlineIds: string[];
-
-  // Suggestions state
-  suggestions: Record<string, string>; // headlineId -> suggestion
-  loadingSuggestions: Record<string, boolean>;
-
-  // Variants (Path C)
-  variants: Record<string, string[]>; // headlineId -> variants
-
-  // Brainstorm (Path D)
-  brainstormHistory: Message[];
-  activeBrainstormHeadlineId: string | null;
-
-  // UI state
-  isConfirmationModalOpen: boolean;
-  confirmationAction: 'apply' | 'test' | null;
-  confirmationHeadline: string | null;
-}
-
-interface AppActions {
-  // Navigation
-  goToStep: (step: 2 | 3 | 4) => void;
-
-  // Headlines
-  setHeadlines: (headlines: Headline[]) => void;
-  toggleHeadlineSelection: (id: string) => void;
-
-  // Suggestions
-  setSuggestion: (headlineId: string, suggestion: string) => void;
-  setLoadingSuggestion: (headlineId: string, loading: boolean) => void;
-
-  // Variants
-  setVariants: (headlineId: string, variants: string[]) => void;
-
-  // Brainstorm
-  addBrainstormMessage: (message: Message) => void;
-  clearBrainstormHistory: () => void;
-
-  // Modals
-  openConfirmationModal: (action: 'apply' | 'test', headline: string) => void;
-  closeConfirmationModal: () => void;
-}
-
-type AppContextType = AppState & AppActions;
-```
-
-### Context Provider Setup
-
-```typescript
-export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [state, dispatch] = useReducer(appReducer, initialState);
-
-  const actions = useMemo(() => ({
-    goToStep: (step: 2 | 3 | 4) => dispatch({ type: 'SET_STEP', payload: step }),
-    toggleHeadlineSelection: (id: string) => dispatch({ type: 'TOGGLE_SELECTION', payload: id }),
-    // ... other actions
-  }), []);
-
-  return (
-    <AppContext.Provider value={{ ...state, ...actions }}>
-      {children}
-    </AppContext.Provider>
-  );
-}
-```
-
-### State Persistence
-
-**YOLO Mode:** No localStorage or backend persistence needed. State is ephemeral (resets on page refresh).
-
-If persistence is added later:
-- Use `localStorage` for selections
-- Debounce writes (avoid excessive saves)
-- Restore on mount
-
----
-
-## OpenAI Integration
-
-### SDK Configuration
-
-**File:** `backend/src/services/openai.service.ts`
-
-```typescript
-import OpenAI from 'openai';
-
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
-
-export const MODELS = {
-  GPT_4O: 'gpt-4o-2024-11-20', // Latest GPT-4o
-  GPT_4O_MINI: 'gpt-4o-mini',   // Fallback if budget-conscious
-};
-
-export const CONFIG = {
-  temperature: 0.7,
-  max_tokens: 100,
-  timeout: 10000, // 10s
-};
-```
-
-### Prompt Templates
-
-**File:** `backend/src/services/prompts.service.ts`
-
-```typescript
-export const SUGGESTION_PROMPT = (original: string, category: string, context?: string) => `
-You are an expert Google Ads copywriter specializing in high-converting headlines.
-
-Task: Generate ONE improved headline based on the original below.
-
-Original Headline: "${original}"
-Category: ${category}
-${context ? `Context: ${context}` : ''}
-
-Requirements:
-- Max 30 characters (strict Google Ads limit)
-- Semantically related to original (same intent/offer)
-- More compelling and click-worthy
-- Use proven ad copy techniques (urgency, value, curiosity)
-- Distinct from original (don't just rephrase)
-
-Output only the headline text. No quotation marks, no explanation.
-`;
-
-export const VARIANTS_PROMPT = (original: string) => `
-You are an expert Google Ads copywriter.
-
-Task: Generate 5 distinct alternative headlines inspired by: "${original}"
-
-Requirements:
-- All max 30 characters
-- All semantically related but with different angles:
-  1. Urgency-focused
-  2. Value-focused
-  3. Curiosity-driven
-  4. Social proof
-  5. Benefit-oriented
-- No duplicates
-- All compelling and actionable
-
-Output as JSON array only:
-["variant1", "variant2", "variant3", "variant4", "variant5"]
-`;
-
-export const BRAINSTORM_SYSTEM_PROMPT = `
-You are an expert Google Ads headline brainstorming assistant.
-
-Your role:
-- Help marketers iteratively develop headline ideas through conversation
-- Generate 3-5 headline suggestions per response
-- Respond to refinement requests ("shorter", "more casual", "add urgency", etc.)
-- Maintain context across conversation turns
-- Keep all headlines max 30 characters (Google Ads requirement)
-
-Response format:
-1. First, acknowledge the user's request conversationally
-2. Then provide 3-5 numbered headline suggestions
-
-Example:
-"Absolutely! Here are shorter, more urgent options:
-
-1. Summer Sale Ends Soon!
-2. Last Day – Save Big
-3. Hurry – Sale Ends Today
-4. Final Hours – Don't Miss Out
-5. Act Now – Limited Time"
-
-Be helpful, creative, and responsive to feedback.
-`;
-```
-
-### Streaming Implementation (Path D)
-
-**Backend SSE Handler:**
-
-```typescript
-import { Router } from 'express';
-import { openai, MODELS, BRAINSTORM_SYSTEM_PROMPT } from '../services/openai.service';
-
-router.post('/brainstorm', async (req, res) => {
-  const { conversation_history, user_message } = req.body;
-
-  // Set SSE headers
-  res.setHeader('Content-Type', 'text/event-stream');
-  res.setHeader('Cache-Control', 'no-cache');
-  res.setHeader('Connection', 'keep-alive');
-
-  try {
-    const messages = [
-      { role: 'system', content: BRAINSTORM_SYSTEM_PROMPT },
-      ...conversation_history,
-      { role: 'user', content: user_message }
-    ];
-
-    const stream = await openai.chat.completions.create({
-      model: MODELS.GPT_4O,
-      messages,
-      stream: true,
-      temperature: 0.8,
-      max_tokens: 300,
-    });
-
-    let fullResponse = '';
-
-    for await (const chunk of stream) {
-      const content = chunk.choices[0]?.delta?.content || '';
-      fullResponse += content;
-
-      // Send text chunk
-      res.write(`event: message\n`);
-      res.write(`data: ${JSON.stringify({ type: 'text', content })}\n\n`);
-    }
-
-    // Extract suggestions from response
-    const suggestions = extractSuggestions(fullResponse);
-
-    // Send suggestions
-    res.write(`event: suggestions\n`);
-    res.write(`data: ${JSON.stringify({ suggestions })}\n\n`);
-
-    // Send done event
-    res.write(`event: done\n`);
-    res.write(`data: {}\n\n`);
-
-    res.end();
-  } catch (error) {
-    res.write(`event: error\n`);
-    res.write(`data: ${JSON.stringify({ error: error.message })}\n\n`);
-    res.end();
-  }
-});
-
-function extractSuggestions(text: string): string[] {
-  // Regex to extract numbered list items
-  const regex = /^\d+\.\s*(.+)$/gm;
-  const matches = [...text.matchAll(regex)];
-  return matches.map(m => m[1].trim()).filter(s => s.length <= 30);
-}
-```
-
-**Frontend EventSource Consumer:**
-
-```typescript
-// frontend/src/hooks/useBrainstorm.ts
-export function useBrainstorm() {
-  const [streaming, setStreaming] = useState(false);
-  const [currentMessage, setCurrentMessage] = useState('');
-  const [suggestions, setSuggestions] = useState<string[]>([]);
-
-  const sendMessage = async (conversationHistory: Message[], userMessage: string) => {
-    setStreaming(true);
-    setCurrentMessage('');
-    setSuggestions([]);
-
-    const response = await fetch('/api/brainstorm', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ conversation_history: conversationHistory, user_message: userMessage }),
-    });
-
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-
-      const chunk = decoder.decode(value);
-      const lines = chunk.split('\n');
-
-      for (const line of lines) {
-        if (line.startsWith('data: ')) {
-          const data = JSON.parse(line.slice(6));
-
-          if (data.type === 'text') {
-            setCurrentMessage(prev => prev + data.content);
-          } else if (data.suggestions) {
-            setSuggestions(data.suggestions);
-          }
-        }
-      }
-    }
-
-    setStreaming(false);
-  };
-
-  return { streaming, currentMessage, suggestions, sendMessage };
-}
-```
-
----
-
-## Mock Data Schema & Generation
-
-### Data Schema
-
-**File:** `backend/src/data/headlines.json`
-
-```json
-{
-  "headlines": [
-    {
-      "id": "hl_001",
-      "text": "Buy Now and Save 20%",
-      "impressions": 1250,
-      "impression_opportunities": 3125,
-      "efficiency_metric": 40.0,
-      "category": "Offer"
-    }
-  ],
-  "metadata": {
-    "total_count": 1000,
-    "generation_date": "2025-11-04",
-    "version": "1.0"
-  }
-}
-```
-
-**TypeScript Type:**
-
-```typescript
-interface Headline {
-  id: string;
-  text: string;
-  impressions: number;
-  impression_opportunities: number;
-  efficiency_metric: number;
-  category: 'CTA' | 'Offer' | 'Urgency' | 'Social Proof' | 'Value';
-}
-```
-
-### Generation Script
-
-**File:** `backend/scripts/generateMockData.ts`
-
-```typescript
-import fs from 'fs';
-
-const CATEGORIES = ['CTA', 'Offer', 'Urgency', 'Social Proof', 'Value'];
-
-const TEMPLATES = {
-  CTA: ['Buy Now', 'Shop Today', 'Get Started', 'Sign Up Free', 'Try It Now'],
-  Offer: ['Save 20%', '50% Off', 'Free Shipping', 'Limited Deal', 'Exclusive Discount'],
-  Urgency: ['Ends Soon', 'Last Chance', 'Today Only', 'Hurry', 'Final Hours'],
-  'Social Proof': ['Join 10K+ Users', 'Trusted by Experts', '#1 Rated', '5-Star Reviews', 'Award-Winning'],
-  Value: ['Best Price', 'Premium Quality', 'Lifetime Access', 'Money-Back Guarantee', 'Top Features']
-};
-
-function generateHeadline(id: number): Headline {
-  const category = CATEGORIES[Math.floor(Math.random() * CATEGORIES.length)];
-  const template = TEMPLATES[category][Math.floor(Math.random() * TEMPLATES[category].length)];
-
-  // Add variation
-  const text = `${template} - ${category} Ad ${id}`.slice(0, 30);
-
-  const impressions = Math.floor(Math.random() * 4950) + 50; // 50-5000
-  const multiplier = 1.2 + Math.random() * 1.3; // 1.2-2.5
-  const impression_opportunities = Math.floor(impressions * multiplier);
-  const efficiency_metric = parseFloat(((impressions / impression_opportunities) * 100).toFixed(2));
-
-  return {
-    id: `hl_${String(id).padStart(4, '0')}`,
-    text,
-    impressions,
-    impression_opportunities,
-    efficiency_metric,
-    category
-  };
-}
-
-function generateDataset(count: number): any {
-  const headlines: Headline[] = [];
-
-  // Ensure distribution: 20% low (<60%), 60% medium (60-80%), 20% high (>80%)
-  for (let i = 0; i < count; i++) {
-    let headline = generateHeadline(i + 1);
-
-    // Force distribution
-    if (i < count * 0.2) {
-      // Low performers
-      headline.efficiency_metric = 30 + Math.random() * 30; // 30-60%
-    } else if (i < count * 0.8) {
-      // Medium performers
-      headline.efficiency_metric = 60 + Math.random() * 20; // 60-80%
-    } else {
-      // High performers
-      headline.efficiency_metric = 80 + Math.random() * 20; // 80-100%
-    }
-
-    headline.efficiency_metric = parseFloat(headline.efficiency_metric.toFixed(2));
-    headlines.push(headline);
-  }
-
-  // Shuffle to randomize
-  headlines.sort(() => Math.random() - 0.5);
-
-  return {
-    headlines,
-    metadata: {
-      total_count: count,
-      generation_date: new Date().toISOString().split('T')[0],
-      version: '1.0'
-    }
-  };
-}
-
-const data = generateDataset(1000);
-fs.writeFileSync('backend/src/data/headlines.json', JSON.stringify(data, null, 2));
-console.log('✅ Generated 1000 mock headlines');
-```
-
-**Run:**
-```bash
-cd backend
-npx tsx scripts/generateMockData.ts
-```
-
----
-
-## Deployment Strategy
-
-### YOLO Mode Deployment (MVP)
-
-**Local Development Only:**
-- No production deployment required for MVP
-- Run frontend + backend locally during demo
-- Use `concurrently` to start both servers
-
-**Setup Script:**
-
-**File:** `package.json` (root)
-
-```json
-{
-  "scripts": {
-    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
-    "dev:backend": "cd backend && npm run dev",
-    "dev:frontend": "cd frontend && npm run dev",
-    "setup": "npm run setup:backend && npm run setup:frontend",
-    "setup:backend": "cd backend && npm install && npm run generate-data",
-    "setup:frontend": "cd frontend && npm install"
-  },
-  "devDependencies": {
-    "concurrently": "^8.2.2"
-  }
-}
-```
-
-**Quick Start Guide:**
-
-```bash
-# 1. Install dependencies
-npm run setup
-
-# 2. Configure OpenAI API key
-cd backend
-cp .env.example .env
-# Edit .env and add OPENAI_API_KEY=sk-...
-
-# 3. Start both servers
-npm run dev
-
-# Access app at http://localhost:5173
-```
-
-### Post-MVP Deployment (Optional)
-
-If deploying to production after demo:
-
-**Option 1: Vercel (Frontend) + Railway (Backend)**
-- Frontend: Vercel (free tier, auto-deploy from Git)
-- Backend: Railway (free tier, PostgreSQL if needed)
-- Env vars: Set `OPENAI_API_KEY` in Railway dashboard
-
-**Option 2: Single Heroku Dyno**
-- Use Express to serve both API and static React build
-- Build step: `cd frontend && npm run build && cd .. && cd backend`
-- Procfile: `web: cd backend && npm start`
-
-**Option 3: Docker Compose**
-- Containerize frontend + backend
-- Deploy to AWS ECS, Google Cloud Run, or DigitalOcean
-
----
-
-## Performance & Monitoring
-
-### Performance Targets
-
-| Metric | Target | Measurement |
-|--------|--------|-------------|
-| **Initial page load** | < 2s | Lighthouse |
-| **Table render (200 rows)** | < 500ms | React Profiler |
-| **API: GET /headlines** | < 100ms | Backend logs |
-| **API: POST /suggestions** | < 5s | Backend logs |
-| **API: POST /variants** | < 5s | Backend logs |
-| **Streaming: Time to first token** | < 2s | Frontend timing |
-| **Streaming: Total response** | < 5s | Frontend timing |
-
-### Monitoring (YOLO Mode)
-
-**Console logging only:**
-- Backend: Log all API requests (method, path, latency, status)
-- Frontend: Log state transitions (step changes, API calls)
-
-**Example Logger:**
-
-```typescript
-// backend/src/middleware/logger.ts
-export function requestLogger(req, res, next) {
-  const start = Date.now();
-  res.on('finish', () => {
-    const latency = Date.now() - start;
-    console.log(`[${new Date().toISOString()}] ${req.method} ${req.path} ${res.statusCode} ${latency}ms`);
-  });
-  next();
-}
-```
-
-### Error Tracking
-
-**YOLO Mode:** No Sentry or external error tracking.
-
-**Graceful Degradation:**
-- OpenAI API failures: Show user-friendly error ("Failed to generate suggestion. Try again?")
-- Network errors: Retry button
-- Data loading errors: Fallback message
-
----
-
-## Security Considerations
-
-### API Security
-
-**YOLO Mode (Internal Tool):**
-- No authentication required
-- No rate limiting
-- CORS enabled for `localhost:5173`
-
-**Minimal Security Measures:**
-1. **Environment Variables:** Store `OPENAI_API_KEY` in `.env` (never commit)
-2. **Input Validation:** Sanitize user messages before sending to OpenAI (prevent prompt injection)
-3. **Error Handling:** Don't expose stack traces to frontend
-
-**Post-MVP Security:**
-- Add API key authentication (simple Bearer token)
-- Rate limiting (express-rate-limit)
-- HTTPS only
-- Sanitize all user inputs (DOMPurify for frontend)
-
-### Prompt Injection Prevention
-
-**Risk:** User sends malicious message in brainstorm chat to manipulate AI behavior.
-
-**Mitigation:**
-```typescript
-function sanitizeUserMessage(message: string): string {
-  // Remove potential system prompt injections
-  return message
-    .replace(/system:/gi, '')
-    .replace(/assistant:/gi, '')
-    .slice(0, 500); // Limit length
-}
+│   │   ├── routes/             # API endpoints
+│   │   ├── services/           # Business logic
+│   │   ├── data/               # Mock data (assets.json)
+│   │   ├── utils/              # Helpers
+│   │   └── server.ts
+│   └── package.json
+├── types/                      # Shared TypeScript types
+│   └── models.ts
+├── docs/                       # Documentation
+│   ├── prd/                    # PRD documents
+│   ├── ux/                     # UX specifications
+│   └── architecture/           # Architecture docs
+└── package.json                # Root workspace config
 ```
 
 ---
 
 ## Development Workflow
 
-### Day 1: Sprint Start (2025-11-04 Evening)
+### Prerequisites
+- Node.js v20+
+- npm (comes with Node.js)
 
-**Parallel Tracks:**
+### Setup
+```bash
+npm install                     # Install all dependencies
+cd backend
+cp .env.example .env           # Add OpenAI API key
+```
 
-#### Track 1: Backend Setup (2-3 hours)
-1. Scaffold Express project with TypeScript
-2. Generate mock data (1000 headlines)
-3. Implement GET /headlines endpoint
-4. Set up OpenAI client
-5. Implement POST /suggestions endpoint
-6. Test all endpoints with Postman/curl
+### Development
+```bash
+# Terminal 1: Frontend
+cd frontend
+npm run dev                    # http://localhost:5173
 
-#### Track 2: Frontend Setup (2-3 hours)
-1. Scaffold React + Vite + TypeScript project
-2. Install shadcn/ui + Tailwind CSS
-3. Set up React Context (AppContext)
-4. Build LowPerformersTable component
-5. Test data fetching and display
-
-### Day 2: Sprint Main Build (2025-11-05 Morning)
-
-**Epic 2: Backend API** (4-5 hours)
-- Implement POST /variants endpoint
-- Implement POST /brainstorm (SSE streaming)
-- Refine prompts (test with sample headlines)
-
-**Epic 3 & 4: Frontend Components & Flow** (6-8 hours)
-- Build ReplacementPanel component
-- Wire up Path A (Apply) and Path B (Test)
-- Build ConfirmationModal
-- Implement multi-step flow navigation
-
-**Epic 5: LLM Integration** (2-3 hours)
-- Prompt engineering for all 3 endpoints
-- Test with diverse headlines
-- Optimize for quality and latency
-
-**Epic 6: Brainstorm Feature** (3-4 hours)
-- Build BrainstormChat component
-- Implement SSE client (EventSource or fetch streaming)
-- Wire up Path D integration
-- Test multi-turn conversation
-
-### Day 2: Sprint Finish (2025-11-05 Afternoon)
-
-**Integration Testing** (2-3 hours)
-- Manually test all 5 user flows (Paths A, B, C, D, back navigation)
-- Fix bugs
-- Polish UI (loading states, error messages)
-
-**Demo Prep** (1 hour)
-- Prepare demo script
-- Ensure data is realistic
-- Clean up console logs
+# Terminal 2: Backend
+cd backend
+npm start                      # http://localhost:3001
+```
 
 ---
 
-## Appendix: Additional Architecture Documents
+## Testing Strategy
 
-For detailed specifications, see:
+**MVP Approach**: **YOLO Mode** (no automated tests)
 
-- **[API Specs](./architecture/api-specs.md)** - Full request/response contracts
-- **[Component Hierarchy](./architecture/component-hierarchy.md)** - React component tree with props
-- **[State Management](./architecture/state-management.md)** - Context API patterns and data flow
-- **[Streaming Implementation](./architecture/streaming-implementation.md)** - SSE setup for Path D
+**Rationale**: Speed to demo prioritized. Manual testing checklist validates functionality.
+
+**Manual Testing Checklist**:
+- Screen 1: Assets load, filters work, sorting works, pagination works, selection works
+- Screen 2A: Suggestions display, sorted by metric, de-duplicated, delete works, approval works
+- Screen 2B: Variants generate (3 types), cards display, selection works, approval works
+- API: All endpoints return expected responses
+- Error handling: API failures show user-friendly errors
+
+**Post-MVP**: Vitest (frontend), Jest (backend), Playwright (E2E) - see `docs/future-additions.md` #15
 
 ---
 
-**End of Architecture Document**
+## Coding Standards
 
-**Status:** ✅ Ready for Engineering Implementation
-**Next Steps:** Share with engineering team, begin Epic 1 (Mock Data) and Epic 2 (Backend API) in parallel
+### Critical Rules
+
+- **Type Sharing**: Define types in `types/models.ts`, import everywhere
+- **API Error Handling**: Use standard error handler middleware
+- **Environment Variables**: Access via config objects only
+- **State Updates**: Never mutate Context state directly
+- **Service Layer**: Routes delegate to services
+- **Mock Data Access**: Use MockDataStore functions only
+- **No Hardcoded URLs**: Use env vars for API URLs
+- **Async/Await**: Use async/await, not .then()/.catch()
+
+### Naming Conventions
+
+| Element | Convention | Example |
+|---------|-----------|---------|
+| Components | PascalCase | `BalanceSheetTable.tsx` |
+| Hooks | camelCase with 'use' | `useAssets.ts` |
+| Services | kebab-case.service.ts | `suggestions.service.ts` |
+| Types | PascalCase | `Asset`, `Variant` |
 
 ---
 
-*Generated by Winston the Architect for Marin Software Ad Copy Optimization Tool*
-*Launch Target: 2025-11-05*
+## Security and Performance
+
+### Security (MVP)
+- XSS: React auto-escapes (built-in)
+- CORS: Whitelist localhost:5173
+- API Key: Backend .env only (gitignored)
+- Auth: None (post-MVP)
+
+### Performance
+- Frontend: <500KB bundle, code-split modals
+- Backend: <2s assets load, <10s variant generation
+- Caching: Context API in-memory (no Redis for MVP)
+
+---
+
+## Monitoring
+
+**MVP**: Console logging only
+
+**Post-MVP**: Sentry (errors), DataDog (APM), Lighthouse CI (performance) - see `docs/future-additions.md` #13
+
+---
+
+## Key Architecture Decisions
+
+### Critical Scope
+
+1. **Recommendations Engine MOCKED**: Pure data-driven sorting (no LLM semantic matching until Epic 8)
+2. **Variants Generation CORE MVP**: Full OpenAI integration with 3 variant types
+3. **Testing YOLO**: Manual testing only (automated tests post-MVP)
+
+### Patterns
+
+- Client-Server with REST APIs
+- Context API for state
+- Service Layer Pattern
+- Mock Data In-Memory
+- No Authentication
+- Local Dev Only
+
+### Technology
+
+- React 19 + Express 5
+- Tailwind CSS v4
+- OpenAI SDK v6
+- TypeScript 5.9
+- Vite 7
+- shadcn/ui
+
+---
+
+## Next Steps
+
+Implementation follows PRD epic sequence:
+
+**Epic 1**: Remove categorization (FIRST - unblocks parallel dev)
+**Epic 2**: Fix bugs
+**Epic 3**: Generate 2,000 mock assets
+**Epic 4**: Build balance sheet UI
+**Epic 5**: Build replace losers (MOCKED suggestions)
+**Epic 6**: Build generate variants (CORE MVP)
+**Epic 7**: Build approval actions
+**Epic 8**: Stretch goals (LLM semantic matching)
+
+**Key References**:
+- PRD: `docs/prd/` (15 documents)
+- UX: `docs/ux/frontend-specification.md`
+- Future: `docs/future-additions.md`
