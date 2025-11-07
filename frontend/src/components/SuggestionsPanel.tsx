@@ -22,7 +22,7 @@ export default function SuggestionsPanel({
   onDone,
 }: SuggestionsPanelProps) {
   return (
-    <div className="flex flex-col h-full border rounded-lg bg-white shadow-sm">
+    <div className="flex flex-col h-full">
       <div className="p-4 border-b">
         <h2 className="text-lg font-semibold">Replacement Suggestions</h2>
       </div>

@@ -97,21 +97,27 @@ export default function ReplacementPanel({
           <DateRangePicker />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-[calc(100vh-12rem)]">
-          <SelectedHeadlinesPanel
-            headlines={selectedHeadlines}
-            onBack={onBack}
-          />
+        <div className="flex w-full border border-gray-300 rounded-lg overflow-hidden bg-white h-[calc(100vh-12rem)]">
+          <div className="flex-1">
+            <SelectedHeadlinesPanel
+              headlines={selectedHeadlines}
+              onBack={onBack}
+            />
+          </div>
 
-          <SuggestionsPanel
-            headlines={selectedHeadlines}
-            suggestions={suggestions}
-            loadingSuggestions={loadingSuggestions}
-            onApply={onApply}
-            onCreateTest={onCreateTest}
-            onGenerateVariants={onGenerateVariants}
-            onDone={onDone}
-          />
+          <div className="w-0.5 bg-gray-600"></div>
+
+          <div className="flex-1">
+            <SuggestionsPanel
+              headlines={selectedHeadlines}
+              suggestions={suggestions}
+              loadingSuggestions={loadingSuggestions}
+              onApply={onApply}
+              onCreateTest={onCreateTest}
+              onGenerateVariants={onGenerateVariants}
+              onDone={onDone}
+            />
+          </div>
         </div>
       </div>
     </div>

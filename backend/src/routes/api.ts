@@ -384,10 +384,6 @@ router.post('/generate-variants', async (req: Request, res: Response) => {
     // Call variants service to generate variants
     const variantsMap = await generateAssetVariants(assetIds, count);
 
-    // Convert Map to plain object for JSON response
-    const response: Record<number, any[]> = {};
-    result.forEach((variants, assetId) => {
-      response[assetId] = variants;
     // Get all headlines to build originals map
     const headlines = getHeadlines();
     const originalsMap = new Map<string, string>();

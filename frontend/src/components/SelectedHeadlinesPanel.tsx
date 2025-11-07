@@ -8,7 +8,7 @@ interface SelectedHeadlinesPanelProps {
 
 export default function SelectedHeadlinesPanel({ headlines, onBack }: SelectedHeadlinesPanelProps) {
   return (
-    <div className="flex flex-col h-full border rounded-lg bg-white shadow-sm">
+    <div className="flex flex-col h-full">
       <div className="p-4 border-b">
         <h2 className="text-lg font-semibold">Selected Headlines ({headlines.length})</h2>
       </div>
