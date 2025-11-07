@@ -2,17 +2,10 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import SelectedHeadlinesPanel from "./SelectedHeadlinesPanel";
 import SuggestionsPanel from "./SuggestionsPanel";
 import ActionButtons from "./ActionButtons";
-import type { HeadlineData, OptimizationMetric } from "@/types";
-import { DateRangePicker, LoadingSpinner } from "@/components/shared";
+import type { HeadlineData } from "@/types";
+import { DateRangePicker } from "@/components/shared";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useAppContext } from "@/contexts/AppContext";
 import { AdVariationModal } from "@/components/approval/AdVariationModal";
 
@@ -41,8 +34,6 @@ export default function ReplacementPanel({
 
   // Track selection state from SelectedHeadlinesPanel
   const [selectedRows, setSelectedRows] = useState<Set<number>>(new Set());
-  const [isLoadingMetricChange, setIsLoadingMetricChange] = useState(false);
-  const [isMetricDropdownOpen, setIsMetricDropdownOpen] = useState(false);
   const [showAdVariationModal, setShowAdVariationModal] = useState(false);
 
   // Pagination state
@@ -83,96 +74,6 @@ export default function ReplacementPanel({
     // Story 9.6: Open Ad Variation Modal
     setShowAdVariationModal(true);
   };
-
-  // Story 9.3: Handle optimization metric change - re-fetch suggestions
-  const handleMetricChange = async (newMetric: OptimizationMetric) => {
-    if (newMetric === state.selectedMetric) return;
-
-    console.log(
-      `🔄 Metric changed from ${state.selectedMetric} to ${newMetric}`
-    );
-
-    // Close the dropdown
-    setIsMetricDropdownOpen(false);
-
-    // Reset pagination to first page when metric changes
-    setCurrentPage(1);
-
-    // Update selected metric in context
-    actions.setSelectedMetric(newMetric);
-
-    // Re-fetch suggestions with new metric
-    setIsLoadingMetricChange(true);
-    try {
-      const response = await fetch("/api/suggestions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          assetIds: state.selectedAssetIds.map((id) => id.toString()),
-          optimizationMetric: newMetric,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-
-      const data = await response.json();
-
-      // Transform API response array to Record<number, SuggestionData>
-      // API returns array of { assetId, suggestion, metrics } - convert to Record<number, SuggestionData>
-      const suggestionsMap: Record<number, import("@/types").SuggestionData> =
-        {};
-      if (Array.isArray(data)) {
-        data.forEach(
-          (item: {
-            assetId: string;
-            suggestion: string;
-            metrics: {
-              impressions: number;
-              clicks: number;
-              ctr: number;
-              conversions: number;
-              cvr: number;
-              revenue: number;
-              roas: number;
-            } | null;
-          }) => {
-            const assetId = parseInt(item.assetId, 10);
-            suggestionsMap[assetId] = {
-              text: item.suggestion,
-              metrics: item.metrics,
-            };
-          }
-        );
-      }
-
-      console.log(
-        `✅ Fetched ${
-          Object.keys(suggestionsMap).length
-        } new suggestions for ${newMetric}`
-      );
-
-      // Update suggestions in context
-      actions.setBulkSuggestions(suggestionsMap);
-    } catch (error) {
-      console.error("❌ Failed to fetch suggestions for metric change:", error);
-    } finally {
-      setIsLoadingMetricChange(false);
-    }
-  };
-
-  // Story 9.3: Bulk suggestions are now fetched via Story 9.1 flow (metric modal → API call)
-  // Removed redundant individual suggestion fetching useEffect
-
-  // Available optimization metrics (from Story 5.1 / types/index.ts)
-  const optimizationMetrics: OptimizationMetric[] = [
-    "CTR",
-    "CVR",
-    "ROAS",
-    "Conversions",
-    "Revenue",
-  ];
 
   // Story 9.3: Edge case handling - redirect if no assets selected
   useEffect(() => {
@@ -216,11 +117,6 @@ export default function ReplacementPanel({
 
   return (
     <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden">
-      {/* Loading Overlay */}
-      {isLoadingMetricChange && (
-        <LoadingSpinner fullScreen message="loading" size="lg" />
-      )}
-
       {/* Header */}
       <div className="bg-white border-b border-gray-200 px-6 py-4 shrink-0">
         <div className="flex justify-between items-start">
@@ -238,40 +134,8 @@ export default function ReplacementPanel({
             </div>
           </div>
 
-          {/* Story 9.3: Optimization Metric Dropdown + Date Range */}
-          <div className="flex items-center gap-4">
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-gray-700">
-                Optimize For
-              </label>
-              <Select
-                value={state.selectedMetric || undefined}
-                onValueChange={(value: string) =>
-                  handleMetricChange(value as OptimizationMetric)
-                }
-                disabled={isLoadingMetricChange}
-                open={isMetricDropdownOpen}
-                onOpenChange={setIsMetricDropdownOpen}
-              >
-                <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder="Select metric" />
-                </SelectTrigger>
-                <SelectContent className="bg-white">
-                  {optimizationMetrics.map((metric) => (
-                    <SelectItem key={metric} value={metric}>
-                      {metric}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {isLoadingMetricChange && (
-                <span className="text-xs text-gray-500">
-                  Updating suggestions...
-                </span>
-              )}
-            </div>
-            <DateRangePicker />
-          </div>
+          {/* Date Range Picker */}
+          <DateRangePicker />
         </div>
       </div>
 
@@ -301,8 +165,6 @@ export default function ReplacementPanel({
             <SelectedHeadlinesPanel
               headlines={paginatedHeadlines}
               onBack={onBack}
-              selectedRows={selectedRows}
-              onSelectRow={setSelectedRows}
               sortColumn={sortColumn}
               sortDirection={sortDirection}
               onSortChange={(column, direction) => {
@@ -327,6 +189,8 @@ export default function ReplacementPanel({
               onDone={onDone}
               sortColumn={sortColumn}
               sortDirection={sortDirection}
+              selectedRows={selectedRows}
+              onSelectRow={setSelectedRows}
             />
           </div>
         </div>

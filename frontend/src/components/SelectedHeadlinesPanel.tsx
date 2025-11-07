@@ -7,7 +7,6 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table";
-import { Checkbox } from "@/components/ui/checkbox";
 import type { HeadlineData } from "@/types";
 
 type SortDirection = "asc" | "desc";
@@ -15,8 +14,6 @@ type SortDirection = "asc" | "desc";
 interface SelectedHeadlinesPanelProps {
   headlines: HeadlineData[];
   onBack: () => void;
-  onSelectRow?: (selectedIds: Set<number>) => void;
-  selectedRows?: Set<number>;
   sortColumn?: keyof HeadlineData;
   sortDirection?: SortDirection;
   onSortChange?: (column: keyof HeadlineData, direction: SortDirection) => void;
@@ -25,18 +22,10 @@ interface SelectedHeadlinesPanelProps {
 export default function SelectedHeadlinesPanel({
   headlines,
   onBack: _onBack,
-  onSelectRow,
-  selectedRows: externalSelectedRows,
   sortColumn: externalSortColumn,
   sortDirection: externalSortDirection,
   onSortChange,
 }: SelectedHeadlinesPanelProps) {
-  // Selection state (internal if not controlled by parent)
-  const [internalSelectedRows, setInternalSelectedRows] = useState<Set<number>>(
-    new Set()
-  );
-  const selectedRows = externalSelectedRows ?? internalSelectedRows;
-
   // Sort state (internal if not controlled by parent)
   const [internalSortColumn, setInternalSortColumn] =
     useState<keyof HeadlineData>("impressions");
@@ -159,36 +148,6 @@ export default function SelectedHeadlinesPanel({
     return { ctr, cvr, cpc, cpa, roas };
   }, [totals]);
 
-  // Selection handlers
-  const handleSelectRow = (assetId: number) => {
-    const newSelected = new Set(selectedRows);
-    if (newSelected.has(assetId)) {
-      newSelected.delete(assetId);
-    } else {
-      newSelected.add(assetId);
-    }
-
-    if (!externalSelectedRows) {
-      setInternalSelectedRows(newSelected);
-    }
-    if (onSelectRow) {
-      onSelectRow(newSelected);
-    }
-  };
-
-  const handleSelectAll = (checked: boolean) => {
-    const newSelected = checked
-      ? new Set(headlines.map((h) => h.id))
-      : new Set<number>();
-
-    if (!externalSelectedRows) {
-      setInternalSelectedRows(newSelected);
-    }
-    if (onSelectRow) {
-      onSelectRow(newSelected);
-    }
-  };
-
   // Column definitions - MUST match right panel structure (minus # Ads)
   const columns: Array<{
     key: keyof HeadlineData | "campaign";
@@ -215,28 +174,6 @@ export default function SelectedHeadlinesPanel({
       <Table className="w-full border-collapse" style={{ minWidth: "1400px" }}>
         <TableHeader>
           <TableRow className="sticky top-0 bg-white z-30 border-b-2 border-gray-300">
-            {/* Checkbox column - sticky */}
-            <TableHead
-              className="whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 text-center sticky left-0 z-50 bg-white border-b-2 border-gray-300 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
-              style={{ minWidth: "60px", width: "60px" }}
-            >
-              <div className="flex items-center justify-center">
-                <Checkbox
-                  checked={
-                    headlines.length > 0 &&
-                    selectedRows.size === headlines.length
-                  }
-                  indeterminate={
-                    selectedRows.size > 0 &&
-                    selectedRows.size < headlines.length
-                  }
-                  onCheckedChange={handleSelectAll}
-                  aria-label="Select all"
-                />
-              </div>
-            </TableHead>
-
-            {/* Data columns */}
             {columns.map((column, index) => {
               const isSortable = column.key !== "campaign";
               return (
@@ -250,7 +187,7 @@ export default function SelectedHeadlinesPanel({
                       : "text-left"
                   } ${
                     index === 0
-                      ? "sticky left-[60px] z-40 bg-white border-b-2 border-gray-300 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
+                      ? "sticky left-0 z-40 bg-white border-b-2 border-gray-300 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
                       : "bg-white border-r border-gray-300"
                   } ${isSortable ? "cursor-pointer hover:bg-gray-50" : ""}`}
                   style={
@@ -291,7 +228,7 @@ export default function SelectedHeadlinesPanel({
           {sortedHeadlines.length === 0 ? (
             <TableRow>
               <TableCell
-                colSpan={columns.length + 1}
+                colSpan={columns.length}
                 className="text-center py-8 text-gray-500"
               >
                 No headlines selected
@@ -305,21 +242,6 @@ export default function SelectedHeadlinesPanel({
                   key={headline.id}
                   className="hover:bg-gray-50 group bg-white border-b border-gray-100 transition-colors"
                 >
-                  {/* Checkbox cell - sticky */}
-                  <TableCell
-                    className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 text-center sticky left-0 z-20 bg-white group-hover:bg-gray-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
-                    style={{ minWidth: "60px", width: "60px" }}
-                  >
-                    <div className="flex items-center justify-center">
-                      <Checkbox
-                        checked={selectedRows.has(headline.id)}
-                        onCheckedChange={() => handleSelectRow(headline.id)}
-                        aria-label={`Select headline ${headline.id}`}
-                      />
-                    </div>
-                  </TableCell>
-
-                  {/* Data cells */}
                   {columns.map((column, index) => {
                     // Regular data columns (campaign now included in HeadlineData)
                     const key = column.key as keyof HeadlineData;
@@ -334,7 +256,7 @@ export default function SelectedHeadlinesPanel({
                             : "text-left"
                         } ${
                           index === 0
-                            ? "sticky left-[60px] z-10 bg-white group-hover:bg-gray-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
+                            ? "sticky left-0 z-10 bg-white group-hover:bg-gray-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
                             : "bg-white group-hover:bg-gray-50 border-r border-gray-300"
                         }`}
                         style={
