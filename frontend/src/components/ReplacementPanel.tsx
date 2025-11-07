@@ -143,13 +143,13 @@ export default function ReplacementPanel({
       <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
         {/* Panel Headers - Fixed */}
         <div className="flex shrink-0 bg-white border-b border-gray-200">
-          <div className="w-[50vw] border-r border-gray-200 px-10 py-3">
-            <h2 className="text-sm font-medium text-gray-900">
+          <div className="w-[50vw] border-r border-gray-200 px-6 py-3">
+            <h2 className="text-sm font-medium text-gray-900 text-left">
               Current Headlines ({selectedHeadlines.length} total)
             </h2>
           </div>
-          <div className="w-[50vw] px-10 py-3">
-            <h2 className="text-sm font-medium text-gray-900">
+          <div className="w-[50vw] px-6 py-3">
+            <h2 className="text-sm font-medium text-gray-900 text-left">
               Suggested Replacements
             </h2>
           </div>

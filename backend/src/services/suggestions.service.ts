@@ -19,6 +19,56 @@ import { deduplicateSuggestions } from '../utils/deduplicate.js';
 let aggregatedAssetsCache: AggregatedAsset[] | null = null;
 
 /**
+ * Metric threshold configuration
+ * Defines minimum quality thresholds for each optimization metric
+ */
+interface MetricThresholds {
+  ctr?: number;      // CTR threshold (percentage, e.g., 3.0 = 3%)
+  roas?: number;     // ROAS threshold (ratio, e.g., 2.0 = 2x return)
+  cvr?: number;      // CVR threshold (percentage, e.g., 1.0 = 1%)
+  cpc?: number;      // CPC threshold (dollars, e.g., 2.0 = $2.00 max)
+  cpa?: number;      // CPA threshold (dollars, e.g., 50.0 = $50.00 max)
+  impressions?: number;  // Minimum impressions
+  clicks?: number;       // Minimum clicks (sample size)
+  conversions?: number;  // Minimum conversions
+  revenue?: number;      // Minimum revenue
+}
+
+/**
+ * Get default threshold values based on optimization metric
+ *
+ * @param metric - The optimization metric to get thresholds for
+ * @returns Default threshold configuration for the metric
+ */
+function getDefaultThresholds(metric: OptimizationMetric): MetricThresholds {
+  const minSampleSize = parseInt(process.env.MIN_SAMPLE_SIZE || '100', 10);
+
+  // Base thresholds that apply to all metrics
+  const baseThresholds: MetricThresholds = {
+    clicks: minSampleSize,  // Minimum sample size for statistical validity
+  };
+
+  // Metric-specific thresholds
+  const metricThresholds: Record<OptimizationMetric, MetricThresholds> = {
+    'CTR': { ctr: 3.0 },           // >= 3% CTR
+    'ROAS': { roas: 2.0 },         // >= 2x ROAS
+    'CVR': { cvr: 1.0 },           // >= 1% CVR
+    'CPC': { cpc: 2.0 },           // <= $2.00 CPC (lower is better)
+    'CPA': { cpa: 50.0 },          // <= $50.00 CPA (lower is better)
+    'Impressions': { impressions: 1000 },  // >= 1000 impressions
+    'Clicks': { clicks: Math.max(minSampleSize, 100) },  // >= sample size
+    'Conversions': { conversions: 10 },    // >= 10 conversions
+    'Revenue': { revenue: 100.0 },         // >= $100 revenue
+    'Spend': {},  // No additional thresholds for spend metric
+  };
+
+  return {
+    ...baseThresholds,
+    ...metricThresholds[metric],
+  };
+}
+
+/**
  * Generate aggregated assets from loaded assets data
  * Groups assets by assetTextId and aggregates metrics across all ads
  * Uses in-memory cache after first computation
@@ -95,6 +145,64 @@ function generateAggregatedAssets(): AggregatedAsset[] {
 }
 
 /**
+ * Filter aggregated assets by metric thresholds
+ *
+ * @param assets - Array of aggregated assets
+ * @param metric - Optimization metric being used
+ * @param thresholds - Threshold configuration to apply
+ * @returns Filtered array of assets meeting quality thresholds
+ */
+function filterByThresholds(
+  assets: AggregatedAsset[],
+  metric: OptimizationMetric,
+  thresholds: MetricThresholds
+): AggregatedAsset[] {
+  // Determine which metrics have "lower is better" semantics
+  const isLowerBetter = metric === 'CPC' || metric === 'CPA' || metric === 'Spend';
+
+  return assets.filter(asset => {
+    // Apply minimum sample size filter (clicks)
+    if (thresholds.clicks && asset.clicks < thresholds.clicks) {
+      return false;
+    }
+
+    // Apply metric-specific thresholds
+    if (thresholds.ctr !== undefined && asset.ctr < thresholds.ctr) {
+      return false;
+    }
+    if (thresholds.roas !== undefined && asset.roas < thresholds.roas) {
+      return false;
+    }
+    if (thresholds.cvr !== undefined && asset.cvr < thresholds.cvr) {
+      return false;
+    }
+    if (thresholds.impressions !== undefined && asset.impressions < thresholds.impressions) {
+      return false;
+    }
+    if (thresholds.conversions !== undefined && asset.conversions < thresholds.conversions) {
+      return false;
+    }
+    if (thresholds.revenue !== undefined && asset.revenue < thresholds.revenue) {
+      return false;
+    }
+
+    // For "lower is better" metrics (CPC, CPA), filter out assets above threshold
+    if (thresholds.cpc !== undefined) {
+      if (asset.cpc > thresholds.cpc) {
+        return false;
+      }
+    }
+    if (thresholds.cpa !== undefined) {
+      if (asset.cpa > thresholds.cpa) {
+        return false;
+      }
+    }
+
+    return true;
+  });
+}
+
+/**
  * Sort aggregated assets by optimization metric
  *
  * @param assets - Array of aggregated assets
@@ -157,10 +265,42 @@ export async function getSuggestions(
   limit: number = 10
 ): Promise<SuggestionsResponse> {
   const startTime = Date.now();
+  const filterFirstEnabled = process.env.FILTER_FIRST_ENABLED === 'true';
+  const candidateLimit = parseInt(process.env.CANDIDATE_LIMIT || '100', 10);
 
-  // Generate and sort aggregated assets
+  // Generate aggregated assets
   const aggregatedAssets = generateAggregatedAssets();
-  const sortedAssets = sortByMetric(aggregatedAssets, optimizationMetric);
+  const candidateCountBefore = aggregatedAssets.length;
+
+  let sortedAssets: AggregatedAsset[];
+  let filterTime = 0;
+  let candidateCountAfter = candidateCountBefore;
+
+  if (filterFirstEnabled) {
+    // ===== NEW: FILTER-FIRST PATTERN =====
+    const filterStartTime = Date.now();
+
+    // Step 1: Apply metric threshold filtering BEFORE sorting
+    const thresholds = getDefaultThresholds(optimizationMetric);
+    const filteredAssets = filterByThresholds(aggregatedAssets, optimizationMetric, thresholds);
+
+    // Step 2: Sort filtered assets by optimization metric
+    const sorted = sortByMetric(filteredAssets, optimizationMetric);
+
+    // Step 3: Limit to top N candidates before any AI scoring
+    sortedAssets = sorted.slice(0, candidateLimit);
+
+    filterTime = Date.now() - filterStartTime;
+    candidateCountAfter = sortedAssets.length;
+
+    console.log(
+      `🔍 Filter-first: ${candidateCountBefore} → ${candidateCountAfter} candidates ` +
+      `(filtered in ${filterTime}ms, limit=${candidateLimit})`
+    );
+  } else {
+    // ===== LEGACY PATH: Sort all assets without filtering =====
+    sortedAssets = sortByMetric(aggregatedAssets, optimizationMetric);
+  }
 
   // Fetch ad context for de-duplication
   const adContext = await getAdContext(adId);
@@ -179,7 +319,7 @@ export async function getSuggestions(
   // Limit to requested number of suggestions
   const suggestions = deduplicated.slice(0, limit);
 
-  const duration = Date.now() - startTime;
+  const totalTime = Date.now() - startTime;
 
   // Handle edge case: no valid suggestions available
   if (suggestions.length === 0) {
@@ -190,10 +330,21 @@ export async function getSuggestions(
     };
   }
 
-  console.log(
-    `✓ Generated ${suggestions.length} suggestions for adId=${adId} ` +
-    `(metric=${optimizationMetric}, ${duration}ms, deduplicated ${sortedAssets.length - deduplicated.length} assets)`
-  );
+  // Logging with timing metrics
+  if (filterFirstEnabled) {
+    console.log(
+      `✓ Generated ${suggestions.length} suggestions for adId=${adId} ` +
+      `(metric=${optimizationMetric}, filter_time=${filterTime}ms, total_time=${totalTime}ms, ` +
+      `before_filter=${candidateCountBefore}, after_filter=${candidateCountAfter}, ` +
+      `deduplicated=${sortedAssets.length - deduplicated.length})`
+    );
+  } else {
+    console.log(
+      `✓ Generated ${suggestions.length} suggestions for adId=${adId} ` +
+      `(metric=${optimizationMetric}, total_time=${totalTime}ms, ` +
+      `deduplicated=${sortedAssets.length - deduplicated.length})`
+    );
+  }
 
   return {
     suggestions

@@ -33,21 +33,29 @@ export default function ActionButtons({
       {/* Buttons on the right */}
       <div className="flex gap-4">
         <Button
-          variant="outline"
-          onClick={onApplyReplacements}
+          size="lg"
+          onClick={onStartABTest}
           disabled={selectedCount === 0}
-          className="bg-white hover:bg-gray-50 border border-gray-400 h-11 px-6 py-2.5"
+          className={
+            selectedCount === 0
+              ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
+              : "bg-blue-400 hover:bg-blue-500 text-white text-base px-8 py-3"
+          }
         >
-          Apply
+          A/B Test
         </Button>
 
         <Button
-          variant="default"
-          onClick={onStartABTest}
+          size="lg"
+          onClick={onApplyReplacements}
           disabled={selectedCount === 0}
-          className="h-11 px-6 py-2.5"
+          className={
+            selectedCount === 0
+              ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
+              : "bg-blue-600 hover:bg-blue-700 text-white text-base px-8 py-3"
+          }
         >
-          A/B Test
+          Apply
         </Button>
       </div>
     </div>

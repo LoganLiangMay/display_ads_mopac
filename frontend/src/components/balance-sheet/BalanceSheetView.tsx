@@ -267,7 +267,7 @@ export function BalanceSheetView() {
               className={
                 selectedAssetIds.length === 0
                   ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
-                  : "bg-green-600 hover:bg-green-700 text-white text-base px-8 py-3"
+                  : "bg-blue-600 hover:bg-blue-700 text-white text-base px-8 py-3"
               }
             >
               AI Variants

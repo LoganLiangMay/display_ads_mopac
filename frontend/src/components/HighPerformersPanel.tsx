@@ -173,8 +173,7 @@ export default function HighPerformersPanel({
                 Replace with AI-Generated Variants
               </h1>
               <p className="text-sm text-gray-600 mt-1">
-                {selectedHeadlines.length} high-performing asset
-                {selectedHeadlines.length !== 1 ? "s" : ""} selected
+                Review and apply ai-generated variants as replacements
               </p>
             </div>
           </div>
@@ -188,13 +187,13 @@ export default function HighPerformersPanel({
       <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
         {/* Panel Headers - Fixed */}
         <div className="flex shrink-0 bg-white border-b border-gray-200">
-          <div className="w-[50vw] border-r border-gray-200 px-10 py-3">
-            <h2 className="text-sm font-medium text-gray-900 uppercase tracking-wide">
+          <div className="w-[50vw] border-r border-gray-200 px-6 py-3">
+            <h2 className="text-sm font-medium text-gray-900 uppercase tracking-wide text-left">
               Current Asset Text
             </h2>
           </div>
-          <div className="w-[50vw] px-10 py-3">
-            <h2 className="text-sm font-medium text-gray-900 uppercase tracking-wide">
+          <div className="w-[50vw] px-6 py-3">
+            <h2 className="text-sm font-medium text-gray-900 uppercase tracking-wide text-left">
               Generated Variants
             </h2>
           </div>
@@ -234,7 +233,7 @@ export default function HighPerformersPanel({
         </div>
       </div>
 
-      {/* Action Button Bar - Only Create A/B Tests */}
+      {/* Action Button Bar - A/B Tests and Apply */}
       <div className="flex justify-between items-center w-full px-8 py-4 bg-white border-t border-gray-300 shrink-0">
         {/* Left: Pagination controls (if applicable) */}
         {totalPages > 1 ? (
@@ -269,14 +268,31 @@ export default function HighPerformersPanel({
           <div />
         )}
 
-        {/* Right: Create A/B Tests button */}
+        {/* Right: A/B Tests and Apply buttons */}
         <div className="flex gap-4">
           <Button
+            size="lg"
             onClick={handleCreateABTests}
             disabled={selectedVariants.size === 0}
-            size="lg"
+            className={
+              selectedVariants.size === 0
+                ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
+                : "bg-blue-400 hover:bg-blue-500 text-white text-base px-8 py-3"
+            }
           >
-            Create A/B Tests ({selectedVariants.size})
+            A/B Test ({selectedVariants.size})
+          </Button>
+          <Button
+            size="lg"
+            onClick={() => console.log("Apply clicked")}
+            disabled={selectedVariants.size === 0}
+            className={
+              selectedVariants.size === 0
+                ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
+                : "bg-blue-600 hover:bg-blue-700 text-white text-base px-8 py-3"
+            }
+          >
+            Apply
           </Button>
         </div>
       </div>
