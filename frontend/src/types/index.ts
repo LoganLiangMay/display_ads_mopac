@@ -120,9 +120,8 @@ export interface AppState {
   // Variants (Path C)
   variants: Record<string, string[]>;
 
-  // Brainstorm (Path D)
+  // Conversation history
   conversationHistory: Message[];
-  brainstormSuggestions: string[];
 
   // UI state
   isConfirmationModalOpen: boolean;
@@ -143,7 +142,6 @@ export interface AppActions {
   addMessage: (message: Message) => void;
   setLoadingSuggestion: (headlineId: string, loading: boolean) => void;
   addVariant: (headlineId: string, variant: string) => void;
-  setBrainstormSuggestions: (suggestions: string[]) => void;
   openConfirmationModal: (action: 'apply' | 'test', headlineId: string) => void;
   closeConfirmationModal: () => void;
   addFilter: (filter: Filter) => void;

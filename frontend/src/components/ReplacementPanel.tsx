@@ -11,7 +11,6 @@ interface ReplacementPanelProps {
   onApply: (headlineId: string, suggestion: string) => void;
   onCreateTest: (headlineId: string, suggestion: string) => void;
   onGenerateVariants: (headlineId: string) => void;
-  onBrainstorm: (headlineId: string) => void;
   onDone: () => void;
   setSuggestion: (headlineId: string, suggestion: string) => void;
   setLoadingSuggestion: (headlineId: string, loading: boolean) => void;
@@ -47,7 +46,6 @@ export default function ReplacementPanel({
   onApply,
   onCreateTest,
   onGenerateVariants,
-  onBrainstorm,
   onDone,
   setSuggestion,
   setLoadingSuggestion,
@@ -108,7 +106,6 @@ export default function ReplacementPanel({
             onApply={onApply}
             onCreateTest={onCreateTest}
             onGenerateVariants={onGenerateVariants}
-            onBrainstorm={onBrainstorm}
             onDone={onDone}
           />
         </div>

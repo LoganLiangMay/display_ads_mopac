@@ -31,7 +31,6 @@ type Action =
     }
   | { type: "ADD_MESSAGE"; payload: Message }
   | { type: "ADD_VARIANT"; payload: { headlineId: string; variant: string } }
-  | { type: "SET_BRAINSTORM_SUGGESTIONS"; payload: string[] }
   | {
       type: "OPEN_CONFIRMATION_MODAL";
       payload: { action: "apply" | "test"; headlineId: string };
@@ -75,7 +74,6 @@ const initialState: AppState = {
   loadingSuggestions: {},
   variants: {},
   conversationHistory: [],
-  brainstormSuggestions: [],
   isConfirmationModalOpen: false,
   confirmationAction: null,
   confirmationHeadline: null,
@@ -139,12 +137,6 @@ function appReducer(state: AppState, action: Action): AppState {
             action.payload.variant,
           ],
         },
-      };
-
-    case "SET_BRAINSTORM_SUGGESTIONS":
-      return {
-        ...state,
-        brainstormSuggestions: action.payload,
       };
 
     case "OPEN_CONFIRMATION_MODAL":
@@ -316,9 +308,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       addVariant: (headlineId, variant) =>
         dispatch({ type: "ADD_VARIANT", payload: { headlineId, variant } }),
-
-      setBrainstormSuggestions: (suggestions) =>
-        dispatch({ type: "SET_BRAINSTORM_SUGGESTIONS", payload: suggestions }),
 
       openConfirmationModal: (action, headlineId) =>
         dispatch({

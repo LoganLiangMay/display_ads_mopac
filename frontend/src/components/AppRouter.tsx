@@ -40,10 +40,6 @@ export default function AppRouter() {
             console.log("Generate variants for:", headlineId);
             // Future: Story 1.5
           }}
-          onBrainstorm={(headlineId) => {
-            console.log("Brainstorm for:", headlineId);
-            // Future: Story for AI brainstorm
-          }}
           onDone={() => actions.prevStep()}
           setSuggestion={actions.setSuggestion}
           setLoadingSuggestion={actions.setLoadingSuggestion}
