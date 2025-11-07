@@ -7,14 +7,14 @@ import {
   TableHead,
   TableCell,
 } from '@/components/ui/table';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Radio } from '@/components/ui/radio';
 import type { HeadlineData, Variant } from '@/types';
 
 interface VariantsPanelProps {
   headlines: HeadlineData[];
   variants: Variant[];
-  selectedVariants: Set<number>;
-  onSelectVariant: (selectedIds: Set<number>) => void;
+  selectedVariants: Map<number, number>; // originalAssetId -> variantId
+  onSelectVariant: (selectedIds: Map<number, number>) => void;
 }
 
 export default function VariantsPanel({
@@ -42,14 +42,19 @@ export default function VariantsPanel({
     return grouped;
   }, [variants]);
 
-  // Selection handlers
-  const handleSelectVariant = (variantId: number) => {
-    const newSelected = new Set(selectedVariants);
-    if (newSelected.has(variantId)) {
-      newSelected.delete(variantId);
+  // Selection handlers - only one variant per row (originalAssetId)
+  const handleSelectVariant = (variantId: number, originalAssetId: number) => {
+    const newSelected = new Map(selectedVariants);
+    const currentlySelected = newSelected.get(originalAssetId);
+
+    if (currentlySelected === variantId) {
+      // Clicking the same variant - deselect it
+      newSelected.delete(originalAssetId);
     } else {
-      newSelected.add(variantId);
+      // Select this variant (replaces any previous selection for this row)
+      newSelected.set(originalAssetId, variantId);
     }
+
     onSelectVariant(newSelected);
   };
 
@@ -114,9 +119,11 @@ export default function VariantsPanel({
                   >
                     {variant1 ? (
                       <div className="flex items-center gap-3">
-                        <Checkbox
-                          checked={selectedVariants.has(variant1.id)}
-                          onCheckedChange={() => handleSelectVariant(variant1.id)}
+                        <Radio
+                          name={`variant-row-${headline.id}`}
+                          value={`${variant1.id}`}
+                          checked={selectedVariants.get(headline.id) === variant1.id}
+                          onCheckedChange={() => handleSelectVariant(variant1.id, headline.id)}
                           aria-label={`Select variant ${variant1.id}`}
                         />
                         <div className="flex-1 min-w-0">
@@ -141,9 +148,11 @@ export default function VariantsPanel({
                   >
                     {variant2 && (
                       <div className="flex items-center gap-3">
-                        <Checkbox
-                          checked={selectedVariants.has(variant2.id)}
-                          onCheckedChange={() => handleSelectVariant(variant2.id)}
+                        <Radio
+                          name={`variant-row-${headline.id}`}
+                          value={`${variant2.id}`}
+                          checked={selectedVariants.get(headline.id) === variant2.id}
+                          onCheckedChange={() => handleSelectVariant(variant2.id, headline.id)}
                           aria-label={`Select variant ${variant2.id}`}
                         />
                         <div className="flex-1 min-w-0">
@@ -162,9 +171,11 @@ export default function VariantsPanel({
                   >
                     {variant3 && (
                       <div className="flex items-center gap-3">
-                        <Checkbox
-                          checked={selectedVariants.has(variant3.id)}
-                          onCheckedChange={() => handleSelectVariant(variant3.id)}
+                        <Radio
+                          name={`variant-row-${headline.id}`}
+                          value={`${variant3.id}`}
+                          checked={selectedVariants.get(headline.id) === variant3.id}
+                          onCheckedChange={() => handleSelectVariant(variant3.id, headline.id)}
                           aria-label={`Select variant ${variant3.id}`}
                         />
                         <div className="flex-1 min-w-0">

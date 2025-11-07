@@ -26,9 +26,9 @@ export default function HighPerformersPanel({
 }: HighPerformersPanelProps) {
   const { state, actions } = useAppContext();
 
-  // Track selection state for variants (variantId -> selected)
-  const [selectedVariants, setSelectedVariants] = useState<Set<number>>(
-    new Set()
+  // Track selection state for variants (originalAssetId -> variantId)
+  const [selectedVariants, setSelectedVariants] = useState<Map<number, number>>(
+    new Map()
   );
   const [isLoadingVariants, setIsLoadingVariants] = useState(false);
 
@@ -80,7 +80,7 @@ export default function HighPerformersPanel({
   const handleCreateABTests = () => {
     console.log("Create A/B Tests clicked", {
       selectedCount: selectedVariants.size,
-      selectedVariantIds: Array.from(selectedVariants),
+      selectedRows: Array.from(selectedVariants.entries()),
     });
     onCreateABTest();
   };
