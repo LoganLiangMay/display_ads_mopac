@@ -10,6 +10,8 @@ import {
 import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
 import type { HeadlineData, SuggestionData } from "@/types";
 
+type SortDirection = "asc" | "desc";
+
 interface SuggestionsPanelProps {
   headlines: HeadlineData[];
   suggestions: Record<number, SuggestionData>;
@@ -18,6 +20,8 @@ interface SuggestionsPanelProps {
   onCreateTest: (headlineId: number, suggestion: string) => void;
   onGenerateVariants: (headlineId: number) => void;
   onDone: () => void;
+  sortColumn?: keyof HeadlineData;
+  sortDirection?: SortDirection;
 }
 
 export default function SuggestionsPanel({
@@ -28,7 +32,33 @@ export default function SuggestionsPanel({
   onCreateTest: _onCreateTest,
   onGenerateVariants: _onGenerateVariants,
   onDone: _onDone,
+  sortColumn,
+  sortDirection,
 }: SuggestionsPanelProps) {
+  // Apply same sorting as left panel
+  const sortedHeadlines = useMemo(() => {
+    if (!sortColumn || !sortDirection) return headlines;
+
+    return [...headlines].sort((a, b) => {
+      const aValue = a[sortColumn];
+      const bValue = b[sortColumn];
+
+      if (aValue === null || aValue === undefined) return 1;
+      if (bValue === null || bValue === undefined) return -1;
+
+      if (typeof aValue === "string" && typeof bValue === "string") {
+        return sortDirection === "asc"
+          ? aValue.localeCompare(bValue)
+          : bValue.localeCompare(aValue);
+      }
+
+      if (typeof aValue === "number" && typeof bValue === "number") {
+        return sortDirection === "asc" ? aValue - bValue : bValue - aValue;
+      }
+
+      return 0;
+    });
+  }, [headlines, sortColumn, sortDirection]);
   // Format helper function (adapted from BalanceSheetTable)
   const formatValue = (
     value: HeadlineData[keyof HeadlineData],
@@ -72,7 +102,7 @@ export default function SuggestionsPanel({
 
   // Calculate totals for summary row (using suggestion metrics)
   const totals = useMemo(() => {
-    return headlines.reduce(
+    return sortedHeadlines.reduce(
       (acc, headline) => {
         const suggestionData = suggestions[headline.id];
         const suggestionMetrics = suggestionData?.metrics;
@@ -98,7 +128,7 @@ export default function SuggestionsPanel({
         adsAffected: 0,
       }
     );
-  }, [headlines, suggestions]);
+  }, [sortedHeadlines, suggestions]);
 
   // Calculate derived metrics for summary row
   const summaryMetrics = useMemo(() => {
@@ -169,7 +199,7 @@ export default function SuggestionsPanel({
           </TableHeader>
 
           <TableBody>
-            {headlines.length === 0 ? (
+            {sortedHeadlines.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={columns.length}
@@ -181,7 +211,7 @@ export default function SuggestionsPanel({
             ) : (
               <>
                 {/* Regular data rows */}
-                {headlines.map((headline) => {
+                {sortedHeadlines.map((headline) => {
                   const suggestionData = suggestions[headline.id];
                   const isLoading = loadingSuggestions[headline.id] || false;
                   const adsAffected = getAdsAffectedCount(headline.id);

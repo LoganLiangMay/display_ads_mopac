@@ -52,7 +52,14 @@ export function BalanceSheetView() {
   };
 
   const handleModalContinue = async (metric: OptimizationMetric) => {
+    // Close modal immediately so user sees the loading screen
+    setIsModalOpen(false);
     setIsLoadingSuggestions(true);
+
+    // Create AbortController for timeout
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 second timeout
+
     try {
       const response = await fetch("/api/suggestions", {
         method: "POST",
@@ -61,7 +68,10 @@ export function BalanceSheetView() {
           assetIds: selectedAssetIds.map((id) => id.toString()),
           optimizationMetric: metric,
         }),
+        signal: controller.signal,
       });
+
+      clearTimeout(timeoutId);
 
       if (!response.ok) {
         const errorText = await response.text();
@@ -105,8 +115,7 @@ export function BalanceSheetView() {
       }
       actions.setBulkSuggestions(suggestionsMap);
 
-      // Close modal and navigate to replacement panel
-      setIsModalOpen(false);
+      // Navigate to replacement panel
       actions.nextStep();
 
       toast.success("Suggestions generated", {
@@ -115,9 +124,19 @@ export function BalanceSheetView() {
         } replacement suggestions`,
       });
     } catch (error) {
+      clearTimeout(timeoutId);
       console.error("Error fetching suggestions:", error);
-      const errorMessage =
-        error instanceof Error ? error.message : "Failed to fetch suggestions";
+
+      let errorMessage = "Failed to fetch suggestions";
+      if (error instanceof Error) {
+        if (error.name === "AbortError") {
+          errorMessage =
+            "Request timed out. Processing may take longer for many assets. Please try with fewer selections or try again.";
+        } else {
+          errorMessage = error.message;
+        }
+      }
+
       toast.error("Error", {
         description: errorMessage,
       });
@@ -176,7 +195,9 @@ export function BalanceSheetView() {
       {isLoadingSuggestions && (
         <LoadingSpinner
           fullScreen
-          message="Generating suggestions..."
+          message={`Processing ${selectedAssetIds.length} asset${
+            selectedAssetIds.length !== 1 ? "s" : ""
+          }... This may take up to a minute.`}
           size="lg"
         />
       )}
@@ -213,7 +234,7 @@ export function BalanceSheetView() {
       </div>
 
       {/* Action Bar */}
-      <div className="px-6 py-4 flex-shrink-0">
+      <div className="px-6 py-4 flex-shrink-0 flex justify-between items-end">
         <Button
           onClick={handleDelete}
           disabled={selectedAssetIds.length === 0}
@@ -222,6 +243,37 @@ export function BalanceSheetView() {
           <Trash2 className="w-4 h-4 mr-2" />
           Delete Headlines
         </Button>
+
+        {/* Replace with buttons */}
+        <div className="flex flex-col items-center gap-2">
+          <div className="text-sm text-gray-600">Replace with</div>
+          <div className="flex items-center gap-4">
+            <Button
+              size="lg"
+              disabled={selectedAssetIds.length === 0}
+              onClick={() => handleMarkAsUnderPerformers(selectedAssetIds)}
+              className={
+                selectedAssetIds.length === 0
+                  ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
+                  : "bg-blue-600 hover:bg-blue-700 text-white text-base px-8 py-3"
+              }
+            >
+              Top Performers
+            </Button>
+            <Button
+              size="lg"
+              disabled={selectedAssetIds.length === 0}
+              onClick={() => handleIterateOverperformers(selectedAssetIds)}
+              className={
+                selectedAssetIds.length === 0
+                  ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
+                  : "bg-green-600 hover:bg-green-700 text-white text-base px-8 py-3"
+              }
+            >
+              AI Variants
+            </Button>
+          </div>
+        </div>
       </div>
 
       {/* Optimization Metric Modal */}

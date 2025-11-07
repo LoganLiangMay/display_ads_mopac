@@ -25,7 +25,9 @@ export default function HighPerformersPanel({
   const { state, actions } = useAppContext();
 
   // Track selection state for variants (variantId -> selected)
-  const [selectedVariants, setSelectedVariants] = useState<Set<number>>(new Set());
+  const [selectedVariants, setSelectedVariants] = useState<Set<number>>(
+    new Set()
+  );
   const [isLoadingVariants, setIsLoadingVariants] = useState(false);
 
   // Refs for scroll synchronization
@@ -71,18 +73,17 @@ export default function HighPerformersPanel({
 
       setIsLoadingVariants(true);
       try {
-        const assetIds = selectedHeadlines.map(h => h.id);
+        const assetIds = selectedHeadlines.map((h) => h.id);
         const variants = await generateVariants(assetIds);
 
         console.log(`✅ Generated ${variants.length} initial variants`);
         actions.setGeneratedVariants(variants);
-
-        toast.success("Variants generated", {
-          description: `Generated ${variants.length} variants for testing`,
-        });
       } catch (error) {
         console.error("❌ Failed to generate initial variants:", error);
-        const errorMessage = error instanceof Error ? error.message : "Failed to generate variants";
+        const errorMessage =
+          error instanceof Error
+            ? error.message
+            : "Failed to generate variants";
         toast.error("Error", {
           description: errorMessage,
         });
@@ -115,12 +116,12 @@ export default function HighPerformersPanel({
     const handleLeftScroll = () => syncScroll(leftPanel, rightPanel);
     const handleRightScroll = () => syncScroll(rightPanel, leftPanel);
 
-    leftPanel.addEventListener('scroll', handleLeftScroll);
-    rightPanel.addEventListener('scroll', handleRightScroll);
+    leftPanel.addEventListener("scroll", handleLeftScroll);
+    rightPanel.addEventListener("scroll", handleRightScroll);
 
     return () => {
-      leftPanel.removeEventListener('scroll', handleLeftScroll);
-      rightPanel.removeEventListener('scroll', handleRightScroll);
+      leftPanel.removeEventListener("scroll", handleLeftScroll);
+      rightPanel.removeEventListener("scroll", handleRightScroll);
     };
   }, []);
 
@@ -128,11 +129,7 @@ export default function HighPerformersPanel({
     <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden">
       {/* Loading Overlay */}
       {isLoadingVariants && (
-        <LoadingSpinner
-          fullScreen
-          message="Generating variants..."
-          size="lg"
-        />
+        <LoadingSpinner fullScreen message="Generating variants..." size="lg" />
       )}
 
       {/* Header */}
@@ -144,10 +141,11 @@ export default function HighPerformersPanel({
             </Button>
             <div>
               <h1 className="text-2xl font-semibold text-gray-900">
-                Generate & Test Variations
+                Replace with AI-Generated Variants
               </h1>
               <p className="text-sm text-gray-600 mt-1">
-                {selectedHeadlines.length} high-performing asset{selectedHeadlines.length !== 1 ? 's' : ''} selected
+                {selectedHeadlines.length} high-performing asset
+                {selectedHeadlines.length !== 1 ? "s" : ""} selected
               </p>
             </div>
           </div>
@@ -222,7 +220,9 @@ export default function HighPerformersPanel({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+                onClick={() =>
+                  setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+                }
                 disabled={currentPage === totalPages}
                 className="h-10 w-10 p-0"
               >

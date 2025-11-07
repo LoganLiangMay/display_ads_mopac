@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAppContext } from "@/contexts/AppContext";
+import { AdVariationModal } from "@/components/approval/AdVariationModal";
 
 interface ReplacementPanelProps {
   selectedHeadlines: HeadlineData[];
@@ -42,10 +43,16 @@ export default function ReplacementPanel({
   const [selectedRows, setSelectedRows] = useState<Set<number>>(new Set());
   const [isLoadingMetricChange, setIsLoadingMetricChange] = useState(false);
   const [isMetricDropdownOpen, setIsMetricDropdownOpen] = useState(false);
+  const [showAdVariationModal, setShowAdVariationModal] = useState(false);
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(50);
+
+  // Shared sort state for both panels
+  const [sortColumn, setSortColumn] =
+    useState<keyof import("@/types").HeadlineData>("impressions");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
 
   // Refs for scroll synchronization
   const leftPanelRef = useRef<HTMLDivElement>(null);
@@ -73,7 +80,8 @@ export default function ReplacementPanel({
       selectedCount: selectedRows.size,
       selectedIds: Array.from(selectedRows),
     });
-    // Future: Open ApprovalModal with "ab_test" action
+    // Story 9.6: Open Ad Variation Modal
+    setShowAdVariationModal(true);
   };
 
   // Story 9.3: Handle optimization metric change - re-fetch suggestions
@@ -100,7 +108,7 @@ export default function ReplacementPanel({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          assetIds: state.selectedAssetIds.map(id => id.toString()),
+          assetIds: state.selectedAssetIds.map((id) => id.toString()),
           optimizationMetric: newMetric,
         }),
       });
@@ -113,27 +121,30 @@ export default function ReplacementPanel({
 
       // Transform API response array to Record<number, SuggestionData>
       // API returns array of { assetId, suggestion, metrics } - convert to Record<number, SuggestionData>
-      const suggestionsMap: Record<number, import("@/types").SuggestionData> = {};
+      const suggestionsMap: Record<number, import("@/types").SuggestionData> =
+        {};
       if (Array.isArray(data)) {
-        data.forEach((item: {
-          assetId: string;
-          suggestion: string;
-          metrics: {
-            impressions: number;
-            clicks: number;
-            ctr: number;
-            conversions: number;
-            cvr: number;
-            revenue: number;
-            roas: number;
-          } | null;
-        }) => {
-          const assetId = parseInt(item.assetId, 10);
-          suggestionsMap[assetId] = {
-            text: item.suggestion,
-            metrics: item.metrics
-          };
-        });
+        data.forEach(
+          (item: {
+            assetId: string;
+            suggestion: string;
+            metrics: {
+              impressions: number;
+              clicks: number;
+              ctr: number;
+              conversions: number;
+              cvr: number;
+              revenue: number;
+              roas: number;
+            } | null;
+          }) => {
+            const assetId = parseInt(item.assetId, 10);
+            suggestionsMap[assetId] = {
+              text: item.suggestion,
+              metrics: item.metrics,
+            };
+          }
+        );
       }
 
       console.log(
@@ -194,12 +205,12 @@ export default function ReplacementPanel({
     const handleLeftScroll = () => syncScroll(leftPanel, rightPanel);
     const handleRightScroll = () => syncScroll(rightPanel, leftPanel);
 
-    leftPanel.addEventListener('scroll', handleLeftScroll);
-    rightPanel.addEventListener('scroll', handleRightScroll);
+    leftPanel.addEventListener("scroll", handleLeftScroll);
+    rightPanel.addEventListener("scroll", handleRightScroll);
 
     return () => {
-      leftPanel.removeEventListener('scroll', handleLeftScroll);
-      rightPanel.removeEventListener('scroll', handleRightScroll);
+      leftPanel.removeEventListener("scroll", handleLeftScroll);
+      rightPanel.removeEventListener("scroll", handleRightScroll);
     };
   }, []);
 
@@ -207,11 +218,7 @@ export default function ReplacementPanel({
     <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden">
       {/* Loading Overlay */}
       {isLoadingMetricChange && (
-        <LoadingSpinner
-          fullScreen
-          message="loading"
-          size="lg"
-        />
+        <LoadingSpinner fullScreen message="loading" size="lg" />
       )}
 
       {/* Header */}
@@ -223,10 +230,10 @@ export default function ReplacementPanel({
             </Button>
             <div>
               <h1 className="text-2xl font-semibold text-gray-900">
-                Replace Underperformers
+                Replace with Top Performing Headlines
               </h1>
               <p className="text-sm text-gray-600 mt-1">
-                Review and apply AI-generated replacements
+                Review and apply high-performing headlines as replacements
               </p>
             </div>
           </div>
@@ -296,6 +303,12 @@ export default function ReplacementPanel({
               onBack={onBack}
               selectedRows={selectedRows}
               onSelectRow={setSelectedRows}
+              sortColumn={sortColumn}
+              sortDirection={sortDirection}
+              onSortChange={(column, direction) => {
+                setSortColumn(column);
+                setSortDirection(direction);
+              }}
             />
           </div>
 
@@ -312,6 +325,8 @@ export default function ReplacementPanel({
               onCreateTest={onCreateTest}
               onGenerateVariants={onGenerateVariants}
               onDone={onDone}
+              sortColumn={sortColumn}
+              sortDirection={sortDirection}
             />
           </div>
         </div>
@@ -328,6 +343,15 @@ export default function ReplacementPanel({
         onNextPage={() =>
           setCurrentPage((prev) => Math.min(totalPages, prev + 1))
         }
+      />
+
+      {/* Ad Variation Modal (Story 9.6) */}
+      <AdVariationModal
+        isOpen={showAdVariationModal}
+        onClose={() => setShowAdVariationModal(false)}
+        onSuccess={() => {
+          console.log("Ad variation created successfully");
+        }}
       />
     </div>
   );

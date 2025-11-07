@@ -2,7 +2,7 @@
  * API client functions for communicating with the backend
  */
 
-import type { Variant } from '../types';
+import type { Variant, AdVariationRequest, AdVariationResponse } from '../types';
 
 // Type definitions for API responses
 export interface APIError {
@@ -114,5 +114,40 @@ export async function generateVariants(assetIds: number[]): Promise<Variant[]> {
     }
 
     throw new Error('Unable to generate variants. Please try again.');
+  }
+}
+
+/**
+ * Create ad variation using find-and-replace
+ * @param request - Ad variation configuration
+ * @returns Promise with variation creation response
+ * @throws Error if request fails
+ */
+export async function createAdVariation(
+  request: AdVariationRequest
+): Promise<AdVariationResponse> {
+  try {
+    const response = await fetch('/api/variations', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(request),
+    });
+
+    if (!response.ok) {
+      const errorData: APIError = await response.json().catch(() => ({
+        error: `HTTP ${response.status}: ${response.statusText}`,
+      }));
+      throw new Error(errorData.error || 'Failed to create ad variation');
+    }
+
+    return await response.json();
+
+  } catch (error) {
+    if (error instanceof Error) {
+      throw error;
+    }
+    throw new Error('Unable to create ad variation. Please try again.');
   }
 }

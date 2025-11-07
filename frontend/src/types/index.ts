@@ -151,6 +151,31 @@ export interface SuggestionData {
   } | null;                      // null when no suggestion available
 }
 
+// Ad Variation types (Story 9.6)
+export interface AdVariationRequest {
+  // Ad Selection (Section 1)
+  campaigns: string[] | "all";
+
+  // Find and Replace (Section 2)
+  findText: string;
+  replaceWith: string;
+  targetFields: "headlines"; // Only headlines supported (no descriptions in system)
+  matchCase: boolean;
+  matchWholeWords: boolean;
+
+  // Variation Details (Section 3)
+  variationName: string;
+  startDate: string;
+  endDate: string;
+  experimentSplit: number;
+}
+
+export interface AdVariationResponse {
+  success: boolean;
+  variationId: string;
+  message: string;
+}
+
 // App state
 export interface AppState {
   // Threshold configuration (OLD - Epic 1-2)

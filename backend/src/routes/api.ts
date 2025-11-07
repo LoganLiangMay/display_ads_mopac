@@ -272,7 +272,7 @@ router.post('/suggestions', async (req: Request, res: Response) => {
         // Get more suggestions than needed for semantic filtering
         const suggestionsResponse = await getSuggestions(
           asset.adId.toString(),
-          optimizationMetric as any,
+          optimizationMetric,
           20 // Get top 20 candidates for semantic filtering
         );
 
@@ -293,13 +293,14 @@ router.post('/suggestions', async (req: Request, res: Response) => {
         }
 
         // Apply semantic filtering to rank by relevance
+        console.log(`\n📊 [SUGGESTIONS] Processing assetId=${assetId} (adId=${asset.adId})`);
         const semanticScores = await scoreSemanticRelevance(
           asset.adId.toString(),
           unusedSuggestions.slice(0, 10) // Score top 10 candidates
         );
 
         // Combine performance score (normalized) with relevance score
-        // Performance weight: 60%, Relevance weight: 40%
+        // Performance weight: 40%, Relevance weight: 60%
         const maxMetric = Math.max(...unusedSuggestions.slice(0, 10).map(s => {
           if (optimizationMetric === 'CTR') return s.ctr;
           if (optimizationMetric === 'ROAS') return s.roas;
@@ -321,7 +322,7 @@ router.post('/suggestions', async (req: Request, res: Response) => {
 
           const normalizedPerformance = maxMetric > 0 ? (performanceMetric / maxMetric) * 100 : 0;
           const relevance = semanticScores.results[idx]?.relevanceScore || 0;
-          const combinedScore = (normalizedPerformance * 0.6) + (relevance * 0.4);
+          const combinedScore = (normalizedPerformance * 0.4) + (relevance * 0.6);
 
           return {
             suggestion: sug,
@@ -330,10 +331,24 @@ router.post('/suggestions', async (req: Request, res: Response) => {
           };
         });
 
+        console.log(`📊 [SUGGESTIONS] Combined scores (Performance 40% + Relevance 60%):`);
+        scoredCandidates.forEach((c, idx) => {
+          const perfMetric = (() => {
+            if (optimizationMetric === 'CTR') return c.suggestion.ctr;
+            if (optimizationMetric === 'ROAS') return c.suggestion.roas;
+            if (optimizationMetric === 'CVR') return c.suggestion.cvr;
+            return c.suggestion.roas;
+          })();
+          console.log(`     ${idx + 1}. "${c.suggestion.assetText}"`);
+          console.log(`        Performance: ${perfMetric.toFixed(2)} | Relevance: ${c.semanticScore.relevanceScore} | Combined: ${c.combinedScore.toFixed(1)}`);
+        });
+
         // Filter out low-relevance suggestions (< 50)
         const relevantCandidates = scoredCandidates.filter(
           c => c.semanticScore.relevanceScore >= 50
         );
+
+        console.log(`📊 [SUGGESTIONS] Filtered to ${relevantCandidates.length} candidates with relevance >= 50`);
 
         if (relevantCandidates.length === 0) {
           // No relevant suggestions found
@@ -350,6 +365,8 @@ router.post('/suggestions', async (req: Request, res: Response) => {
         // Sort by combined score and pick the best
         relevantCandidates.sort((a, b) => b.combinedScore - a.combinedScore);
         const bestCandidate = relevantCandidates[0];
+
+        console.log(`✅ [SUGGESTIONS] Selected: "${bestCandidate.suggestion.assetText}" (Score: ${bestCandidate.combinedScore.toFixed(1)})`);
 
         usedSuggestions.add(bestCandidate.suggestion.assetText);
         results.push({

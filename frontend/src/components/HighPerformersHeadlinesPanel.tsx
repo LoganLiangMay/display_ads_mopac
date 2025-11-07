@@ -272,8 +272,7 @@ export default function HighPerformersHeadlinesPanel({
               {sortedHeadlines.map((headline) => (
                 <TableRow
                   key={headline.id}
-                  className="hover:bg-gray-50 group bg-white border-b border-gray-100 transition-colors"
-                  style={{ height: "72px" }}
+                  className="hover:bg-gray-50 group bg-white border-b border-gray-100 transition-colors h-[72px]"
                 >
                   {/* Checkbox cell - sticky */}
                   <TableCell

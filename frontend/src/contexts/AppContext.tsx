@@ -266,13 +266,28 @@ function appReducer(state: AppState, action: Action): AppState {
         generatedVariants: [...state.generatedVariants, ...action.payload],
       };
 
-    case "TOGGLE_VARIANT_SELECTION":
+    case "TOGGLE_VARIANT_SELECTION": {
+      // Find the variant being toggled
+      const clickedVariant = state.generatedVariants.find(v => v.id === action.payload);
+      if (!clickedVariant) return state;
+
+      // Remove any other selected variants for the same asset
+      const filteredVariants = state.selectedVariants.filter((id) => {
+        const variant = state.generatedVariants.find(v => v.id === id);
+        return variant?.originalAssetId !== clickedVariant.originalAssetId;
+      });
+
+      // If the clicked variant was already selected, deselect it (radio button behavior allows unselecting)
+      // Otherwise, add it to the selection
+      const isAlreadySelected = state.selectedVariants.includes(action.payload);
+
       return {
         ...state,
-        selectedVariants: state.selectedVariants.includes(action.payload)
-          ? state.selectedVariants.filter((id) => id !== action.payload)
-          : [...state.selectedVariants, action.payload],
+        selectedVariants: isAlreadySelected
+          ? filteredVariants
+          : [...filteredVariants, action.payload],
       };
+    }
 
     case "SET_LOADING_VARIANTS":
       return {

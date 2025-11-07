@@ -23,7 +23,7 @@ export function Checkbox({ checked, onCheckedChange, indeterminate = false, clas
       type="checkbox"
       checked={checked}
       onChange={(e) => onCheckedChange(e.target.checked)}
-      className={`w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-2 focus:ring-blue-500 pointer-events-none ${className}`}
+      className={`w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-2 focus:ring-blue-500 cursor-pointer ${className}`}
       aria-label={ariaLabel}
     />
   );

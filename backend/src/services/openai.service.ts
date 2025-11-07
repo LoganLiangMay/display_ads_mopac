@@ -9,7 +9,7 @@ dotenv.config({ path: path.join(__dirname, '../../..', '.env') });
  * Model configurations for OpenAI API
  */
 export const MODELS = {
-  GPT_4O: 'gpt-4o-2024-11-20', // Latest GPT-4o
+  GPT_4O: 'gpt-4o-mini', // Using mini for cost/speed
   GPT_4O_MINI: 'gpt-4o-mini',   // Fallback if budget-conscious
 };
 
@@ -97,22 +97,17 @@ export async function generateSuggestion(
   const startTime = Date.now();
 
   try {
-    const response = await openai.chat.completions.create(
-      {
-        model: MODELS.GPT_4O,
-        temperature: CONFIG.temperature,
-        max_tokens: CONFIG.max_tokens,
-        messages: [
-          {
-            role: 'user',
-            content: SUGGESTION_PROMPT(original_headline, context),
-          },
-        ],
-      },
-      {
-        timeout: CONFIG.timeout,
-      }
-    );
+    const response = await openai.chat.completions.create({
+      model: MODELS.GPT_4O,
+      temperature: CONFIG.temperature,
+      max_tokens: CONFIG.max_tokens,
+      messages: [
+        {
+          role: 'user',
+          content: SUGGESTION_PROMPT(original_headline, context),
+        },
+      ],
+    });
 
     const latency_ms = Date.now() - startTime;
 
@@ -274,22 +269,17 @@ export async function generateVariants(
   // Try up to 2 times (initial attempt + 1 retry)
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
-      const response = await openai.chat.completions.create(
-        {
-          model: MODELS.GPT_4O,
-          temperature: 0, // Higher for more variety
-          max_tokens: 150, // More tokens for 5 headlines
-          messages: [
-            {
-              role: 'user',
-              content: VARIANTS_PROMPT(original_headline),
-            },
-          ],
-        },
-        {
-          timeout: CONFIG.timeout,
-        }
-      );
+      const response = await openai.chat.completions.create({
+        model: MODELS.GPT_4O,
+        temperature: 0, // Higher for more variety
+        max_tokens: 150, // More tokens for 5 headlines
+        messages: [
+          {
+            role: 'user',
+            content: VARIANTS_PROMPT(original_headline),
+          },
+        ],
+      });
 
       const latency_ms = Date.now() - startTime;
 
@@ -398,18 +388,13 @@ export async function* generateBrainstormStream(
   ];
 
   try {
-    const stream = await openai.chat.completions.create(
-      {
-        model: MODELS.GPT_4O,
-        temperature: 0.7,
-        max_tokens: 300,
-        messages,
-        stream: true,
-      },
-      {
-        timeout: CONFIG.timeout,
-      }
-    );
+    const stream = await openai.chat.completions.create({
+      model: MODELS.GPT_4O,
+      temperature: 0.7,
+      max_tokens: 300,
+      messages,
+      stream: true,
+    });
 
     for await (const chunk of stream) {
       const content = chunk.choices[0]?.delta?.content || '';
@@ -467,22 +452,17 @@ async function generateSingleVariant(
       break;
   }
 
-  const response = await openai.chat.completions.create(
-    {
-      model: MODELS.GPT_4O,
-      temperature: 0,
-      max_tokens: 50,
-      messages: [
-        {
-          role: 'user',
-          content: prompt,
-        },
-      ],
-    },
-    {
-      timeout: CONFIG.timeout,
-    }
-  );
+  const response = await openai.chat.completions.create({
+    model: MODELS.GPT_4O,
+    temperature: 0,
+    max_tokens: 50,
+    messages: [
+      {
+        role: 'user',
+        content: prompt,
+      },
+    ],
+  });
 
   const variantText = response.choices[0]?.message?.content?.trim() || '';
 
@@ -510,22 +490,17 @@ export async function generateAssetVariants(assetText: string): Promise<string[]
   const prompt = THREE_MARGINAL_TWEAKS_PROMPT(assetText);
 
   try {
-    const response = await openai.chat.completions.create(
-      {
-        model: MODELS.GPT_4O,
-        temperature: 0.7, // Higher temperature for variation
-        max_tokens: 150,
-        messages: [
-          {
-            role: 'user',
-            content: prompt,
+    const response = await openai.chat.completions.create({
+      model: MODELS.GPT_4O,
+      temperature: 0.7, // Higher temperature for variation
+      max_tokens: 150,
+      messages: [
+        {
+          role: 'user',
+          content: prompt,
           },
-        ],
-      },
-      {
-        timeout: CONFIG.timeout,
-      }
-    );
+      ],
+    });
 
     const content = response.choices[0]?.message?.content?.trim() || '';
 

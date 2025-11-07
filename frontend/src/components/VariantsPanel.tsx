@@ -105,8 +105,7 @@ export default function VariantsPanel({
               return (
                 <TableRow
                   key={headline.id}
-                  className="hover:bg-blue-50 group bg-white border-b border-gray-100 transition-colors"
-                  style={{ height: '72px' }}
+                  className="hover:bg-blue-50 group bg-white border-b border-gray-100 transition-colors h-[72px]"
                 >
                   {/* Variant 1 */}
                   <TableCell

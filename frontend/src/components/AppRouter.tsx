@@ -1,11 +1,14 @@
+import { useState } from "react";
 import { useAppContext } from "@/contexts/AppContext";
 import { BalanceSheetView } from "./balance-sheet/BalanceSheetView";
 import ReplacementPanel from "./ReplacementPanel";
 import HighPerformersPanel from "./HighPerformersPanel";
+import { AdVariationModal } from "./approval/AdVariationModal";
 import type { HeadlineData } from "@/types";
 
 export default function AppRouter() {
   const { state, actions } = useAppContext();
+  const [showAdVariationModal, setShowAdVariationModal] = useState(false);
 
   // Get selected headlines data from AppContext assets (Story 9.1)
   const getSelectedHeadlines = (): HeadlineData[] => {
@@ -73,11 +76,19 @@ export default function AppRouter() {
             console.log("Generate variants for:", headlineId);
           }}
           onCreateABTest={() => {
-            console.log("Create A/B test clicked");
-            // Future: Open A/B test modal
+            setShowAdVariationModal(true);
           }}
         />
       )}
+
+      {/* Ad Variation Modal (Story 9.6) */}
+      <AdVariationModal
+        isOpen={showAdVariationModal}
+        onClose={() => setShowAdVariationModal(false)}
+        onSuccess={() => {
+          console.log('Ad variation created successfully');
+        }}
+      />
     </>
   );
 }

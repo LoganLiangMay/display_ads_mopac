@@ -55,6 +55,9 @@ export async function scoreSemanticRelevance(
 ): Promise<SemanticRelevanceResponse> {
   const startTime = Date.now();
 
+  console.log(`\n🎯 [SEMANTIC] Starting semantic scoring for adId=${targetAdId}`);
+  console.log(`🎯 [SEMANTIC] Number of candidates: ${candidates.length}`);
+
   // Fetch ad context (existing assets in the target ad)
   const adContext = await getAdContext(targetAdId);
 
@@ -82,6 +85,11 @@ export async function scoreSemanticRelevance(
   // Extract unique asset texts from the ad
   const adAssetTexts = [...new Set(adAssets.map(a => a.assetText))];
 
+  console.log(`🎯 [SEMANTIC] Current ad assets (${adAssetTexts.length}):`);
+  adAssetTexts.forEach((text, i) => console.log(`     ${i + 1}. "${text}"`));
+  console.log(`🎯 [SEMANTIC] Candidate suggestions:`);
+  candidates.forEach((c, i) => console.log(`     ${i + 1}. "${c.assetText}"`));
+
   // Build the prompt
   const prompt = SEMANTIC_RELEVANCE_PROMPT(
     targetAdId,
@@ -90,6 +98,7 @@ export async function scoreSemanticRelevance(
   );
 
   try {
+    console.log(`🎯 [SEMANTIC] Calling OpenAI API...`);
     // Call OpenAI API
     const response = await openai.chat.completions.create({
       model: MODELS.GPT_4O,
@@ -130,10 +139,15 @@ export async function scoreSemanticRelevance(
 
     const duration = Date.now() - startTime;
 
-    console.log(
-      `✓ Semantic scoring completed for adId=${targetAdId} ` +
-      `(${candidates.length} candidates, ${duration}ms)`
-    );
+    console.log(`✓ [SEMANTIC] Scoring completed for adId=${targetAdId} (${duration}ms)`);
+    console.log(`🎯 [SEMANTIC] Results:`);
+    results.forEach((r, i) => {
+      console.log(`     ${i + 1}. "${r.assetText}" - Score: ${r.relevanceScore}/100`);
+      console.log(`        Reasoning: ${r.reasoning}`);
+      if (r.redFlags.length > 0) {
+        console.log(`        ⚠️  Red flags: ${r.redFlags.join(', ')}`);
+      }
+    });
 
     return {
       results,

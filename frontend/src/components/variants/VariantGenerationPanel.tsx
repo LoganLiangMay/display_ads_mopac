@@ -1,17 +1,18 @@
-import { useState, useEffect, useRef } from 'react';
-import { useAppContext } from '../../contexts/AppContext';
-import { Button } from '../ui/button';
-import { Dialog } from '../ui/dialog';
-import { generateVariants } from '../../api/client';
-import { DateRangePicker } from '../shared/DateRangePicker';
-import { ArrowLeft } from 'lucide-react';
-import { Checkbox } from '../ui/checkbox';
-import type { Asset, Variant } from '../../types';
+import { useState, useEffect, useRef } from "react";
+import { useAppContext } from "../../contexts/AppContext";
+import { Button } from "../ui/button";
+import { Dialog } from "../ui/dialog";
+import { generateVariants } from "../../api/client";
+import { DateRangePicker } from "../shared/DateRangePicker";
+import { ArrowLeft } from "lucide-react";
+import { AdVariationModal } from "../approval/AdVariationModal";
+import type { Variant } from "../../types";
 
 export function VariantGenerationPanel() {
   const { state, actions } = useAppContext();
   const [error, setError] = useState<string | null>(null);
   const [showPlaceholderModal, setShowPlaceholderModal] = useState(false);
+  const [showAdVariationModal, setShowAdVariationModal] = useState(false);
 
   // Refs for scroll synchronization
   const leftPanelRef = useRef<HTMLDivElement>(null);
@@ -33,7 +34,7 @@ export function VariantGenerationPanel() {
   // Handle "Generate More Variants" button click
   const handleGenerateMore = async () => {
     if (highPerformers.length === 0) {
-      setError('Please select at least one high-performing asset first.');
+      setError("Please select at least one high-performing asset first.");
       return;
     }
 
@@ -52,9 +53,10 @@ export function VariantGenerationPanel() {
 
       console.log(`✅ Generated ${newVariants.length} new variants`);
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to generate variants';
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to generate variants";
       setError(errorMessage);
-      console.error('❌ Variant generation failed:', err);
+      console.error("❌ Variant generation failed:", err);
     } finally {
       actions.setLoadingVariants(false);
     }
@@ -62,13 +64,14 @@ export function VariantGenerationPanel() {
 
   // Handle "Start A/B Test" button click
   const handleStartABTest = () => {
-    // Per Task 5: Show placeholder modal for Epic 7
-    setShowPlaceholderModal(true);
+    // Story 9.6: Open Ad Variation Modal
+    setShowAdVariationModal(true);
   };
 
   // Button enable/disable logic
   const canGenerateMore = highPerformers.length > 0 && !state.loadingVariants;
-  const canStartTest = state.selectedVariants.length > 0 && !state.loadingVariants;
+  const canStartTest =
+    state.selectedVariants.length > 0 && !state.loadingVariants;
 
   // Synchronize vertical scroll between panels
   useEffect(() => {
@@ -91,12 +94,12 @@ export function VariantGenerationPanel() {
     const handleLeftScroll = () => syncScroll(leftPanel, rightPanel);
     const handleRightScroll = () => syncScroll(rightPanel, leftPanel);
 
-    leftPanel.addEventListener('scroll', handleLeftScroll);
-    rightPanel.addEventListener('scroll', handleRightScroll);
+    leftPanel.addEventListener("scroll", handleLeftScroll);
+    rightPanel.addEventListener("scroll", handleRightScroll);
 
     return () => {
-      leftPanel.removeEventListener('scroll', handleLeftScroll);
-      rightPanel.removeEventListener('scroll', handleRightScroll);
+      leftPanel.removeEventListener("scroll", handleLeftScroll);
+      rightPanel.removeEventListener("scroll", handleRightScroll);
     };
   }, []);
 
@@ -106,13 +109,21 @@ export function VariantGenerationPanel() {
       <div className="bg-white border-b border-gray-200 px-6 py-4 shrink-0">
         <div className="flex justify-between items-start">
           <div className="flex items-start gap-4">
-            <Button variant="ghost" size="sm" onClick={() => actions.prevStep()} className="mt-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => actions.prevStep()}
+              className="mt-1"
+            >
               <ArrowLeft className="h-5 w-5" />
             </Button>
             <div>
-              <h1 className="text-2xl font-semibold text-gray-900">Generate & Test Variations</h1>
+              <h1 className="text-2xl font-semibold text-gray-900">
+                Replace with AI-Generated Variatiants
+              </h1>
               <p className="text-sm text-gray-600 mt-1">
-                {highPerformers.length} high-performing asset{highPerformers.length !== 1 ? 's' : ''} selected
+                {highPerformers.length} high-performing asset
+                {highPerformers.length !== 1 ? "s" : ""} selected
               </p>
             </div>
           </div>
@@ -145,39 +156,56 @@ export function VariantGenerationPanel() {
           >
             {highPerformers.length === 0 ? (
               <div className="flex items-center justify-center h-full text-gray-500 p-4 text-center">
-                No high performers selected. Please select assets from the balance sheet.
+                No high performers selected. Please select assets from the
+                balance sheet.
               </div>
             ) : (
               <table className="w-full text-sm border-collapse">
                 <thead className="bg-gray-50 sticky top-0 z-10">
-                  <tr>
-                    <th className="px-4 py-2 text-left font-medium text-gray-700 border-b">Asset Text</th>
-                    <th className="px-4 py-2 text-left font-medium text-gray-700 border-b">Campaign</th>
-                    <th className="px-4 py-2 text-left font-medium text-gray-700 border-b">Ad Group</th>
-                    <th className="px-4 py-2 text-left font-medium text-gray-700 border-b">Ad ID</th>
-                    <th className="px-4 py-2 text-right font-medium text-gray-700 border-b">Impressions</th>
-                    <th className="px-4 py-2 text-right font-medium text-gray-700 border-b">Clicks</th>
+                  <tr className="h-[44px]">
+                    <th className="px-4 py-2 text-left font-medium text-gray-700 border-b">
+                      Asset Text
+                    </th>
+                    <th className="px-4 py-2 text-left font-medium text-gray-700 border-b">
+                      Campaign
+                    </th>
+                    <th className="px-4 py-2 text-left font-medium text-gray-700 border-b">
+                      Ad Group
+                    </th>
+                    <th className="px-4 py-2 text-left font-medium text-gray-700 border-b">
+                      Ad ID
+                    </th>
+                    <th className="px-4 py-2 text-right font-medium text-gray-700 border-b">
+                      Impressions
+                    </th>
+                    <th className="px-4 py-2 text-right font-medium text-gray-700 border-b">
+                      Clicks
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {highPerformers.map((asset) => (
-                    <tr key={asset.id} className="border-b hover:bg-gray-50">
-                      <td className="px-4 py-2 text-gray-900">
+                  {highPerformers.map((asset, index) => (
+                    <tr key={asset.id} className="border-b hover:bg-gray-50 h-[60px]">
+                      <td className="px-4 py-3 text-gray-900 align-middle">
+                        <input
+                          type="checkbox"
+                          className="w-4 h-4 mr-3 align-middle"
+                          checked={false}
+                          onChange={() => {}}
+                        />
                         {asset.assetText}
                       </td>
-                      <td className="px-4 py-2 text-gray-600">
-                        {asset.campaign || '--'}
+                      <td className="px-4 py-3 text-gray-600 align-middle">
+                        {asset.campaign || "--"}
                       </td>
-                      <td className="px-4 py-2 text-gray-600">
-                        {asset.adGroup || '--'}
+                      <td className="px-4 py-3 text-gray-600 align-middle">
+                        {asset.adGroup || "--"}
                       </td>
-                      <td className="px-4 py-2 text-gray-600">
-                        {asset.adId}
-                      </td>
-                      <td className="px-4 py-2 text-right text-gray-600">
+                      <td className="px-4 py-3 text-gray-600 align-middle">{asset.adId}</td>
+                      <td className="px-4 py-3 text-right text-gray-600 align-middle">
                         {asset.impressions.toLocaleString()}
                       </td>
-                      <td className="px-4 py-2 text-right text-gray-600">
+                      <td className="px-4 py-3 text-right text-gray-600 align-middle">
                         {asset.clicks.toLocaleString()}
                       </td>
                     </tr>
@@ -203,35 +231,48 @@ export function VariantGenerationPanel() {
             ) : (
               <table className="w-full text-sm border-collapse">
                 <thead className="bg-gray-50 sticky top-0 z-10">
-                  <tr>
-                    <th className="px-4 py-2 text-left font-medium text-gray-700 border-b w-8"></th>
-                    <th className="px-4 py-2 text-left font-medium text-gray-700 border-b">VARIANT 1</th>
-                    <th className="px-4 py-2 text-left font-medium text-gray-700 border-b">VARIANT 2</th>
-                    <th className="px-4 py-2 text-left font-medium text-gray-700 border-b">VARIANT 3</th>
+                  <tr className="h-[44px]">
+                    <th className="px-4 py-2 text-left font-medium text-gray-700 border-b">
+                      VARIANT 1
+                    </th>
+                    <th className="px-4 py-2 text-left font-medium text-gray-700 border-b">
+                      VARIANT 2
+                    </th>
+                    <th className="px-4 py-2 text-left font-medium text-gray-700 border-b">
+                      VARIANT 3
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {highPerformers.map((asset) => {
                     const variants = variantsByAsset.get(asset.id) || [];
                     return (
-                      <tr key={asset.id} className="border-b hover:bg-gray-50">
-                        <td className="px-4 py-2"></td>
+                      <tr key={asset.id} className="border-b hover:bg-gray-50 h-[60px]">
                         {[0, 1, 2].map((index) => {
                           const variant = variants[index];
                           return (
-                            <td key={index} className="px-4 py-2 align-top">
+                            <td key={index} className="px-4 py-3 align-middle">
                               {variant ? (
-                                <div className="flex items-start gap-2">
-                                  <Checkbox
-                                    checked={state.selectedVariants.includes(variant.id)}
-                                    onCheckedChange={() => actions.toggleVariantSelection(variant.id)}
+                                <label className="flex items-center gap-2 cursor-pointer">
+                                  <input
+                                    type="radio"
+                                    name={`variant-${asset.id}`}
+                                    checked={state.selectedVariants.includes(
+                                      variant.id
+                                    )}
+                                    onChange={() =>
+                                      actions.toggleVariantSelection(variant.id)
+                                    }
+                                    className="w-4 h-4 text-blue-600 focus:ring-2 focus:ring-blue-500 shrink-0 cursor-pointer"
                                   />
-                                  <span className="text-gray-900">
+                                  <span className="text-gray-900 leading-tight">
                                     {variant.variantText}
                                   </span>
-                                </div>
+                                </label>
                               ) : (
-                                <span className="text-gray-400 text-xs">No variant</span>
+                                <span className="text-gray-400 text-xs">
+                                  No variant
+                                </span>
                               )}
                             </td>
                           );
@@ -257,10 +298,7 @@ export function VariantGenerationPanel() {
       <div className="border-t bg-gray-50 px-6 py-4 flex items-center justify-between shrink-0">
         <div className="flex gap-3">
           {/* Back button */}
-          <Button
-            variant="outline"
-            onClick={() => actions.prevStep()}
-          >
+          <Button variant="outline" onClick={() => actions.prevStep()}>
             Back
           </Button>
 
@@ -272,20 +310,38 @@ export function VariantGenerationPanel() {
           >
             Generate More Variants
           </Button>
+
+          {/* Create Ad Variation (Story 9.6) */}
+          <Button
+            variant="outline"
+            onClick={() => setShowAdVariationModal(true)}
+          >
+            Create Ad Variation
+          </Button>
         </div>
 
-        {/* Right: Start A/B Test */}
-        <Button
-          onClick={handleStartABTest}
-          disabled={!canStartTest}
-        >
-          Start A/B Test
-        </Button>
+        {/* Right: Apply and A/B Test buttons */}
+        <div className="flex gap-3">
+          <Button
+            variant="outline"
+            onClick={() => console.log("Apply clicked")}
+            disabled={!canStartTest}
+            className="bg-white hover:bg-gray-50"
+          >
+            Apply
+          </Button>
+          <Button onClick={handleStartABTest} disabled={!canStartTest}>
+            A/B Test
+          </Button>
+        </div>
       </div>
 
       {/* Placeholder Modal for Epic 7 */}
       {showPlaceholderModal && (
-        <Dialog open={showPlaceholderModal} onOpenChange={setShowPlaceholderModal}>
+        <Dialog
+          open={showPlaceholderModal}
+          onOpenChange={setShowPlaceholderModal}
+        >
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
             <div className="bg-white rounded-lg p-6 max-w-md shadow-xl">
               <h3 className="text-lg font-semibold mb-2">Coming Soon</h3>
@@ -299,6 +355,16 @@ export function VariantGenerationPanel() {
           </div>
         </Dialog>
       )}
+
+      {/* Ad Variation Modal (Story 9.6) */}
+      <AdVariationModal
+        isOpen={showAdVariationModal}
+        onClose={() => setShowAdVariationModal(false)}
+        onSuccess={() => {
+          // Optional: Add any post-success actions here (e.g., refresh data)
+          console.log("Ad variation created successfully");
+        }}
+      />
     </div>
   );
 }

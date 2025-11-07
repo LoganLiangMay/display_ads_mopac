@@ -17,6 +17,9 @@ interface SelectedHeadlinesPanelProps {
   onBack: () => void;
   onSelectRow?: (selectedIds: Set<number>) => void;
   selectedRows?: Set<number>;
+  sortColumn?: keyof HeadlineData;
+  sortDirection?: SortDirection;
+  onSortChange?: (column: keyof HeadlineData, direction: SortDirection) => void;
 }
 
 export default function SelectedHeadlinesPanel({
@@ -24,6 +27,9 @@ export default function SelectedHeadlinesPanel({
   onBack: _onBack,
   onSelectRow,
   selectedRows: externalSelectedRows,
+  sortColumn: externalSortColumn,
+  sortDirection: externalSortDirection,
+  onSortChange,
 }: SelectedHeadlinesPanelProps) {
   // Selection state (internal if not controlled by parent)
   const [internalSelectedRows, setInternalSelectedRows] = useState<Set<number>>(
@@ -31,10 +37,13 @@ export default function SelectedHeadlinesPanel({
   );
   const selectedRows = externalSelectedRows ?? internalSelectedRows;
 
-  // Sort state
-  const [sortColumn, setSortColumn] =
+  // Sort state (internal if not controlled by parent)
+  const [internalSortColumn, setInternalSortColumn] =
     useState<keyof HeadlineData>("impressions");
-  const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
+  const [internalSortDirection, setInternalSortDirection] = useState<SortDirection>("desc");
+
+  const sortColumn = externalSortColumn ?? internalSortColumn;
+  const sortDirection = externalSortDirection ?? internalSortDirection;
 
   // Format helper function (adapted from BalanceSheetTable)
   const formatValue = (
@@ -92,8 +101,12 @@ export default function SelectedHeadlinesPanel({
     const newDirection: SortDirection =
       sortColumn === column && sortDirection === "asc" ? "desc" : "asc";
 
-    setSortColumn(column);
-    setSortDirection(newDirection);
+    if (onSortChange) {
+      onSortChange(column, newDirection);
+    } else {
+      setInternalSortColumn(column);
+      setInternalSortDirection(newDirection);
+    }
   };
 
   // Sorted headlines

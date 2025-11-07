@@ -338,18 +338,15 @@ export function BalanceSheetTable({
   ];
 
   return (
-    <div className="w-full flex flex-col">
+    <div className="w-full h-full flex flex-col">
       {/* Selected count display - always visible */}
-      <div className="mb-2 text-sm text-gray-600">
+      <div className="mb-2 text-sm text-gray-600 flex-shrink-0">
         {getSelectedCount()} headline{getSelectedCount() !== 1 ? "s" : ""}{" "}
         selected
       </div>
 
       {/* Table */}
-      <div
-        className="w-full border border-gray-200 rounded-lg flex flex-col"
-        style={{ height: "calc(100vh - 340px)" }}
-      >
+      <div className="w-full border border-gray-200 rounded-lg flex flex-col flex-1 min-h-0">
         {/* Filter Bar - Integrated into table */}
         <div className="bg-white px-4 py-3 border-b border-[#dadce0] flex-shrink-0">
           <div className="flex items-center justify-between">
@@ -368,10 +365,10 @@ export function BalanceSheetTable({
                 {isDropdownOpen && (
                   <>
                     <div
-                      className="fixed inset-0 z-30"
+                      className="fixed inset-0 z-40"
                       onClick={() => setIsDropdownOpen(false)}
                     />
-                    <div className="absolute top-full left-0 mt-1 w-[160px] bg-white border border-[#dadce0] rounded-md shadow-lg py-1">
+                    <div className="absolute top-full left-0 mt-1 w-[160px] bg-white border border-[#dadce0] rounded-md shadow-lg py-1 z-50">
                       {AVAILABLE_METRICS.map((metric) => (
                         <button
                           key={metric}
@@ -414,9 +411,8 @@ export function BalanceSheetTable({
               <TableRow className="sticky top-0 bg-white z-30 after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-gray-200 after:z-10">
                 {/* Checkbox column */}
                 <TableHead
-                  className="whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 text-center sticky left-0 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10 cursor-pointer hover:bg-gray-50"
+                  className="whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 text-center sticky left-0 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
                   style={{ minWidth: "60px", width: "60px" }}
-                  onClick={() => handleSelectAll(!selectedAssetIds.size || selectedAssetIds.size < sortedAssets.length)}
                 >
                   <div className="flex items-center justify-center">
                     <Checkbox
@@ -428,7 +424,7 @@ export function BalanceSheetTable({
                         selectedAssetIds.size > 0 &&
                         selectedAssetIds.size < sortedAssets.length
                       }
-                      onCheckedChange={() => {}}
+                      onCheckedChange={(checked) => handleSelectAll(checked)}
                       aria-label="Select all assets"
                     />
                   </div>
@@ -503,14 +499,13 @@ export function BalanceSheetTable({
                   >
                     {/* Checkbox cell */}
                     <TableCell
-                      className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 text-center sticky left-0 z-20 bg-white group-hover:bg-gray-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10 cursor-pointer"
+                      className="whitespace-nowrap px-4 py-3 text-sm text-gray-900 text-center sticky left-0 z-20 bg-white group-hover:bg-gray-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
                       style={{ minWidth: "60px", width: "60px" }}
-                      onClick={() => handleSelectAsset(asset.id)}
                     >
                       <div className="flex items-center justify-center">
                         <Checkbox
                           checked={selectedAssetIds.has(asset.id)}
-                          onCheckedChange={() => {}}
+                          onCheckedChange={() => handleSelectAsset(asset.id)}
                           aria-label={`Select asset ${asset.id}`}
                         />
                       </div>
@@ -546,73 +541,6 @@ export function BalanceSheetTable({
         </div>
       </div>
 
-      {/* Combined action buttons and pagination controls */}
-      <div className="flex items-center justify-between mt-3 mb-4">
-        {/* Left: Page info and pagination controls */}
-        <div className="flex items-center gap-3">
-          <div className="text-sm text-gray-600">
-            Page {currentPage} of {totalPages}
-          </div>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-              disabled={currentPage === 1}
-              className="h-10 w-10 p-0"
-            >
-              <ChevronLeft className="h-6 w-6" />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                setCurrentPage((prev) => Math.min(totalPages, prev + 1))
-              }
-              disabled={currentPage === totalPages}
-              className="h-10 w-10 p-0"
-            >
-              <ChevronRight className="h-6 w-6" />
-            </Button>
-          </div>
-        </div>
-
-        {/* Right: Action buttons */}
-        <div className="flex items-center gap-4">
-          <Button
-            size="lg"
-            disabled={getSelectedCount() === 0}
-            onClick={() => {
-              if (onMarkAsUnderPerformers) {
-                onMarkAsUnderPerformers(Array.from(selectedAssetIds));
-              }
-            }}
-            className={
-              getSelectedCount() === 0
-                ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
-                : "bg-red-600 hover:bg-red-700 text-white text-base px-8 py-3"
-            }
-          >
-            Replace Underperformers
-          </Button>
-          <Button
-            size="lg"
-            disabled={getSelectedCount() === 0}
-            onClick={() => {
-              if (onIterateOverperformers) {
-                onIterateOverperformers(Array.from(selectedAssetIds));
-              }
-            }}
-            className={
-              getSelectedCount() === 0
-                ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
-                : "bg-green-600 hover:bg-green-700 text-white text-base px-8 py-3"
-            }
-          >
-            Iterate Overperformers
-          </Button>
-        </div>
-      </div>
 
       {/* Filter Configuration Modal */}
       {selectedMetric && (

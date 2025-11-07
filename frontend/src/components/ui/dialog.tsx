@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect } from "react";
 
 interface DialogProps {
   open: boolean;
@@ -12,13 +12,13 @@ export function Dialog({ open, onOpenChange, children }: DialogProps) {
     if (!open) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         onOpenChange(false);
       }
     };
 
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
   }, [open, onOpenChange]);
 
   if (!open) return null;
@@ -39,7 +39,10 @@ interface DialogContentProps {
   className?: string;
 }
 
-export function DialogContent({ children, className = '' }: DialogContentProps) {
+export function DialogContent({
+  children,
+  className = "",
+}: DialogContentProps) {
   return (
     <div className={`relative bg-white rounded-lg shadow-lg z-50 ${className}`}>
       {children}
@@ -52,11 +55,7 @@ interface DialogHeaderProps {
 }
 
 export function DialogHeader({ children }: DialogHeaderProps) {
-  return (
-    <div className="px-6 py-4 border-b">
-      {children}
-    </div>
-  );
+  return <div className="px-6 py-4 border-b">{children}</div>;
 }
 
 interface DialogTitleProps {
@@ -64,11 +63,7 @@ interface DialogTitleProps {
 }
 
 export function DialogTitle({ children }: DialogTitleProps) {
-  return (
-    <h2 className="text-lg font-semibold">
-      {children}
-    </h2>
-  );
+  return <h2 className="text-lg font-semibold">{children}</h2>;
 }
 
 interface DialogDescriptionProps {
@@ -76,20 +71,17 @@ interface DialogDescriptionProps {
 }
 
 export function DialogDescription({ children }: DialogDescriptionProps) {
-  return (
-    <p className="text-sm text-gray-600 mt-1">
-      {children}
-    </p>
-  );
+  return <p className="text-sm text-gray-600 mt-1">{children}</p>;
 }
 
 interface DialogFooterProps {
   children: React.ReactNode;
+  className?: string;
 }
 
-export function DialogFooter({ children }: DialogFooterProps) {
+export function DialogFooter({ children, className = "" }: DialogFooterProps) {
   return (
-    <div className="px-6 py-4 border-t flex justify-end gap-2">
+    <div className={`px-6 py-4 border-t flex justify-end gap-2 ${className}`}>
       {children}
     </div>
   );
