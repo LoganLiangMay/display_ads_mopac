@@ -55,7 +55,7 @@ export type Category = typeof CATEGORIES[number];
  * Variant generation types
  */
 export type VariantType =
-  | 'same-length'        // Matches original character count
+  | 'marginal-tweak'     // Small word swaps, 5% changes to test incremental improvements
   | 'emotional'          // Urgency, FOMO, emotional appeal
   | 'benefit-focused'    // Clear value proposition
   | 'question'           // Question format (future)

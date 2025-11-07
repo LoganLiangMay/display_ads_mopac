@@ -53,28 +53,25 @@ export async function generateVariants(
 }
 
 /**
- * Generate 3 variants for a single asset
+ * Generate 3 marginal-tweak variants for a single asset
  *
  * @param headline - The headline to generate variants for
- * @returns Array of 3 variants (same-length, emotional, benefit-focused)
+ * @returns Array of 3 marginal-tweak variants
  * @throws Error if generation fails
  */
 async function generateVariantsForAsset(headline: Headline): Promise<Variant[]> {
   const assetText = headline.text;
 
-  // Generate 3 variant texts using OpenAI
+  // Generate 3 marginal-tweak variant texts using OpenAI
   const variantTexts = await generateAssetVariants(assetText);
 
-  // Strategy order matches the OpenAI service implementation
-  const strategies: VariantType[] = ['same-length', 'emotional', 'benefit-focused'];
-
-  // Create Variant objects
-  const variants: Variant[] = variantTexts.map((text, index) => {
+  // All variants use the marginal-tweak strategy
+  const variants: Variant[] = variantTexts.map((text) => {
     return {
       id: randomUUID(),
       originalAssetId: headline.id,
       variantText: text,
-      variantType: strategies[index],
+      variantType: 'marginal-tweak',
       characterCount: text.length,
       createdAt: new Date().toISOString(),
     };

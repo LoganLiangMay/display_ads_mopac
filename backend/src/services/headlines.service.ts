@@ -16,14 +16,13 @@ const DATA_FILE_PATH = path.join(__dirname, '../data/headlines.json');
 /**
  * Loads headlines data from JSON file into memory
  * Should be called once during server startup
+ * @returns Metadata about the loaded headlines
  * @throws Error if file not found, invalid JSON, or schema mismatch
  */
-export function loadHeadlines(): void {
+export function loadHeadlines(): { count: number; loadTime: number; dataPath: string } {
   const startTime = Date.now();
 
   try {
-    console.log('🔄 Loading headlines data...');
-
     // Check if file exists
     if (!fs.existsSync(DATA_FILE_PATH)) {
       throw new Error('headlines.json not found');
@@ -52,16 +51,16 @@ export function loadHeadlines(): void {
     cachedHeadlines = data.headlines;
     cachedMetadata = data.metadata;
 
-    // Calculate and log performance
+    // Calculate performance metrics
     const loadTime = Date.now() - startTime;
-    const recordCount = cachedHeadlines.length;
+    const count = cachedHeadlines.length;
 
-    console.log(`✅ Loaded ${recordCount} headlines in ${loadTime}ms`);
-
-    // Warn if load time exceeds target
-    if (loadTime >= 100) {
-      console.warn(`⚠️  Load time (${loadTime}ms) exceeds target of <100ms`);
-    }
+    // Return metadata for caller to log/use as needed
+    return {
+      count,
+      loadTime,
+      dataPath: DATA_FILE_PATH
+    };
 
   } catch (error) {
     // Clear cache on error
