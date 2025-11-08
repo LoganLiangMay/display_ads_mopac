@@ -37,7 +37,7 @@ dotenv.config({ path: path.join(__dirname, '../../..', '.env') });
  * Configuration constants for RAG service
  */
 const PINECONE_TOP_K = 50; // Retrieve top 50 candidates from Pinecone
-const LLM_RERANK_COUNT = 10; // Re-rank top 10 candidates (configurable: 10-20)
+const LLM_RERANK_COUNT = 15; // Re-rank top 15 candidates (configurable: 10-20, optimized for batch-scoring reliability)
 const VECTOR_WEIGHT = 0.4; // 40% vector similarity
 const LLM_WEIGHT = 0.6; // 60% LLM relevance
 
@@ -165,42 +165,67 @@ export async function getRelevantCandidates(
       return await fallbackToPhase1(targetAdId, metric, limit);
     }
 
-    // Convert Pinecone results to AggregatedAsset format
+    // Convert Pinecone results to AggregatedAsset format with null-safe mapping
     const candidates: AggregatedAsset[] = pineconeResults.map(result => ({
-      assetTextId: parseInt(result.metadata.assetTextId),
-      assetText: result.metadata.text,
+      assetTextId: parseInt(result.metadata.assetTextId) || 0,
+      assetText: result.metadata.text || '',
       assetType: result.metadata.assetType === 'headline' ? 'Headline' : 'Description',
-      impressions: result.metadata.impressions,
-      clicks: result.metadata.clicks,
-      ctr: result.metadata.CTR,
-      conversions: result.metadata.conversions,
-      cvr: result.metadata.CVR,
-      cpc: result.metadata.CPC,
-      cpa: result.metadata.CPA,
-      cost: result.metadata.spend,
-      revenue: result.metadata.revenue,
-      roas: result.metadata.ROAS,
+      impressions: result.metadata.impressions || 0,
+      clicks: result.metadata.clicks || 0,
+      ctr: result.metadata.CTR || 0,
+      conversions: result.metadata.conversions || 0,
+      cvr: result.metadata.CVR !== undefined ? result.metadata.CVR : 0, // Null-safe CVR mapping
+      cpc: result.metadata.CPC || 0,
+      cpa: result.metadata.CPA || 0,
+      cost: result.metadata.spend || 0,
+      revenue: result.metadata.revenue || 0,
+      roas: result.metadata.ROAS || 0,
       adsAffected: 1, // Placeholder - Pinecone stores individual ad instances
-      adIds: [parseInt(result.metadata.adId)],
+      adIds: [parseInt(result.metadata.adId) || 0],
       campaign: '', // Not stored in Pinecone metadata
       adGroup: '', // Not stored in Pinecone metadata
     }));
 
-    // Step 4: SKIP LLM re-ranking for performance (use vector scores only)
-    // TODO: Re-enable when batch scoring JSON parsing is fixed
-    console.log(`🔍 [RAG] Step 4: Using vector similarity scores (LLM re-ranking disabled for performance)`);
+    // Step 4: Parallel LLM re-rank top candidates
+    console.log(`🔍 [RAG] Step 4: LLM re-ranking top ${LLM_RERANK_COUNT} candidates`);
+    const candidatesToRerank = candidates.slice(0, LLM_RERANK_COUNT);
 
-    // Step 5: Score using vector similarity only
-    console.log(`🔍 [RAG] Step 5: Scoring candidates with vector similarity`);
+    let llmScores: Map<string, number> = new Map();
+
+    try {
+      const rerankStartTime = Date.now();
+      const batchScoreResponse = await scoreBatchSemanticRelevance(targetAdId, candidatesToRerank);
+      const rerankLatency = Date.now() - rerankStartTime;
+
+      console.log(`✓ [RAG] LLM re-ranking completed in ${rerankLatency}ms`);
+
+      // Map LLM scores by assetTextId for lookup
+      batchScoreResponse.results.forEach((score) => {
+        llmScores.set(score.assetTextId, score.relevanceScore);
+      });
+
+    } catch (error) {
+      console.warn(`⚠️  [RAG] LLM re-ranking failed, using vector scores only:`, error instanceof Error ? error.message : error);
+    }
+
+    // Step 5: Combine scores with hybrid formula (40% vector + 60% LLM)
+    console.log(`🔍 [RAG] Step 5: Combining scores (${VECTOR_WEIGHT * 100}% vector + ${LLM_WEIGHT * 100}% LLM)`);
     const scoredCandidates = candidates.map((candidate, index) => {
       const vectorScore = pineconeResults[index]?.score || 0; // 0.0 - 1.0
-      const finalScore = vectorScore * 100; // Convert to 0-100 scale
+      const vectorScoreNormalized = vectorScore; // Already 0-1
+
+      const llmScore = llmScores.get(candidate.assetTextId) || 0; // 0-100
+      const llmScoreNormalized = llmScore / 100; // Convert to 0-1
+
+      // Hybrid scoring: 40% vector + 60% LLM
+      const finalScore = (vectorScoreNormalized * VECTOR_WEIGHT) + (llmScoreNormalized * LLM_WEIGHT);
+      const finalScoreDisplay = finalScore * 100; // Convert to 0-100 for display
 
       return {
         ...candidate,
-        vectorScore: vectorScore * 100, // For debugging
-        llmScore: 0, // Disabled
-        finalScore: finalScore,
+        vectorScore: vectorScore * 100, // For debugging (0-100 scale)
+        llmScore: llmScore, // For debugging (0-100 scale)
+        finalScore: finalScoreDisplay,
       };
     });
 

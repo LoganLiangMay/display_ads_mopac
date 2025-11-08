@@ -277,21 +277,23 @@ Red flags to identify:
 - Tone mismatch (e.g., luxury vs budget, urgent vs informational)
 - Category mismatch (e.g., clothing vs electronics)
 
-Return a JSON array with exactly ${candidates.length} objects, one for each candidate in order:
-[
-  {
-    "candidateIndex": 1,
-    "score": 85,
-    "reasoning": "Highly relevant - matches product type and promotional tone",
-    "redFlags": []
-  },
-  {
-    "candidateIndex": 2,
-    "score": 45,
-    "reasoning": "Somewhat relevant - same industry but different product category",
-    "redFlags": ["Product type mismatch"]
-  }
-]
+Return a JSON object with a "results" array containing exactly ${candidates.length} objects, one for each candidate in order:
+{
+  "results": [
+    {
+      "candidateIndex": 1,
+      "score": 85,
+      "reasoning": "Highly relevant - matches product type and promotional tone",
+      "redFlags": []
+    },
+    {
+      "candidateIndex": 2,
+      "score": 45,
+      "reasoning": "Somewhat relevant - same industry but different product category",
+      "redFlags": ["Product type mismatch"]
+    }
+  ]
+}
 
-Output only the JSON array. No explanation, no markdown formatting, no extra text.
+Output only the JSON object. No explanation, no markdown formatting, no extra text.
 `.trim();
