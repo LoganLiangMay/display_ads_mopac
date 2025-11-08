@@ -1,12 +1,17 @@
 /**
- * Generate Watch-Themed Asset Data
+ * Generate Watch-Themed Asset Data with OpenAI-generated headlines
  *
- * Creates cohesive mock data where all assets within each ad are semantically related
- * to the same watch category (luxury, sport, smart, etc.)
+ * - Headlines: Generated via OpenAI API (max 30 chars, watch-themed)
+ * - Metrics: Programmatically generated with realistic performance tiers
  */
 
 import fs from 'fs';
 import path from 'path';
+import { openai, MODELS } from '../services/openai.service';
+import dotenv from 'dotenv';
+
+// Load environment variables
+dotenv.config({ path: path.join(__dirname, '../../..', '.env') });
 
 /**
  * Round up to the nearest even number
@@ -16,143 +21,25 @@ function roundUpToEven(value: number): number {
   return rounded % 2 === 0 ? rounded : rounded + 1;
 }
 
-// Watch categories with cohesive copy for each
+/**
+ * Helper to generate random float
+ */
+function randomFloat(min: number, max: number, decimals: number = 2): number {
+  const value = Math.random() * (max - min) + min;
+  return Number(value.toFixed(decimals));
+}
+
+// Watch categories for targeting OpenAI generation
 const watchCategories = [
-  {
-    name: 'Luxury Swiss',
-    headlines: [
-      'Luxury Swiss Watches',
-      'Handcrafted Swiss Timepieces',
-      'Premium Swiss Craftsmanship',
-      'Elegant Swiss Watches',
-      'Swiss Luxury Collection',
-      'Fine Swiss Watchmaking',
-      'Authentic Swiss Movement',
-      'Swiss Watch Excellence',
-      'Heritage Swiss Timepieces',
-      'Swiss Precision Watches',
-    ],
-    descriptions: [
-      'Experience timeless elegance with our Swiss collection',
-      'Handcrafted by master watchmakers in Switzerland',
-      'Free luxury gift box and lifetime warranty',
-      'Free shipping on all luxury timepieces',
-      'Investment-grade Swiss movements',
-    ]
-  },
-  {
-    name: 'Affordable Everyday',
-    headlines: [
-      'Affordable Everyday Watches',
-      'Budget-Friendly Timepieces',
-      'Quality Watches Under $200',
-      'Everyday Essentials',
-      'Affordable Watch Collection',
-      'Great Value Watches',
-      'Stylish & Affordable',
-      'Watches for Every Budget',
-      'Affordable Quality',
-      'Best Value Timepieces',
-    ],
-    descriptions: [
-      'Quality timepieces that won\'t break the bank',
-      'Free shipping on all orders over $50',
-      'Style and value in every watch',
-      'Great watches at great prices',
-      '30-day money back guarantee',
-    ]
-  },
-  {
-    name: 'Smart Watches',
-    headlines: [
-      'Smart Fitness Watches',
-      'GPS Fitness Trackers',
-      'Health Monitoring Watches',
-      'Connected Smart Watches',
-      'Fitness Tracking Watches',
-      'Heart Rate Monitor Watches',
-      'Advanced Fitness Trackers',
-      'Smart Health Watches',
-      'Activity Tracking Watches',
-      'Wearable Fitness Tech',
-    ],
-    descriptions: [
-      'Track your fitness goals with precision',
-      'Heart rate, GPS, and sleep tracking included',
-      'Sync with your favorite fitness apps',
-      'Water resistant up to 50m',
-      'Week-long battery life',
-    ]
-  },
-  {
-    name: 'Sport/Dive',
-    headlines: [
-      'Professional Dive Watches',
-      'Water Resistant Sport Watches',
-      'Rugged Outdoor Watches',
-      'Adventure Sport Timepieces',
-      'Diving & Water Sports Watches',
-      'Extreme Sport Watches',
-      'Tactical Outdoor Watches',
-      'Professional Diving Watches',
-      'Durable Sport Watches',
-      'Adventure-Ready Timepieces',
-    ],
-    descriptions: [
-      'Built for extreme conditions and adventures',
-      'Water resistant to 300m depth',
-      'Scratch-resistant sapphire crystal',
-      'Free shipping on all sport watches',
-      'Tested by professional divers',
-    ]
-  },
-  {
-    name: 'Vintage Classic',
-    headlines: [
-      'Vintage Classic Watches',
-      'Retro Timepiece Collection',
-      'Classic Watch Designs',
-      'Timeless Vintage Styles',
-      'Heritage Watch Collection',
-      'Retro-Inspired Watches',
-      'Classic Mechanical Watches',
-      'Vintage Style Timepieces',
-      'Traditional Watch Craftsmanship',
-      'Classic Design Watches',
-    ],
-    descriptions: [
-      'Timeless designs inspired by horological heritage',
-      'Classic styling meets modern reliability',
-      'Authentic vintage aesthetics',
-      'Free vintage-style watch box included',
-      'Hand-assembled mechanical movements',
-    ]
-  },
-  {
-    name: 'Fashion Designer',
-    headlines: [
-      'Designer Fashion Watches',
-      'Luxury Fashion Timepieces',
-      'Trendy Designer Watches',
-      'Fashion-Forward Watches',
-      'Luxury Designer Collection',
-      'High-Fashion Timepieces',
-      'Designer Watch Styles',
-      'Fashion Statement Watches',
-      'Luxury Fashion Accessories',
-      'Designer Watch Collection',
-    ],
-    descriptions: [
-      'Elevate your style with designer timepieces',
-      'Fashion-forward designs from top designers',
-      'Free designer gift packaging',
-      'Seen on runways and red carpets',
-      'Limited edition designer collaborations',
-    ]
-  },
+  'Luxury Swiss Watches',
+  'Affordable Everyday Watches',
+  'Smart Fitness Watches',
+  'Sport & Dive Watches',
+  'Vintage Classic Watches',
+  'Designer Fashion Watches',
 ];
 
-// Campaign names related to watches
+// Campaign names
 const campaigns = [
   'Q4 Holiday Watch Sale',
   'Spring Watch Collection',
@@ -175,15 +62,99 @@ const adGroups = [
 ];
 
 /**
- * Helper to generate random float
+ * Generate watch headlines using OpenAI
  */
-function randomFloat(min: number, max: number, decimals: number = 2): number {
-  const value = Math.random() * (max - min) + min;
-  return Number(value.toFixed(decimals));
+async function generateWatchHeadlines(count: number = 100): Promise<string[]> {
+  console.log(`🤖 Generating ${count} watch headlines with OpenAI...`);
+
+  // Make multiple smaller requests for better quality
+  const batchSize = 50;
+  const batches = Math.ceil(count / batchSize);
+  const allHeadlines: string[] = [];
+
+  for (let i = 0; i < batches; i++) {
+    const batchCount = Math.min(batchSize, count - (i * batchSize));
+    console.log(`   Batch ${i + 1}/${batches}: Generating ${batchCount} headlines...`);
+
+    const headlines = await generateHeadlineBatch(batchCount);
+    allHeadlines.push(...headlines);
+  }
+
+  // Remove duplicates
+  const uniqueHeadlines = [...new Set(allHeadlines)];
+  console.log(`   Total: ${uniqueHeadlines.length} unique valid headlines`);
+
+  return uniqueHeadlines;
 }
 
-// Helper to generate realistic performance metrics based on performance tiers
-function generateMetrics(category: string, assetQuality: 'high' | 'medium' | 'low') {
+/**
+ * Generate a single batch of headlines
+ */
+async function generateHeadlineBatch(count: number): Promise<string[]> {
+  const prompt = `Generate exactly ${count} unique, compelling Google Ads headlines for watch products.
+
+CRITICAL REQUIREMENTS:
+- Maximum 30 characters per headline (STRICT - count every character)
+- NO numbering, NO bullets, NO prefixes
+- Just plain text headlines, one per line
+- Focus on: luxury Swiss, affordable, smart fitness, sport/dive, vintage, designer watches
+- Varied angles: urgency, value, quality, style, features, benefits
+- Specific and actionable
+- NO emojis, NO quotes, NO special characters
+
+EXAMPLES OF GOOD FORMAT:
+Premium Swiss Timepieces
+Dive Watches Built to Last
+Smart Fitness Tracking
+Affordable Luxury Watches
+
+Now generate ${count} headlines in this exact format:`;
+
+  const response = await openai.chat.completions.create({
+    model: MODELS.GPT_4O_MINI,
+    messages: [
+      {
+        role: 'system',
+        content: 'You are an expert Google Ads copywriter specializing in watch advertisements. You always follow character limits precisely.'
+      },
+      {
+        role: 'user',
+        content: prompt
+      }
+    ],
+    temperature: 0.9, // Higher creativity for varied headlines
+    max_tokens: 2000,
+  });
+
+  const content = response.choices[0]?.message?.content?.trim();
+  if (!content) {
+    throw new Error('No content received from OpenAI');
+  }
+
+  // Parse and clean headlines from response
+  const headlines = content
+    .split('\n')
+    .map(line => line.trim())
+    .map(line => line.replace(/^\d+[\.\)]\s*/, '')) // Remove numbering like "1. " or "1) "
+    .map(line => line.replace(/^[-•]\s*/, '')) // Remove bullets
+    .map(line => line.replace(/^["']|["']$/g, '')) // Remove quotes
+    .map(line => line.trim())
+    .filter(line => line.length > 0)
+    .filter(line => line.length <= 30); // Validate 30-char limit
+
+  console.log(`   Generated ${headlines.length} valid headlines`);
+
+  if (headlines.length < count * 0.8) {
+    console.warn(`   ⚠️  Warning: Only ${headlines.length}/${count} headlines are valid`);
+  }
+
+  return headlines;
+}
+
+/**
+ * Generate realistic performance metrics based on performance tiers
+ */
+function generateMetrics() {
   // Determine performance type with distribution:
   // Type A (Top Performers): 15%
   // Type B (Solid Performers): 25%
@@ -194,9 +165,9 @@ function generateMetrics(category: string, assetQuality: 'high' | 'medium' | 'lo
 
   if (rand < 15) {
     performanceType = 'A';
-  } else if (rand < 40) { // 15 + 25
+  } else if (rand < 40) {
     performanceType = 'B';
-  } else if (rand < 70) { // 40 + 30
+  } else if (rand < 70) {
     performanceType = 'C';
   } else {
     performanceType = 'D';
@@ -211,48 +182,46 @@ function generateMetrics(category: string, assetQuality: 'high' | 'medium' | 'lo
 
   switch (performanceType) {
     case 'A': // Top Performers (ROAS 250%-318%)
-      impressions = roundUpToEven(Math.random() * 80000 + 20000); // 20K-100K
-      ctr = randomFloat(5.0, 12.0, 2); // 5-12%
-      cvr = randomFloat(3.0, 8.0, 2);  // 3-8%
+      impressions = roundUpToEven(Math.random() * 80000 + 20000);
+      ctr = randomFloat(5.0, 12.0, 2);
+      cvr = randomFloat(3.0, 8.0, 2);
       cpc = randomFloat(0.5, 3.0, 2);
-      roas = randomFloat(2.5, 3.18, 2); // 250%-318%
+      roas = randomFloat(2.5, 3.18, 2);
       break;
 
     case 'B': // Solid Performers (ROAS 150%-250%)
-      impressions = roundUpToEven(Math.random() * 50000 + 10000); // 10K-60K
-      ctr = randomFloat(3.0, 6.0, 2);  // 3-6%
-      cvr = randomFloat(1.5, 4.0, 2);  // 1.5-4%
+      impressions = roundUpToEven(Math.random() * 50000 + 10000);
+      ctr = randomFloat(3.0, 6.0, 2);
+      cvr = randomFloat(1.5, 4.0, 2);
       cpc = randomFloat(0.5, 4.0, 2);
-      roas = randomFloat(1.5, 2.5, 2); // 150%-250%
+      roas = randomFloat(1.5, 2.5, 2);
       break;
 
     case 'C': // Breakeven/Marginal (ROAS 80%-150%)
-      impressions = roundUpToEven(Math.random() * 35000 + 5000); // 5K-40K
-      ctr = randomFloat(1.5, 4.0, 2);  // 1.5-4%
-      cvr = randomFloat(0.8, 2.5, 2);  // 0.8-2.5%
+      impressions = roundUpToEven(Math.random() * 35000 + 5000);
+      ctr = randomFloat(1.5, 4.0, 2);
+      cvr = randomFloat(0.8, 2.5, 2);
       cpc = randomFloat(1.0, 6.0, 2);
-      roas = randomFloat(0.8, 1.5, 2); // 80%-150%
+      roas = randomFloat(0.8, 1.5, 2);
       break;
 
     case 'D': // Losers (ROAS 10%-80%)
-      impressions = roundUpToEven(Math.random() * 19000 + 1000); // 1K-20K
-      ctr = randomFloat(0.3, 2.5, 2);  // 0.3-2.5%
-      cvr = randomFloat(0.1, 1.2, 2);  // 0.1-1.2%
+      impressions = roundUpToEven(Math.random() * 19000 + 1000);
+      ctr = randomFloat(0.3, 2.5, 2);
+      cvr = randomFloat(0.1, 1.2, 2);
       cpc = randomFloat(2.0, 12.0, 2);
-      roas = randomFloat(0.1, 0.8, 2); // 10%-80%
+      roas = randomFloat(0.1, 0.8, 2);
       break;
   }
 
-  // Calculate derived metrics with even numbers for impressions, clicks, conversions
+  // Calculate derived metrics with even numbers
   const clicks = roundUpToEven(impressions * (ctr / 100));
   const conversions = roundUpToEven(clicks * (cvr / 100));
   const cost = Number((clicks * cpc).toFixed(2));
   const revenue = Number((cost * roas).toFixed(2));
-
-  // Handle division by zero for per-conversion metrics
   const costPerConversion = conversions > 0 ? Number((cost / conversions).toFixed(2)) : 0;
   const revenuePerConversion = conversions > 0 ? Number((revenue / conversions).toFixed(2)) : 0;
-  const cpa = conversions > 0 ? Number((cost / conversions).toFixed(2)) : 0;
+  const cpa = costPerConversion;
 
   return {
     impressions,
@@ -270,8 +239,20 @@ function generateMetrics(category: string, assetQuality: 'high' | 'medium' | 'lo
   };
 }
 
-// Generate assets
-function generateWatchAssets(totalAssets: number = 2000, totalAds: number = 699) {
+/**
+ * Generate watch assets with OpenAI headlines and programmatic metrics
+ */
+async function generateWatchAssets(totalAssets: number = 2000, totalAds: number = 699) {
+  // Generate headlines using OpenAI (we'll reuse them across ads)
+  const headlineCount = 200; // Generate 200 unique headlines, reuse across 2000 assets
+  const headlines = await generateWatchHeadlines(headlineCount);
+
+  if (headlines.length === 0) {
+    throw new Error('Failed to generate any valid headlines');
+  }
+
+  console.log(`\n🏗️  Generating ${totalAssets} assets across ${totalAds} ads...`);
+
   const assets = [];
   let assetId = 1000000000;
   let assetTextId = 1000000;
@@ -280,28 +261,18 @@ function generateWatchAssets(totalAssets: number = 2000, totalAds: number = 699)
   const assetsPerAd = Math.ceil(totalAssets / totalAds);
 
   for (let i = 0; i < totalAds; i++) {
-    // Pick a random watch category for this ad (all assets will be cohesive)
-    const category = watchCategories[Math.floor(Math.random() * watchCategories.length)];
     const campaign = campaigns[Math.floor(Math.random() * campaigns.length)];
     const adGroup = adGroups[Math.floor(Math.random() * adGroups.length)];
-
-    // Determine asset quality for this ad
-    const qualityRoll = Math.random();
-    const assetQuality: 'high' | 'medium' | 'low' =
-      qualityRoll > 0.7 ? 'high' : qualityRoll > 0.3 ? 'medium' : 'low';
 
     // Number of assets for this ad (2-8)
     const numAssets = Math.floor(Math.random() * 7) + 2;
 
-    // Mix of headlines and descriptions (70% headlines, 30% descriptions)
     for (let j = 0; j < numAssets; j++) {
-      const isHeadline = Math.random() > 0.3;
+      // Randomly select a headline
+      const assetText = headlines[Math.floor(Math.random() * headlines.length)];
+      const assetType = 'Headline';
 
-      const assetTexts = isHeadline ? category.headlines : category.descriptions;
-      const assetText = assetTexts[Math.floor(Math.random() * assetTexts.length)];
-      const assetType = isHeadline ? 'Headline' : 'Description';
-
-      const metrics = generateMetrics(category.name, assetQuality);
+      const metrics = generateMetrics();
 
       assets.push({
         id: assetId++,
@@ -327,20 +298,37 @@ function generateWatchAssets(totalAssets: number = 2000, totalAds: number = 699)
   return assets.slice(0, totalAssets);
 }
 
-// Generate and save
-console.log('Generating cohesive watch-themed asset data...');
-const assets = generateWatchAssets(2000, 699);
+// Main execution
+(async () => {
+  try {
+    console.log('🚀 Starting OpenAI-powered watch asset generation...\n');
 
-console.log(`Generated ${assets.length} assets across ${new Set(assets.map(a => a.adId)).size} ads`);
-console.log('\nSample ad (first 5 assets):');
-const firstAdId = assets[0].adId;
-const firstAdAssets = assets.filter(a => a.adId === firstAdId);
-console.log(`Ad ${firstAdId}:`);
-firstAdAssets.forEach(a => console.log(`  - [${a.assetType}] "${a.assetText}"`));
+    const assets = await generateWatchAssets(2000, 699);
 
-// Save to file
-const outputPath = path.join(__dirname, '../data/assets.json');
-fs.writeFileSync(outputPath, JSON.stringify(assets, null, 2), 'utf-8');
+    console.log(`\n✅ Generated ${assets.length} assets across ${new Set(assets.map(a => a.adId)).size} ads`);
+    console.log('\nSample assets:');
+    assets.slice(0, 5).forEach(a =>
+      console.log(`  - "${a.assetText}" (${a.assetText.length} chars) - ROAS: ${(a.roas * 100).toFixed(0)}%`)
+    );
 
-console.log(`\n✓ Saved to: ${outputPath}`);
-console.log(`✓ File size: ${(JSON.stringify(assets).length / 1024).toFixed(1)} KB`);
+    // Validate all headlines <= 30 chars
+    const tooLong = assets.filter(a => a.assetText.length > 30);
+    if (tooLong.length > 0) {
+      console.error(`\n❌ ERROR: ${tooLong.length} headlines exceed 30 characters!`);
+      tooLong.slice(0, 5).forEach(a => console.error(`   "${a.assetText}" (${a.assetText.length} chars)`));
+      process.exit(1);
+    }
+
+    console.log('\n✅ All headlines are <= 30 characters');
+
+    // Save to file
+    const outputPath = path.join(__dirname, '../data/assets.json');
+    fs.writeFileSync(outputPath, JSON.stringify(assets, null, 2), 'utf-8');
+
+    console.log(`\n✓ Saved to: ${outputPath}`);
+    console.log(`✓ File size: ${(JSON.stringify(assets).length / 1024).toFixed(1)} KB`);
+  } catch (error) {
+    console.error('\n❌ Error generating assets:', error);
+    process.exit(1);
+  }
+})();

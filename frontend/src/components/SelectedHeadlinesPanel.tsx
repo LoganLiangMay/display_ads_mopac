@@ -222,7 +222,9 @@ export default function SelectedHeadlinesPanel({
                     return (
                       <TableCell
                         key={`${headline.id}-${String(column.key)}`}
-                        className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 ${
+                        className={`whitespace-nowrap px-4 py-3 text-sm ${
+                          colIndex === 0 ? 'text-brand font-medium' : 'text-neutral-dark'
+                        } ${
                           column.align === "right"
                             ? "text-right"
                             : column.align === "center"

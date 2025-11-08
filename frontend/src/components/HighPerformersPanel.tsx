@@ -167,10 +167,7 @@ export default function HighPerformersPanel({
         )}
 
         {/* Header */}
-        <div
-          className="px-6 py-4 flex-shrink-0 border-b"
-          style={{ backgroundColor: "#c1e0f3", borderColor: "#a3d1ed" }}
-        >
+        <div className="px-6 py-4 flex-shrink-0 border-b bg-brand-50 border-brand-200">
           <div className="flex justify-between items-start">
             <div className="flex items-start gap-4">
               <Button
@@ -208,54 +205,36 @@ export default function HighPerformersPanel({
               <button
                 disabled={selectedVariants.size === 0}
                 onClick={handleCreateABTests}
-                className={
-                  selectedVariants.size === 0
-                    ? "font-display bg-[#63b2e0] text-white cursor-not-allowed text-base px-8 py-3 rounded-md"
-                    : "font-display bg-[#63b2e0] hover:bg-[#5497be] text-white text-base px-8 py-3 rounded-md transition-colors"
-                }
+                className="font-display bg-brand hover:bg-brand-600 text-white cursor-not-allowed disabled:cursor-not-allowed text-base px-8 py-3 rounded-md transition-colors"
               >
                 A/B Test
               </button>
               <button
                 disabled={selectedVariants.size === 0}
                 onClick={() => console.log("Apply clicked")}
-                className={
-                  selectedVariants.size === 0
-                    ? "font-display bg-[#63b2e0] text-white cursor-not-allowed text-base px-8 py-3 rounded-md"
-                    : "font-display bg-[#63b2e0] hover:bg-[#5497be] text-white text-base px-8 py-3 rounded-md transition-colors"
-                }
+                className="font-display bg-brand hover:bg-brand-600 text-white disabled:cursor-not-allowed text-base px-8 py-3 rounded-md transition-colors"
               >
                 Apply
               </button>
             </div>
           </div>
 
-          {/* Border wrapper around entire table */}
-          <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden">
-            {/* Panel Headers - Fixed */}
-            <div className="flex shrink-0 bg-white border-b border-gray-200">
-              <div
-                className="w-1/2 px-4 py-4"
-                style={{ borderRight: "4px solid #4a8bb5" }}
-              >
+          {/* Split Panel Container with gap and distinct borders */}
+          <div className="flex-1 flex gap-2 min-h-0">
+            {/* Left Panel - Old Headlines */}
+            <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm" style={{ borderTop: "3px solid #94a3b8" }}>
+              {/* Header */}
+              <div className="shrink-0 bg-white border-b border-gray-200 px-4 py-4">
                 <h2 className="text-lg font-display font-semibold text-neutral-dark text-left">
                   Old Headlines
                 </h2>
+                <p className="text-xs text-neutral-medium mt-1">Currently in your ads</p>
               </div>
-              <div className="w-1/2 px-4 py-4">
-                <h2 className="text-lg font-display font-semibold text-neutral-dark text-left">
-                  New Headlines
-                </h2>
-              </div>
-            </div>
 
-            {/* Split Panel Container - Each panel scrolls independently */}
-            <div className="flex-1 flex min-h-0">
-              {/* Left Panel - Independent horizontal scroll, synced vertical scroll */}
+              {/* Scrollable content */}
               <div
                 ref={leftPanelRef}
-                className="w-1/2 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
-                style={{ borderRight: "4px solid #4a8bb5" }}
+                className="flex-1 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
               >
                 <HighPerformersHeadlinesPanel
                   headlines={paginatedHeadlines}
@@ -268,11 +247,27 @@ export default function HighPerformersPanel({
                   }}
                 />
               </div>
+            </div>
 
-              {/* Right Panel - Independent horizontal scroll, synced vertical scroll */}
+            {/* Arrow Separator */}
+            <div className="flex items-center justify-center flex-shrink-0" title="Select variants to replace old headlines">
+              <div className="text-4xl text-brand opacity-60">→</div>
+            </div>
+
+            {/* Right Panel - New Headlines */}
+            <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm" style={{ borderTop: "3px solid #64748b" }}>
+              {/* Header */}
+              <div className="shrink-0 bg-white border-b border-gray-200 px-4 py-4">
+                <h2 className="text-lg font-display font-semibold text-neutral-dark text-left">
+                  New Headlines
+                </h2>
+                <p className="text-xs text-neutral-medium mt-1">AI-generated alternatives</p>
+              </div>
+
+              {/* Scrollable content */}
               <div
                 ref={rightPanelRef}
-                className="w-1/2 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
+                className="flex-1 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
               >
                 <VariantsPanel
                   headlines={paginatedHeadlines}

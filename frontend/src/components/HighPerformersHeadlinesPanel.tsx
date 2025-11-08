@@ -178,7 +178,7 @@ export default function HighPerformersHeadlinesPanel({
               {headlines.map((headline, index) => (
                 <TableRow
                   key={headline.id}
-                  className={`hover:bg-[#c1e0f3] group ${index % 2 === 0 ? 'bg-[#e0f0f9]' : 'bg-white'} border-b border-gray-100 transition-colors h-[72px]`}
+                  className={`hover:bg-brand-100 group ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} border-b border-gray-100 transition-colors h-[72px]`}
                 >
                   {/* Data cells */}
                   {columns.map((column, colIndex) => {
@@ -187,7 +187,9 @@ export default function HighPerformersHeadlinesPanel({
                     return (
                       <TableCell
                         key={`${headline.id}-${String(column.key)}`}
-                        className={`whitespace-nowrap px-4 py-3 text-sm text-neutral-dark ${
+                        className={`whitespace-nowrap px-4 py-3 text-sm ${
+                          colIndex === 0 ? 'text-brand font-medium' : 'text-neutral-dark'
+                        } ${
                           column.align === "right"
                             ? "text-right"
                             : column.align === "center"
@@ -195,8 +197,8 @@ export default function HighPerformersHeadlinesPanel({
                             : "text-left"
                         } ${
                           colIndex === 0
-                            ? `sticky left-0 z-10 ${index % 2 === 0 ? 'bg-[#e0f0f9]' : 'bg-white'} group-hover:bg-[#c1e0f3] after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`
-                            : `${index % 2 === 0 ? 'bg-[#e0f0f9]' : 'bg-white'} group-hover:bg-[#c1e0f3] border-r border-gray-300`
+                            ? `sticky left-0 z-10 ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`
+                            : `${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 border-r border-gray-300`
                         }`}
                         style={
                           colIndex === 0

@@ -67,11 +67,7 @@ export default function ActionButtons({
             size="lg"
             onClick={onStartABTest}
             disabled={selectedCount === 0}
-            className={
-              selectedCount === 0
-                ? "bg-blue-400 text-white cursor-not-allowed text-base px-8 py-3"
-                : "bg-blue-400 hover:bg-blue-500 text-white text-base px-8 py-3"
-            }
+            className="bg-brand hover:bg-brand-600 disabled:cursor-not-allowed text-white text-base px-8 py-3"
           >
             A/B Test
           </Button>
@@ -80,11 +76,7 @@ export default function ActionButtons({
             size="lg"
             onClick={onApplyReplacements}
             disabled={selectedCount === 0}
-            className={
-              selectedCount === 0
-                ? "bg-blue-600 text-white cursor-not-allowed text-base px-8 py-3"
-                : "bg-blue-600 hover:bg-blue-700 text-white text-base px-8 py-3"
-            }
+            className="bg-brand hover:bg-brand-600 disabled:cursor-not-allowed text-white text-base px-8 py-3"
           >
             Apply
           </Button>

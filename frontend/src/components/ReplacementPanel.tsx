@@ -1,10 +1,9 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import SelectedHeadlinesPanel from "./SelectedHeadlinesPanel";
 import SuggestionsPanel from "./SuggestionsPanel";
-import ActionButtons from "./ActionButtons";
 import type { HeadlineData } from "@/types";
 import { DateRangePicker } from "@/components/shared";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAppContext } from "@/contexts/AppContext";
 import { AdVariationModal } from "@/components/approval/AdVariationModal";
@@ -121,10 +120,7 @@ export default function ReplacementPanel({
     <div className="flex flex-col h-screen overflow-hidden">
       <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden mx-auto">
         {/* Header */}
-        <div
-          className="px-6 py-4 flex-shrink-0 border-b"
-          style={{ backgroundColor: "#c1e0f3", borderColor: "#a3d1ed" }}
-        >
+        <div className="px-6 py-4 flex-shrink-0 border-b bg-brand-50 border-brand-200">
           <div className="flex justify-between items-start">
             <div className="flex items-start gap-4">
               <Button
@@ -161,22 +157,14 @@ export default function ReplacementPanel({
               <button
                 disabled={selectedRows.size === 0}
                 onClick={handleStartABTest}
-                className={
-                  selectedRows.size === 0
-                    ? "font-display bg-[#63b2e0] text-white cursor-not-allowed text-base px-8 py-3 rounded-md"
-                    : "font-display bg-[#63b2e0] hover:bg-[#5497be] text-white text-base px-8 py-3 rounded-md transition-colors"
-                }
+                className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed text-white text-base px-8 py-3 rounded-md transition-colors"
               >
                 A/B Test
               </button>
               <button
                 disabled={selectedRows.size === 0}
                 onClick={handleApplyReplacements}
-                className={
-                  selectedRows.size === 0
-                    ? "font-display bg-[#63b2e0] text-white cursor-not-allowed text-base px-8 py-3 rounded-md"
-                    : "font-display bg-[#63b2e0] hover:bg-[#5497be] text-white text-base px-8 py-3 rounded-md transition-colors"
-                }
+                className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed text-white text-base px-8 py-3 rounded-md transition-colors"
               >
                 Apply
               </button>

@@ -26,13 +26,14 @@ export default {
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         brand: {
-          50: "#e0f0f9",  // Extra light - table rows
-          100: "#c1e0f3", // Light - header bg
-          200: "#a3d1ed", // Border color
-          DEFAULT: "#63b2e0", // Primary brand color
-          500: "#63b2e0", // Primary brand color
-          600: "#5497be", // Dark - hover
-          700: "#4a86a8", // Darker - active
+          50: "#f0f6fe",  // Extra light - table rows, backgrounds
+          100: "#e3ecfd", // Light - subtle backgrounds
+          200: "#c7d9fb", // Border color
+          DEFAULT: "#3a5cf3", // Primary brand color (vibrant blue)
+          500: "#3a5cf3", // Primary brand color
+          600: "#426ff3", // Hover state
+          700: "#2a4de0", // Darker - active/pressed
+          800: "#1e3bb8", // Extra dark
         },
         neutral: {
           dark: "#202232",   // lab(13.72 3.77 -10.80) - Very dark blue-gray

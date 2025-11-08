@@ -269,7 +269,7 @@ export default function SuggestionsPanel({
                           return (
                             <TableCell
                               key={`${headline.id}-${String(column.key)}`}
-                              className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 sticky left-[60px] z-10 ${index % 2 === 0 ? 'bg-white' : 'bg-blue-50'} group-hover:bg-blue-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`}
+                              className={`whitespace-nowrap px-4 py-3 text-sm text-brand font-medium sticky left-[60px] z-10 ${index % 2 === 0 ? 'bg-white' : 'bg-blue-50'} group-hover:bg-blue-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`}
                               style={{ minWidth: "300px", width: "300px" }}
                             >
                               {isLoading ? (
@@ -277,7 +277,7 @@ export default function SuggestionsPanel({
                                   Loading...
                                 </span>
                               ) : suggestionText ? (
-                                <span className="text-gray-900 font-medium">
+                                <span className="text-brand font-medium">
                                   {suggestionText}
                                 </span>
                               ) : (

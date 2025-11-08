@@ -361,7 +361,7 @@ export function BalanceSheetTable({
             className={
               getSelectedCount() === 0
                 ? "font-display bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3 rounded-md"
-                : "font-display bg-[#63b2e0] hover:bg-[#5497be] text-white text-base px-8 py-3 rounded-md transition-colors"
+                : "font-display bg-brand hover:bg-brand-600 text-white text-base px-8 py-3 rounded-md transition-colors"
             }
           >
             Replace with Top Performers
@@ -372,7 +372,7 @@ export function BalanceSheetTable({
             className={
               getSelectedCount() === 0
                 ? "font-display bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3 rounded-md"
-                : "font-display bg-[#63b2e0] hover:bg-[#5497be] text-white text-base px-8 py-3 rounded-md transition-colors"
+                : "font-display bg-brand hover:bg-brand-600 text-white text-base px-8 py-3 rounded-md transition-colors"
             }
           >
             Create AI Variations
@@ -530,11 +530,11 @@ export function BalanceSheetTable({
                 paginatedAssets.map((asset, index) => (
                   <TableRow
                     key={asset.id}
-                    className={`hover:bg-[#c1e0f3] group ${index % 2 === 0 ? 'bg-[#e0f0f9]' : 'bg-white'} border-b border-gray-100 transition-colors`}
+                    className={`hover:bg-brand-100 group ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} border-b border-gray-100 transition-colors`}
                   >
                     {/* Checkbox cell */}
                     <TableCell
-                      className={`whitespace-nowrap px-4 py-3 text-sm text-neutral-dark text-center sticky left-0 z-20 ${index % 2 === 0 ? 'bg-[#e0f0f9]' : 'bg-white'} group-hover:bg-[#c1e0f3] after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10`}
+                      className={`whitespace-nowrap px-4 py-3 text-sm text-neutral-dark text-center sticky left-0 z-20 ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10`}
                       style={{ minWidth: "60px", width: "60px" }}
                     >
                       <div className="flex items-center justify-center">
@@ -548,7 +548,9 @@ export function BalanceSheetTable({
                     {columns.map((column, colIndex) => (
                       <TableCell
                         key={`${asset.id}-${String(column.key)}`}
-                        className={`whitespace-nowrap px-4 py-3 text-sm text-neutral-dark ${
+                        className={`whitespace-nowrap px-4 py-3 text-sm ${
+                          colIndex === 0 ? 'text-brand font-medium' : 'text-neutral-dark'
+                        } ${
                           column.align === "right"
                             ? "text-right"
                             : column.align === "center"
@@ -556,8 +558,8 @@ export function BalanceSheetTable({
                             : "text-left"
                         } ${
                           colIndex === 0
-                            ? `sticky left-[60px] z-10 ${index % 2 === 0 ? 'bg-[#e0f0f9]' : 'bg-white'} group-hover:bg-[#c1e0f3] after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`
-                            : `${index % 2 === 0 ? 'bg-[#e0f0f9]' : 'bg-white'} group-hover:bg-[#c1e0f3] border-r border-gray-300`
+                            ? `sticky left-[60px] z-10 ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`
+                            : `${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 border-r border-gray-300`
                         }`}
                         style={
                           colIndex === 0

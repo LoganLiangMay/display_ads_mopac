@@ -211,7 +211,7 @@ export function BalanceSheetView() {
       )}
 
       {/* Header */}
-      <div className="px-6 py-4 flex-shrink-0 border-b" style={{ backgroundColor: '#c1e0f3', borderColor: '#a3d1ed' }}>
+      <div className="px-6 py-4 flex-shrink-0 border-b bg-brand-50 border-brand-200">
         <div className="flex justify-between items-start">
           <div>
             <h1 className="text-2xl font-display font-semibold text-neutral-dark">
