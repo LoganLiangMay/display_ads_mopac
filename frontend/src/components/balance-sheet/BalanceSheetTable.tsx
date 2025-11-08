@@ -358,22 +358,14 @@ export function BalanceSheetTable({
           <button
             disabled={getSelectedCount() === 0}
             onClick={() => onMarkAsUnderPerformers?.(Array.from(selectedAssetIds))}
-            className={
-              getSelectedCount() === 0
-                ? "font-display bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3 rounded-md"
-                : "font-display bg-brand hover:bg-brand-600 text-white text-base px-8 py-3 rounded-md transition-colors"
-            }
+            className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed text-white text-base px-8 py-3 rounded-md transition-colors"
           >
             Replace with Top Performers
           </button>
           <button
             disabled={getSelectedCount() === 0}
             onClick={() => onIterateOverperformers?.(Array.from(selectedAssetIds))}
-            className={
-              getSelectedCount() === 0
-                ? "font-display bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3 rounded-md"
-                : "font-display bg-brand hover:bg-brand-600 text-white text-base px-8 py-3 rounded-md transition-colors"
-            }
+            className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed text-white text-base px-8 py-3 rounded-md transition-colors"
           >
             Create AI Variations
           </button>

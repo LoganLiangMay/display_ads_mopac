@@ -37,7 +37,7 @@ dotenv.config({ path: path.join(__dirname, '../../..', '.env') });
  */
 const PINECONE_TOP_K = 50; // Retrieve top 50 candidates from Pinecone
 const BASELINE_CLICKS = 100; // Minimum clicks required for statistical validity
-const MIN_VECTOR_SIMILARITY = 0.80; // Minimum 80% cosine similarity to be considered relevant
+const MIN_VECTOR_SIMILARITY = 0.70; // Minimum 70% cosine similarity to be considered relevant
 
 /**
  * Build Pinecone metadata filter with baseline quality threshold

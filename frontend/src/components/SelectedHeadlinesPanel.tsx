@@ -214,7 +214,7 @@ export default function SelectedHeadlinesPanel({
               {sortedHeadlines.map((headline, index) => (
                 <TableRow
                   key={headline.id}
-                  className={`hover:bg-gray-100 group ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} border-b border-gray-100 transition-colors`}
+                  className={`hover:bg-brand-100 group ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} border-b border-gray-100 transition-colors`}
                 >
                   {columns.map((column, colIndex) => {
                     // Regular data columns (campaign now included in HeadlineData)
@@ -232,8 +232,8 @@ export default function SelectedHeadlinesPanel({
                             : "text-left"
                         } ${
                           colIndex === 0
-                            ? `sticky left-0 z-10 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`
-                            : `${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 border-r border-gray-300`
+                            ? `sticky left-0 z-10 ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`
+                            : `${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 border-r border-gray-300`
                         }`}
                         style={
                           colIndex === 0

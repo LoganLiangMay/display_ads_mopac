@@ -16,7 +16,7 @@
 
 @layer base {
   * {
-    font-family: 'Zilla Slab', sans-serif;
+    font-family: 'Inter', 'Zilla Slab', sans-serif;
   }
 
   :root {

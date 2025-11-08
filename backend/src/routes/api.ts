@@ -479,12 +479,12 @@ router.post('/suggestions', async (req: Request, res: Response) => {
           console.log(`        Performance: ${perfMetric.toFixed(2)} | Relevance: ${c.semanticScore.relevanceScore} | Combined: ${c.combinedScore.toFixed(1)}`);
         });
 
-        // Filter out low-relevance suggestions (< 50)
+        // Filter out low-relevance suggestions (< 30)
         const relevantCandidates = scoredCandidates.filter(
-          c => c.semanticScore.relevanceScore >= 50
+          c => c.semanticScore.relevanceScore >= 30
         );
 
-        console.log(`📊 [PHASE1] Filtered to ${relevantCandidates.length} candidates with relevance >= 50`);
+        console.log(`📊 [PHASE1] Filtered to ${relevantCandidates.length} candidates with relevance >= 30`);
 
         if (relevantCandidates.length === 0) {
           // No relevant suggestions found
@@ -493,7 +493,7 @@ router.post('/suggestions', async (req: Request, res: Response) => {
             suggestion: 'No relevant suggestions available',
             metrics: null,
             relevanceScore: null,
-            reasoning: 'All candidates scored below relevance threshold (50)'
+            reasoning: 'All candidates scored below relevance threshold (30)'
           });
           pipelineUsed = 'phase1';
           const assetLatency = Date.now() - assetStartTime;
