@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useAppContext } from "@/contexts/AppContext";
 import { generateVariants } from "@/api/client";
 import { toast } from "sonner";
+import { ApplyChangesModal } from "@/components/approval/ApplyChangesModal";
 
 type SortDirection = "asc" | "desc";
 
@@ -30,6 +31,7 @@ export default function HighPerformersPanel({
     new Map()
   );
   const [isLoadingVariants, setIsLoadingVariants] = useState(false);
+  const [showApplyModal, setShowApplyModal] = useState(false);
 
   // Sort state - lifted from child component
   const [sortColumn, setSortColumn] = useState<keyof HeadlineData>("ctr");
@@ -38,6 +40,9 @@ export default function HighPerformersPanel({
   // Refs for scroll synchronization
   const leftPanelRef = useRef<HTMLDivElement>(null);
   const rightPanelRef = useRef<HTMLDivElement>(null);
+
+  // Ref to track if initial variant fetch has been initiated (prevents double-fetch in StrictMode)
+  const fetchInitiatedRef = useRef(false);
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -84,6 +89,44 @@ export default function HighPerformersPanel({
     onCreateABTest();
   };
 
+  // Handle Apply action
+  const handleApplyClick = () => {
+    console.log("Apply clicked", {
+      selectedCount: selectedVariants.size,
+      selectedRows: Array.from(selectedVariants.entries()),
+    });
+    setShowApplyModal(true);
+  };
+
+  const handleApplyChanges = async (label: string) => {
+    const count = selectedVariants.size;
+
+    console.log("Applying changes with label:", label, {
+      selectedCount: count,
+      selectedVariants: Array.from(selectedVariants.entries()),
+    });
+
+    // TODO: Implement actual API call to apply changes with label
+    // Simulate API call with delay to show loading screen
+    await new Promise(resolve => setTimeout(resolve, 2000));
+
+    // Clear selections after successful apply
+    setSelectedVariants(new Map());
+
+    // Close modal
+    setShowApplyModal(false);
+
+    // Navigate back to home page
+    onBack();
+
+    // Show success toast on home page after a brief delay
+    setTimeout(() => {
+      toast.success("Changes applied", {
+        description: `Applied ${count} variant${count !== 1 ? 's' : ''} with label "${label}"`,
+      });
+    }, 100);
+  };
+
   // Edge case handling - redirect if no assets selected
   useEffect(() => {
     if (selectedHeadlines.length === 0) {
@@ -99,7 +142,12 @@ export default function HighPerformersPanel({
       if (selectedHeadlines.length === 0) return;
       if (state.generatedVariants.length > 0) return; // Already have variants
 
+      // Prevent concurrent/duplicate fetches (StrictMode guard)
+      if (isLoadingVariants || fetchInitiatedRef.current) return;
+
+      fetchInitiatedRef.current = true;
       setIsLoadingVariants(true);
+
       try {
         const assetIds = selectedHeadlines.map((h) => h.id);
         const variants = await generateVariants(assetIds);
@@ -108,19 +156,20 @@ export default function HighPerformersPanel({
         actions.setGeneratedVariants(variants);
       } catch (error) {
         console.error("❌ Failed to generate initial variants:", error);
-        const errorMessage =
-          error instanceof Error
-            ? error.message
-            : "Failed to generate variants";
-        toast.error("Error", {
-          description: errorMessage,
-        });
+        // Reset ref on error so user can retry
+        fetchInitiatedRef.current = false;
       } finally {
         setIsLoadingVariants(false);
       }
     };
 
     fetchInitialVariants();
+
+    // Cleanup function for StrictMode unmount/remount
+    return () => {
+      // Note: We intentionally don't reset fetchInitiatedRef here
+      // because we want to prevent re-fetch on StrictMode remount
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Only run on mount
 
@@ -167,7 +216,7 @@ export default function HighPerformersPanel({
         )}
 
         {/* Header */}
-        <div className="bg-white border-b border-gray-200 px-6 py-4 shrink-0">
+        <div className="px-6 py-4 flex-shrink-0 border-b bg-brand-50 border-brand-200">
           <div className="flex justify-between items-start">
             <div className="flex items-start gap-4">
               <Button
@@ -179,44 +228,63 @@ export default function HighPerformersPanel({
                 <ArrowLeft className="h-5 w-5" />
               </Button>
               <div>
-                <h1 className="text-2xl font-semibold text-gray-900">
+                <h1 className="text-2xl font-display font-semibold text-neutral-dark">
                   Replace with AI-Generated Variants
                 </h1>
-                <p className="text-sm text-gray-600 mt-1">
+                <p className="text-sm text-neutral-medium mt-1">
                   Review and apply ai-generated variants as replacements
                 </p>
               </div>
             </div>
 
-            {/* Date Range Picker Only */}
+            {/* Date Range Picker */}
             <DateRangePicker />
           </div>
         </div>
 
         {/* Split Panel Container with Unified Scrolling */}
-        <div className="flex-1 flex flex-col min-h-0 overflow-hidden px-6">
-          {/* Border wrapper around entire table */}
-          <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden">
-            {/* Panel Headers - Fixed */}
-            <div className="flex shrink-0 bg-white border-b border-gray-200">
-              <div className="w-1/2 border-r border-gray-200 px-4 py-3">
-                <h2 className="text-sm font-medium text-gray-900 uppercase tracking-wide text-left">
-                  Current Asset Text
-                </h2>
+        <div className="flex-1 flex flex-col min-h-0 overflow-hidden px-6 py-4">
+          {/* Selection count display with action buttons - positioned above right panel */}
+          <div className="mb-2 flex justify-end items-center flex-shrink-0">
+            <div className="flex items-center gap-4" style={{ width: 'calc(50% - 28px)' }}>
+              <div className="text-sm text-neutral-medium">
+                {selectedVariants.size}/{selectedHeadlines.length} variants selected
               </div>
-              <div className="w-1/2 px-4 py-3">
-                <h2 className="text-sm font-medium text-gray-900 uppercase tracking-wide text-left">
-                  Generated Variants
-                </h2>
+              <div className="flex items-center gap-4 ml-auto">
+                <button
+                  disabled={selectedVariants.size === 0}
+                  onClick={handleCreateABTests}
+                  className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white text-base px-8 py-3 rounded-md transition-colors"
+                >
+                  A/B Test
+                </button>
+                <button
+                  disabled={selectedVariants.size === 0}
+                  onClick={handleApplyClick}
+                  className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white text-base px-8 py-3 rounded-md transition-colors"
+                >
+                  Apply
+                </button>
               </div>
             </div>
+          </div>
 
-            {/* Split Panel Container - Each panel scrolls independently */}
-            <div className="flex-1 flex min-h-0">
-              {/* Left Panel - Independent horizontal scroll, synced vertical scroll */}
+          {/* Split Panel Container with gap and distinct borders */}
+          <div className="flex-1 flex gap-2 min-h-0">
+            {/* Left Panel - Old Headlines */}
+            <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm" style={{ borderTop: "3px solid #3a5cf3" }}>
+              {/* Header */}
+              <div className="shrink-0 bg-white border-b border-gray-200 px-4 py-4">
+                <h2 className="text-lg font-display font-semibold text-neutral-dark text-left">
+                  Old Headlines
+                </h2>
+                <p className="text-xs text-neutral-medium mt-1">Currently in your ads</p>
+              </div>
+
+              {/* Scrollable content */}
               <div
                 ref={leftPanelRef}
-                className="w-1/2 border-r border-gray-200 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
+                className="flex-1 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
               >
                 <HighPerformersHeadlinesPanel
                   headlines={paginatedHeadlines}
@@ -229,14 +297,31 @@ export default function HighPerformersPanel({
                   }}
                 />
               </div>
+            </div>
 
-              {/* Right Panel - Independent horizontal scroll, synced vertical scroll */}
+            {/* Arrow Separator */}
+            <div className="flex items-center justify-center flex-shrink-0" title="Select variants to replace old headlines">
+              <div className="text-4xl text-brand opacity-60">→</div>
+            </div>
+
+            {/* Right Panel - New Headlines */}
+            <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm" style={{ borderTop: "3px solid #3a5cf3" }}>
+              {/* Header */}
+              <div className="shrink-0 bg-white border-b border-gray-200 px-4 py-4">
+                <h2 className="text-lg font-display font-semibold text-neutral-dark text-left">
+                  New Headlines
+                </h2>
+                <p className="text-xs text-neutral-medium mt-1">AI-generated alternatives</p>
+              </div>
+
+              {/* Scrollable content */}
               <div
                 ref={rightPanelRef}
-                className="w-1/2 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
+                className="flex-1 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
               >
                 <VariantsPanel
                   headlines={paginatedHeadlines}
+                  allHeadlines={sortedHeadlines}
                   variants={state.generatedVariants}
                   selectedVariants={selectedVariants}
                   onSelectVariant={setSelectedVariants}
@@ -277,36 +362,14 @@ export default function HighPerformersPanel({
           </div>
         </div>
 
-        {/* Action Button Bar - A/B Tests and Apply */}
-        <div className="flex justify-end items-center w-full px-8 py-2 bg-white shrink-0">
-          {/* Right: A/B Tests and Apply buttons */}
-          <div className="flex gap-4">
-            <Button
-              size="lg"
-              onClick={handleCreateABTests}
-              disabled={selectedVariants.size === 0}
-              className={
-                selectedVariants.size === 0
-                  ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
-                  : "bg-blue-400 hover:bg-blue-500 text-white text-base px-8 py-3"
-              }
-            >
-              A/B Test ({selectedVariants.size})
-            </Button>
-            <Button
-              size="lg"
-              onClick={() => console.log("Apply clicked")}
-              disabled={selectedVariants.size === 0}
-              className={
-                selectedVariants.size === 0
-                  ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
-                  : "bg-blue-600 hover:bg-blue-700 text-white text-base px-8 py-3"
-              }
-            >
-              Apply
-            </Button>
-          </div>
-        </div>
+        {/* Apply Changes Modal */}
+        <ApplyChangesModal
+          isOpen={showApplyModal}
+          onClose={() => setShowApplyModal(false)}
+          onApply={handleApplyChanges}
+          selectedCount={selectedVariants.size}
+          itemType="variants"
+        />
       </div>
     </div>
   );

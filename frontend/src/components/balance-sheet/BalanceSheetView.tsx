@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useAppContext } from "@/contexts/AppContext";
 import { filterAssets } from "@/utils/filterAssets";
 import { BalanceSheetTable } from "./BalanceSheetTable";
@@ -7,9 +7,9 @@ import { DateRangePicker, LoadingSpinner } from "@/components/shared";
 import { OptimizationMetricModal } from "@/components/approval/OptimizationMetricModal";
 import { DeleteConfirmationModal } from "@/components/approval/DeleteConfirmationModal";
 import { deleteAssets } from "@/api/client";
-import { toast } from "sonner";
 import type { OptimizationMetric, Asset } from "@/types";
-import { Trash2, ChevronLeft, ChevronRight } from "lucide-react";
+import { Trash2, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 export function BalanceSheetView() {
   const { state, actions } = useAppContext();
@@ -17,24 +17,18 @@ export function BalanceSheetView() {
   const [selectedAssetIds, setSelectedAssetIds] = useState<number[]>([]);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
-
-  // Pagination state
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage] = useState(50);
-
-  // Filter assets based on active filters
-  const filteredAssets = useMemo(() => {
-    return filterAssets(state.assets, state.activeFilters);
-  }, [state.assets, state.activeFilters]);
-
-  // Paginated assets
-  const totalPages = Math.ceil(filteredAssets.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = startIndex + itemsPerPage;
-  const paginatedAssets = useMemo(
-    () => filteredAssets.slice(startIndex, endIndex),
-    [filteredAssets, startIndex, endIndex]
+  const [removeModalOpen, setRemoveModalOpen] = useState(false);
+  const [removedAssetIds, setRemovedAssetIds] = useState<Set<number>>(
+    new Set()
   );
+  const [assetsToRemove, setAssetsToRemove] = useState<number[]>([]);
+  const [isRemovingHeadlines, setIsRemovingHeadlines] = useState(false);
+
+  // Filter assets based on active filters and removed assets
+  const filteredAssets = useMemo(() => {
+    const filtered = filterAssets(state.assets, state.activeFilters);
+    return filtered.filter((asset) => !removedAssetIds.has(asset.id));
+  }, [state.assets, state.activeFilters, removedAssetIds]);
 
   // Removed unused handleNext function (Story 9.3 cleanup)
 
@@ -130,29 +124,9 @@ export function BalanceSheetView() {
 
       // Navigate to replacement panel
       actions.nextStep();
-
-      toast.success("Suggestions generated", {
-        description: `Generated ${
-          Object.keys(suggestionsMap).length
-        } replacement suggestions`,
-      });
     } catch (error) {
       clearTimeout(timeoutId);
       console.error("Error fetching suggestions:", error);
-
-      let errorMessage = "Failed to fetch suggestions";
-      if (error instanceof Error) {
-        if (error.name === "AbortError") {
-          errorMessage =
-            "Request timed out. Processing may take longer for many assets. Please try with fewer selections or try again.";
-        } else {
-          errorMessage = error.message;
-        }
-      }
-
-      toast.error("Error", {
-        description: errorMessage,
-      });
     } finally {
       setIsLoadingSuggestions(false);
     }
@@ -163,20 +137,10 @@ export function BalanceSheetView() {
     return state.assets.filter((asset) => selectedAssetIds.includes(asset.id));
   };
 
-  // Open delete confirmation modal
-  const handleDelete = () => {
-    setDeleteModalOpen(true);
-  };
-
   // Confirm deletion - call API and handle response
   const handleDeleteConfirm = async () => {
     try {
-      const result = await deleteAssets(selectedAssetIds);
-
-      // Show success toast
-      toast.success("Assets deleted", {
-        description: result.message,
-      });
+      await deleteAssets(selectedAssetIds);
 
       // Close modal
       setDeleteModalOpen(false);
@@ -186,13 +150,7 @@ export function BalanceSheetView() {
 
       // TODO: Refresh assets data (for now, just clear selection since it's mock)
     } catch (error) {
-      // Show error toast
-      const errorMessage =
-        error instanceof Error ? error.message : "Failed to delete assets";
-      toast.error("Error", {
-        description: errorMessage,
-      });
-
+      console.error("Failed to delete assets:", error);
       // Keep modal open on error
     }
   };
@@ -202,6 +160,61 @@ export function BalanceSheetView() {
     setDeleteModalOpen(false);
   };
 
+  // Handle remove headlines request
+  const handleRemoveHeadlines = (assetIds: number[]) => {
+    setAssetsToRemove(assetIds);
+    setRemoveModalOpen(true);
+  };
+
+  // Confirm removal - frontend only with loading treatment
+  const handleRemoveConfirm = async () => {
+    setIsRemovingHeadlines(true);
+
+    // Simulate API call with delay to show loading screen (matching Apply flow pattern)
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+
+    // Add to removed set
+    setRemovedAssetIds((prev) => new Set([...prev, ...assetsToRemove]));
+
+    // Clear selections
+    setSelectedAssetIds([]);
+
+    // Reset loading state
+    setIsRemovingHeadlines(false);
+
+    // Close modal
+    setRemoveModalOpen(false);
+
+    // Show success toast after a brief delay
+    setTimeout(() => {
+      toast.success("Headlines removed", {
+        description: `Removed ${assetsToRemove.length} headline${
+          assetsToRemove.length === 1 ? "" : "s"
+        }`,
+      });
+    }, 100);
+  };
+
+  // Cancel removal
+  const handleRemoveCancel = () => {
+    setRemoveModalOpen(false);
+    setAssetsToRemove([]);
+  };
+
+  // Handle ESC key to close remove modal (unless loading)
+  useEffect(() => {
+    if (!removeModalOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !isRemovingHeadlines) {
+        handleRemoveCancel();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [removeModalOpen, isRemovingHeadlines]);
+
   return (
     <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden">
       {/* Loading Overlay */}
@@ -210,20 +223,20 @@ export function BalanceSheetView() {
           fullScreen
           message={`Processing ${selectedAssetIds.length} asset${
             selectedAssetIds.length !== 1 ? "s" : ""
-          }... This may take up to a minute.`}
+          }...`}
           size="lg"
         />
       )}
 
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
+      <div className="px-6 py-4 flex-shrink-0 border-b bg-brand-50 border-brand-200">
         <div className="flex justify-between items-start">
           <div>
-            <h1 className="text-2xl font-semibold text-gray-900">
+            <h1 className="text-2xl font-display font-semibold text-neutral-dark">
               Copy Refresher
             </h1>
-            <p className="text-sm text-gray-600 mt-1">
-              Replace losing headlines, or iterate on winning ones
+            <p className="text-sm text-neutral-medium mt-1">
+              Replace losing headlines and iterate on winning ones
             </p>
           </div>
           <DateRangePicker />
@@ -233,7 +246,8 @@ export function BalanceSheetView() {
       {/* Table Container with integrated filters */}
       <div className="flex-1 px-6 py-4 min-h-0 overflow-hidden">
         <BalanceSheetTable
-          assets={paginatedAssets}
+          assets={filteredAssets}
+          allFilteredAssets={filteredAssets}
           activeFilters={state.activeFilters}
           onAddFilter={actions.addFilter}
           onRemoveFilter={actions.removeFilter}
@@ -242,83 +256,9 @@ export function BalanceSheetView() {
           totalCount={state.assets.length}
           onMarkAsUnderPerformers={handleMarkAsUnderPerformers}
           onIterateOverperformers={handleIterateOverperformers}
+          onRemoveHeadlines={handleRemoveHeadlines}
           onSelectionChange={handleSelectionChange}
         />
-      </div>
-
-      {/* Pagination Bar */}
-      <div className="px-6 py-2 flex-shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="text-sm text-gray-600">
-            Page {currentPage} of {totalPages}
-          </div>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-              disabled={currentPage === 1}
-              className="h-10 w-10 p-0"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                setCurrentPage((prev) => Math.min(totalPages, prev + 1))
-              }
-              disabled={currentPage === totalPages}
-              className="h-10 w-10 p-0"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Action Bar */}
-      <div className="px-6 py-2 flex-shrink-0 flex justify-between items-center">
-        {/* Left side: Delete button */}
-        <Button
-          onClick={handleDelete}
-          disabled={selectedAssetIds.length === 0}
-          className="bg-red-600 hover:bg-red-700 text-white self-end"
-        >
-          <Trash2 className="w-4 h-4 mr-2" />
-          Delete Headlines
-        </Button>
-
-        {/* Right side: Replace with buttons */}
-        <div className="flex flex-col items-center gap-2">
-          <div className="text-sm text-gray-600">Replace with</div>
-          <div className="flex items-center gap-4">
-            <Button
-              size="lg"
-              disabled={selectedAssetIds.length === 0}
-              onClick={() => handleMarkAsUnderPerformers(selectedAssetIds)}
-              className={
-                selectedAssetIds.length === 0
-                  ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
-                  : "bg-blue-600 hover:bg-blue-700 text-white text-base px-8 py-3"
-              }
-            >
-              Top Headlines
-            </Button>
-            <Button
-              size="lg"
-              disabled={selectedAssetIds.length === 0}
-              onClick={() => handleIterateOverperformers(selectedAssetIds)}
-              className={
-                selectedAssetIds.length === 0
-                  ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
-                  : "bg-blue-600 hover:bg-blue-700 text-white text-base px-8 py-3"
-              }
-            >
-              AI Variants
-            </Button>
-          </div>
-        </div>
       </div>
 
       {/* Optimization Metric Modal */}
@@ -346,6 +286,63 @@ export function BalanceSheetView() {
         onConfirm={handleDeleteConfirm}
         onCancel={handleDeleteCancel}
       />
+
+      {/* Remove Headlines Confirmation Modal */}
+      {removeModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div
+            className="fixed inset-0 bg-black/50"
+            onClick={isRemovingHeadlines ? undefined : handleRemoveCancel}
+          />
+          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4 shadow-xl relative z-50">
+            {isRemovingHeadlines ? (
+              /* Loading State */
+              <div className="flex flex-col items-center justify-center py-8">
+                <Loader2 className="h-12 w-12 text-brand animate-spin mb-4" />
+                <h3 className="text-xl font-display font-semibold text-neutral-dark mb-2">
+                  Removing Headlines
+                </h3>
+              </div>
+            ) : (
+              /* Normal State */
+              <>
+                <div className="flex items-start gap-3 mb-4">
+                  <div className="flex-shrink-0 w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+                    <Trash2 className="h-5 w-5 text-red-600" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-display font-semibold text-neutral-dark">
+                      Remove Headlines
+                    </h3>
+                    <p className="text-sm text-neutral-medium mt-1">
+                      Are you sure you want to remove {assetsToRemove.length}{" "}
+                      headline{assetsToRemove.length === 1 ? "" : "s"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex gap-3 justify-between w-full">
+                  <button
+                    onClick={handleRemoveCancel}
+                    disabled={isRemovingHeadlines}
+                    className="px-4 py-2 text-sm font-medium text-neutral-dark border border-gray-300 hover:bg-gray-50 hover:border-gray-400 rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleRemoveConfirm}
+                    disabled={isRemovingHeadlines}
+                    className="px-4 py-2 text-sm font-medium bg-red-600 text-white hover:bg-red-700 rounded-md transition-colors flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    Remove
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

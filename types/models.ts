@@ -130,3 +130,47 @@ export interface AdContext {
   campaign: string;              // Campaign name (for context)
   adGroup: string;               // Ad group name (for context)
 }
+
+/**
+ * AssetMetadata Interface (Pinecone Vector Storage)
+ *
+ * Metadata schema stored with Pinecone vectors for semantic search.
+ * Field names aligned with Asset type for consistency.
+ *
+ * Key Features:
+ * - Matches Asset field naming (lowercase: ctr, cvr, cpc, cpa, roas, cost)
+ * - Used for metadata filtering in Pinecone queries
+ * - Includes all performance metrics for result display
+ * - Supports index signature for Pinecone RecordMetadata compatibility
+ *
+ * Note: Some fields use string types for Pinecone compatibility:
+ * - id: string (Pinecone vector ID)
+ * - assetTextId: string (for consistency)
+ * - adId: string (for consistency)
+ */
+export interface AssetMetadata {
+  // Identity
+  id: string;                    // Asset ID (Pinecone vector ID)
+  assetTextId: string;           // Grouping ID for same text across ads
+  assetText: string;             // Headline text
+  adId: string;                  // Ad identifier
+  assetType: 'Headline' | 'Description';  // Asset type (matches Asset type)
+
+  // Performance Metrics (aligned with Asset field names)
+  impressions: number;           // Total impressions
+  clicks: number;                // Total clicks
+  ctr: number;                   // Click-through rate (lowercase)
+  conversions: number;           // Total conversions
+  cvr: number;                   // Conversion rate (lowercase)
+  cpc: number;                   // Cost per click (lowercase)
+  cpa: number;                   // Cost per acquisition (lowercase)
+  revenue: number;               // Total revenue
+  roas: number;                  // Return on ad spend (lowercase)
+  cost: number;                  // Total cost (was 'spend')
+
+  // Additional metadata
+  createdAt: number;             // Timestamp
+
+  // Index signature for Pinecone RecordMetadata compatibility
+  [key: string]: string | number;
+}

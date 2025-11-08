@@ -516,13 +516,13 @@ export async function generateAssetVariants(assetText: string): Promise<string[]
       throw new Error(`Failed to parse OpenAI response as JSON: ${content}`);
     }
 
-    // Validate we got exactly 3 variants
-    if (!Array.isArray(variants) || variants.length !== 3) {
-      throw new Error(`Expected 3 variants, got ${variants?.length || 0}`);
+    // Validate we got at least 3 variants
+    if (!Array.isArray(variants) || variants.length < 3) {
+      throw new Error(`Expected at least 3 variants, got ${variants?.length || 0}`);
     }
 
-    // Clean up variants (remove any quotation marks, trim whitespace)
-    const cleanedVariants = variants.map(v => 
+    // Take only the first 3 variants and clean up (remove any quotation marks, trim whitespace)
+    const cleanedVariants = variants.slice(0, 3).map(v =>
       v.replace(/^["']|["']$/g, '').trim()
     );
 

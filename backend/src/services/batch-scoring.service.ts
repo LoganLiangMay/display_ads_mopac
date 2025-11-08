@@ -104,17 +104,18 @@ export async function scoreBatchSemanticRelevance(
         console.log(`📦 [BATCH-SCORING] Calling OpenAI API... (attempt ${attempt + 1}/${maxRetries})`);
 
         // Call OpenAI API with scaled token limit
-        // Token limit scales with batch size: base 50 + 25 tokens per candidate, capped at 1500
-        const maxTokens = Math.min(1500, 50 + batchSize * 25);
+        // Token limit scales with batch size: 150 tokens per candidate (JSON object + reasoning), capped at 4000
+        const maxTokens = Math.min(4000, 200 + batchSize * 150);
 
         const response = await openai.chat.completions.create({
           model: MODELS.GPT_4O,
           temperature: 0, // Deterministic scoring
           max_tokens: maxTokens,
+          response_format: { type: 'json_object' }, // Ensure valid JSON
           messages: [
             {
               role: 'system',
-              content: 'You are an expert ad copy analyst evaluating semantic relevance for Google Ads.'
+              content: 'You are an expert ad copy analyst evaluating semantic relevance for Google Ads. You must respond with valid JSON only.'
             },
             {
               role: 'user',
@@ -132,19 +133,19 @@ export async function scoreBatchSemanticRelevance(
         // Parse JSON response
         const parsed = JSON.parse(content);
 
-        // Validate parsed response is an array
-        if (!Array.isArray(parsed)) {
-          throw new Error('OpenAI response is not an array');
+        // Validate parsed response has results array
+        if (!parsed || !Array.isArray(parsed.results)) {
+          throw new Error('OpenAI response missing "results" array');
         }
 
         // Validate array length matches candidates
-        if (parsed.length !== candidates.length) {
-          console.warn(`⚠️  [BATCH-SCORING] Response length mismatch: expected ${candidates.length}, got ${parsed.length}`);
+        if (parsed.results.length !== candidates.length) {
+          console.warn(`⚠️  [BATCH-SCORING] Response length mismatch: expected ${candidates.length}, got ${parsed.results.length}`);
         }
 
         // Map results to candidates
         const results: SemanticScore[] = candidates.map((candidate, index) => {
-          const score = parsed[index];
+          const score = parsed.results[index];
           return {
             assetTextId: candidate.assetTextId,
             assetText: candidate.assetText,

@@ -1,6 +1,6 @@
 // Import shared NEW Asset type from project root (for future use in Story 3.3)
 // Temporarily aliased to avoid conflicts with current Asset interface
-export type { Asset as AssetV2 } from '../../../types/models.js';
+export type { Asset as AssetV2, AggregatedAsset } from '../../../types/models.js';
 
 // CURRENT TYPES (In use until Story 3.3 migration)
 
@@ -114,6 +114,7 @@ export type OptimizationMetric =
   | "CVR"
   | "CPC"
   | "CPA"
+  | "Revenue Per Conversion"
   | "Revenue"
   | "Spend";
 
@@ -195,6 +196,7 @@ export interface AppState {
 
   // Assets
   assets: Asset[];
+  aggregatedAssets: Record<number, AggregatedAsset>; // assetTextId -> aggregated metrics
 
   // Filters (Story 3.5.5)
   activeFilters: Filter[];

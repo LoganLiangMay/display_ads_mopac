@@ -12,6 +12,7 @@ import type {
   ThresholdConfig,
   Message,
   Asset,
+  AggregatedAsset,
 } from "../types";
 
 // Backend Headline structure from headlines.json (currently unused - kept for future reference)
@@ -98,6 +99,7 @@ const initialState: AppState = {
   loadingPerformanceReport: false,
   selectedHeadlines: [],
   assets: [],
+  aggregatedAssets: {},
   // Filters
   activeFilters: [],
   expandedCategories: [],
@@ -207,9 +209,13 @@ function appReducer(state: AppState, action: Action): AppState {
       };
 
     case "LOAD_MOCK_DATA":
+      const assets = action.payload.assets;
+      const aggregated = aggregateAssets(assets);
+      console.log(`📊 Aggregated ${Object.keys(aggregated).length} unique headlines from ${assets.length} individual assets`);
       return {
         ...state,
-        assets: action.payload.assets,
+        assets,
+        aggregatedAssets: aggregated,
         currentStep: 1,
       };
 
@@ -330,6 +336,70 @@ interface AppContextType {
 
 // Create context
 const AppContext = createContext<AppContextType | undefined>(undefined);
+
+// Helper: Aggregate assets by assetTextId
+function aggregateAssets(assets: Asset[]): Record<number, AggregatedAsset> {
+  const aggregated: Record<number, AggregatedAsset> = {};
+
+  assets.forEach((asset) => {
+    const existing = aggregated[asset.assetTextId];
+
+    if (!existing) {
+      // First asset with this assetTextId
+      aggregated[asset.assetTextId] = {
+        assetTextId: asset.assetTextId,
+        assetText: asset.assetText,
+        assetType: asset.assetType,
+        impressions: asset.impressions,
+        clicks: asset.clicks,
+        conversions: asset.conversions,
+        cost: asset.cost,
+        revenue: asset.revenue,
+        ctr: asset.ctr,
+        cvr: asset.cvr,
+        cpc: asset.cpc,
+        cpa: asset.cpa,
+        costPerConversion: asset.costPerConversion,
+        revenuePerConversion: asset.revenuePerConversion,
+        roas: asset.roas,
+        adsAffected: 1,
+        adIds: [asset.adId],
+      };
+    } else {
+      // Aggregate with existing
+      existing.impressions += asset.impressions;
+      existing.clicks += asset.clicks;
+      existing.conversions += asset.conversions;
+      existing.cost += asset.cost;
+      existing.revenue += asset.revenue;
+      existing.adsAffected += 1;
+      existing.adIds.push(asset.adId);
+
+      // Recalculate derived metrics
+      existing.ctr = existing.impressions > 0
+        ? (existing.clicks / existing.impressions) * 100
+        : 0;
+      existing.cvr = existing.clicks > 0
+        ? (existing.conversions / existing.clicks) * 100
+        : 0;
+      existing.cpc = existing.clicks > 0
+        ? existing.cost / existing.clicks
+        : 0;
+      existing.cpa = existing.conversions > 0
+        ? existing.cost / existing.conversions
+        : 0;
+      existing.costPerConversion = existing.cpa;
+      existing.revenuePerConversion = existing.conversions > 0
+        ? existing.revenue / existing.conversions
+        : 0;
+      existing.roas = existing.cost > 0
+        ? existing.revenue / existing.cost
+        : 0;
+    }
+  });
+
+  return aggregated;
+}
 
 // Provider component
 export function AppProvider({ children }: { children: ReactNode }) {

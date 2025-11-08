@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -8,8 +8,8 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { X, Loader2 } from "lucide-react";
 import { createAdVariation } from "@/api/client";
-import { toast } from "sonner";
 import type { AdVariationRequest } from "@/types";
 
 interface AdVariationModalProps {
@@ -42,6 +42,21 @@ export function AdVariationModal({
   });
 
   const [loading, setLoading] = useState(false);
+
+  // Reset state when modal closes
+  useEffect(() => {
+    if (!isOpen) {
+      setLoading(false);
+      setFormState({
+        variationName: "",
+        startDate: new Date().toISOString().split("T")[0],
+        endDateType: "duration",
+        durationDays: 30,
+        endDate: "",
+        experimentSplit: 50,
+      });
+    }
+  }, [isOpen]);
 
   const updateFormState = (updates: Partial<AdVariationFormState>) => {
     setFormState((prev) => ({ ...prev, ...updates }));
@@ -78,35 +93,58 @@ export function AdVariationModal({
         experimentSplit: formState.experimentSplit,
       };
 
-      const response = await createAdVariation(request);
+      await createAdVariation(request);
 
-      toast.success("Variation created", {
-        description: response.message,
-      });
+      // Add delay to show loading screen
+      await new Promise(resolve => setTimeout(resolve, 1000));
 
+      // Parent component handles closing modal and navigation
       onSuccess();
-      onClose();
     } catch (error) {
       console.error("Error creating variation:", error);
-      toast.error("Failed to create variation", {
-        description:
-          error instanceof Error
-            ? error.message
-            : "An unexpected error occurred",
-      });
-    } finally {
       setLoading(false);
     }
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="w-[50vw] max-w-[1000px] max-h-[90vh] overflow-y-auto px-6">
-        <DialogHeader>
-          <DialogTitle>Create Ad Variation</DialogTitle>
-        </DialogHeader>
+      <DialogContent
+        className="w-[550px] max-w-[90vw] max-h-[90vh] overflow-y-auto p-0 gap-0"
+        onEscapeKeyDown={() => !loading && onClose()}
+        onPointerDownOutside={(e) => loading && e.preventDefault()}
+      >
+        {loading ? (
+          /* Loading State */
+          <div className="flex flex-col items-center justify-center py-16 px-6">
+            <Loader2 className="h-12 w-12 text-brand animate-spin mb-4" />
+            <h3 className="text-xl font-display font-semibold text-neutral-dark mb-2">
+              Creating A/B Test
+            </h3>
+            <p className="text-sm text-neutral-medium text-center">
+              Please wait while we set up your test...
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Header */}
+            <DialogHeader className="px-6 py-4 border-b border-gray-200">
+              <div className="flex items-center justify-between">
+                <DialogTitle className="text-xl font-display font-semibold text-neutral-dark">
+                  Create Ad Variation
+                </DialogTitle>
+                <button
+                  onClick={onClose}
+                  disabled={loading}
+                  className="text-2xl text-neutral-medium hover:text-neutral-dark transition-colors disabled:cursor-not-allowed"
+                  aria-label="Close modal"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+            </DialogHeader>
 
-        <div className="py-4">
+            {/* Content */}
+            <div className="px-6 py-6">
           <div className="space-y-4">
             <h3 className="text-sm font-semibold text-gray-900 mb-4">
               Variation Details
@@ -254,17 +292,30 @@ export function AdVariationModal({
           </div>
         </div>
 
-        <DialogFooter className="justify-between">
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            onClick={handleCreateVariation}
-            disabled={!isFormValid || loading}
-          >
-            {loading ? "Creating..." : "Create Variation"}
-          </Button>
-        </DialogFooter>
+            {/* Footer */}
+            <DialogFooter className="px-6 py-4 border-t border-gray-200">
+              <div className="flex items-center justify-between w-full gap-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={onClose}
+                  disabled={loading}
+                  className="h-9 min-w-[100px] font-display text-sm border-gray-300 hover:bg-gray-50 hover:border-gray-400"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  onClick={handleCreateVariation}
+                  disabled={!isFormValid || loading}
+                  className="h-9 min-w-[130px] font-display text-sm font-medium bg-brand hover:bg-brand-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
+                >
+                  {loading ? "Creating..." : "Create Variation"}
+                </Button>
+              </div>
+            </DialogFooter>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

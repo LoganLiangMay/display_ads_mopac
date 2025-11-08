@@ -16,12 +16,29 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ['Inter', 'Zilla Slab', 'ui-sans-serif', 'system-ui', 'sans-serif', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji'],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
+        brand: {
+          50: "#f0f6fe",  // Extra light - table rows, backgrounds
+          100: "#e3ecfd", // Light - subtle backgrounds
+          200: "#c7d9fb", // Border color
+          DEFAULT: "#3a5cf3", // Primary brand color (vibrant blue)
+          500: "#3a5cf3", // Primary brand color
+          600: "#426ff3", // Hover state
+          700: "#2a4de0", // Darker - active/pressed
+          800: "#1e3bb8", // Extra dark
+        },
+        neutral: {
+          dark: "#202232",   // lab(13.72 3.77 -10.80) - Very dark blue-gray
+          medium: "#5c6067", // lab(40.61 -0.00 -4.51) - Medium gray
+        },
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",

@@ -6,6 +6,8 @@ import { generateVariants } from "../../api/client";
 import { DateRangePicker } from "../shared/DateRangePicker";
 import { ArrowLeft } from "lucide-react";
 import { AdVariationModal } from "../approval/AdVariationModal";
+import { ApplyChangesModal } from "../approval/ApplyChangesModal";
+import { toast } from "sonner";
 import type { Variant } from "../../types";
 
 export function VariantGenerationPanel() {
@@ -13,6 +15,7 @@ export function VariantGenerationPanel() {
   const [error, setError] = useState<string | null>(null);
   const [showPlaceholderModal, setShowPlaceholderModal] = useState(false);
   const [showAdVariationModal, setShowAdVariationModal] = useState(false);
+  const [showApplyModal, setShowApplyModal] = useState(false);
 
   // Refs for scroll synchronization
   const leftPanelRef = useRef<HTMLDivElement>(null);
@@ -68,10 +71,91 @@ export function VariantGenerationPanel() {
     setShowAdVariationModal(true);
   };
 
+  // Handle "Apply" button click
+  const handleApplyClick = () => {
+    setShowApplyModal(true);
+  };
+
+  // Handle applying changes with label
+  const handleApplyChanges = async (label: string) => {
+    const count = state.selectedVariants.length;
+
+    console.log("Applying variants with label:", label, {
+      selectedCount: count,
+      selectedIds: state.selectedVariants,
+    });
+
+    // TODO: Implement actual API call to apply variants with label
+    // Simulate API call with delay to show loading screen
+    await new Promise(resolve => setTimeout(resolve, 2000));
+
+    // Close modal
+    setShowApplyModal(false);
+
+    // Navigate back to home page
+    actions.prevStep();
+
+    // Show success toast on home page after a brief delay
+    setTimeout(() => {
+      toast.success("Changes applied", {
+        description: `Applied ${count} variants with label "${label}"`,
+      });
+    }, 100);
+  };
+
   // Button enable/disable logic
   const canGenerateMore = highPerformers.length > 0 && !state.loadingVariants;
   const canStartTest =
     state.selectedVariants.length > 0 && !state.loadingVariants;
+
+  // Helper function to check if all variants in a column are selected
+  const areAllVariantsInColumnSelected = (columnIndex: number): boolean => {
+    const variantsInColumn = highPerformers
+      .map((asset) => {
+        const variants = variantsByAsset.get(asset.id) || [];
+        return variants[columnIndex];
+      })
+      .filter((variant) => variant !== undefined);
+
+    if (variantsInColumn.length === 0) return false;
+
+    return variantsInColumn.every((variant) =>
+      state.selectedVariants.includes(variant.id)
+    );
+  };
+
+  // Helper function to get all variant IDs in a column
+  const getVariantIdsInColumn = (columnIndex: number): number[] => {
+    return highPerformers
+      .map((asset) => {
+        const variants = variantsByAsset.get(asset.id) || [];
+        return variants[columnIndex];
+      })
+      .filter((variant) => variant !== undefined)
+      .map((variant) => variant.id);
+  };
+
+  // Handle column header click to select/deselect all in that column
+  const handleColumnHeaderClick = (columnIndex: number) => {
+    const variantIds = getVariantIdsInColumn(columnIndex);
+    const allSelected = areAllVariantsInColumnSelected(columnIndex);
+
+    if (allSelected) {
+      // Deselect all variants in this column
+      variantIds.forEach((id) => {
+        if (state.selectedVariants.includes(id)) {
+          actions.toggleVariantSelection(id);
+        }
+      });
+    } else {
+      // Select all variants in this column
+      variantIds.forEach((id) => {
+        if (!state.selectedVariants.includes(id)) {
+          actions.toggleVariantSelection(id);
+        }
+      });
+    }
+  };
 
   // Synchronize vertical scroll between panels
   useEffect(() => {
@@ -185,7 +269,10 @@ export function VariantGenerationPanel() {
                 </thead>
                 <tbody>
                   {highPerformers.map((asset) => (
-                    <tr key={asset.id} className="border-b hover:bg-gray-50 h-[60px]">
+                    <tr
+                      key={asset.id}
+                      className="border-b hover:bg-gray-50 h-[60px]"
+                    >
                       <td className="px-4 py-3 text-gray-900 align-middle">
                         <input
                           type="checkbox"
@@ -201,7 +288,9 @@ export function VariantGenerationPanel() {
                       <td className="px-4 py-3 text-gray-600 align-middle">
                         {asset.adGroup || "--"}
                       </td>
-                      <td className="px-4 py-3 text-gray-600 align-middle">{asset.adId}</td>
+                      <td className="px-4 py-3 text-gray-600 align-middle">
+                        {asset.adId}
+                      </td>
                       <td className="px-4 py-3 text-right text-gray-600 align-middle">
                         {asset.impressions.toLocaleString()}
                       </td>
@@ -232,38 +321,65 @@ export function VariantGenerationPanel() {
               <table className="w-full text-sm border-collapse">
                 <thead className="bg-gray-50 sticky top-0 z-10">
                   <tr className="h-[44px]">
-                    <th className="px-4 py-2 text-left font-medium text-gray-700 border-b">
-                      VARIANT 1
-                    </th>
-                    <th className="px-4 py-2 text-left font-medium text-gray-700 border-b">
-                      VARIANT 2
-                    </th>
-                    <th className="px-4 py-2 text-left font-medium text-gray-700 border-b">
-                      VARIANT 3
-                    </th>
+                    {[0, 1, 2].map((index) => {
+                      const allSelected = areAllVariantsInColumnSelected(index);
+                      const hasVariants = getVariantIdsInColumn(index).length > 0;
+                      return (
+                        <th
+                          key={index}
+                          className={`px-4 py-2 text-left font-medium text-gray-700 border-b select-none ${
+                            hasVariants
+                              ? "hover:bg-gray-100 active:bg-gray-200 transition-colors"
+                              : ""
+                          }`}
+                          style={{ cursor: hasVariants ? "pointer" : "default" }}
+                          onClick={() => hasVariants && handleColumnHeaderClick(index)}
+                          title={
+                            hasVariants
+                              ? allSelected
+                                ? "Click to deselect all"
+                                : "Click to select all"
+                              : ""
+                          }
+                        >
+                          <div className="flex items-center gap-2">
+                            <span>VARIANT {index + 1}</span>
+                            {hasVariants && (
+                              <span className="text-xs text-gray-500">
+                                {allSelected ? "✓" : "○"}
+                              </span>
+                            )}
+                          </div>
+                        </th>
+                      );
+                    })}
                   </tr>
                 </thead>
                 <tbody>
                   {highPerformers.map((asset) => {
                     const variants = variantsByAsset.get(asset.id) || [];
                     return (
-                      <tr key={asset.id} className="border-b hover:bg-gray-50 h-[60px]">
+                      <tr
+                        key={asset.id}
+                        className="border-b hover:bg-gray-50 h-[60px]"
+                      >
                         {[0, 1, 2].map((index) => {
                           const variant = variants[index];
                           return (
                             <td key={index} className="px-4 py-3 align-middle">
                               {variant ? (
-                                <label className="flex items-center gap-2 cursor-pointer">
+                                <label className="flex items-center gap-2 select-none" style={{ cursor: "pointer" }}>
                                   <input
                                     type="radio"
                                     name={`variant-${asset.id}`}
                                     checked={state.selectedVariants.includes(
                                       variant.id
                                     )}
-                                    onChange={() =>
-                                      actions.toggleVariantSelection(variant.id)
-                                    }
-                                    className="w-4 h-4 text-blue-600 focus:ring-2 focus:ring-blue-500 shrink-0 cursor-pointer"
+                                    onChange={() => {
+                                      actions.toggleVariantSelection(variant.id);
+                                    }}
+                                    style={{ cursor: "pointer" }}
+                                    className="w-4 h-4 text-blue-600 focus:ring-2 focus:ring-blue-500 shrink-0"
                                   />
                                   <span className="text-gray-900 leading-tight">
                                     {variant.variantText}
@@ -324,7 +440,7 @@ export function VariantGenerationPanel() {
         <div className="flex gap-3">
           <Button
             variant="outline"
-            onClick={() => console.log("Apply clicked")}
+            onClick={handleApplyClick}
             disabled={!canStartTest}
             className="bg-white hover:bg-gray-50"
           >
@@ -361,9 +477,27 @@ export function VariantGenerationPanel() {
         isOpen={showAdVariationModal}
         onClose={() => setShowAdVariationModal(false)}
         onSuccess={() => {
-          // Optional: Add any post-success actions here (e.g., refresh data)
           console.log("Ad variation created successfully");
+          // Close modal
+          setShowAdVariationModal(false);
+          // Navigate back to home page
+          actions.prevStep();
+          // Show success toast on home page after a brief delay
+          setTimeout(() => {
+            toast.success("A/B test created", {
+              description: "Your test variation has been successfully created",
+            });
+          }, 100);
         }}
+      />
+
+      {/* Apply Changes Modal */}
+      <ApplyChangesModal
+        isOpen={showApplyModal}
+        onClose={() => setShowApplyModal(false)}
+        onApply={handleApplyChanges}
+        selectedCount={state.selectedVariants.length}
+        itemType="variants"
       />
     </div>
   );

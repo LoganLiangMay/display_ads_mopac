@@ -31,6 +31,7 @@ const METRIC_UNITS: Record<string, string> = {
   Efficiency: '%',
   CTR: '%',
   CVR: '%',
+  ROAS: '%',
   CPC: '$',
   CPA: '$',
   Revenue: '$',

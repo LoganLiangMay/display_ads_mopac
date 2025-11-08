@@ -1,6 +1,6 @@
 interface RadioProps {
   checked: boolean;
-  onCheckedChange: (checked: boolean) => void;
+  onCheckedChange: () => void;
   name: string;
   value: string;
   className?: string;
@@ -21,8 +21,13 @@ export function Radio({
       name={name}
       value={value}
       checked={checked}
-      onChange={(e) => onCheckedChange(e.target.checked)}
-      className={`w-4 h-4 border-gray-300 text-blue-600 focus:ring-2 focus:ring-blue-500 cursor-pointer ${className}`}
+      readOnly
+      onClick={(e) => {
+        // Call parent handler for both select and deselect
+        onCheckedChange();
+      }}
+      style={{ cursor: "pointer" }}
+      className={`w-4 h-4 border-gray-300 text-blue-600 focus:ring-2 focus:ring-blue-500 ${className}`}
       aria-label={ariaLabel}
     />
   );

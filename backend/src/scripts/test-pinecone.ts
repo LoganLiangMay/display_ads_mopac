@@ -20,7 +20,7 @@ async function main(): Promise<void> {
       console.log('Index Statistics:');
       console.log(`  • Dimension: ${result.stats?.dimension}`);
       console.log(`  • Index Fullness: ${(result.stats?.indexFullness || 0) * 100}%`);
-      console.log(`  • Total Vector Count: ${result.stats?.totalVectorCount}`);
+      console.log(`  • Total Record Count: ${result.stats?.totalRecordCount}`);
 
       if (result.stats?.namespaces && Object.keys(result.stats.namespaces).length > 0) {
         console.log(`  • Namespaces: ${Object.keys(result.stats.namespaces).length}`);

@@ -18,8 +18,13 @@ export default function FilterChip({ filter, onRemove, onEdit }: FilterChipProps
       return `Category: ${value.length} selected`;
     }
 
+    // Convert ROAS from decimal to percentage for display (e.g., 2.5 -> 250%)
+    const displayValue = metric === 'ROAS' && typeof value === 'number'
+      ? Math.round(value * 100)
+      : value;
+
     const unitDisplay = unit || '';
-    return `${metric} ${operator} ${value}${unitDisplay}`;
+    return `${metric} ${operator} ${displayValue}${unitDisplay}`;
   };
 
   return (

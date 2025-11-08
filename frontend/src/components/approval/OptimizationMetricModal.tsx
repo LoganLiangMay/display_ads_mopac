@@ -50,7 +50,7 @@ export function OptimizationMetricModal({
             <select
               value={selectedMetric}
               onChange={(e) => setSelectedMetric(e.target.value as OptimizationMetric)}
-              className="w-full h-[45px] border border-gray-300 rounded px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-[200px] h-[45px] border border-gray-300 rounded px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               {AVAILABLE_METRICS.map((metric) => (
                 <option key={metric} value={metric}>

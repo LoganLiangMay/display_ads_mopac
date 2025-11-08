@@ -10,13 +10,14 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
 import type { HeadlineData, SuggestionData } from "@/types";
+import { formatMetricValue } from "@/utils/formatMetrics";
 
 type SortDirection = "asc" | "desc";
 
 interface SuggestionsPanelProps {
   headlines: HeadlineData[];
-  suggestions: Record<number, SuggestionData>;
-  loadingSuggestions: Record<number, boolean>;
+  suggestionTextMap: Map<number, string>;
+  suggestionMetricsMap: Map<number, SuggestionData['metrics']>;
   onApply: (headlineId: number, suggestion: string) => void;
   onCreateTest: (headlineId: number, suggestion: string) => void;
   onGenerateVariants: (headlineId: number) => void;
@@ -29,8 +30,8 @@ interface SuggestionsPanelProps {
 
 export default function SuggestionsPanel({
   headlines,
-  suggestions,
-  loadingSuggestions,
+  suggestionTextMap,
+  suggestionMetricsMap,
   sortColumn,
   sortDirection,
   onSelectRow,
@@ -97,35 +98,26 @@ export default function SuggestionsPanel({
     });
   }, [headlines, sortColumn, sortDirection]);
   // Format helper function (adapted from BalanceSheetTable)
+  // Format helper function using unified formatting utility
   const formatValue = (
     value: HeadlineData[keyof HeadlineData],
     column: keyof HeadlineData
   ): string => {
     if (value === null || value === undefined) return "--";
 
-    // Format percentages
-    if (column === "ctr" || column === "cvr") {
-      return `${Number(value).toFixed(2)}%`;
+    // String values (text fields) - return as-is
+    if (typeof value === "string") {
+      return value;
     }
 
-    // Format currency
-    if (
-      column === "cpc" ||
-      column === "cpa" ||
-      column === "revenue" ||
-      column === "spend"
-    ) {
-      return `$${Number(value).toFixed(2)}`;
+    // Boolean values
+    if (typeof value === "boolean") {
+      return value.toString();
     }
 
-    // Format ROAS
-    if (column === "roas") {
-      return Number(value).toFixed(2);
-    }
-
-    // Format numbers
+    // Numeric values - format using utility
     if (typeof value === "number") {
-      return value.toLocaleString();
+      return formatMetricValue(value, column);
     }
 
     return String(value);
@@ -139,21 +131,18 @@ export default function SuggestionsPanel({
 
 
 
-  // Column definitions - MUST match left panel + # Ads column
+  // Column definitions - Suggestion panel shows aggregated metrics only (no campaign/ad group/ad ID)
   const columns: Array<{
-    key: keyof HeadlineData | "campaign" | "adsAffected";
+    key: keyof HeadlineData | "adsAffected";
     label: string;
     align?: "left" | "right" | "center";
     width?: string;
   }> = [
     { key: "text", label: "Asset Text", align: "left", width: "250px" },
-    { key: "campaign", label: "Campaign", align: "left", width: "120px" },
-    { key: "adGroup", label: "Ad Group", align: "left", width: "120px" },
-    { key: "adId", label: "Ad ID", align: "left", width: "80px" },
     { key: "impressions", label: "Impressions", align: "right", width: "80px" },
     { key: "clicks", label: "Clicks", align: "right", width: "70px" },
-    { key: "ctr", label: "CTR", align: "right", width: "70px" },
     { key: "conversions", label: "Conversions", align: "right", width: "80px" },
+    { key: "ctr", label: "CTR", align: "right", width: "70px" },
     { key: "cvr", label: "CVR", align: "right", width: "70px" },
     { key: "spend", label: "Cost", align: "right", width: "80px" },
     { key: "revenue", label: "Revenue", align: "right", width: "80px" },
@@ -232,34 +221,38 @@ export default function SuggestionsPanel({
               <>
                 {/* Regular data rows */}
                 {sortedHeadlines.map((headline, index) => {
-                  const suggestionData = suggestions[headline.id];
-                  const isLoading = loadingSuggestions[headline.id] || false;
+                  // Look up suggestion text using aggregated headline ID (assetTextId)
+                  const suggestionText = suggestionTextMap.get(headline.id);
+                  const suggestionMetrics = suggestionMetricsMap.get(headline.id);
                   const adsAffected = getAdsAffectedCount(headline.id);
 
-                  // Extract suggestion text and metrics
-                  const suggestionText = suggestionData?.text;
-                  const suggestionMetrics = suggestionData?.metrics;
+                  // Check if we have a valid suggestion
                   const hasValidSuggestion =
                     suggestionText &&
-                    suggestionText !== "No suggestions available" &&
-                    suggestionMetrics;
+                    suggestionText !== "No suggestions available";
 
                   return (
                     <TableRow
                       key={headline.id}
-                      className={`hover:bg-gray-100 group ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} border-b border-gray-100 transition-colors`}
+                      className={`hover:bg-brand-100 group ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} border-b border-gray-100 transition-colors ${hasValidSuggestion ? 'cursor-pointer' : ''}`}
+                      onClick={hasValidSuggestion ? () => handleSelectRow(headline.id) : undefined}
                     >
                       {/* Checkbox cell - sticky */}
                       <TableCell
-                        className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 text-center sticky left-0 z-20 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10`}
+                        className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 text-center sticky left-0 z-20 ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10`}
                         style={{ minWidth: "60px", width: "60px" }}
                       >
-                        <div className="flex items-center justify-center">
-                          <Checkbox
-                            checked={selectedRows.has(headline.id)}
-                            onCheckedChange={() => handleSelectRow(headline.id)}
-                            aria-label={`Select headline ${headline.id}`}
-                          />
+                        <div
+                          className="flex items-center justify-center"
+                          onClick={hasValidSuggestion ? (e) => e.stopPropagation() : undefined}
+                        >
+                          {hasValidSuggestion ? (
+                            <Checkbox
+                              checked={selectedRows.has(headline.id)}
+                              onCheckedChange={() => handleSelectRow(headline.id)}
+                              aria-label={`Select headline ${headline.id}`}
+                            />
+                          ) : null}
                         </div>
                       </TableCell>
 
@@ -270,15 +263,11 @@ export default function SuggestionsPanel({
                           return (
                             <TableCell
                               key={`${headline.id}-${String(column.key)}`}
-                              className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 sticky left-[60px] z-10 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`}
+                              className={`whitespace-nowrap px-4 py-3 text-sm text-brand font-medium sticky left-[60px] z-10 ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`}
                               style={{ minWidth: "300px", width: "300px" }}
                             >
-                              {isLoading ? (
-                                <span className="text-gray-400">
-                                  Loading...
-                                </span>
-                              ) : suggestionText ? (
-                                <span className="text-gray-900 font-medium">
+                              {suggestionText ? (
+                                <span className="text-brand font-medium">
                                   {suggestionText}
                                 </span>
                               ) : (
@@ -290,25 +279,11 @@ export default function SuggestionsPanel({
                           );
                         }
 
-                        if (column.key === "campaign") {
-                          return (
-                            <TableCell
-                              key={`${headline.id}-campaign`}
-                              className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 border-r border-gray-300`}
-                              style={{ width: column.width }}
-                            >
-                              {hasValidSuggestion
-                                ? headline.campaign || "--"
-                                : "--"}
-                            </TableCell>
-                          );
-                        }
-
                         if (column.key === "adsAffected") {
                           return (
                             <TableCell
                               key={`${headline.id}-adsAffected`}
-                              className={`whitespace-nowrap px-4 py-3 text-sm text-gray-700 text-right ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 border-r border-gray-300`}
+                              className={`whitespace-nowrap px-4 py-3 text-sm text-gray-700 text-right ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 border-r border-gray-300`}
                               style={{ width: column.width }}
                             >
                               {hasValidSuggestion ? (
@@ -326,17 +301,13 @@ export default function SuggestionsPanel({
                           );
                         }
 
-                        // Regular data columns - use suggestion metrics if available
+                        // Regular data columns - use suggestion metrics from map
                         const key = column.key as keyof HeadlineData;
-
-                        // Map column keys to suggestion metrics keys
-                        const metricsKey =
-                          key as keyof typeof suggestionMetrics;
 
                         return (
                           <TableCell
                             key={`${headline.id}-${String(column.key)}`}
-                            className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 border-r border-gray-300 ${
+                            className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 border-r border-gray-300 ${
                               column.align === "right"
                                 ? "text-right"
                                 : column.align === "center"
@@ -347,10 +318,9 @@ export default function SuggestionsPanel({
                           >
                             {!hasValidSuggestion
                               ? "--"
-                              : suggestionMetrics &&
-                                metricsKey in suggestionMetrics
-                              ? formatValue(suggestionMetrics[metricsKey], key)
-                              : formatValue(headline[key], key)}
+                              : suggestionMetrics && key in suggestionMetrics
+                              ? formatValue(suggestionMetrics[key as keyof typeof suggestionMetrics], key)
+                              : "--"}
                           </TableCell>
                         );
                       })}

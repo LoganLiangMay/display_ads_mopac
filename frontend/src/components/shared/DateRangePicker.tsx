@@ -13,7 +13,7 @@ const presets: DateRangePreset[] = [
 ];
 
 export function DateRangePicker() {
-  const [selectedPreset, setSelectedPreset] = useState<DateRangePreset>('Last 7 Days');
+  const [selectedPreset, setSelectedPreset] = useState<DateRangePreset>('Last 90 Days');
   const [open, setOpen] = useState(false);
 
   const handleSelectPreset = (preset: DateRangePreset) => {

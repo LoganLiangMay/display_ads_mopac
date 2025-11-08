@@ -8,6 +8,7 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import type { HeadlineData } from "@/types";
+import { formatMetricValue } from "@/utils/formatMetrics";
 
 type SortDirection = "asc" | "desc";
 
@@ -34,35 +35,26 @@ export default function SelectedHeadlinesPanel({
   const sortDirection = externalSortDirection ?? internalSortDirection;
 
   // Format helper function (adapted from BalanceSheetTable)
+  // Format helper function using unified formatting utility
   const formatValue = (
     value: HeadlineData[keyof HeadlineData],
     column: keyof HeadlineData
   ): string => {
     if (value === null || value === undefined) return "--";
 
-    // Format percentages
-    if (column === "ctr" || column === "cvr") {
-      return `${Number(value).toFixed(2)}%`;
+    // String values (text fields) - return as-is
+    if (typeof value === "string") {
+      return value;
     }
 
-    // Format currency (HeadlineData uses 'spend' instead of 'cost')
-    if (
-      column === "cpc" ||
-      column === "cpa" ||
-      column === "revenue" ||
-      column === "spend"
-    ) {
-      return `$${Number(value).toFixed(2)}`;
+    // Boolean values
+    if (typeof value === "boolean") {
+      return value.toString();
     }
 
-    // Format ROAS
-    if (column === "roas") {
-      return Number(value).toFixed(2);
-    }
-
-    // Format numbers
+    // Numeric values - format using utility
     if (typeof value === "number") {
-      return value.toLocaleString();
+      return formatMetricValue(value, column);
     }
 
     return String(value);
@@ -135,8 +127,8 @@ export default function SelectedHeadlinesPanel({
     { key: "adId", label: "Ad ID", align: "left", width: "80px" },
     { key: "impressions", label: "Impressions", align: "right", width: "80px" },
     { key: "clicks", label: "Clicks", align: "right", width: "70px" },
-    { key: "ctr", label: "CTR", align: "right", width: "70px" },
     { key: "conversions", label: "Conversions", align: "right", width: "80px" },
+    { key: "ctr", label: "CTR", align: "right", width: "70px" },
     { key: "cvr", label: "CVR", align: "right", width: "70px" },
     { key: "spend", label: "Cost", align: "right", width: "80px" },
     { key: "revenue", label: "Revenue", align: "right", width: "80px" },
@@ -214,7 +206,7 @@ export default function SelectedHeadlinesPanel({
               {sortedHeadlines.map((headline, index) => (
                 <TableRow
                   key={headline.id}
-                  className={`hover:bg-gray-100 group ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} border-b border-gray-100 transition-colors`}
+                  className={`hover:bg-brand-100 group ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} border-b border-gray-100 transition-colors`}
                 >
                   {columns.map((column, colIndex) => {
                     // Regular data columns (campaign now included in HeadlineData)
@@ -222,7 +214,9 @@ export default function SelectedHeadlinesPanel({
                     return (
                       <TableCell
                         key={`${headline.id}-${String(column.key)}`}
-                        className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 ${
+                        className={`whitespace-nowrap px-4 py-3 text-sm ${
+                          colIndex === 0 ? 'text-brand font-medium' : 'text-neutral-dark'
+                        } ${
                           column.align === "right"
                             ? "text-right"
                             : column.align === "center"
@@ -230,8 +224,8 @@ export default function SelectedHeadlinesPanel({
                             : "text-left"
                         } ${
                           colIndex === 0
-                            ? `sticky left-0 z-10 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`
-                            : `${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 border-r border-gray-300`
+                            ? `sticky left-0 z-10 ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`
+                            : `${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 border-r border-gray-300`
                         }`}
                         style={
                           colIndex === 0
