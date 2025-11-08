@@ -5,6 +5,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "test-openai": "tsx scripts/test-openai.ts",
+    "test-pinecone": "tsx src/scripts/test-pinecone.ts",
     "start": "tsx src/server.ts",
     "test-variants": "tsx src/cli/test-variants.ts",
     "test-random-variants": "bash scripts/test-random-variants.sh",
@@ -19,6 +20,7 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "@pinecone-database/pinecone": "^6.1.3",
     "commander": "^14.0.2",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",

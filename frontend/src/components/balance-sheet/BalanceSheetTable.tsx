@@ -330,7 +330,6 @@ export function BalanceSheetTable({
     { key: "cvr", label: "CVR", align: "right" },
     { key: "cpc", label: "CPC", align: "right" },
     { key: "cpa", label: "CPA", align: "right" },
-    { key: "costPerConversion", label: "Cost/Conv", align: "right" },
     { key: "revenuePerConversion", label: "Rev/Conv", align: "right" },
     { key: "revenue", label: "Revenue", align: "right" },
     { key: "cost", label: "Cost", align: "right" },
