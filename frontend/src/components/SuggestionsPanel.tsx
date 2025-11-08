@@ -139,21 +139,18 @@ export default function SuggestionsPanel({
 
 
 
-  // Column definitions - MUST match left panel + # Ads column
+  // Column definitions - Suggestion panel shows aggregated metrics only (no campaign/ad group/ad ID)
   const columns: Array<{
-    key: keyof HeadlineData | "campaign" | "adsAffected";
+    key: keyof HeadlineData | "adsAffected";
     label: string;
     align?: "left" | "right" | "center";
     width?: string;
   }> = [
     { key: "text", label: "Asset Text", align: "left", width: "250px" },
-    { key: "campaign", label: "Campaign", align: "left", width: "120px" },
-    { key: "adGroup", label: "Ad Group", align: "left", width: "120px" },
-    { key: "adId", label: "Ad ID", align: "left", width: "80px" },
     { key: "impressions", label: "Impressions", align: "right", width: "80px" },
     { key: "clicks", label: "Clicks", align: "right", width: "70px" },
-    { key: "ctr", label: "CTR", align: "right", width: "70px" },
     { key: "conversions", label: "Conversions", align: "right", width: "80px" },
+    { key: "ctr", label: "CTR", align: "right", width: "70px" },
     { key: "cvr", label: "CVR", align: "right", width: "70px" },
     { key: "spend", label: "Cost", align: "right", width: "80px" },
     { key: "revenue", label: "Revenue", align: "right", width: "80px" },
@@ -255,11 +252,13 @@ export default function SuggestionsPanel({
                         style={{ minWidth: "60px", width: "60px" }}
                       >
                         <div className="flex items-center justify-center">
-                          <Checkbox
-                            checked={selectedRows.has(headline.id)}
-                            onCheckedChange={() => handleSelectRow(headline.id)}
-                            aria-label={`Select headline ${headline.id}`}
-                          />
+                          {hasValidSuggestion ? (
+                            <Checkbox
+                              checked={selectedRows.has(headline.id)}
+                              onCheckedChange={() => handleSelectRow(headline.id)}
+                              aria-label={`Select headline ${headline.id}`}
+                            />
+                          ) : null}
                         </div>
                       </TableCell>
 
@@ -286,20 +285,6 @@ export default function SuggestionsPanel({
                                   No suggestion
                                 </span>
                               )}
-                            </TableCell>
-                          );
-                        }
-
-                        if (column.key === "campaign") {
-                          return (
-                            <TableCell
-                              key={`${headline.id}-campaign`}
-                              className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 border-r border-gray-300`}
-                              style={{ width: column.width }}
-                            >
-                              {hasValidSuggestion
-                                ? headline.campaign || "--"
-                                : "--"}
                             </TableCell>
                           );
                         }

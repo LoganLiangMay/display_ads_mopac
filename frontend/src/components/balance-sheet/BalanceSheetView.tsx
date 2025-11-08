@@ -210,7 +210,7 @@ export function BalanceSheetView() {
           fullScreen
           message={`Processing ${selectedAssetIds.length} asset${
             selectedAssetIds.length !== 1 ? "s" : ""
-          }... This may take up to a minute.`}
+          }...`}
           size="lg"
         />
       )}
@@ -220,10 +220,10 @@ export function BalanceSheetView() {
         <div className="flex justify-between items-start">
           <div>
             <h1 className="text-2xl font-semibold text-gray-900">
-              Copy Refresher
+              Copy Refresh
             </h1>
             <p className="text-sm text-gray-600 mt-1">
-              Replace losing headlines, or iterate on winning ones
+              Replace losing headlines and iterate on winning ones
             </p>
           </div>
           <DateRangePicker />

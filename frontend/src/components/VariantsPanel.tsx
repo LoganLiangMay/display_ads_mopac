@@ -8,10 +8,12 @@ import {
   TableCell,
 } from '@/components/ui/table';
 import { Radio } from '@/components/ui/radio';
+import { Checkbox } from '@/components/ui/checkbox';
 import type { HeadlineData, Variant } from '@/types';
 
 interface VariantsPanelProps {
-  headlines: HeadlineData[];
+  headlines: HeadlineData[]; // Currently visible (paginated) headlines
+  allHeadlines?: HeadlineData[]; // All headlines (for select all functionality)
   variants: Variant[];
   selectedVariants: Map<number, number>; // originalAssetId -> variantId
   onSelectVariant: (selectedIds: Map<number, number>) => void;
@@ -19,6 +21,7 @@ interface VariantsPanelProps {
 
 export default function VariantsPanel({
   headlines,
+  allHeadlines,
   variants,
   selectedVariants,
   onSelectVariant,
@@ -58,6 +61,39 @@ export default function VariantsPanel({
     onSelectVariant(newSelected);
   };
 
+  // Handle select all for variant 1 - selects first variant for ALL headlines (including paginated)
+  const handleSelectAllVariant1 = (checked: boolean) => {
+    const newSelected = new Map(selectedVariants);
+
+    // Use allHeadlines if available (for selecting across all pages), otherwise use headlines
+    const headlinesToSelect = allHeadlines || headlines;
+
+    if (checked) {
+      // Select variant 1 for all headlines
+      headlinesToSelect.forEach(headline => {
+        const assetVariants = variantsByAsset[headline.id] || [];
+        const variant1 = assetVariants[0];
+        if (variant1) {
+          newSelected.set(headline.id, variant1.id);
+        }
+      });
+    } else {
+      // Deselect all
+      newSelected.clear();
+    }
+
+    onSelectVariant(newSelected);
+  };
+
+  // Check if all visible headlines have variant 1 selected
+  const allVariant1Selected = useMemo(() => {
+    return headlines.length > 0 && headlines.every(headline => {
+      const assetVariants = variantsByAsset[headline.id] || [];
+      const variant1 = assetVariants[0];
+      return variant1 && selectedVariants.get(headline.id) === variant1.id;
+    });
+  }, [headlines, variantsByAsset, selectedVariants]);
+
   return (
     <div className="pb-6">
       <Table className="w-full border-collapse">
@@ -68,7 +104,14 @@ export default function VariantsPanel({
               className="whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 text-center uppercase tracking-wide bg-white border-r border-gray-300"
               style={{ width: '33.33%' }}
             >
-              Variant 1
+              <div className="flex items-center justify-center gap-2">
+                <Checkbox
+                  checked={allVariant1Selected}
+                  onCheckedChange={handleSelectAllVariant1}
+                  aria-label="Select all variant 1"
+                />
+                <span>Variant 1</span>
+              </div>
             </TableHead>
 
             {/* Variant 2 */}

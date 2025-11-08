@@ -199,13 +199,13 @@ export default function HighPerformersPanel({
           <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden">
             {/* Panel Headers - Fixed */}
             <div className="flex shrink-0 bg-white border-b border-gray-200">
-              <div className="w-1/2 border-r border-gray-200 px-4 py-3">
-                <h2 className="text-sm font-medium text-gray-900 uppercase tracking-wide text-left">
+              <div className="w-1/2 border-r border-gray-200 px-6 py-3">
+                <h2 className="text-sm font-medium text-gray-900 text-left">
                   Current Asset Text
                 </h2>
               </div>
-              <div className="w-1/2 px-4 py-3">
-                <h2 className="text-sm font-medium text-gray-900 uppercase tracking-wide text-left">
+              <div className="w-1/2 px-6 py-3">
+                <h2 className="text-sm font-medium text-gray-900 text-left">
                   Generated Variants
                 </h2>
               </div>
@@ -237,6 +237,7 @@ export default function HighPerformersPanel({
               >
                 <VariantsPanel
                   headlines={paginatedHeadlines}
+                  allHeadlines={sortedHeadlines}
                   variants={state.generatedVariants}
                   selectedVariants={selectedVariants}
                   onSelectVariant={setSelectedVariants}
@@ -279,32 +280,37 @@ export default function HighPerformersPanel({
 
         {/* Action Button Bar - A/B Tests and Apply */}
         <div className="flex justify-end items-center w-full px-8 py-2 bg-white shrink-0">
-          {/* Right: A/B Tests and Apply buttons */}
-          <div className="flex gap-4">
-            <Button
-              size="lg"
-              onClick={handleCreateABTests}
-              disabled={selectedVariants.size === 0}
-              className={
-                selectedVariants.size === 0
-                  ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
-                  : "bg-blue-400 hover:bg-blue-500 text-white text-base px-8 py-3"
-              }
-            >
-              A/B Test ({selectedVariants.size})
-            </Button>
-            <Button
-              size="lg"
-              onClick={() => console.log("Apply clicked")}
-              disabled={selectedVariants.size === 0}
-              className={
-                selectedVariants.size === 0
-                  ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
-                  : "bg-blue-600 hover:bg-blue-700 text-white text-base px-8 py-3"
-              }
-            >
-              Apply
-            </Button>
+          {/* Assets affected count and buttons */}
+          <div className="flex flex-col items-center gap-2">
+            <p className="text-sm text-gray-600">
+              {selectedHeadlines.length} asset{selectedHeadlines.length !== 1 ? 's' : ''} affected
+            </p>
+            <div className="flex gap-4">
+              <Button
+                size="lg"
+                onClick={handleCreateABTests}
+                disabled={selectedVariants.size === 0}
+                className={
+                  selectedVariants.size === 0
+                    ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
+                    : "bg-blue-400 hover:bg-blue-500 text-white text-base px-8 py-3"
+                }
+              >
+                A/B Test
+              </Button>
+              <Button
+                size="lg"
+                onClick={() => console.log("Apply clicked")}
+                disabled={selectedVariants.size === 0}
+                className={
+                  selectedVariants.size === 0
+                    ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
+                    : "bg-blue-600 hover:bg-blue-700 text-white text-base px-8 py-3"
+                }
+              >
+                Apply
+              </Button>
+            </div>
           </div>
         </div>
       </div>

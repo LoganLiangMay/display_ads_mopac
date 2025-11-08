@@ -52,29 +52,16 @@ async function main(): Promise<void> {
 
     // Test 1: Metadata Filter Building
     console.log('📝 Test 1: Metadata Filter Building');
+    console.log('  Testing baseline quality filter (clicks >= 100)');
 
-    const ctrFilter = buildMetadataFilter('CTR');
-    console.log(`  CTR filter: ${JSON.stringify(ctrFilter)}`);
-    if (ctrFilter.$and && ctrFilter.$and.length > 0) {
-      console.log('  ✅ CTR filter built correctly');
-    } else {
-      throw new Error('CTR filter invalid');
-    }
+    const filter = buildMetadataFilter();
+    console.log(`  Filter: ${JSON.stringify(filter)}`);
 
-    const roasFilter = buildMetadataFilter('ROAS');
-    console.log(`  ROAS filter: ${JSON.stringify(roasFilter)}`);
-    if (roasFilter.$and && roasFilter.$and.length > 0) {
-      console.log('  ✅ ROAS filter built correctly');
+    // Verify it has the baseline clicks filter
+    if (filter.clicks && filter.clicks.$gte === 100) {
+      console.log('  ✅ Baseline filter built correctly\n');
     } else {
-      throw new Error('ROAS filter invalid');
-    }
-
-    const customFilter = buildMetadataFilter('CTR', { ctr: 0.10, impressions: 5000 });
-    console.log(`  Custom filter: ${JSON.stringify(customFilter)}`);
-    if (customFilter.$and && customFilter.$and.length > 0) {
-      console.log('  ✅ Custom filter built correctly\n');
-    } else {
-      throw new Error('Custom filter invalid');
+      throw new Error('Baseline filter invalid - expected { clicks: { $gte: 100 } }');
     }
 
     // Test 2: RAG Flow End-to-End (CTR Optimization)
@@ -142,35 +129,23 @@ async function main(): Promise<void> {
 
     console.log('  ✅ All metrics tested successfully!\n');
 
-    // Test 4: Custom Filters
-    console.log('🎛️  Test 4: Custom Filters');
-    console.log('  Testing with custom CTR >= 10%, impressions >= 5000');
+    // Test 4: Baseline Filter Verification
+    console.log('🎛️  Test 4: Baseline Filter Verification');
+    console.log('  Verifying all candidates meet baseline filter (clicks >= 100)');
 
-    const startTime4 = Date.now();
-    const customResults = await getRelevantCandidates(
-      testAdId,
-      'CTR',
-      { ctr: 0.10, impressions: 5000 },
-      10
-    );
-    const customLatency = Date.now() - startTime4;
-
-    console.log(`  ✓ Completed in ${customLatency}ms`);
-    console.log(`  ✓ Returned ${customResults.length} candidates`);
-
-    if (customResults.length > 0) {
-      // Verify all results meet custom thresholds
-      const allMeetThresholds = customResults.every(
-        (c) => (c.ctr || 0) >= 10 && (c.impressions || 0) >= 5000
+    // Use ROAS results from Test 3a
+    if (roasResults.length > 0) {
+      const allMeetBaseline = roasResults.every(
+        (c) => (c.clicks || 0) >= 100
       );
       console.log(
-        `  ${allMeetThresholds ? '✅' : '⚠️ '} ${allMeetThresholds ? 'All results meet custom thresholds' : 'Some results do not meet thresholds'}`
+        `  ${allMeetBaseline ? '✅' : '❌'} ${allMeetBaseline ? 'All results meet baseline (clicks >= 100)' : 'Some results do not meet baseline'}`
       );
     } else {
-      console.log('  ℹ️  No candidates found matching custom filters (expected if thresholds are high)');
+      console.log('  ℹ️  No candidates to verify (no results from previous tests)');
     }
 
-    console.log('  ✅ Custom filters test passed!\n');
+    console.log('  ✅ Baseline filter verification passed!\n');
 
     // Test 5: Score Combination Verification
     console.log('🔢 Test 5: Score Combination Verification');
@@ -259,12 +234,12 @@ async function main(): Promise<void> {
     console.log('⏱️  Test 8: Performance Summary');
 
     const avgLatency =
-      (ctrLatency + roasLatency + convLatency + customLatency) / 4;
+      (ctrLatency + roasLatency + convLatency) / 3;
     console.log(`  Average RAG latency: ${avgLatency.toFixed(0)}ms`);
     console.log(`  Target: <5000ms`);
     console.log(`  Status: ${avgLatency < 5000 ? '✅ Target met!' : '⚠️  Exceeds target'}`);
 
-    const maxLatency = Math.max(ctrLatency, roasLatency, convLatency, customLatency);
+    const maxLatency = Math.max(ctrLatency, roasLatency, convLatency);
     console.log(`  Max latency: ${maxLatency}ms`);
     console.log('  ✅ Performance summary complete!\n');
 
@@ -272,11 +247,11 @@ async function main(): Promise<void> {
     console.log('═══════════════════════════════════════════════════');
     console.log('✅ All RAG Service Tests Passed!');
     console.log('═══════════════════════════════════════════════════');
-    console.log(`  • Metadata filter building: ✓`);
+    console.log(`  • Baseline filter building: ✓`);
     console.log(`  • RAG flow (CTR): ✓ (${ctrLatency}ms, ${ctrResults.length} results)`);
     console.log(`  • RAG flow (ROAS): ✓ (${roasLatency}ms, ${roasResults.length} results)`);
     console.log(`  • RAG flow (Conversions): ✓ (${convLatency}ms, ${convResults.length} results)`);
-    console.log(`  • Custom filters: ✓ (${customResults.length} results)`);
+    console.log(`  • Baseline filter verification: ✓`);
     console.log(`  • Score combination: ✓`);
     console.log(`  • Phase 1 fallback: ✓ (${fallbackLatency}ms, ${fallbackResults.length} results)`);
     console.log(`  • Quality comparison: ✓`);

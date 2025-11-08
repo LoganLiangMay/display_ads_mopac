@@ -15,6 +15,7 @@ import { getAdContext } from '../services/ads.service';
 import { getSuggestions } from '../services/suggestions.service';
 import { scoreSemanticRelevance, scoreSemanticRelevanceParallel } from '../services/semantic.service';
 import { scoreBatchSemanticRelevance } from '../services/batch-scoring.service';
+import { getRelevantCandidates } from '../services/rag.service';
 
 const router = Router();
 
@@ -265,6 +266,7 @@ router.post('/suggestions', async (req: Request, res: Response) => {
       const filterFirstEnabled = process.env.FILTER_FIRST_ENABLED === 'true';
       const enableBatchScoring = process.env.ENABLE_BATCH_SCORING === 'true';
       const enableParallelScoring = process.env.ENABLE_PARALLEL_SCORING === 'true';
+      const useRagPipeline = process.env.USE_RAG_PIPELINE === 'true';
 
       // Map each selected assetId to a suggestion deduplicated against its own ad
       const results = [];
@@ -272,6 +274,9 @@ router.post('/suggestions', async (req: Request, res: Response) => {
 
       for (let i = 0; i < assetIds.length; i++) {
         const assetId = assetIds[i];
+        let pipelineUsed: 'rag' | 'phase1' | 'original' = 'phase1';
+        let fallbackOccurred = false;
+        let fallbackReason: string | undefined;
 
         // Find the asset to get its adId
         const asset = allAssets.find(a => a.id.toString() === assetId);
@@ -285,6 +290,86 @@ router.post('/suggestions', async (req: Request, res: Response) => {
           continue;
         }
 
+        const assetStartTime = Date.now();
+
+        // RAG Pipeline Path
+        if (useRagPipeline) {
+          try {
+            console.log(`\n🔍 [RAG] Processing assetId=${assetId} (adId=${asset.adId}, text="${asset.assetText}") using RAG pipeline`);
+
+            const ragCandidates = await getRelevantCandidates(
+              asset.adId.toString(),
+              asset.assetText, // Use ONLY this specific asset's text for semantic matching
+              optimizationMetric,
+              {}, // No custom filters for now
+              10  // Get top 10 candidates
+            );
+
+            // Filter out already-used suggestions
+            const unusedCandidates = ragCandidates.filter(
+              c => !usedSuggestions.has(c.assetText)
+            );
+
+            if (unusedCandidates.length === 0) {
+              console.log(`⚠️  [RAG] No unused candidates available`);
+              results.push({
+                assetId: assetId,
+                suggestion: 'No suggestions available',
+                metrics: null,
+                relevanceScore: null,
+                reasoning: null
+              });
+              pipelineUsed = 'rag';
+              const assetLatency = Date.now() - assetStartTime;
+              console.log(`✓ [RAG] Asset processed in ${assetLatency}ms (pipeline: ${pipelineUsed})`);
+              continue;
+            }
+
+            // Pick the top unused candidate (already ranked by RAG)
+            const bestCandidate = unusedCandidates[0];
+
+            console.log(`✅ [RAG] Selected: "${bestCandidate.assetText}" (Score: ${bestCandidate.finalScore?.toFixed(1) || 'N/A'})`);
+
+            usedSuggestions.add(bestCandidate.assetText);
+
+            // Check if this is a true RAG result (has vectorScore) or a fallback result
+            const hasVectorScore = 'vectorScore' in bestCandidate && bestCandidate.vectorScore !== undefined;
+            const scoreValue = hasVectorScore ? Math.round(bestCandidate.vectorScore) : 100; // Fallback results get 100 (passed filter)
+
+            results.push({
+              assetId: assetId,
+              suggestion: bestCandidate.assetText,
+              metrics: {
+                impressions: bestCandidate.impressions,
+                clicks: bestCandidate.clicks,
+                ctr: bestCandidate.ctr,
+                conversions: bestCandidate.conversions,
+                cvr: bestCandidate.cvr,
+                revenue: bestCandidate.revenue,
+                roas: bestCandidate.roas,
+              },
+              relevanceScore: scoreValue,
+              reasoning: hasVectorScore
+                ? 'Selected via RAG pipeline (Pinecone vector similarity)'
+                : 'Selected via Phase 1 fallback (performance-based)',
+              combinedScore: scoreValue
+            });
+
+            pipelineUsed = 'rag';
+            const assetLatency = Date.now() - assetStartTime;
+            console.log(`✓ [RAG] Asset processed in ${assetLatency}ms (pipeline: ${pipelineUsed})`);
+            continue;
+
+          } catch (error: any) {
+            console.error(`❌ [RAG] RAG pipeline failed for assetId=${assetId}: ${error.message}`);
+            console.log(`🔄 [RAG] Falling back to Phase 1 for assetId=${assetId}`);
+            fallbackOccurred = true;
+            fallbackReason = error.message;
+            // Fall through to Phase 1 below
+          }
+        }
+
+        // Phase 1 Pipeline Path (fallback or default)
         // Get more suggestions than needed for semantic filtering
         const suggestionsResponse = await getSuggestions(
           asset.adId.toString(),
@@ -305,13 +390,19 @@ router.post('/suggestions', async (req: Request, res: Response) => {
             relevanceScore: null,
             reasoning: null
           });
+          pipelineUsed = fallbackOccurred ? 'phase1' : 'phase1';
+          const assetLatency = Date.now() - assetStartTime;
+          console.log(`✓ [PHASE1] Asset processed in ${assetLatency}ms (pipeline: ${pipelineUsed}, fallback: ${fallbackOccurred})`);
           continue;
         }
 
         // Apply semantic filtering to rank by relevance
-        console.log(`\n📊 [SUGGESTIONS] Processing assetId=${assetId} (adId=${asset.adId})`);
-        console.log(`📊 [SUGGESTIONS] Feature flags: filter_first=${filterFirstEnabled}, batch_scoring=${enableBatchScoring}, parallel_scoring=${enableParallelScoring}`);
-        console.log(`📊 [SUGGESTIONS] Candidate counts: unused=${unusedSuggestions.length}, scoring=${Math.min(unusedSuggestions.length, 10)}`);
+        console.log(`\n📊 [PHASE1] Processing assetId=${assetId} (adId=${asset.adId})`);
+        console.log(`📊 [PHASE1] Feature flags: filter_first=${filterFirstEnabled}, batch_scoring=${enableBatchScoring}, parallel_scoring=${enableParallelScoring}`);
+        console.log(`📊 [PHASE1] Candidate counts: unused=${unusedSuggestions.length}, scoring=${Math.min(unusedSuggestions.length, 10)}`);
+        if (fallbackOccurred) {
+          console.log(`📊 [PHASE1] Fallback from RAG: ${fallbackReason}`);
+        }
 
         // Scoring priority: batch > parallel > sequential
         const scoringStartTime = Date.now();
@@ -342,7 +433,7 @@ router.post('/suggestions', async (req: Request, res: Response) => {
         }
 
         const scoringTime = Date.now() - scoringStartTime;
-        console.log(`📊 [SUGGESTIONS] Semantic scoring completed in ${scoringTime}ms (${scoringMode} mode)`);
+        console.log(`📊 [PHASE1] Semantic scoring completed in ${scoringTime}ms (${scoringMode} mode)`);
 
         // Combine performance score (normalized) with relevance score
         // Performance weight: 40%, Relevance weight: 60%
@@ -376,7 +467,7 @@ router.post('/suggestions', async (req: Request, res: Response) => {
           };
         });
 
-        console.log(`📊 [SUGGESTIONS] Combined scores (Performance 40% + Relevance 60%):`);
+        console.log(`📊 [PHASE1] Combined scores (Performance 40% + Relevance 60%):`);
         scoredCandidates.forEach((c, idx) => {
           const perfMetric = (() => {
             if (optimizationMetric === 'CTR') return c.suggestion.ctr;
@@ -393,7 +484,7 @@ router.post('/suggestions', async (req: Request, res: Response) => {
           c => c.semanticScore.relevanceScore >= 50
         );
 
-        console.log(`📊 [SUGGESTIONS] Filtered to ${relevantCandidates.length} candidates with relevance >= 50`);
+        console.log(`📊 [PHASE1] Filtered to ${relevantCandidates.length} candidates with relevance >= 50`);
 
         if (relevantCandidates.length === 0) {
           // No relevant suggestions found
@@ -404,6 +495,9 @@ router.post('/suggestions', async (req: Request, res: Response) => {
             relevanceScore: null,
             reasoning: 'All candidates scored below relevance threshold (50)'
           });
+          pipelineUsed = 'phase1';
+          const assetLatency = Date.now() - assetStartTime;
+          console.log(`✓ [PHASE1] Asset processed in ${assetLatency}ms (pipeline: ${pipelineUsed}, fallback: ${fallbackOccurred})`);
           continue;
         }
 
@@ -411,7 +505,7 @@ router.post('/suggestions', async (req: Request, res: Response) => {
         relevantCandidates.sort((a, b) => b.combinedScore - a.combinedScore);
         const bestCandidate = relevantCandidates[0];
 
-        console.log(`✅ [SUGGESTIONS] Selected: "${bestCandidate.suggestion.assetText}" (Score: ${bestCandidate.combinedScore.toFixed(1)})`);
+        console.log(`✅ [PHASE1] Selected: "${bestCandidate.suggestion.assetText}" (Score: ${bestCandidate.combinedScore.toFixed(1)})`);
 
         usedSuggestions.add(bestCandidate.suggestion.assetText);
         results.push({
@@ -430,6 +524,10 @@ router.post('/suggestions', async (req: Request, res: Response) => {
           reasoning: bestCandidate.semanticScore.reasoning,
           combinedScore: Math.round(bestCandidate.combinedScore)
         });
+
+        pipelineUsed = 'phase1';
+        const assetLatency = Date.now() - assetStartTime;
+        console.log(`✓ [PHASE1] Asset processed in ${assetLatency}ms (pipeline: ${pipelineUsed}, fallback: ${fallbackOccurred})`);
       }
 
       // Send response
@@ -440,7 +538,8 @@ router.post('/suggestions', async (req: Request, res: Response) => {
       const timestamp = new Date().toISOString();
 
       console.log(`\n[${timestamp}] POST /api/suggestions (bulk) 200 ${latency}ms - ${results.length} suggestions`);
-      console.log(`📊 [PERFORMANCE] Feature flags: filter_first=${filterFirstEnabled}, batch_scoring=${enableBatchScoring}, parallel_scoring=${enableParallelScoring}`);
+      console.log(`📊 [PERFORMANCE] Feature flags: rag_pipeline=${useRagPipeline}, filter_first=${filterFirstEnabled}, batch_scoring=${enableBatchScoring}, parallel_scoring=${enableParallelScoring}`);
+      console.log(`📊 [PERFORMANCE] Pipeline: ${useRagPipeline ? 'RAG' : 'Phase 1'}`);
       console.log(`📊 [PERFORMANCE] Total assets processed: ${assetIds.length}`);
       console.log(`📊 [PERFORMANCE] Average time per asset: ${Math.round(latency / assetIds.length)}ms`);
 
@@ -924,6 +1023,77 @@ router.post('/variations', async (req: Request, res: Response) => {
     res.status(500).json({
       success: false,
       error: 'Failed to create ad variation'
+    });
+  }
+});
+
+/**
+ * GET /api/google-ads/assets
+ * Fetches real asset performance data from Google Ads account
+ * Query params: startDate, endDate (optional, defaults to last 30 days)
+ */
+router.get('/google-ads/assets', async (req: Request, res: Response) => {
+  const startTime = Date.now();
+
+  try {
+    // Import the service dynamically to handle initialization errors gracefully
+    const { getGoogleAdsService } = await import('../services/google-ads.service');
+
+    // Extract date range from query params
+    const { startDate, endDate } = req.query;
+
+    console.log(`[API] Fetching Google Ads data from ${startDate || 'default'} to ${endDate || 'default'}`);
+
+    // Fetch data from Google Ads
+    const googleAdsService = getGoogleAdsService();
+    const assets = await googleAdsService.fetchAssetPerformance(
+      startDate as string | undefined,
+      endDate as string | undefined
+    );
+
+    // Send response
+    res.json({
+      source: 'google-ads',
+      count: assets.length,
+      assets,
+      dateRange: {
+        start: startDate || 'last 30 days',
+        end: endDate || 'today'
+      }
+    });
+
+    // Log request performance
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.log(`[${timestamp}] GET /api/google-ads/assets 200 ${latency}ms - Fetched ${assets.length} assets`);
+
+  } catch (error) {
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+
+    console.error(`[${timestamp}] GET /api/google-ads/assets 500 ${latency}ms`);
+    console.error('Error:', errorMessage);
+
+    // Provide helpful error messages
+    let statusCode = 500;
+    let userMessage = 'Failed to fetch Google Ads data';
+
+    if (errorMessage.includes('Missing Google Ads API credentials')) {
+      statusCode = 503;
+      userMessage = 'Google Ads API not configured. Please add credentials to .env file.';
+    } else if (errorMessage.includes('UNAUTHENTICATED') || errorMessage.includes('authentication')) {
+      statusCode = 401;
+      userMessage = 'Google Ads authentication failed. Please check your credentials.';
+    } else if (errorMessage.includes('PERMISSION_DENIED')) {
+      statusCode = 403;
+      userMessage = 'Access denied. Please check your Google Ads API permissions and developer token.';
+    }
+
+    res.status(statusCode).json({
+      error: userMessage,
+      details: errorMessage,
+      code: 'GOOGLE_ADS_ERROR'
     });
   }
 });

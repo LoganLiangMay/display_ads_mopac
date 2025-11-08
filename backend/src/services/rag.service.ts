@@ -25,7 +25,6 @@ import path from 'path';
 import type { AggregatedAsset, OptimizationMetric } from '../../../types/models';
 import { generateEmbedding } from './embedding.service';
 import { queryRelevantAssets, AssetMetadata } from './pinecone.service';
-import { scoreBatchSemanticRelevance } from './batch-scoring.service';
 import { getSuggestions } from './suggestions.service';
 import { getAdContext } from './ads.service';
 import { getAssets } from './assets.service';
@@ -37,63 +36,23 @@ dotenv.config({ path: path.join(__dirname, '../../..', '.env') });
  * Configuration constants for RAG service
  */
 const PINECONE_TOP_K = 50; // Retrieve top 50 candidates from Pinecone
-const LLM_RERANK_COUNT = 15; // Re-rank top 15 candidates (configurable: 10-20, optimized for batch-scoring reliability)
-const VECTOR_WEIGHT = 0.4; // 40% vector similarity
-const LLM_WEIGHT = 0.6; // 60% LLM relevance
+const BASELINE_CLICKS = 100; // Minimum clicks required for statistical validity
+const MIN_VECTOR_SIMILARITY = 0.80; // Minimum 80% cosine similarity to be considered relevant
 
 /**
- * Default metric thresholds for metadata filtering
- */
-const DEFAULT_THRESHOLDS: Record<string, any> = {
-  CTR: { ctr: 0.05, impressions: 1000 }, // 5% CTR, 1000 impressions
-  ROAS: { roas: 2.0, impressions: 1000 }, // 2x ROAS, 1000 impressions
-  Conversions: { conversions: 10, impressions: 1000 }, // 10 conversions, 1000 impressions
-  Revenue: { revenue: 100, impressions: 1000 }, // $100 revenue, 1000 impressions
-};
-
-/**
- * Build Pinecone metadata filter from optimization metric
+ * Build Pinecone metadata filter with baseline quality threshold
  *
- * Constructs filter object with quality thresholds based on the metric being optimized.
- * Uses default thresholds if custom thresholds not provided.
+ * Uses a simple baseline: clicks >= 100 for statistical validity.
+ * Re-ranking by performance metric happens after vector search.
  *
- * @param metric - Optimization metric (CTR, ROAS, Conversions, etc.)
- * @param customThresholds - Optional custom threshold overrides
- * @returns Pinecone filter object with $and operator
+ * @returns Pinecone filter object with baseline quality filter
  *
  * @example
- * const filter = buildMetadataFilter('CTR');
- * // Returns: { $and: [{ CTR: { $gte: 0.05 } }, { impressions: { $gte: 1000 } }] }
+ * const filter = buildMetadataFilter();
+ * // Returns: { clicks: { $gte: 100 } }
  */
-export function buildMetadataFilter(
-  metric: OptimizationMetric,
-  customThresholds?: Record<string, number>
-): Record<string, any> {
-  // Get default thresholds for metric, or use empty if not defined
-  const defaults = DEFAULT_THRESHOLDS[metric] || {};
-
-  // Merge custom thresholds with defaults
-  const thresholds = { ...defaults, ...customThresholds };
-
-  // Build filter conditions array
-  const conditions: Record<string, any>[] = [];
-
-  // Add each threshold as a filter condition
-  Object.entries(thresholds).forEach(([field, value]) => {
-    // Pinecone metadata uses PascalCase for some fields (CTR, ROAS)
-    // Map lowercase field names to correct Pinecone metadata field names
-    const metadataField = field === 'ctr' ? 'CTR' :
-                          field === 'roas' ? 'ROAS' :
-                          field === 'cvr' ? 'CVR' :
-                          field === 'cpc' ? 'CPC' :
-                          field === 'cpa' ? 'CPA' :
-                          field;
-
-    conditions.push({ [metadataField]: { $gte: value } });
-  });
-
-  // Return filter with $and operator (empty array if no conditions)
-  return conditions.length > 0 ? { $and: conditions } : {};
+export function buildMetadataFilter(): Record<string, any> {
+  return { clicks: { $gte: BASELINE_CLICKS } };
 }
 
 /**
@@ -105,17 +64,19 @@ export function buildMetadataFilter(
  * Performance Target: <5s for 50 candidates with re-ranking
  *
  * @param targetAdId - The target ad ID to find replacements for
+ * @param targetAssetText - The specific asset text to find replacements for (NOT all ad assets)
  * @param metric - Optimization metric (CTR, ROAS, Conversions, etc.)
  * @param customFilters - Optional custom metadata filters
  * @param limit - Number of results to return (default: 10)
  * @returns Array of ranked asset candidates
  *
  * @example
- * const results = await getRelevantCandidates("100404", "ROAS", {}, 10);
+ * const results = await getRelevantCandidates("100404", "Durable Sport Watches", "ROAS", {}, 10);
  * // Returns: AggregatedAsset[] with finalScore property
  */
 export async function getRelevantCandidates(
   targetAdId: string,
+  targetAssetText: string,
   metric: OptimizationMetric,
   customFilters?: Record<string, any>,
   limit: number = 10
@@ -125,32 +86,19 @@ export async function getRelevantCandidates(
   console.log(`\n🔍 [RAG] Starting RAG pipeline for adId=${targetAdId}, metric=${metric}, limit=${limit}`);
 
   try {
-    // Step 1: Build metadata filter
-    console.log(`🔍 [RAG] Step 1: Building metadata filter for metric=${metric}`);
-    const metadataFilter = buildMetadataFilter(metric, customFilters);
+    // Step 1: Build metadata filter (baseline quality only)
+    console.log(`🔍 [RAG] Step 1: Building baseline quality filter (clicks >= ${BASELINE_CLICKS})`);
+    const metadataFilter = buildMetadataFilter();
     console.log(`✓ [RAG] Filter built: ${JSON.stringify(metadataFilter)}`);
 
-    // Step 2: Generate embedding for target ad context
-    console.log(`🔍 [RAG] Step 2: Generating embedding for target ad`);
+    // Step 2: Generate embedding for target asset (NOT all ad assets)
+    console.log(`🔍 [RAG] Step 2: Generating embedding for target asset: "${targetAssetText}"`);
 
-    // Fetch ad context to get existing assets
-    const adContext = await getAdContext(targetAdId);
-    if (!adContext) {
-      throw new Error(`Ad context not found for adId=${targetAdId}`);
+    if (!targetAssetText || targetAssetText.trim().length === 0) {
+      throw new Error(`Target asset text is empty`);
     }
 
-    // Get asset texts from the target ad
-    const allAssets = getAssets();
-    const adAssets = allAssets.filter(a => adContext.assetIds.includes(a.assetTextId));
-    const adAssetTexts = [...new Set(adAssets.map(a => a.assetText))];
-
-    // Generate embedding from first asset text (or concatenate all)
-    const adContextText = adAssetTexts.join(' ');
-    if (!adContextText || adContextText.trim().length === 0) {
-      throw new Error(`No assets found in ad ${targetAdId}`);
-    }
-
-    const { embedding, latency_ms: embeddingLatency } = await generateEmbedding(adContextText);
+    const { embedding, latency_ms: embeddingLatency } = await generateEmbedding(targetAssetText);
     console.log(`✓ [RAG] Embedding generated in ${embeddingLatency}ms`);
 
     // Step 3: Query Pinecone with filter + vector search
@@ -166,72 +114,86 @@ export async function getRelevantCandidates(
     }
 
     // Convert Pinecone results to AggregatedAsset format with null-safe mapping
-    const candidates: AggregatedAsset[] = pineconeResults.map(result => ({
-      assetTextId: parseInt(result.metadata.assetTextId) || 0,
-      assetText: result.metadata.text || '',
-      assetType: result.metadata.assetType === 'headline' ? 'Headline' : 'Description',
-      impressions: result.metadata.impressions || 0,
-      clicks: result.metadata.clicks || 0,
-      ctr: result.metadata.CTR || 0,
-      conversions: result.metadata.conversions || 0,
-      cvr: result.metadata.CVR !== undefined ? result.metadata.CVR : 0, // Null-safe CVR mapping
-      cpc: result.metadata.CPC || 0,
-      cpa: result.metadata.CPA || 0,
-      cost: result.metadata.spend || 0,
-      revenue: result.metadata.revenue || 0,
-      roas: result.metadata.ROAS || 0,
-      adsAffected: 1, // Placeholder - Pinecone stores individual ad instances
-      adIds: [parseInt(result.metadata.adId) || 0],
-      campaign: '', // Not stored in Pinecone metadata
-      adGroup: '', // Not stored in Pinecone metadata
-    }));
+    // Store vector score directly to avoid index mismatch bugs
+    const candidates: (AggregatedAsset & { vectorScore: number })[] = pineconeResults.map(result => {
+      // Validate and convert assetTextId
+      const assetTextId = Number(result.metadata.assetTextId);
+      if (isNaN(assetTextId)) {
+        console.warn(`⚠️  [RAG] Invalid assetTextId: ${result.metadata.assetTextId}, skipping candidate`);
+        return null;
+      }
 
-    // Step 4: Parallel LLM re-rank top candidates
-    console.log(`🔍 [RAG] Step 4: LLM re-ranking top ${LLM_RERANK_COUNT} candidates`);
-    const candidatesToRerank = candidates.slice(0, LLM_RERANK_COUNT);
+      return {
+        assetTextId,
+        assetText: result.metadata.assetText || '',
+        assetType: result.metadata.assetType === 'Headline' ? 'Headline' : 'Description',
+        impressions: result.metadata.impressions || 0,
+        clicks: result.metadata.clicks || 0,
+        ctr: result.metadata.ctr || 0,
+        conversions: result.metadata.conversions || 0,
+        cvr: result.metadata.cvr !== undefined ? result.metadata.cvr : 0,
+        cpc: result.metadata.cpc || 0,
+        cpa: result.metadata.cpa || 0,
+        cost: result.metadata.cost || 0,
+        revenue: result.metadata.revenue || 0,
+        roas: result.metadata.roas || 0,
+        adsAffected: 1, // Pinecone stores individual ad instances (not aggregated)
+        adIds: [], // Don't include adId - this is aggregated data
+        campaign: '', // Not stored in Pinecone
+        adGroup: '', // Not stored in Pinecone
+        vectorScore: result.score || 0, // Store vector score directly (0.0 - 1.0)
+      };
+    }).filter((c): c is (AggregatedAsset & { vectorScore: number }) => c !== null);
 
-    let llmScores: Map<string, number> = new Map();
+    // Step 4: Re-rank by performance metric (not vector similarity)
+    console.log(`🔍 [RAG] Step 4: Re-ranking ${candidates.length} candidates by ${metric}`);
 
-    try {
-      const rerankStartTime = Date.now();
-      const batchScoreResponse = await scoreBatchSemanticRelevance(targetAdId, candidatesToRerank);
-      const rerankLatency = Date.now() - rerankStartTime;
-
-      console.log(`✓ [RAG] LLM re-ranking completed in ${rerankLatency}ms`);
-
-      // Map LLM scores by assetTextId for lookup
-      batchScoreResponse.results.forEach((score) => {
-        llmScores.set(score.assetTextId, score.relevanceScore);
-      });
-
-    } catch (error) {
-      console.warn(`⚠️  [RAG] LLM re-ranking failed, using vector scores only:`, error instanceof Error ? error.message : error);
-    }
-
-    // Step 5: Combine scores with hybrid formula (40% vector + 60% LLM)
-    console.log(`🔍 [RAG] Step 5: Combining scores (${VECTOR_WEIGHT * 100}% vector + ${LLM_WEIGHT * 100}% LLM)`);
-    const scoredCandidates = candidates.map((candidate, index) => {
-      const vectorScore = pineconeResults[index]?.score || 0; // 0.0 - 1.0
-      const vectorScoreNormalized = vectorScore; // Already 0-1
-
-      const llmScore = llmScores.get(candidate.assetTextId) || 0; // 0-100
-      const llmScoreNormalized = llmScore / 100; // Convert to 0-1
-
-      // Hybrid scoring: 40% vector + 60% LLM
-      const finalScore = (vectorScoreNormalized * VECTOR_WEIGHT) + (llmScoreNormalized * LLM_WEIGHT);
-      const finalScoreDisplay = finalScore * 100; // Convert to 0-100 for display
+    const scoredCandidates = candidates.map(candidate => {
+      // Vector score already stored in candidate (0.0 - 1.0)
+      // Get performance metric value
+      const performanceValue = (() => {
+        if (metric === 'CTR') return candidate.ctr;
+        if (metric === 'ROAS') return candidate.roas;
+        if (metric === 'CVR') return candidate.cvr;
+        if (metric === 'Conversions') return candidate.conversions;
+        if (metric === 'Revenue') return candidate.revenue;
+        if (metric === 'CPC') return candidate.cpc;
+        if (metric === 'CPA') return candidate.cpa;
+        if (metric === 'Clicks') return candidate.clicks;
+        if (metric === 'Impressions') return candidate.impressions;
+        if (metric === 'Spend') return candidate.cost;
+        return candidate.roas; // Default to ROAS
+      })();
 
       return {
         ...candidate,
-        vectorScore: vectorScore * 100, // For debugging (0-100 scale)
-        llmScore: llmScore, // For debugging (0-100 scale)
-        finalScore: finalScoreDisplay,
+        vectorScore: candidate.vectorScore * 100, // Convert to 0-100 scale for display
+        performanceValue,
+        finalScore: performanceValue, // Rank by performance, not vector similarity
       };
     });
 
-    // Step 6: Sort by finalScore descending and return top limit
-    const rankedResults = scoredCandidates.sort((a, b) => (b.finalScore || 0) - (a.finalScore || 0));
+    // Step 5: Filter by minimum vector similarity AND exclude exact duplicates
+    const relevantCandidates = scoredCandidates.filter(
+      c => (c.vectorScore / 100) >= MIN_VECTOR_SIMILARITY &&
+           c.assetText !== targetAssetText // Exclude exact same text
+    );
+
+    console.log(`✓ [RAG] Filtered to ${relevantCandidates.length} candidates above ${MIN_VECTOR_SIMILARITY * 100}% similarity (excluding original asset)`);
+
+    if (relevantCandidates.length === 0) {
+      console.error(`❌ [RAG] No candidates met ${MIN_VECTOR_SIMILARITY * 100}% similarity threshold - SEMANTIC MATCHING FAILED`);
+      throw new Error(`No semantically relevant candidates found (minimum ${MIN_VECTOR_SIMILARITY * 100}% similarity required)`);
+    }
+
+    // Step 6: Sort by performance metric descending and return top limit
+    const rankedResults = relevantCandidates.sort((a, b) => b.performanceValue - a.performanceValue);
     const topResults = rankedResults.slice(0, limit);
+
+    console.log(`✓ [RAG] Top ${topResults.length} results by ${metric}:`)
+    topResults.forEach((r, idx) => {
+      console.log(`     ${idx + 1}. "${r.assetText.substring(0, 50)}..." | ${metric}=${r.performanceValue.toFixed(2)} | Vector=${r.vectorScore.toFixed(1)}%`);
+    });
 
     const totalLatency = Date.now() - startTime;
     console.log(`✓ [RAG] RAG pipeline completed in ${totalLatency}ms`);
@@ -240,19 +202,9 @@ export async function getRelevantCandidates(
     return topResults;
 
   } catch (error: any) {
-    // Check if error is Pinecone-related
-    const isPineconeError = error.message?.includes('Pinecone') ||
-                           error.message?.includes('pinecone') ||
-                           error.message?.includes('query');
-
-    if (isPineconeError) {
-      console.warn(`⚠️  [RAG] Pinecone unavailable, falling back to Phase 1: ${error.message}`);
-      return await fallbackToPhase1(targetAdId, metric, limit);
-    }
-
-    // For other errors (embedding, ad context), re-throw
+    // No fallback - let errors surface to see what's failing
     console.error(`❌ [RAG] RAG pipeline failed: ${error.message}`);
-    throw new Error(`Failed to get relevant candidates: ${error.message}`);
+    throw new Error(`RAG pipeline failed: ${error.message}`);
   }
 }
 

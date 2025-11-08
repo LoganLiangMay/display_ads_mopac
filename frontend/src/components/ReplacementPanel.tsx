@@ -118,109 +118,114 @@ export default function ReplacementPanel({
   return (
     <div className="flex flex-col h-screen overflow-hidden">
       <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden mx-auto">
-      {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-6 py-4 shrink-0">
-        <div className="flex justify-between items-start">
-          <div className="flex items-start gap-4">
-            <Button variant="ghost" size="sm" onClick={onBack} className="mt-1">
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-            <div>
-              <h1 className="text-2xl font-semibold text-gray-900">
-                Replace with Top Performing Headlines
-              </h1>
-              <p className="text-sm text-gray-600 mt-1">
-                Review and apply high-performing headlines as replacements
-              </p>
+        {/* Header */}
+        <div className="bg-white border-b border-gray-200 px-6 py-4 shrink-0">
+          <div className="flex justify-between items-start">
+            <div className="flex items-start gap-4">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onBack}
+                className="mt-1"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+              <div>
+                <h1 className="text-2xl font-semibold text-gray-900">
+                  Replace with Top Performing Headlines
+                </h1>
+                <p className="text-sm text-gray-600 mt-1">
+                  Review and apply high-performing headlines as replacements
+                </p>
+              </div>
+            </div>
+
+            {/* Date Range Picker */}
+            <DateRangePicker />
+          </div>
+        </div>
+
+        {/* Split Panel Container with Unified Scrolling */}
+        <div className="flex-1 flex flex-col min-h-0 overflow-hidden px-6">
+          {/* Border wrapper around entire table */}
+          <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden">
+            {/* Panel Headers - Fixed */}
+            <div className="flex shrink-0 bg-white border-b border-gray-200">
+              <div className="w-1/2 border-r border-gray-200 px-4 py-3">
+                <h2 className="text-sm font-medium text-gray-900 text-left">
+                  Current Headlines
+                </h2>
+              </div>
+              <div className="w-1/2 px-4 py-3">
+                <h2 className="text-sm font-medium text-gray-900 text-left">
+                  Suggested Replacements
+                </h2>
+              </div>
+            </div>
+
+            {/* Split Panel Container - Each panel scrolls independently */}
+            <div className="flex-1 flex min-h-0">
+              {/* Left Panel - Independent horizontal scroll, synced vertical scroll */}
+              <div
+                ref={leftPanelRef}
+                className="w-1/2 border-r border-gray-200 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
+              >
+                <SelectedHeadlinesPanel
+                  headlines={paginatedHeadlines}
+                  onBack={onBack}
+                  sortColumn={sortColumn}
+                  sortDirection={sortDirection}
+                  onSortChange={(column, direction) => {
+                    setSortColumn(column);
+                    setSortDirection(direction);
+                  }}
+                />
+              </div>
+
+              {/* Right Panel - Independent horizontal scroll, synced vertical scroll */}
+              <div
+                ref={rightPanelRef}
+                className="w-1/2 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
+              >
+                <SuggestionsPanel
+                  headlines={paginatedHeadlines}
+                  suggestions={suggestions}
+                  loadingSuggestions={loadingSuggestions}
+                  onApply={onApply}
+                  onCreateTest={onCreateTest}
+                  onGenerateVariants={onGenerateVariants}
+                  onDone={onDone}
+                  sortColumn={sortColumn}
+                  sortDirection={sortDirection}
+                  selectedRows={selectedRows}
+                  onSelectRow={setSelectedRows}
+                />
+              </div>
             </div>
           </div>
-
-          {/* Date Range Picker */}
-          <DateRangePicker />
-        </div>
-      </div>
-
-      {/* Split Panel Container with Unified Scrolling */}
-      <div className="flex-1 flex flex-col min-h-0 overflow-hidden px-6">
-        {/* Border wrapper around entire table */}
-        <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden">
-        {/* Panel Headers - Fixed */}
-        <div className="flex shrink-0 bg-white border-b border-gray-200">
-          <div className="w-1/2 border-r border-gray-200 px-6 py-3">
-            <h2 className="text-sm font-medium text-gray-900 text-left">
-              Current Headlines ({selectedHeadlines.length} total)
-            </h2>
-          </div>
-          <div className="w-1/2 px-6 py-3">
-            <h2 className="text-sm font-medium text-gray-900 text-left">
-              Suggested Replacements
-            </h2>
-          </div>
         </div>
 
-        {/* Split Panel Container - Each panel scrolls independently */}
-        <div className="flex-1 flex min-h-0">
-          {/* Left Panel - Independent horizontal scroll, synced vertical scroll */}
-          <div
-            ref={leftPanelRef}
-            className="w-1/2 border-r border-gray-200 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
-          >
-            <SelectedHeadlinesPanel
-              headlines={paginatedHeadlines}
-              onBack={onBack}
-              sortColumn={sortColumn}
-              sortDirection={sortDirection}
-              onSortChange={(column, direction) => {
-                setSortColumn(column);
-                setSortDirection(direction);
-              }}
-            />
-          </div>
+        {/* Action Button Bar */}
+        <ActionButtons
+          selectedCount={selectedRows.size}
+          onApplyReplacements={handleApplyReplacements}
+          onStartABTest={handleStartABTest}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPreviousPage={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+          onNextPage={() =>
+            setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+          }
+        />
 
-          {/* Right Panel - Independent horizontal scroll, synced vertical scroll */}
-          <div
-            ref={rightPanelRef}
-            className="w-1/2 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
-          >
-            <SuggestionsPanel
-              headlines={paginatedHeadlines}
-              suggestions={suggestions}
-              loadingSuggestions={loadingSuggestions}
-              onApply={onApply}
-              onCreateTest={onCreateTest}
-              onGenerateVariants={onGenerateVariants}
-              onDone={onDone}
-              sortColumn={sortColumn}
-              sortDirection={sortDirection}
-              selectedRows={selectedRows}
-              onSelectRow={setSelectedRows}
-            />
-          </div>
-        </div>
-        </div>
-      </div>
-
-      {/* Action Button Bar */}
-      <ActionButtons
-        selectedCount={selectedRows.size}
-        onApplyReplacements={handleApplyReplacements}
-        onStartABTest={handleStartABTest}
-        currentPage={currentPage}
-        totalPages={totalPages}
-        onPreviousPage={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-        onNextPage={() =>
-          setCurrentPage((prev) => Math.min(totalPages, prev + 1))
-        }
-      />
-
-      {/* Ad Variation Modal (Story 9.6) */}
-      <AdVariationModal
-        isOpen={showAdVariationModal}
-        onClose={() => setShowAdVariationModal(false)}
-        onSuccess={() => {
-          console.log("Ad variation created successfully");
-        }}
-      />
+        {/* Ad Variation Modal (Story 9.6) */}
+        <AdVariationModal
+          isOpen={showAdVariationModal}
+          onClose={() => setShowAdVariationModal(false)}
+          onSuccess={() => {
+            console.log("Ad variation created successfully");
+          }}
+        />
       </div>
     </div>
   );
