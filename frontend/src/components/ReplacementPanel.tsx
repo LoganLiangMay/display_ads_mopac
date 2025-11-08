@@ -62,6 +62,54 @@ export default function ReplacementPanel({
     [selectedHeadlines, startIndex, endIndex]
   );
 
+  // Create mapping: assetTextId -> suggestion text
+  // This bridges individual asset IDs (from backend) to aggregated headline IDs (right panel)
+  const suggestionTextMap = useMemo(() => {
+    const map = new Map<number, string>();
+
+    // For each individual asset that has a suggestion
+    Object.entries(suggestions).forEach(([assetIdStr, suggestionData]) => {
+      const assetId = parseInt(assetIdStr, 10);
+
+      // Find the asset to get its text
+      const asset = selectedHeadlines.find(h => h.id === assetId);
+      if (!asset) return;
+
+      // Find the aggregated headline for this asset's text
+      const aggregated = aggregatedSuggestions.find(agg => agg.text === asset.text);
+      if (!aggregated) return;
+
+      // Map aggregated ID -> suggestion text
+      // If multiple individual assets map to the same aggregated ID, first one wins
+      if (!map.has(aggregated.id)) {
+        map.set(aggregated.id, suggestionData.text);
+      }
+    });
+
+    return map;
+  }, [selectedHeadlines, aggregatedSuggestions, suggestions]);
+
+  // Create mapping: assetTextId -> suggestion metrics
+  // Shows aggregated metrics for the suggested headline
+  const suggestionMetricsMap = useMemo(() => {
+    const map = new Map<number, typeof suggestions[number]['metrics']>();
+
+    Object.entries(suggestions).forEach(([assetIdStr, suggestionData]) => {
+      const assetId = parseInt(assetIdStr, 10);
+      const asset = selectedHeadlines.find(h => h.id === assetId);
+      if (!asset) return;
+
+      const aggregated = aggregatedSuggestions.find(agg => agg.text === asset.text);
+      if (!aggregated) return;
+
+      if (!map.has(aggregated.id)) {
+        map.set(aggregated.id, suggestionData.metrics);
+      }
+    });
+
+    return map;
+  }, [selectedHeadlines, aggregatedSuggestions, suggestions]);
+
   const handleApplyReplacements = () => {
     console.log("Apply Direct clicked", {
       selectedCount: selectedRows.size,
@@ -170,26 +218,28 @@ export default function ReplacementPanel({
 
         {/* Split Panel Container with Unified Scrolling */}
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden px-6 py-4">
-          {/* Selection count display with action buttons */}
-          <div className="mb-2 flex justify-between items-center flex-shrink-0">
-            <div className="text-sm text-neutral-medium">
-              {selectedRows.size}/{selectedHeadlines.length} headlines selected
-            </div>
-            <div className="flex items-center gap-4">
-              <button
-                disabled={selectedRows.size === 0}
-                onClick={handleStartABTest}
-                className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed text-white text-base px-8 py-3 rounded-md transition-colors"
-              >
-                A/B Test
-              </button>
-              <button
-                disabled={selectedRows.size === 0}
-                onClick={handleApplyReplacements}
-                className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed text-white text-base px-8 py-3 rounded-md transition-colors"
-              >
-                Apply
-              </button>
+          {/* Selection count display with action buttons - positioned above right panel */}
+          <div className="mb-2 flex justify-end items-center flex-shrink-0">
+            <div className="flex items-center gap-4" style={{ width: 'calc(50% - 28px)' }}>
+              <div className="text-sm text-neutral-medium">
+                {selectedRows.size}/{selectedHeadlines.length} headlines selected
+              </div>
+              <div className="flex items-center gap-4 ml-auto">
+                <button
+                  disabled={selectedRows.size === 0}
+                  onClick={handleStartABTest}
+                  className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white text-base px-8 py-3 rounded-md transition-colors"
+                >
+                  A/B Test
+                </button>
+                <button
+                  disabled={selectedRows.size === 0}
+                  onClick={handleApplyReplacements}
+                  className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white text-base px-8 py-3 rounded-md transition-colors"
+                >
+                  Apply
+                </button>
+              </div>
             </div>
           </div>
 
@@ -198,7 +248,7 @@ export default function ReplacementPanel({
             {/* Left Panel - Current Headlines */}
             <div
               className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm"
-              style={{ borderTop: "3px solid #63b2e0" }}
+              style={{ borderTop: "3px solid #3a5cf3" }}
             >
               {/* Header */}
               <div className="shrink-0 bg-white border-b border-gray-200 px-4 py-4">
@@ -239,7 +289,7 @@ export default function ReplacementPanel({
             {/* Right Panel - Suggested Replacements */}
             <div
               className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm"
-              style={{ borderTop: "3px solid #63b2e0" }}
+              style={{ borderTop: "3px solid #3a5cf3" }}
             >
               {/* Header */}
               <div className="shrink-0 bg-white border-b border-gray-200 px-4 py-4">
@@ -258,8 +308,8 @@ export default function ReplacementPanel({
               >
                 <SuggestionsPanel
                   headlines={aggregatedSuggestions}
-                  suggestions={suggestions}
-                  loadingSuggestions={loadingSuggestions}
+                  suggestionTextMap={suggestionTextMap}
+                  suggestionMetricsMap={suggestionMetricsMap}
                   onApply={onApply}
                   onCreateTest={onCreateTest}
                   onGenerateVariants={onGenerateVariants}

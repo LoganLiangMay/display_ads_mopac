@@ -8,7 +8,8 @@ import { OptimizationMetricModal } from "@/components/approval/OptimizationMetri
 import { DeleteConfirmationModal } from "@/components/approval/DeleteConfirmationModal";
 import { deleteAssets } from "@/api/client";
 import type { OptimizationMetric, Asset } from "@/types";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 export function BalanceSheetView() {
   const { state, actions } = useAppContext();
@@ -16,15 +17,19 @@ export function BalanceSheetView() {
   const [selectedAssetIds, setSelectedAssetIds] = useState<number[]>([]);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
+  const [removeModalOpen, setRemoveModalOpen] = useState(false);
+  const [removedAssetIds, setRemovedAssetIds] = useState<Set<number>>(new Set());
+  const [assetsToRemove, setAssetsToRemove] = useState<number[]>([]);
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(50);
 
-  // Filter assets based on active filters
+  // Filter assets based on active filters and removed assets
   const filteredAssets = useMemo(() => {
-    return filterAssets(state.assets, state.activeFilters);
-  }, [state.assets, state.activeFilters]);
+    const filtered = filterAssets(state.assets, state.activeFilters);
+    return filtered.filter(asset => !removedAssetIds.has(asset.id));
+  }, [state.assets, state.activeFilters, removedAssetIds]);
 
   // Paginated assets
   const totalPages = Math.ceil(filteredAssets.length / itemsPerPage);
@@ -165,6 +170,35 @@ export function BalanceSheetView() {
     setDeleteModalOpen(false);
   };
 
+  // Handle remove headlines request
+  const handleRemoveHeadlines = (assetIds: number[]) => {
+    setAssetsToRemove(assetIds);
+    setRemoveModalOpen(true);
+  };
+
+  // Confirm removal - frontend only
+  const handleRemoveConfirm = () => {
+    // Add to removed set
+    setRemovedAssetIds(prev => new Set([...prev, ...assetsToRemove]));
+
+    // Clear selections
+    setSelectedAssetIds([]);
+
+    // Close modal
+    setRemoveModalOpen(false);
+
+    // Show success toast
+    toast.success("Headlines removed", {
+      description: `Removed ${assetsToRemove.length} headline${assetsToRemove.length === 1 ? '' : 's'} from view`,
+    });
+  };
+
+  // Cancel removal
+  const handleRemoveCancel = () => {
+    setRemoveModalOpen(false);
+    setAssetsToRemove([]);
+  };
+
   return (
     <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden">
       {/* Loading Overlay */}
@@ -206,6 +240,7 @@ export function BalanceSheetView() {
           totalCount={state.assets.length}
           onMarkAsUnderPerformers={handleMarkAsUnderPerformers}
           onIterateOverperformers={handleIterateOverperformers}
+          onRemoveHeadlines={handleRemoveHeadlines}
           onSelectionChange={handleSelectionChange}
         />
       </div>
@@ -267,6 +302,49 @@ export function BalanceSheetView() {
         onConfirm={handleDeleteConfirm}
         onCancel={handleDeleteCancel}
       />
+
+      {/* Remove Headlines Confirmation Modal */}
+      {removeModalOpen && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4 shadow-xl">
+            <div className="flex items-start gap-3 mb-4">
+              <div className="flex-shrink-0 w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+                <Trash2 className="h-5 w-5 text-red-600" />
+              </div>
+              <div>
+                <h3 className="text-lg font-display font-semibold text-neutral-dark">
+                  Remove Headlines
+                </h3>
+                <p className="text-sm text-neutral-medium mt-1">
+                  Are you sure you want to remove {assetsToRemove.length} headline{assetsToRemove.length === 1 ? '' : 's'} from this view?
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-amber-50 border border-amber-200 rounded-md p-3 mb-4">
+              <p className="text-xs text-amber-800">
+                This will only remove them from your current view. Refreshing the page will restore them.
+              </p>
+            </div>
+
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={handleRemoveCancel}
+                className="px-4 py-2 text-sm font-medium text-neutral-dark hover:bg-gray-100 rounded-md transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleRemoveConfirm}
+                className="px-4 py-2 text-sm font-medium bg-red-600 text-white hover:bg-red-700 rounded-md transition-colors flex items-center gap-2"
+              >
+                <Trash2 className="h-4 w-4" />
+                Remove
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

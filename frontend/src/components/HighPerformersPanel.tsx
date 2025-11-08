@@ -218,34 +218,35 @@ export default function HighPerformersPanel({
 
         {/* Split Panel Container with Unified Scrolling */}
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden px-6 py-4">
-          {/* Selection count display with action buttons */}
-          <div className="mb-2 flex justify-between items-center flex-shrink-0">
-            <div className="text-sm text-neutral-medium">
-              {selectedVariants.size}/{selectedHeadlines.length} variants
-              selected
-            </div>
-            <div className="flex items-center gap-4">
-              <button
-                disabled={selectedVariants.size === 0}
-                onClick={handleCreateABTests}
-                className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed text-white text-base px-8 py-3 rounded-md transition-colors"
-              >
-                A/B Test
-              </button>
-              <button
-                disabled={selectedVariants.size === 0}
-                onClick={handleApplyClick}
-                className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed text-white text-base px-8 py-3 rounded-md transition-colors"
-              >
-                Apply
-              </button>
+          {/* Selection count display with action buttons - positioned above right panel */}
+          <div className="mb-2 flex justify-end items-center flex-shrink-0">
+            <div className="flex items-center gap-4" style={{ width: 'calc(50% - 28px)' }}>
+              <div className="text-sm text-neutral-medium">
+                {selectedVariants.size}/{selectedHeadlines.length} variants selected
+              </div>
+              <div className="flex items-center gap-4 ml-auto">
+                <button
+                  disabled={selectedVariants.size === 0}
+                  onClick={handleCreateABTests}
+                  className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white text-base px-8 py-3 rounded-md transition-colors"
+                >
+                  A/B Test
+                </button>
+                <button
+                  disabled={selectedVariants.size === 0}
+                  onClick={handleApplyClick}
+                  className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white text-base px-8 py-3 rounded-md transition-colors"
+                >
+                  Apply
+                </button>
+              </div>
             </div>
           </div>
 
           {/* Split Panel Container with gap and distinct borders */}
           <div className="flex-1 flex gap-2 min-h-0">
             {/* Left Panel - Old Headlines */}
-            <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm" style={{ borderTop: "3px solid #63b2e0" }}>
+            <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm" style={{ borderTop: "3px solid #3a5cf3" }}>
               {/* Header */}
               <div className="shrink-0 bg-white border-b border-gray-200 px-4 py-4">
                 <h2 className="text-lg font-display font-semibold text-neutral-dark text-left">
@@ -278,7 +279,7 @@ export default function HighPerformersPanel({
             </div>
 
             {/* Right Panel - New Headlines */}
-            <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm" style={{ borderTop: "3px solid #63b2e0" }}>
+            <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm" style={{ borderTop: "3px solid #3a5cf3" }}>
               {/* Header */}
               <div className="shrink-0 bg-white border-b border-gray-200 px-4 py-4">
                 <h2 className="text-lg font-display font-semibold text-neutral-dark text-left">

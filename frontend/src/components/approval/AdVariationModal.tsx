@@ -92,7 +92,7 @@ export function AdVariationModal({
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent
-        className="w-[50vw] max-w-[1000px] max-h-[90vh] overflow-y-auto p-0 gap-0"
+        className="w-[550px] max-w-[90vw] max-h-[90vh] overflow-y-auto p-0 gap-0"
         onEscapeKeyDown={() => !loading && onClose()}
         onPointerDownOutside={(e) => loading && e.preventDefault()}
       >

@@ -73,6 +73,55 @@ export function VariantGenerationPanel() {
   const canStartTest =
     state.selectedVariants.length > 0 && !state.loadingVariants;
 
+  // Helper function to check if all variants in a column are selected
+  const areAllVariantsInColumnSelected = (columnIndex: number): boolean => {
+    const variantsInColumn = highPerformers
+      .map((asset) => {
+        const variants = variantsByAsset.get(asset.id) || [];
+        return variants[columnIndex];
+      })
+      .filter((variant) => variant !== undefined);
+
+    if (variantsInColumn.length === 0) return false;
+
+    return variantsInColumn.every((variant) =>
+      state.selectedVariants.includes(variant.id)
+    );
+  };
+
+  // Helper function to get all variant IDs in a column
+  const getVariantIdsInColumn = (columnIndex: number): number[] => {
+    return highPerformers
+      .map((asset) => {
+        const variants = variantsByAsset.get(asset.id) || [];
+        return variants[columnIndex];
+      })
+      .filter((variant) => variant !== undefined)
+      .map((variant) => variant.id);
+  };
+
+  // Handle column header click to select/deselect all in that column
+  const handleColumnHeaderClick = (columnIndex: number) => {
+    const variantIds = getVariantIdsInColumn(columnIndex);
+    const allSelected = areAllVariantsInColumnSelected(columnIndex);
+
+    if (allSelected) {
+      // Deselect all variants in this column
+      variantIds.forEach((id) => {
+        if (state.selectedVariants.includes(id)) {
+          actions.toggleVariantSelection(id);
+        }
+      });
+    } else {
+      // Select all variants in this column
+      variantIds.forEach((id) => {
+        if (!state.selectedVariants.includes(id)) {
+          actions.toggleVariantSelection(id);
+        }
+      });
+    }
+  };
+
   // Synchronize vertical scroll between panels
   useEffect(() => {
     const leftPanel = leftPanelRef.current;
@@ -237,15 +286,37 @@ export function VariantGenerationPanel() {
               <table className="w-full text-sm border-collapse">
                 <thead className="bg-gray-50 sticky top-0 z-10">
                   <tr className="h-[44px]">
-                    <th className="px-4 py-2 text-left font-medium text-gray-700 border-b">
-                      VARIANT 1
-                    </th>
-                    <th className="px-4 py-2 text-left font-medium text-gray-700 border-b">
-                      VARIANT 2
-                    </th>
-                    <th className="px-4 py-2 text-left font-medium text-gray-700 border-b">
-                      VARIANT 3
-                    </th>
+                    {[0, 1, 2].map((index) => {
+                      const allSelected = areAllVariantsInColumnSelected(index);
+                      const hasVariants = getVariantIdsInColumn(index).length > 0;
+                      return (
+                        <th
+                          key={index}
+                          className={`px-4 py-2 text-left font-medium text-gray-700 border-b select-none ${
+                            hasVariants
+                              ? "cursor-pointer hover:bg-gray-100 active:bg-gray-200 transition-colors"
+                              : "cursor-default"
+                          }`}
+                          onClick={() => hasVariants && handleColumnHeaderClick(index)}
+                          title={
+                            hasVariants
+                              ? allSelected
+                                ? "Click to deselect all"
+                                : "Click to select all"
+                              : ""
+                          }
+                        >
+                          <div className="flex items-center gap-2">
+                            <span>VARIANT {index + 1}</span>
+                            {hasVariants && (
+                              <span className="text-xs text-gray-500">
+                                {allSelected ? "✓" : "○"}
+                              </span>
+                            )}
+                          </div>
+                        </th>
+                      );
+                    })}
                   </tr>
                 </thead>
                 <tbody>
@@ -268,9 +339,12 @@ export function VariantGenerationPanel() {
                                     checked={state.selectedVariants.includes(
                                       variant.id
                                     )}
-                                    onChange={() =>
-                                      actions.toggleVariantSelection(variant.id)
-                                    }
+                                    onClick={(e) => {
+                                      // Prevent default radio button behavior to allow deselection
+                                      e.preventDefault();
+                                      actions.toggleVariantSelection(variant.id);
+                                    }}
+                                    onChange={() => {}}
                                     className="w-4 h-4 text-blue-600 focus:ring-2 focus:ring-blue-500 shrink-0 cursor-pointer"
                                   />
                                   <span className="text-gray-900 leading-tight">

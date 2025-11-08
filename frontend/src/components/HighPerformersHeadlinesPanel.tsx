@@ -29,33 +29,8 @@ export default function HighPerformersHeadlinesPanel({
     value: HeadlineData[keyof HeadlineData],
     column: keyof HeadlineData
   ): string => {
+    // Backend now handles all formatting, just return the value as-is
     if (value === null || value === undefined) return "--";
-
-    // Format percentages
-    if (column === "ctr" || column === "cvr") {
-      return `${Number(value).toFixed(2)}%`;
-    }
-
-    // Format currency
-    if (
-      column === "cpc" ||
-      column === "cpa" ||
-      column === "revenue" ||
-      column === "spend"
-    ) {
-      return `$${Number(value).toFixed(2)}`;
-    }
-
-    // Format ROAS
-    if (column === "roas") {
-      return Number(value).toFixed(2);
-    }
-
-    // Format numbers
-    if (typeof value === "number") {
-      return value.toLocaleString();
-    }
-
     return String(value);
   };
 

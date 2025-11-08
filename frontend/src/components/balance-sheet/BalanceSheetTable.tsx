@@ -10,7 +10,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import FilterChip from "../FilterChip";
 import FilterConfigModal from "../FilterConfigModal";
 import type { Asset, Filter } from "@/types";
@@ -34,6 +34,7 @@ interface BalanceSheetTableProps {
   // Selection callbacks
   onMarkAsUnderPerformers?: (assetIds: number[]) => void;
   onIterateOverperformers?: (assetIds: number[]) => void;
+  onRemoveHeadlines?: (assetIds: number[]) => void;
   onSelectionChange?: (assetIds: number[]) => void;
 }
 
@@ -51,6 +52,7 @@ export function BalanceSheetTable({
   onSelectionChange,
   onMarkAsUnderPerformers,
   onIterateOverperformers,
+  onRemoveHeadlines,
 }: BalanceSheetTableProps) {
   const [sortColumn, setSortColumn] = useState<keyof Asset>(currentSortColumn);
   const [sortDirection, setSortDirection] =
@@ -96,7 +98,7 @@ export function BalanceSheetTable({
 
   // Notify parent of selection changes only when selection actually changes
   useEffect(() => {
-    const currentSelection = Array.from(selectedAssetIds).sort().join(',');
+    const currentSelection = Array.from(selectedAssetIds).sort().join(",");
 
     if (currentSelection !== prevSelectionRef.current) {
       prevSelectionRef.current = currentSelection;
@@ -234,7 +236,8 @@ export function BalanceSheetTable({
 
     // Convert percentage values to decimal for ROAS (e.g., 250% -> 2.5)
     const parsedValue = parseFloat(value) || 0;
-    const filterValue = selectedMetric === "ROAS" ? parsedValue / 100 : parsedValue;
+    const filterValue =
+      selectedMetric === "ROAS" ? parsedValue / 100 : parsedValue;
 
     if (editingFilter) {
       // Update existing filter
@@ -272,38 +275,8 @@ export function BalanceSheetTable({
     value: Asset[keyof Asset],
     column: keyof Asset
   ): string => {
+    // Backend now handles all formatting, just return the value as-is
     if (value === null || value === undefined) return "--";
-
-    // Format percentages
-    if (column === "ctr" || column === "cvr") {
-      return `${Number(value).toFixed(2)}%`;
-    }
-
-    // Format currency
-    if (
-      column === "cpc" ||
-      column === "cpa" ||
-      column === "revenue" ||
-      column === "cost" ||
-      column === "costPerConversion" ||
-      column === "revenuePerConversion"
-    ) {
-      return `$${Number(value).toLocaleString("en-US", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })}`;
-    }
-
-    // Format ROAS as percentage (e.g., 2.5 = 250% return)
-    if (column === "roas") {
-      return `${(Number(value) * 100).toFixed(0)}%`;
-    }
-
-    // Format numbers
-    if (typeof value === "number") {
-      return value.toLocaleString();
-    }
-
     return String(value);
   };
 
@@ -350,24 +323,37 @@ export function BalanceSheetTable({
       {/* Selected count display with action buttons - always visible */}
       <div className="mb-2 flex justify-between items-center flex-shrink-0">
         <div className="text-sm text-neutral-medium">
-          {getSelectedCount()}/{(allFilteredAssets || sortedAssets).length} headlines selected
+          {getSelectedCount()}/{(allFilteredAssets || sortedAssets).length}{" "}
+          headlines selected
         </div>
 
         {/* Action buttons */}
         <div className="flex items-center gap-4">
           <button
             disabled={getSelectedCount() === 0}
-            onClick={() => onMarkAsUnderPerformers?.(Array.from(selectedAssetIds))}
-            className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed text-white text-base px-8 py-3 rounded-md transition-colors"
+            onClick={() => onRemoveHeadlines?.(Array.from(selectedAssetIds))}
+            className="font-display border-2 border-red-500 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:border-gray-300 disabled:text-gray-400 disabled:hover:bg-transparent text-base px-8 py-3 rounded-md transition-colors flex items-center gap-2"
+          >
+            <Trash2 className="h-4 w-4" />
+            Remove Headlines
+          </button>
+          <button
+            disabled={getSelectedCount() === 0}
+            onClick={() =>
+              onMarkAsUnderPerformers?.(Array.from(selectedAssetIds))
+            }
+            className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white text-base px-8 py-3 rounded-md transition-colors"
           >
             Replace with Top Performers
           </button>
           <button
             disabled={getSelectedCount() === 0}
-            onClick={() => onIterateOverperformers?.(Array.from(selectedAssetIds))}
-            className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed text-white text-base px-8 py-3 rounded-md transition-colors"
+            onClick={() =>
+              onIterateOverperformers?.(Array.from(selectedAssetIds))
+            }
+            className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white text-base px-8 py-3 rounded-md transition-colors"
           >
-            Create AI Variations
+            Create AI Variants
           </button>
         </div>
       </div>
@@ -445,11 +431,13 @@ export function BalanceSheetTable({
                     <Checkbox
                       checked={
                         (allFilteredAssets || sortedAssets).length > 0 &&
-                        selectedAssetIds.size === (allFilteredAssets || sortedAssets).length
+                        selectedAssetIds.size ===
+                          (allFilteredAssets || sortedAssets).length
                       }
                       indeterminate={
                         selectedAssetIds.size > 0 &&
-                        selectedAssetIds.size < (allFilteredAssets || sortedAssets).length
+                        selectedAssetIds.size <
+                          (allFilteredAssets || sortedAssets).length
                       }
                       onCheckedChange={(checked) => handleSelectAll(checked)}
                       aria-label="Select all assets"
@@ -522,11 +510,15 @@ export function BalanceSheetTable({
                 paginatedAssets.map((asset, index) => (
                   <TableRow
                     key={asset.id}
-                    className={`hover:bg-brand-100 group ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} border-b border-gray-100 transition-colors`}
+                    className={`hover:bg-brand-100 group ${
+                      index % 2 === 0 ? "bg-brand-50" : "bg-white"
+                    } border-b border-gray-100 transition-colors`}
                   >
                     {/* Checkbox cell */}
                     <TableCell
-                      className={`whitespace-nowrap px-4 py-3 text-sm text-neutral-dark text-center sticky left-0 z-20 ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10`}
+                      className={`whitespace-nowrap px-4 py-3 text-sm text-neutral-dark text-center sticky left-0 z-20 ${
+                        index % 2 === 0 ? "bg-brand-50" : "bg-white"
+                      } group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10`}
                       style={{ minWidth: "60px", width: "60px" }}
                     >
                       <div className="flex items-center justify-center">
@@ -541,7 +533,9 @@ export function BalanceSheetTable({
                       <TableCell
                         key={`${asset.id}-${String(column.key)}`}
                         className={`whitespace-nowrap px-4 py-3 text-sm ${
-                          colIndex === 0 ? 'text-brand font-medium' : 'text-neutral-dark'
+                          colIndex === 0
+                            ? "text-brand font-medium"
+                            : "text-neutral-dark"
                         } ${
                           column.align === "right"
                             ? "text-right"
@@ -550,8 +544,12 @@ export function BalanceSheetTable({
                             : "text-left"
                         } ${
                           colIndex === 0
-                            ? `sticky left-[60px] z-10 ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`
-                            : `${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 border-r border-gray-300`
+                            ? `sticky left-[60px] z-10 ${
+                                index % 2 === 0 ? "bg-brand-50" : "bg-white"
+                              } group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`
+                            : `${
+                                index % 2 === 0 ? "bg-brand-50" : "bg-white"
+                              } group-hover:bg-brand-100 border-r border-gray-300`
                         }`}
                         style={
                           colIndex === 0
@@ -570,7 +568,6 @@ export function BalanceSheetTable({
         </div>
       </div>
 
-
       {/* Filter Configuration Modal */}
       {selectedMetric && (
         <FilterConfigModal
@@ -584,7 +581,9 @@ export function BalanceSheetTable({
           onApply={handleApplyFilter}
           initialOperator={editingFilter?.operator}
           initialValue={
-            editingFilter && selectedMetric === "ROAS" && typeof editingFilter.value === 'number'
+            editingFilter &&
+            selectedMetric === "ROAS" &&
+            typeof editingFilter.value === "number"
               ? (editingFilter.value * 100).toString()
               : editingFilter?.value?.toString()
           }

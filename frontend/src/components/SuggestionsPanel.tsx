@@ -15,8 +15,8 @@ type SortDirection = "asc" | "desc";
 
 interface SuggestionsPanelProps {
   headlines: HeadlineData[];
-  suggestions: Record<number, SuggestionData>;
-  loadingSuggestions: Record<number, boolean>;
+  suggestionTextMap: Map<number, string>;
+  suggestionMetricsMap: Map<number, SuggestionData['metrics']>;
   onApply: (headlineId: number, suggestion: string) => void;
   onCreateTest: (headlineId: number, suggestion: string) => void;
   onGenerateVariants: (headlineId: number) => void;
@@ -29,8 +29,8 @@ interface SuggestionsPanelProps {
 
 export default function SuggestionsPanel({
   headlines,
-  suggestions,
-  loadingSuggestions,
+  suggestionTextMap,
+  suggestionMetricsMap,
   sortColumn,
   sortDirection,
   onSelectRow,
@@ -229,17 +229,15 @@ export default function SuggestionsPanel({
               <>
                 {/* Regular data rows */}
                 {sortedHeadlines.map((headline, index) => {
-                  const suggestionData = suggestions[headline.id];
-                  const isLoading = loadingSuggestions[headline.id] || false;
+                  // Look up suggestion text using aggregated headline ID (assetTextId)
+                  const suggestionText = suggestionTextMap.get(headline.id);
+                  const suggestionMetrics = suggestionMetricsMap.get(headline.id);
                   const adsAffected = getAdsAffectedCount(headline.id);
 
-                  // Extract suggestion text and metrics
-                  const suggestionText = suggestionData?.text;
-                  const suggestionMetrics = suggestionData?.metrics;
+                  // Check if we have a valid suggestion
                   const hasValidSuggestion =
                     suggestionText &&
-                    suggestionText !== "No suggestions available" &&
-                    suggestionMetrics;
+                    suggestionText !== "No suggestions available";
 
                   return (
                     <TableRow
@@ -272,11 +270,7 @@ export default function SuggestionsPanel({
                               className={`whitespace-nowrap px-4 py-3 text-sm text-brand font-medium sticky left-[60px] z-10 ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`}
                               style={{ minWidth: "300px", width: "300px" }}
                             >
-                              {isLoading ? (
-                                <span className="text-gray-400">
-                                  Loading...
-                                </span>
-                              ) : suggestionText ? (
+                              {suggestionText ? (
                                 <span className="text-brand font-medium">
                                   {suggestionText}
                                 </span>
@@ -311,12 +305,8 @@ export default function SuggestionsPanel({
                           );
                         }
 
-                        // Regular data columns - use suggestion metrics if available
+                        // Regular data columns - use suggestion metrics from map
                         const key = column.key as keyof HeadlineData;
-
-                        // Map column keys to suggestion metrics keys
-                        const metricsKey =
-                          key as keyof typeof suggestionMetrics;
 
                         return (
                           <TableCell
@@ -332,10 +322,9 @@ export default function SuggestionsPanel({
                           >
                             {!hasValidSuggestion
                               ? "--"
-                              : suggestionMetrics &&
-                                metricsKey in suggestionMetrics
-                              ? formatValue(suggestionMetrics[metricsKey], key)
-                              : formatValue(headline[key], key)}
+                              : suggestionMetrics && key in suggestionMetrics
+                              ? formatValue(suggestionMetrics[key as keyof typeof suggestionMetrics], key)
+                              : "--"}
                           </TableCell>
                         );
                       })}
