@@ -13,7 +13,8 @@ import { applySorting, SortableField, SortDirection } from '../utils/sorting';
 import { applyPagination } from '../utils/pagination';
 import { getAdContext } from '../services/ads.service';
 import { getSuggestions } from '../services/suggestions.service';
-import { scoreSemanticRelevance } from '../services/semantic.service';
+import { scoreSemanticRelevance, scoreSemanticRelevanceParallel } from '../services/semantic.service';
+import { scoreBatchSemanticRelevance } from '../services/batch-scoring.service';
 
 const router = Router();
 
@@ -260,6 +261,11 @@ router.post('/suggestions', async (req: Request, res: Response) => {
       // Get all assets to look up each asset's adId
       const allAssets = getAssets();
 
+      // Read feature flags once (avoid duplication)
+      const filterFirstEnabled = process.env.FILTER_FIRST_ENABLED === 'true';
+      const enableBatchScoring = process.env.ENABLE_BATCH_SCORING === 'true';
+      const enableParallelScoring = process.env.ENABLE_PARALLEL_SCORING === 'true';
+
       // Map each selected assetId to a suggestion deduplicated against its own ad
       const results = [];
       const usedSuggestions = new Set<string>(); // Track used suggestions globally to avoid duplicates
@@ -304,10 +310,39 @@ router.post('/suggestions', async (req: Request, res: Response) => {
 
         // Apply semantic filtering to rank by relevance
         console.log(`\n📊 [SUGGESTIONS] Processing assetId=${assetId} (adId=${asset.adId})`);
-        const semanticScores = await scoreSemanticRelevance(
-          asset.adId.toString(),
-          unusedSuggestions.slice(0, 10) // Score top 10 candidates
-        );
+        console.log(`📊 [SUGGESTIONS] Feature flags: filter_first=${filterFirstEnabled}, batch_scoring=${enableBatchScoring}, parallel_scoring=${enableParallelScoring}`);
+        console.log(`📊 [SUGGESTIONS] Candidate counts: unused=${unusedSuggestions.length}, scoring=${Math.min(unusedSuggestions.length, 10)}`);
+
+        // Scoring priority: batch > parallel > sequential
+        const scoringStartTime = Date.now();
+        let semanticScores;
+        let scoringMode: string;
+
+        if (enableBatchScoring) {
+          // Batch scoring: score all candidates in single LLM call
+          semanticScores = await scoreBatchSemanticRelevance(
+            asset.adId.toString(),
+            unusedSuggestions.slice(0, 10) // Score top 10 candidates
+          );
+          scoringMode = 'batch';
+        } else if (enableParallelScoring) {
+          // Parallel scoring: score candidates with batched parallel calls
+          semanticScores = await scoreSemanticRelevanceParallel(
+            asset.adId.toString(),
+            unusedSuggestions.slice(0, 10) // Score top 10 candidates
+          );
+          scoringMode = 'parallel';
+        } else {
+          // Sequential scoring: score candidates one by one
+          semanticScores = await scoreSemanticRelevance(
+            asset.adId.toString(),
+            unusedSuggestions.slice(0, 10) // Score top 10 candidates
+          );
+          scoringMode = 'sequential';
+        }
+
+        const scoringTime = Date.now() - scoringStartTime;
+        console.log(`📊 [SUGGESTIONS] Semantic scoring completed in ${scoringTime}ms (${scoringMode} mode)`);
 
         // Combine performance score (normalized) with relevance score
         // Performance weight: 40%, Relevance weight: 60%
@@ -400,10 +435,19 @@ router.post('/suggestions', async (req: Request, res: Response) => {
       // Send response
       res.json(results);
 
-      // Log request performance
+      // Log request performance with breakdown
       const latency = Date.now() - startTime;
       const timestamp = new Date().toISOString();
-      console.log(`[${timestamp}] POST /api/suggestions (bulk) 200 ${latency}ms - ${results.length} suggestions`);
+
+      console.log(`\n[${timestamp}] POST /api/suggestions (bulk) 200 ${latency}ms - ${results.length} suggestions`);
+      console.log(`📊 [PERFORMANCE] Feature flags: filter_first=${filterFirstEnabled}, batch_scoring=${enableBatchScoring}, parallel_scoring=${enableParallelScoring}`);
+      console.log(`📊 [PERFORMANCE] Total assets processed: ${assetIds.length}`);
+      console.log(`📊 [PERFORMANCE] Average time per asset: ${Math.round(latency / assetIds.length)}ms`);
+
+      // Warn if latency exceeds target
+      if (latency >= 5000) {
+        console.warn(`⚠️  Request latency (${latency}ms) exceeds 5s target (NFR3)`);
+      }
 
       return;
     }

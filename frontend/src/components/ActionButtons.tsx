@@ -24,32 +24,72 @@ export default function ActionButtons({
   const showPagination =
     currentPage !== undefined &&
     totalPages !== undefined &&
-    totalPages > 1 &&
     onPreviousPage !== undefined &&
     onNextPage !== undefined;
 
   return (
-    <div className="flex justify-end items-center w-full px-8 py-4 bg-white border-t border-gray-300 shrink-0">
-      {/* Buttons on the right */}
-      <div className="flex gap-4">
-        <Button
-          variant="outline"
-          onClick={onApplyReplacements}
-          disabled={selectedCount === 0}
-          className="bg-white hover:bg-gray-50 border border-gray-400 h-11 px-6 py-2.5"
-        >
-          Apply
-        </Button>
+    <>
+      {/* Pagination Bar */}
+      {showPagination && (
+        <div className="w-full px-8 py-2 bg-white shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="text-sm text-gray-600">
+              Page {currentPage} of {totalPages}
+            </div>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onPreviousPage}
+                disabled={currentPage === 1}
+                className="h-10 w-10 p-0"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onNextPage}
+                disabled={currentPage === totalPages}
+                className="h-10 w-10 p-0"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
-        <Button
-          variant="default"
-          onClick={onStartABTest}
-          disabled={selectedCount === 0}
-          className="h-11 px-6 py-2.5"
-        >
-          A/B Test
-        </Button>
+      {/* Action Buttons Bar */}
+      <div className="flex justify-end items-center w-full px-8 py-2 bg-white shrink-0">
+        <div className="flex gap-4">
+          <Button
+            size="lg"
+            onClick={onStartABTest}
+            disabled={selectedCount === 0}
+            className={
+              selectedCount === 0
+                ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
+                : "bg-blue-400 hover:bg-blue-500 text-white text-base px-8 py-3"
+            }
+          >
+            A/B Test
+          </Button>
+
+          <Button
+            size="lg"
+            onClick={onApplyReplacements}
+            disabled={selectedCount === 0}
+            className={
+              selectedCount === 0
+                ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
+                : "bg-blue-600 hover:bg-blue-700 text-white text-base px-8 py-3"
+            }
+          >
+            Apply
+          </Button>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

@@ -139,7 +139,7 @@ async function main() {
     log('');
 
     // Extract asset IDs
-    const assetIds = inputData.assets.map(a => a.id);
+    const assetIds = inputData.assets.map(a => Number(a.id));
     log('🔄 Extracting asset IDs...');
     log(`   IDs: ${assetIds.join(', ')}`);
     log('');
@@ -147,14 +147,14 @@ async function main() {
     // Check if these are custom assets (not in database)
     const headlines = getHeadlines();
     const headlineMap = new Map<string, Headline>();
-    headlines.forEach((h) => headlineMap.set(h.id, h));
+    headlines.forEach((h) => headlineMap.set(String(h.id), h));
     
     const hasCustomAssets = inputData.assets.some(a => !headlineMap.has(a.id));
 
     // Generate variants
     log('🤖 Generating variants via OpenAI...');
     const variantsStart = Date.now();
-    const variantsMap = new Map<string, Variant[]>();
+    const variantsMap = new Map<number, Variant[]>();
     
     if (hasCustomAssets) {
       // Direct generation for custom assets
@@ -162,26 +162,30 @@ async function main() {
       const { generateVariantsForAsset } = await import('../services/variants.service');
       
       for (const asset of inputData.assets) {
-        const headline: Headline = {
-          id: asset.id,
-          text: asset.text,
+        const assetData: any = {
+          id: Number(asset.id),
+          assetText: asset.text,
+          assetTextId: Number(asset.id),
+          assetType: 'Headline' as const,
           impressions: 1000,
-          expected_impressions: 1000,
-          efficiency_metric: 1.0,
-          category: 'custom',
-          hasRichMetrics: true,
           clicks: Math.round(asset.metrics.ctr * 10),
-          conversions: asset.metrics.conversions,
           ctr: asset.metrics.ctr,
-          cvr: null,
-          cpc: null,
-          cpa: null,
-          revenue: null,
-          spend: null,
-          roas: null
+          conversions: asset.metrics.conversions,
+          cvr: (asset.metrics as any).cvr || 0,
+          cpc: (asset.metrics as any).cpc || 0,
+          cpa: (asset.metrics as any).cpa || 0,
+          costPerConversion: (asset.metrics as any).cpa || 0,
+          revenuePerConversion: 0,
+          revenue: (asset.metrics as any).revenue || 0,
+          cost: 0,
+          roas: (asset.metrics as any).roas || 0,
+          pinPosition: 'Any' as const,
+          campaign: 'Test Campaign',
+          adGroup: 'Test Ad Group',
+          adId: 1
         };
-        const variants = await generateVariantsForAsset(headline);
-        variantsMap.set(asset.id, variants);
+        const variants = await generateVariantsForAsset(assetData);
+        variantsMap.set(Number(asset.id), variants);
       }
     } else {
       // Standard database lookup
@@ -195,9 +199,9 @@ async function main() {
     log('');
 
     // Build originals map for formatting
-    const originalsMap = new Map<string, string>();
+    const originalsMap = new Map<number, string>();
     inputData.assets.forEach(asset => {
-      originalsMap.set(asset.id, asset.text);
+      originalsMap.set(Number(asset.id), asset.text);
     });
 
     // Format using standardized format

@@ -21,7 +21,6 @@ interface SelectedHeadlinesPanelProps {
 
 export default function SelectedHeadlinesPanel({
   headlines,
-  onBack: _onBack,
   sortColumn: externalSortColumn,
   sortDirection: externalSortDirection,
   onSortChange,
@@ -121,32 +120,7 @@ export default function SelectedHeadlinesPanel({
     });
   }, [headlines, sortColumn, sortDirection]);
 
-  // Calculate totals for summary row
-  const totals = useMemo(() => {
-    return headlines.reduce(
-      (acc, headline) => ({
-        impressions: acc.impressions + (headline.impressions || 0),
-        clicks: acc.clicks + (headline.clicks || 0),
-        conversions: acc.conversions + (headline.conversions || 0),
-        spend: acc.spend + (headline.spend || 0),
-        revenue: acc.revenue + (headline.revenue || 0),
-      }),
-      { impressions: 0, clicks: 0, conversions: 0, spend: 0, revenue: 0 }
-    );
-  }, [headlines]);
 
-  // Calculate derived metrics for summary row
-  const summaryMetrics = useMemo(() => {
-    const ctr =
-      totals.clicks > 0 ? (totals.clicks / totals.impressions) * 100 : 0;
-    const cvr =
-      totals.clicks > 0 ? (totals.conversions / totals.clicks) * 100 : 0;
-    const cpc = totals.clicks > 0 ? totals.spend / totals.clicks : 0;
-    const cpa = totals.conversions > 0 ? totals.spend / totals.conversions : 0;
-    const roas = totals.spend > 0 ? totals.revenue / totals.spend : 0;
-
-    return { ctr, cvr, cpc, cpa, roas };
-  }, [totals]);
 
   // Column definitions - MUST match right panel structure (minus # Ads)
   const columns: Array<{
@@ -237,12 +211,12 @@ export default function SelectedHeadlinesPanel({
           ) : (
             <>
               {/* Regular data rows */}
-              {sortedHeadlines.map((headline) => (
+              {sortedHeadlines.map((headline, index) => (
                 <TableRow
                   key={headline.id}
-                  className="hover:bg-gray-50 group bg-white border-b border-gray-100 transition-colors"
+                  className={`hover:bg-gray-100 group ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} border-b border-gray-100 transition-colors`}
                 >
-                  {columns.map((column, index) => {
+                  {columns.map((column, colIndex) => {
                     // Regular data columns (campaign now included in HeadlineData)
                     const key = column.key as keyof HeadlineData;
                     return (
@@ -255,12 +229,12 @@ export default function SelectedHeadlinesPanel({
                             ? "text-center"
                             : "text-left"
                         } ${
-                          index === 0
-                            ? "sticky left-0 z-10 bg-white group-hover:bg-gray-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
-                            : "bg-white group-hover:bg-gray-50 border-r border-gray-300"
+                          colIndex === 0
+                            ? `sticky left-0 z-10 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`
+                            : `${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 border-r border-gray-300`
                         }`}
                         style={
-                          index === 0
+                          colIndex === 0
                             ? { minWidth: "300px", width: "300px" }
                             : { width: column.width }
                         }

@@ -26,7 +26,7 @@ export default function ReplacementPanel({
   onGenerateVariants,
   onDone,
 }: ReplacementPanelProps) {
-  const { state, actions } = useAppContext();
+  const { state } = useAppContext();
 
   // Story 9.3: Use suggestions from context so metric changes update UI
   const suggestions = state.suggestions;
@@ -116,7 +116,8 @@ export default function ReplacementPanel({
   }, []);
 
   return (
-    <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden">
+    <div className="flex flex-col h-screen overflow-hidden">
+      <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden mx-auto">
       {/* Header */}
       <div className="bg-white border-b border-gray-200 px-6 py-4 shrink-0">
         <div className="flex justify-between items-start">
@@ -140,16 +141,18 @@ export default function ReplacementPanel({
       </div>
 
       {/* Split Panel Container with Unified Scrolling */}
-      <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+      <div className="flex-1 flex flex-col min-h-0 overflow-hidden px-6">
+        {/* Border wrapper around entire table */}
+        <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden">
         {/* Panel Headers - Fixed */}
         <div className="flex shrink-0 bg-white border-b border-gray-200">
-          <div className="w-[50vw] border-r border-gray-200 px-10 py-3">
-            <h2 className="text-sm font-medium text-gray-900">
+          <div className="w-1/2 border-r border-gray-200 px-6 py-3">
+            <h2 className="text-sm font-medium text-gray-900 text-left">
               Current Headlines ({selectedHeadlines.length} total)
             </h2>
           </div>
-          <div className="w-[50vw] px-10 py-3">
-            <h2 className="text-sm font-medium text-gray-900">
+          <div className="w-1/2 px-6 py-3">
+            <h2 className="text-sm font-medium text-gray-900 text-left">
               Suggested Replacements
             </h2>
           </div>
@@ -160,7 +163,7 @@ export default function ReplacementPanel({
           {/* Left Panel - Independent horizontal scroll, synced vertical scroll */}
           <div
             ref={leftPanelRef}
-            className="w-[50vw] border-r border-gray-200 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
+            className="w-1/2 border-r border-gray-200 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
           >
             <SelectedHeadlinesPanel
               headlines={paginatedHeadlines}
@@ -177,7 +180,7 @@ export default function ReplacementPanel({
           {/* Right Panel - Independent horizontal scroll, synced vertical scroll */}
           <div
             ref={rightPanelRef}
-            className="w-[50vw] overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
+            className="w-1/2 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
           >
             <SuggestionsPanel
               headlines={paginatedHeadlines}
@@ -193,6 +196,7 @@ export default function ReplacementPanel({
               onSelectRow={setSelectedRows}
             />
           </div>
+        </div>
         </div>
       </div>
 
@@ -217,6 +221,7 @@ export default function ReplacementPanel({
           console.log("Ad variation created successfully");
         }}
       />
+      </div>
     </div>
   );
 }

@@ -32,7 +32,7 @@ const warnings: string[] = [];
 // Validation 1: Check all unique assetTextId values are present
 console.log('1. Checking all unique assetTextId values are present...');
 const uniqueAssetTextIds = new Set(assetsData.map(a => a.assetTextId));
-const aggregatedAssetTextIds = new Set(aggregatedData.map(a => a.assetTextId));
+const aggregatedAssetTextIds = new Set(aggregatedData.map((a: any) => a.assetTextId));
 
 console.log(`   - Unique assets in source: ${uniqueAssetTextIds.size}`);
 console.log(`   - Aggregated assets: ${aggregatedAssetTextIds.size}`);
@@ -203,17 +203,17 @@ if (mathErrors > 0) {
 console.log('\n5. Additional data quality checks...');
 
 // Check for assets appearing in many ads
-const highFrequencyAssets = aggregatedData.filter(a => a.adsAffected >= 10);
+const highFrequencyAssets = aggregatedData.filter((a: any) => a.adsAffected >= 10);
 console.log(`   - Assets appearing in 10+ ads: ${highFrequencyAssets.length}`);
 if (highFrequencyAssets.length > 0) {
-  const top3 = highFrequencyAssets.sort((a, b) => b.adsAffected - a.adsAffected).slice(0, 3);
+  const top3 = highFrequencyAssets.sort((a: any, b: any) => b.adsAffected - a.adsAffected).slice(0, 3);
   for (const asset of top3) {
     console.log(`     • "${asset.assetText}": ${asset.adsAffected} ads`);
   }
 }
 
 // Check for single-ad assets
-const singleAdAssets = aggregatedData.filter(a => a.adsAffected === 1);
+const singleAdAssets = aggregatedData.filter((a: any) => a.adsAffected === 1);
 console.log(`   - Assets appearing in exactly 1 ad: ${singleAdAssets.length} (${((singleAdAssets.length / aggregatedData.length) * 100).toFixed(1)}%)`);
 
 // Summary

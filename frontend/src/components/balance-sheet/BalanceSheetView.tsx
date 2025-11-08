@@ -9,7 +9,7 @@ import { DeleteConfirmationModal } from "@/components/approval/DeleteConfirmatio
 import { deleteAssets } from "@/api/client";
 import { toast } from "sonner";
 import type { OptimizationMetric, Asset } from "@/types";
-import { Trash2 } from "lucide-react";
+import { Trash2, ChevronLeft, ChevronRight } from "lucide-react";
 
 export function BalanceSheetView() {
   const { state, actions } = useAppContext();
@@ -18,10 +18,23 @@ export function BalanceSheetView() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
 
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(50);
+
   // Filter assets based on active filters
   const filteredAssets = useMemo(() => {
     return filterAssets(state.assets, state.activeFilters);
   }, [state.assets, state.activeFilters]);
+
+  // Paginated assets
+  const totalPages = Math.ceil(filteredAssets.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedAssets = useMemo(
+    () => filteredAssets.slice(startIndex, endIndex),
+    [filteredAssets, startIndex, endIndex]
+  );
 
   // Removed unused handleNext function (Story 9.3 cleanup)
 
@@ -207,10 +220,10 @@ export function BalanceSheetView() {
         <div className="flex justify-between items-start">
           <div>
             <h1 className="text-2xl font-semibold text-gray-900">
-              Headline Report
+              Copy Refresher
             </h1>
             <p className="text-sm text-gray-600 mt-1">
-              View and filter asset performance data
+              Replace losing headlines, or iterate on winning ones
             </p>
           </div>
           <DateRangePicker />
@@ -220,7 +233,7 @@ export function BalanceSheetView() {
       {/* Table Container with integrated filters */}
       <div className="flex-1 px-6 py-4 min-h-0 overflow-hidden">
         <BalanceSheetTable
-          assets={filteredAssets}
+          assets={paginatedAssets}
           activeFilters={state.activeFilters}
           onAddFilter={actions.addFilter}
           onRemoveFilter={actions.removeFilter}
@@ -233,18 +246,50 @@ export function BalanceSheetView() {
         />
       </div>
 
+      {/* Pagination Bar */}
+      <div className="px-6 py-2 flex-shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="text-sm text-gray-600">
+            Page {currentPage} of {totalPages}
+          </div>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+              disabled={currentPage === 1}
+              className="h-10 w-10 p-0"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+              }
+              disabled={currentPage === totalPages}
+              className="h-10 w-10 p-0"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      </div>
+
       {/* Action Bar */}
-      <div className="px-6 py-4 flex-shrink-0 flex justify-between items-end">
+      <div className="px-6 py-2 flex-shrink-0 flex justify-between items-center">
+        {/* Left side: Delete button */}
         <Button
           onClick={handleDelete}
           disabled={selectedAssetIds.length === 0}
-          className="bg-red-600 hover:bg-red-700 text-white"
+          className="bg-red-600 hover:bg-red-700 text-white self-end"
         >
           <Trash2 className="w-4 h-4 mr-2" />
           Delete Headlines
         </Button>
 
-        {/* Replace with buttons */}
+        {/* Right side: Replace with buttons */}
         <div className="flex flex-col items-center gap-2">
           <div className="text-sm text-gray-600">Replace with</div>
           <div className="flex items-center gap-4">
@@ -258,7 +303,7 @@ export function BalanceSheetView() {
                   : "bg-blue-600 hover:bg-blue-700 text-white text-base px-8 py-3"
               }
             >
-              Top Performers
+              Top Headlines
             </Button>
             <Button
               size="lg"
@@ -267,7 +312,7 @@ export function BalanceSheetView() {
               className={
                 selectedAssetIds.length === 0
                   ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
-                  : "bg-green-600 hover:bg-green-700 text-white text-base px-8 py-3"
+                  : "bg-blue-600 hover:bg-blue-700 text-white text-base px-8 py-3"
               }
             >
               AI Variants
