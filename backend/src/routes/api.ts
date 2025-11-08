@@ -261,6 +261,11 @@ router.post('/suggestions', async (req: Request, res: Response) => {
       // Get all assets to look up each asset's adId
       const allAssets = getAssets();
 
+      // Read feature flags once (avoid duplication)
+      const filterFirstEnabled = process.env.FILTER_FIRST_ENABLED === 'true';
+      const enableBatchScoring = process.env.ENABLE_BATCH_SCORING === 'true';
+      const enableParallelScoring = process.env.ENABLE_PARALLEL_SCORING === 'true';
+
       // Map each selected assetId to a suggestion deduplicated against its own ad
       const results = [];
       const usedSuggestions = new Set<string>(); // Track used suggestions globally to avoid duplicates
@@ -304,10 +309,6 @@ router.post('/suggestions', async (req: Request, res: Response) => {
         }
 
         // Apply semantic filtering to rank by relevance
-        const filterFirstEnabled = process.env.FILTER_FIRST_ENABLED === 'true';
-        const enableBatchScoring = process.env.ENABLE_BATCH_SCORING === 'true';
-        const enableParallelScoring = process.env.ENABLE_PARALLEL_SCORING === 'true';
-
         console.log(`\n📊 [SUGGESTIONS] Processing assetId=${assetId} (adId=${asset.adId})`);
         console.log(`📊 [SUGGESTIONS] Feature flags: filter_first=${filterFirstEnabled}, batch_scoring=${enableBatchScoring}, parallel_scoring=${enableParallelScoring}`);
         console.log(`📊 [SUGGESTIONS] Candidate counts: unused=${unusedSuggestions.length}, scoring=${Math.min(unusedSuggestions.length, 10)}`);
@@ -437,9 +438,6 @@ router.post('/suggestions', async (req: Request, res: Response) => {
       // Log request performance with breakdown
       const latency = Date.now() - startTime;
       const timestamp = new Date().toISOString();
-      const filterFirstEnabled = process.env.FILTER_FIRST_ENABLED === 'true';
-      const enableBatchScoring = process.env.ENABLE_BATCH_SCORING === 'true';
-      const enableParallelScoring = process.env.ENABLE_PARALLEL_SCORING === 'true';
 
       console.log(`\n[${timestamp}] POST /api/suggestions (bulk) 200 ${latency}ms - ${results.length} suggestions`);
       console.log(`📊 [PERFORMANCE] Feature flags: filter_first=${filterFirstEnabled}, batch_scoring=${enableBatchScoring}, parallel_scoring=${enableParallelScoring}`);
