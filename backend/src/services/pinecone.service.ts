@@ -64,12 +64,36 @@ function initializePinecone(): Pinecone {
     );
   }
 
-  return new Pinecone({ apiKey });
+  return new Pinecone({ apiKey: apiKey! });
 }
 
 // Export configured Pinecone client instance
 export const pinecone = initializePinecone();
-export const indexName = process.env.PINECONE_INDEX_NAME!;
+export const indexName: string = process.env.PINECONE_INDEX_NAME || '';
+
+/**
+ * Metadata schema for Pinecone vectors
+ * Matches the Asset model for compatibility (IV2)
+ */
+export interface AssetMetadata {
+  assetId: string;
+  assetTextId: string;
+  text: string;
+  adId: string;
+  impressions: number;
+  clicks: number;
+  CTR: number;
+  conversions: number;
+  CVR: number;
+  CPC: number;
+  CPA: number;
+  revenue: number;
+  ROAS: number;
+  spend: number;
+  assetType: 'headline' | 'description' | 'image';
+  createdAt: number;
+  [key: string]: string | number; // Index signature for Pinecone RecordMetadata
+}
 
 /**
  * Health check response interface
@@ -79,7 +103,7 @@ export interface PineconeHealthCheckResult {
   stats?: {
     dimension?: number;
     indexFullness?: number;
-    totalVectorCount?: number;
+    totalRecordCount?: number;
     namespaces?: Record<string, { recordCount: number }>;
   };
   error?: string;
@@ -99,7 +123,7 @@ export async function checkPineconeConnection(): Promise<PineconeHealthCheckResu
       stats: {
         dimension: stats.dimension,
         indexFullness: stats.indexFullness,
-        totalVectorCount: stats.totalVectorCount,
+        totalRecordCount: stats.totalRecordCount,
         namespaces: stats.namespaces,
       },
     };
@@ -138,5 +162,219 @@ export async function checkPineconeConnection(): Promise<PineconeHealthCheckResu
       success: false,
       error: `Pinecone error: ${error?.message || 'Unknown error'}`,
     };
+  }
+}
+
+/**
+ * Upsert a single asset to Pinecone
+ * @param assetId - The unique asset ID (used as Pinecone vector ID)
+ * @param embedding - The 1536-dimension embedding vector
+ * @param metadata - Asset metadata (performance metrics, text, etc.)
+ * @returns Promise with success status
+ * @throws Error if validation fails or Pinecone API error occurs
+ */
+export async function upsertAsset(
+  assetId: string,
+  embedding: number[],
+  metadata: AssetMetadata
+): Promise<{ success: boolean }> {
+  // Validate assetId
+  if (!assetId || assetId.trim().length === 0) {
+    throw new Error('assetId is required and cannot be empty');
+  }
+
+  // Validate embedding
+  if (!embedding || !Array.isArray(embedding)) {
+    throw new Error('embedding must be an array');
+  }
+
+  if (embedding.length !== 1536) {
+    throw new Error(
+      `embedding must be an array of 1536 numbers, got ${embedding.length}`
+    );
+  }
+
+  // Validate metadata (basic check - ensure required fields exist)
+  if (!metadata || typeof metadata !== 'object') {
+    throw new Error('metadata is required and must be an object');
+  }
+
+  try {
+    const index = pinecone.index(indexName);
+
+    await index.upsert([
+      {
+        id: assetId,
+        values: embedding,
+        metadata: metadata,
+      },
+    ]);
+
+    console.log(`Upserted asset: ${assetId}`);
+    return { success: true };
+  } catch (error: any) {
+    console.error('Pinecone upsert error:', error);
+    throw new Error(
+      `Failed to upsert asset: ${error?.message || 'Unknown error'}`
+    );
+  }
+}
+
+/**
+ * Batch upsert multiple assets to Pinecone
+ * Automatically chunks large batches (Pinecone limit: 100 vectors per request)
+ * @param assets - Array of assets with embeddings and metadata
+ * @returns Promise with success status and total upserted count
+ * @throws Error if validation fails or Pinecone API error occurs
+ */
+export async function batchUpsertAssets(
+  assets: Array<{
+    assetId: string;
+    embedding: number[];
+    metadata: AssetMetadata;
+  }>
+): Promise<{ success: boolean; upsertedCount: number }> {
+  // Validate assets array
+  if (!assets || !Array.isArray(assets)) {
+    throw new Error('assets must be an array');
+  }
+
+  if (assets.length === 0) {
+    throw new Error('assets array cannot be empty');
+  }
+
+  try {
+    const index = pinecone.index(indexName);
+    let totalUpserted = 0;
+
+    // Pinecone supports up to 100 vectors per upsert
+    const BATCH_SIZE = 100;
+
+    // Process in chunks of 100
+    for (let i = 0; i < assets.length; i += BATCH_SIZE) {
+      const chunk = assets.slice(i, i + BATCH_SIZE);
+
+      // Transform to Pinecone vector format
+      const vectors = chunk.map((asset) => ({
+        id: asset.assetId,
+        values: asset.embedding,
+        metadata: asset.metadata,
+      }));
+
+      await index.upsert(vectors);
+      totalUpserted += vectors.length;
+
+      console.log(
+        `Upserted batch ${Math.floor(i / BATCH_SIZE) + 1}: ${vectors.length} assets`
+      );
+    }
+
+    console.log(`Total upserted: ${totalUpserted} assets`);
+    return { success: true, upsertedCount: totalUpserted };
+  } catch (error: any) {
+    console.error('Pinecone batch upsert error:', error);
+    throw new Error(
+      `Failed to batch upsert assets: ${error?.message || 'Unknown error'}`
+    );
+  }
+}
+
+/**
+ * Query Pinecone for relevant assets using semantic search with metadata filtering
+ * @param embedding - The query embedding vector (1536 dimensions)
+ * @param filters - Metadata filters (e.g., { CTR: { $gte: 0.05 } })
+ * @param topK - Number of results to return (default: 50, max: 100)
+ * @returns Promise with array of matches (id, score, metadata)
+ * @throws Error if validation fails or Pinecone API error occurs
+ */
+export async function queryRelevantAssets(
+  embedding: number[],
+  filters: Record<string, any> = {},
+  topK: number = 50
+): Promise<Array<{ id: string; score: number; metadata: AssetMetadata }>> {
+  // Validate embedding
+  if (!embedding || !Array.isArray(embedding)) {
+    throw new Error('embedding must be an array');
+  }
+
+  if (embedding.length !== 1536) {
+    throw new Error(
+      `embedding must be an array of 1536 numbers, got ${embedding.length}`
+    );
+  }
+
+  // Validate topK
+  if (topK <= 0) {
+    throw new Error('topK must be a positive integer');
+  }
+
+  if (topK > 100) {
+    throw new Error('topK cannot exceed 100');
+  }
+
+  try {
+    const index = pinecone.index(indexName);
+
+    const queryRequest: any = {
+      vector: embedding,
+      topK: topK,
+      includeMetadata: true,
+    };
+
+    // Add filters if provided
+    if (filters && Object.keys(filters).length > 0) {
+      queryRequest.filter = filters;
+    }
+
+    const startTime = Date.now();
+    const results = await index.query(queryRequest);
+    const latency = Date.now() - startTime;
+
+    console.log(
+      `Query completed in ${latency}ms, returned ${results.matches?.length || 0} results`
+    );
+
+    // Transform results to expected format
+    const matches = results.matches?.map((match) => ({
+      id: match.id,
+      score: match.score || 0,
+      metadata: match.metadata as unknown as AssetMetadata,
+    })) || [];
+
+    return matches;
+  } catch (error: any) {
+    console.error('Pinecone query error:', error);
+    throw new Error(
+      `Failed to query assets: ${error?.message || 'Unknown error'}`
+    );
+  }
+}
+
+/**
+ * Delete an asset from Pinecone by its ID
+ * @param assetId - The asset ID to delete
+ * @returns Promise with success status
+ * @throws Error if validation fails or Pinecone API error occurs
+ */
+export async function deleteAsset(
+  assetId: string
+): Promise<{ success: boolean }> {
+  // Validate assetId
+  if (!assetId || assetId.trim().length === 0) {
+    throw new Error('assetId is required and cannot be empty');
+  }
+
+  try {
+    const index = pinecone.index(indexName);
+
+    await index.deleteOne(assetId);
+
+    console.log(`Deleted asset: ${assetId}`);
+    return { success: true };
+  } catch (error: any) {
+    console.error('Pinecone delete error:', error);
+    throw new Error(
+      `Failed to delete asset: ${error?.message || 'Unknown error'}`
+    );
   }
 }
