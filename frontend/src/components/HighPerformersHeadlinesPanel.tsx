@@ -7,6 +7,7 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import type { HeadlineData } from "@/types";
+import { formatMetricValue } from "@/utils/formatMetrics";
 
 type SortDirection = "asc" | "desc";
 
@@ -24,13 +25,28 @@ export default function HighPerformersHeadlinesPanel({
   sortDirection,
   onSort,
 }: HighPerformersHeadlinesPanelProps) {
-  // Format helper function
+  // Format helper function using unified formatting utility
   const formatValue = (
     value: HeadlineData[keyof HeadlineData],
     column: keyof HeadlineData
   ): string => {
-    // Backend now handles all formatting, just return the value as-is
     if (value === null || value === undefined) return "--";
+
+    // String values (text fields) - return as-is
+    if (typeof value === "string") {
+      return value;
+    }
+
+    // Boolean values
+    if (typeof value === "boolean") {
+      return value.toString();
+    }
+
+    // Numeric values - format using utility
+    if (typeof value === "number") {
+      return formatMetricValue(value, column);
+    }
+
     return String(value);
   };
 

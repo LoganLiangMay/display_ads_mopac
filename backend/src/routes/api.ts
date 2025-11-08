@@ -348,27 +348,12 @@ router.post('/suggestions', async (req: Request, res: Response) => {
         const scoreValue = hasVectorScore ? Math.round(bestCandidate.vectorScore as number) : 100;
 
         // Look up aggregated metrics for this suggestion using assetTextId (more reliable than text matching)
-        console.log(`🔍 [DEBUG] Looking for suggestion assetTextId: ${bestCandidate.assetTextId}`);
-        console.log(`🔍 [DEBUG] Aggregated assets count: ${aggregatedAssets.length}`);
-
         const aggregatedSuggestion = aggregatedAssets.find(
           agg => agg.assetTextId === bestCandidate.assetTextId
         );
 
         if (!aggregatedSuggestion) {
           console.warn(`⚠️  [RAG] Could not find aggregated metrics for suggestion assetTextId=${bestCandidate.assetTextId}, text="${bestCandidate.assetText}"`);
-          console.log(`🔍 [DEBUG] Trying text-based lookup as fallback...`);
-
-          // Fallback: try text-based lookup
-          const textBasedMatch = aggregatedAssets.find(
-            agg => agg.assetText === bestCandidate.assetText
-          );
-
-          if (textBasedMatch) {
-            console.log(`✓ [DEBUG] Found via text-based lookup: assetTextId=${textBasedMatch.assetTextId}`);
-          } else {
-            console.log(`✗ [DEBUG] No match found by assetTextId or assetText`);
-          }
 
           results.push({
             assetId: assetId,

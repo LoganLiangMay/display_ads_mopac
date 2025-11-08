@@ -10,6 +10,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
 import type { HeadlineData, SuggestionData } from "@/types";
+import { formatMetricValue } from "@/utils/formatMetrics";
 
 type SortDirection = "asc" | "desc";
 
@@ -97,35 +98,26 @@ export default function SuggestionsPanel({
     });
   }, [headlines, sortColumn, sortDirection]);
   // Format helper function (adapted from BalanceSheetTable)
+  // Format helper function using unified formatting utility
   const formatValue = (
     value: HeadlineData[keyof HeadlineData],
     column: keyof HeadlineData
   ): string => {
     if (value === null || value === undefined) return "--";
 
-    // Format percentages
-    if (column === "ctr" || column === "cvr") {
-      return `${Number(value).toFixed(2)}%`;
+    // String values (text fields) - return as-is
+    if (typeof value === "string") {
+      return value;
     }
 
-    // Format currency
-    if (
-      column === "cpc" ||
-      column === "cpa" ||
-      column === "revenue" ||
-      column === "spend"
-    ) {
-      return `$${Number(value).toFixed(2)}`;
+    // Boolean values
+    if (typeof value === "boolean") {
+      return value.toString();
     }
 
-    // Format ROAS as percentage (e.g., 2.5 = 250% return)
-    if (column === "roas") {
-      return `${(Number(value) * 100).toFixed(0)}%`;
-    }
-
-    // Format numbers
+    // Numeric values - format using utility
     if (typeof value === "number") {
-      return value.toLocaleString();
+      return formatMetricValue(value, column);
     }
 
     return String(value);
@@ -242,14 +234,18 @@ export default function SuggestionsPanel({
                   return (
                     <TableRow
                       key={headline.id}
-                      className={`hover:bg-brand-100 group ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} border-b border-gray-100 transition-colors`}
+                      className={`hover:bg-brand-100 group ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} border-b border-gray-100 transition-colors ${hasValidSuggestion ? 'cursor-pointer' : ''}`}
+                      onClick={hasValidSuggestion ? () => handleSelectRow(headline.id) : undefined}
                     >
                       {/* Checkbox cell - sticky */}
                       <TableCell
                         className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 text-center sticky left-0 z-20 ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10`}
                         style={{ minWidth: "60px", width: "60px" }}
                       >
-                        <div className="flex items-center justify-center">
+                        <div
+                          className="flex items-center justify-center"
+                          onClick={hasValidSuggestion ? (e) => e.stopPropagation() : undefined}
+                        >
                           {hasValidSuggestion ? (
                             <Checkbox
                               checked={selectedRows.has(headline.id)}

@@ -114,6 +114,7 @@ export type OptimizationMetric =
   | "CVR"
   | "CPC"
   | "CPA"
+  | "Revenue Per Conversion"
   | "Revenue"
   | "Spend";
 

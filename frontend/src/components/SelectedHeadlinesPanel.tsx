@@ -8,6 +8,7 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import type { HeadlineData } from "@/types";
+import { formatMetricValue } from "@/utils/formatMetrics";
 
 type SortDirection = "asc" | "desc";
 
@@ -34,35 +35,26 @@ export default function SelectedHeadlinesPanel({
   const sortDirection = externalSortDirection ?? internalSortDirection;
 
   // Format helper function (adapted from BalanceSheetTable)
+  // Format helper function using unified formatting utility
   const formatValue = (
     value: HeadlineData[keyof HeadlineData],
     column: keyof HeadlineData
   ): string => {
     if (value === null || value === undefined) return "--";
 
-    // Format percentages
-    if (column === "ctr" || column === "cvr") {
-      return `${Number(value).toFixed(2)}%`;
+    // String values (text fields) - return as-is
+    if (typeof value === "string") {
+      return value;
     }
 
-    // Format currency (HeadlineData uses 'spend' instead of 'cost')
-    if (
-      column === "cpc" ||
-      column === "cpa" ||
-      column === "revenue" ||
-      column === "spend"
-    ) {
-      return `$${Number(value).toFixed(2)}`;
+    // Boolean values
+    if (typeof value === "boolean") {
+      return value.toString();
     }
 
-    // Format ROAS as percentage (e.g., 2.5 = 250% return)
-    if (column === "roas") {
-      return `${(Number(value) * 100).toFixed(0)}%`;
-    }
-
-    // Format numbers
+    // Numeric values - format using utility
     if (typeof value === "number") {
-      return value.toLocaleString();
+      return formatMetricValue(value, column);
     }
 
     return String(value);

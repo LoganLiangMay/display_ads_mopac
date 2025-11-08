@@ -46,33 +46,56 @@ export default function VariantsPanel({
 
   // Selection handlers - only one variant per row (originalAssetId)
   const handleSelectVariant = (variantId: number, originalAssetId: number) => {
+    console.log('handleSelectVariant called:', { variantId, originalAssetId });
     const newSelected = new Map(selectedVariants);
     const currentlySelected = newSelected.get(originalAssetId);
 
     if (currentlySelected === variantId) {
       // Clicking the same variant - deselect it
+      console.log('Deselecting variant');
       newSelected.delete(originalAssetId);
     } else {
       // Select this variant (replaces any previous selection for this row)
+      console.log('Selecting variant');
       newSelected.set(originalAssetId, variantId);
     }
 
     onSelectVariant(newSelected);
   };
 
-  // Select all variants for a specific column (0 = Variant 1, 1 = Variant 2, 2 = Variant 3)
+  // Select/Deselect all variants for a specific column (0 = Variant 1, 1 = Variant 2, 2 = Variant 3)
   const handleSelectAllVariants = (variantIndex: number) => {
     const newSelected = new Map(selectedVariants);
     const headlinesToSelect = allHeadlines || headlines;
 
-    headlinesToSelect.forEach(headline => {
+    // Check if all variants in this column are already selected
+    const allSelected = headlinesToSelect.every(headline => {
       const assetVariants = variantsByAsset[headline.id] || [];
       const variant = assetVariants[variantIndex];
-
-      if (variant) {
-        newSelected.set(headline.id, variant.id);
-      }
+      if (!variant) return true; // Skip rows without this variant
+      return selectedVariants.get(headline.id) === variant.id;
     });
+
+    if (allSelected) {
+      // Deselect all variants in this column
+      headlinesToSelect.forEach(headline => {
+        const assetVariants = variantsByAsset[headline.id] || [];
+        const variant = assetVariants[variantIndex];
+        if (variant && selectedVariants.get(headline.id) === variant.id) {
+          newSelected.delete(headline.id);
+        }
+      });
+    } else {
+      // Select all variants in this column
+      headlinesToSelect.forEach(headline => {
+        const assetVariants = variantsByAsset[headline.id] || [];
+        const variant = assetVariants[variantIndex];
+
+        if (variant) {
+          newSelected.set(headline.id, variant.id);
+        }
+      });
+    }
 
     onSelectVariant(newSelected);
   };
@@ -93,6 +116,7 @@ export default function VariantsPanel({
                 <button
                   onClick={() => handleSelectAllVariants(0)}
                   className="text-xs text-brand hover:text-brand-600 font-normal transition-colors"
+                  style={{ cursor: "pointer" }}
                 >
                   Select all
                 </button>
@@ -109,6 +133,7 @@ export default function VariantsPanel({
                 <button
                   onClick={() => handleSelectAllVariants(1)}
                   className="text-xs text-brand hover:text-brand-600 font-normal transition-colors"
+                  style={{ cursor: "pointer" }}
                 >
                   Select all
                 </button>
@@ -125,6 +150,7 @@ export default function VariantsPanel({
                 <button
                   onClick={() => handleSelectAllVariants(2)}
                   className="text-xs text-brand hover:text-brand-600 font-normal transition-colors"
+                  style={{ cursor: "pointer" }}
                 >
                   Select all
                 </button>
@@ -158,18 +184,20 @@ export default function VariantsPanel({
                 >
                   {/* Variant 1 */}
                   <TableCell
-                    className={`px-4 py-3 text-sm text-neutral-dark ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 border-r border-gray-300 align-middle`}
+                    className={`text-sm text-neutral-dark ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 border-r border-gray-300 align-middle`}
                     style={{ width: '33.33%', verticalAlign: 'middle' }}
                   >
                     {variant1 ? (
-                      <div className="flex items-center gap-3">
-                        <Radio
-                          name={`variant-row-${headline.id}`}
-                          value={`${variant1.id}`}
-                          checked={selectedVariants.get(headline.id) === variant1.id}
-                          onCheckedChange={() => handleSelectVariant(variant1.id, headline.id)}
-                          aria-label={`Select variant ${variant1.id}`}
-                        />
+                      <div className="flex items-start gap-3 cursor-pointer px-4 py-3" onClick={() => handleSelectVariant(variant1.id, headline.id)}>
+                        <div className="pt-0.5" onClick={(e) => e.stopPropagation()}>
+                          <Radio
+                            name={`variant-row-${headline.id}`}
+                            value={`${variant1.id}`}
+                            checked={selectedVariants.get(headline.id) === variant1.id}
+                            onCheckedChange={() => handleSelectVariant(variant1.id, headline.id)}
+                            aria-label={`Select variant ${variant1.id}`}
+                          />
+                        </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm text-brand font-medium leading-relaxed break-words">
                             {variant1.variantText}
@@ -178,7 +206,7 @@ export default function VariantsPanel({
                       </div>
                     ) : (
                       !hasAnyVariant && (
-                        <div className="text-center py-4 text-gray-400 text-sm italic">
+                        <div className="text-center py-4 px-4 text-gray-400 text-sm italic">
                           Generating variants...
                         </div>
                       )
@@ -187,18 +215,20 @@ export default function VariantsPanel({
 
                   {/* Variant 2 */}
                   <TableCell
-                    className={`px-4 py-3 text-sm text-neutral-dark ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 border-r border-gray-300 align-middle`}
+                    className={`text-sm text-neutral-dark ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 border-r border-gray-300 align-middle`}
                     style={{ width: '33.33%', verticalAlign: 'middle' }}
                   >
                     {variant2 && (
-                      <div className="flex items-center gap-3">
-                        <Radio
-                          name={`variant-row-${headline.id}`}
-                          value={`${variant2.id}`}
-                          checked={selectedVariants.get(headline.id) === variant2.id}
-                          onCheckedChange={() => handleSelectVariant(variant2.id, headline.id)}
-                          aria-label={`Select variant ${variant2.id}`}
-                        />
+                      <div className="flex items-start gap-3 cursor-pointer px-4 py-3" onClick={() => handleSelectVariant(variant2.id, headline.id)}>
+                        <div className="pt-0.5" onClick={(e) => e.stopPropagation()}>
+                          <Radio
+                            name={`variant-row-${headline.id}`}
+                            value={`${variant2.id}`}
+                            checked={selectedVariants.get(headline.id) === variant2.id}
+                            onCheckedChange={() => handleSelectVariant(variant2.id, headline.id)}
+                            aria-label={`Select variant ${variant2.id}`}
+                          />
+                        </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm text-brand font-medium leading-relaxed break-words">
                             {variant2.variantText}
@@ -210,18 +240,20 @@ export default function VariantsPanel({
 
                   {/* Variant 3 */}
                   <TableCell
-                    className={`px-4 py-3 text-sm text-neutral-dark ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 border-r border-gray-300 align-middle`}
+                    className={`text-sm text-neutral-dark ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 border-r border-gray-300 align-middle`}
                     style={{ width: '33.33%', verticalAlign: 'middle' }}
                   >
                     {variant3 && (
-                      <div className="flex items-center gap-3">
-                        <Radio
-                          name={`variant-row-${headline.id}`}
-                          value={`${variant3.id}`}
-                          checked={selectedVariants.get(headline.id) === variant3.id}
-                          onCheckedChange={() => handleSelectVariant(variant3.id, headline.id)}
-                          aria-label={`Select variant ${variant3.id}`}
-                        />
+                      <div className="flex items-start gap-3 cursor-pointer px-4 py-3" onClick={() => handleSelectVariant(variant3.id, headline.id)}>
+                        <div className="pt-0.5" onClick={(e) => e.stopPropagation()}>
+                          <Radio
+                            name={`variant-row-${headline.id}`}
+                            value={`${variant3.id}`}
+                            checked={selectedVariants.get(headline.id) === variant3.id}
+                            onCheckedChange={() => handleSelectVariant(variant3.id, headline.id)}
+                            aria-label={`Select variant ${variant3.id}`}
+                          />
+                        </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm text-brand font-medium leading-relaxed break-words">
                             {variant3.variantText}

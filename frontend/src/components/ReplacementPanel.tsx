@@ -71,23 +71,22 @@ export default function ReplacementPanel({
     Object.entries(suggestions).forEach(([assetIdStr, suggestionData]) => {
       const assetId = parseInt(assetIdStr, 10);
 
-      // Find the asset to get its text
-      const asset = selectedHeadlines.find(h => h.id === assetId);
+      // Find the asset in state.assets (more stable than selectedHeadlines)
+      const asset = state.assets.find(a => a.id === assetId);
       if (!asset) return;
 
-      // Find the aggregated headline for this asset's text
-      const aggregated = aggregatedSuggestions.find(agg => agg.text === asset.text);
-      if (!aggregated) return;
+      // Use assetTextId directly as the key for aggregated data
+      const assetTextId = asset.assetTextId;
 
-      // Map aggregated ID -> suggestion text
-      // If multiple individual assets map to the same aggregated ID, first one wins
-      if (!map.has(aggregated.id)) {
-        map.set(aggregated.id, suggestionData.text);
+      // Map assetTextId -> suggestion text
+      // If multiple individual assets map to the same assetTextId, first one wins
+      if (!map.has(assetTextId)) {
+        map.set(assetTextId, suggestionData.text);
       }
     });
 
     return map;
-  }, [selectedHeadlines, aggregatedSuggestions, suggestions]);
+  }, [state.assets, suggestions]);
 
   // Create mapping: assetTextId -> suggestion metrics
   // Shows aggregated metrics for the suggested headline
@@ -96,19 +95,19 @@ export default function ReplacementPanel({
 
     Object.entries(suggestions).forEach(([assetIdStr, suggestionData]) => {
       const assetId = parseInt(assetIdStr, 10);
-      const asset = selectedHeadlines.find(h => h.id === assetId);
+      const asset = state.assets.find(a => a.id === assetId);
       if (!asset) return;
 
-      const aggregated = aggregatedSuggestions.find(agg => agg.text === asset.text);
-      if (!aggregated) return;
+      // Use assetTextId directly as the key
+      const assetTextId = asset.assetTextId;
 
-      if (!map.has(aggregated.id)) {
-        map.set(aggregated.id, suggestionData.metrics);
+      if (!map.has(assetTextId)) {
+        map.set(assetTextId, suggestionData.metrics);
       }
     });
 
     return map;
-  }, [selectedHeadlines, aggregatedSuggestions, suggestions]);
+  }, [state.assets, suggestions]);
 
   const handleApplyReplacements = () => {
     console.log("Apply Direct clicked", {
@@ -119,22 +118,32 @@ export default function ReplacementPanel({
   };
 
   const handleApplyChanges = async (label: string) => {
+    const count = selectedRows.size;
+
     console.log("Applying changes with label:", label, {
-      selectedCount: selectedRows.size,
+      selectedCount: count,
       selectedIds: Array.from(selectedRows),
     });
 
     // TODO: Implement actual API call to apply changes with label
-    // For now, just show success toast
-    toast.success("Changes applied", {
-      description: `Applied ${selectedRows.size} replacements with label "${label}"`,
-    });
+    // Simulate API call with delay to show loading screen
+    await new Promise(resolve => setTimeout(resolve, 2000));
 
     // Clear selections after successful apply
     setSelectedRows(new Set());
 
+    // Close modal
+    setShowApplyModal(false);
+
     // Navigate back to home page
     onBack();
+
+    // Show success toast on home page after a brief delay
+    setTimeout(() => {
+      toast.success("Changes applied", {
+        description: `Applied ${count} replacements with label "${label}"`,
+      });
+    }, 100);
   };
 
   const handleStartABTest = () => {
@@ -361,6 +370,16 @@ export default function ReplacementPanel({
           onClose={() => setShowAdVariationModal(false)}
           onSuccess={() => {
             console.log("Ad variation created successfully");
+            // Close modal
+            setShowAdVariationModal(false);
+            // Navigate back to home page
+            onBack();
+            // Show success toast on home page after a brief delay
+            setTimeout(() => {
+              toast.success("A/B test created", {
+                description: "Your test variation has been successfully created",
+              });
+            }, 100);
           }}
         />
 

@@ -19,10 +19,11 @@ export const AVAILABLE_METRICS: OptimizationMetric[] = [
   "Clicks",
   "Conversions",
   "CTR",
-  "ROAS",
   "CVR",
   "CPC",
   "CPA",
+  "Rev/Conv",
   "Revenue",
-  "Spend",
+  "Cost",
+  "ROAS",
 ];

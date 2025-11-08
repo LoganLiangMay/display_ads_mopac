@@ -41,6 +41,9 @@ export default function HighPerformersPanel({
   const leftPanelRef = useRef<HTMLDivElement>(null);
   const rightPanelRef = useRef<HTMLDivElement>(null);
 
+  // Ref to track if initial variant fetch has been initiated (prevents double-fetch in StrictMode)
+  const fetchInitiatedRef = useRef(false);
+
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(50);
@@ -96,22 +99,32 @@ export default function HighPerformersPanel({
   };
 
   const handleApplyChanges = async (label: string) => {
+    const count = selectedVariants.size;
+
     console.log("Applying changes with label:", label, {
-      selectedCount: selectedVariants.size,
+      selectedCount: count,
       selectedVariants: Array.from(selectedVariants.entries()),
     });
 
     // TODO: Implement actual API call to apply changes with label
-    // For now, just show success toast
-    toast.success("Changes applied", {
-      description: `Applied ${selectedVariants.size} variant${selectedVariants.size !== 1 ? 's' : ''} with label "${label}"`,
-    });
+    // Simulate API call with delay to show loading screen
+    await new Promise(resolve => setTimeout(resolve, 2000));
 
     // Clear selections after successful apply
     setSelectedVariants(new Map());
 
+    // Close modal
+    setShowApplyModal(false);
+
     // Navigate back to home page
     onBack();
+
+    // Show success toast on home page after a brief delay
+    setTimeout(() => {
+      toast.success("Changes applied", {
+        description: `Applied ${count} variant${count !== 1 ? 's' : ''} with label "${label}"`,
+      });
+    }, 100);
   };
 
   // Edge case handling - redirect if no assets selected
@@ -129,7 +142,12 @@ export default function HighPerformersPanel({
       if (selectedHeadlines.length === 0) return;
       if (state.generatedVariants.length > 0) return; // Already have variants
 
+      // Prevent concurrent/duplicate fetches (StrictMode guard)
+      if (isLoadingVariants || fetchInitiatedRef.current) return;
+
+      fetchInitiatedRef.current = true;
       setIsLoadingVariants(true);
+
       try {
         const assetIds = selectedHeadlines.map((h) => h.id);
         const variants = await generateVariants(assetIds);
@@ -138,12 +156,20 @@ export default function HighPerformersPanel({
         actions.setGeneratedVariants(variants);
       } catch (error) {
         console.error("❌ Failed to generate initial variants:", error);
+        // Reset ref on error so user can retry
+        fetchInitiatedRef.current = false;
       } finally {
         setIsLoadingVariants(false);
       }
     };
 
     fetchInitialVariants();
+
+    // Cleanup function for StrictMode unmount/remount
+    return () => {
+      // Note: We intentionally don't reset fetchInitiatedRef here
+      // because we want to prevent re-fetch on StrictMode remount
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Only run on mount
 

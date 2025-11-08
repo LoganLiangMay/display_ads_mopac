@@ -10,11 +10,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
 import FilterChip from "../FilterChip";
 import FilterConfigModal from "../FilterConfigModal";
 import type { Asset, Filter } from "@/types";
 import { AVAILABLE_METRICS } from "@/lib/constants";
+import { formatMetricValue } from "@/utils/formatMetrics";
 
 type SortDirection = "asc" | "desc";
 
@@ -196,9 +197,8 @@ export function BalanceSheetTable({
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
-      // Select ALL filtered assets across all pages, not just current page
-      const assetsToSelect = allFilteredAssets || sortedAssets;
-      const allAssetIds = new Set(assetsToSelect.map((asset) => asset.id));
+      // Select ALL sorted/filtered assets (after inline filters) across all pages, not just current page
+      const allAssetIds = new Set(sortedAssets.map((asset) => asset.id));
       setSelectedAssetIds(allAssetIds);
     } else {
       setSelectedAssetIds(new Set());
@@ -234,8 +234,10 @@ export function BalanceSheetTable({
       ? "$"
       : undefined;
 
-    // Convert percentage values to decimal for ROAS (e.g., 250% -> 2.5)
-    const parsedValue = parseFloat(value) || 0;
+    // Parse the filter value
+    // For ROAS: users input as percentage (e.g., "300%"), but data is stored as decimal (e.g., 3.0)
+    // So we need to convert: 300% -> 3.0
+    const parsedValue = parseFloat(value.replace('%', '')) || 0;
     const filterValue =
       selectedMetric === "ROAS" ? parsedValue / 100 : parsedValue;
 
@@ -275,8 +277,19 @@ export function BalanceSheetTable({
     value: Asset[keyof Asset],
     column: keyof Asset
   ): string => {
-    // Backend now handles all formatting, just return the value as-is
+    // Use unified formatting utility
     if (value === null || value === undefined) return "--";
+
+    // String values (text fields) - return as-is
+    if (typeof value === "string") {
+      return value;
+    }
+
+    // Numeric values - format using utility
+    if (typeof value === "number") {
+      return formatMetricValue(value, column);
+    }
+
     return String(value);
   };
 
@@ -318,12 +331,14 @@ export function BalanceSheetTable({
     { key: "roas", label: "ROAS", align: "right" },
   ];
 
+  const totalPages = Math.ceil(sortedAssets.length / itemsPerPage);
+
   return (
     <div className="w-full h-full flex flex-col">
       {/* Selected count display with action buttons - always visible */}
       <div className="mb-2 flex justify-between items-center flex-shrink-0">
         <div className="text-sm text-neutral-medium">
-          {getSelectedCount()}/{(allFilteredAssets || sortedAssets).length}{" "}
+          {getSelectedCount()}/{sortedAssets.length}{" "}
           headlines selected
         </div>
 
@@ -430,14 +445,12 @@ export function BalanceSheetTable({
                   <div className="flex items-center justify-center">
                     <Checkbox
                       checked={
-                        (allFilteredAssets || sortedAssets).length > 0 &&
-                        selectedAssetIds.size ===
-                          (allFilteredAssets || sortedAssets).length
+                        sortedAssets.length > 0 &&
+                        selectedAssetIds.size === sortedAssets.length
                       }
                       indeterminate={
                         selectedAssetIds.size > 0 &&
-                        selectedAssetIds.size <
-                          (allFilteredAssets || sortedAssets).length
+                        selectedAssetIds.size < sortedAssets.length
                       }
                       onCheckedChange={(checked) => handleSelectAll(checked)}
                       aria-label="Select all assets"
@@ -512,7 +525,8 @@ export function BalanceSheetTable({
                     key={asset.id}
                     className={`hover:bg-brand-100 group ${
                       index % 2 === 0 ? "bg-brand-50" : "bg-white"
-                    } border-b border-gray-100 transition-colors`}
+                    } border-b border-gray-100 transition-colors cursor-pointer`}
+                    onClick={() => handleSelectAsset(asset.id)}
                   >
                     {/* Checkbox cell */}
                     <TableCell
@@ -521,7 +535,10 @@ export function BalanceSheetTable({
                       } group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10`}
                       style={{ minWidth: "60px", width: "60px" }}
                     >
-                      <div className="flex items-center justify-center">
+                      <div
+                        className="flex items-center justify-center"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <Checkbox
                           checked={selectedAssetIds.has(asset.id)}
                           onCheckedChange={() => handleSelectAsset(asset.id)}
@@ -565,6 +582,37 @@ export function BalanceSheetTable({
               )}
             </TableBody>
           </Table>
+        </div>
+      </div>
+
+      {/* Pagination Bar */}
+      <div className="py-2 flex-shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="text-sm text-neutral-medium">
+            Page {currentPage} of {totalPages}
+          </div>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+              disabled={currentPage === 1}
+              className="h-10 w-10 p-0"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+              }
+              disabled={currentPage === totalPages}
+              className="h-10 w-10 p-0"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
       </div>
 
