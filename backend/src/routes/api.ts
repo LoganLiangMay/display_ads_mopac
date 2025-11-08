@@ -347,13 +347,17 @@ router.post('/suggestions', async (req: Request, res: Response) => {
         const hasVectorScore = 'vectorScore' in bestCandidate && typeof bestCandidate.vectorScore === 'number';
         const scoreValue = hasVectorScore ? Math.round(bestCandidate.vectorScore as number) : 100;
 
-        // Look up aggregated metrics for this suggestion using assetTextId (more reliable than text matching)
+        // Look up aggregated metrics for this suggestion using assetText
+        // NOTE: Using assetText because assetTextId is broken (same text has different IDs)
+        console.log(`🔍 [LOOKUP] Searching for "${bestCandidate.assetText}" in ${aggregatedAssets.length} aggregated assets`);
+
         const aggregatedSuggestion = aggregatedAssets.find(
-          agg => agg.assetTextId === bestCandidate.assetTextId
+          agg => agg.assetText === bestCandidate.assetText
         );
 
         if (!aggregatedSuggestion) {
-          console.warn(`⚠️  [RAG] Could not find aggregated metrics for suggestion assetTextId=${bestCandidate.assetTextId}, text="${bestCandidate.assetText}"`);
+          console.warn(`⚠️  [RAG] Could not find aggregated metrics for suggestion: "${bestCandidate.assetText}"`);
+          console.warn(`   Available headlines (first 5): ${aggregatedAssets.slice(0, 5).map(a => `"${a.assetText}"`).join(', ')}...`);
 
           results.push({
             assetId: assetId,
@@ -365,6 +369,12 @@ router.post('/suggestions', async (req: Request, res: Response) => {
           });
         } else {
           // Use aggregated metrics (not Pinecone metadata)
+          console.log(`✅ [AGGREGATION] Found! "${bestCandidate.assetText}"`);
+          console.log(`   → Aggregated across ${aggregatedSuggestion.adsAffected} ads (IDs: ${aggregatedSuggestion.adIds.slice(0, 5).join(', ')}${aggregatedSuggestion.adIds.length > 5 ? '...' : ''})`);
+          console.log(`   → TOTALS: ${aggregatedSuggestion.impressions} impressions, ${aggregatedSuggestion.clicks} clicks, ${aggregatedSuggestion.conversions} conversions`);
+          console.log(`   → RATES: CTR ${aggregatedSuggestion.ctr}%, CVR ${aggregatedSuggestion.cvr}%, ROAS ${aggregatedSuggestion.roas}x`);
+          console.log(`   → FINANCIALS: $${aggregatedSuggestion.cost} cost, $${aggregatedSuggestion.revenue} revenue`);
+
           results.push({
             assetId: assetId,
             suggestion: bestCandidate.assetText,
@@ -374,9 +384,10 @@ router.post('/suggestions', async (req: Request, res: Response) => {
               ctr: aggregatedSuggestion.ctr,
               conversions: aggregatedSuggestion.conversions,
               cvr: aggregatedSuggestion.cvr,
-              spend: aggregatedSuggestion.cost,
+              cost: aggregatedSuggestion.cost,
               revenue: aggregatedSuggestion.revenue,
               roas: aggregatedSuggestion.roas,
+              adsAffected: aggregatedSuggestion.adsAffected, // Include ads affected count
             },
             relevanceScore: scoreValue,
             reasoning: 'Selected via RAG pipeline (Pinecone vector similarity)',

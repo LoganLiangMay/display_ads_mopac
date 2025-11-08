@@ -27,22 +27,23 @@ import { Asset, AggregatedAsset } from '../../../types/models';
  * ```
  */
 export function aggregateAssets(assets: Asset[]): AggregatedAsset[] {
-  // Step 1: Group assets by assetTextId
-  const groupedAssets = new Map<number, Asset[]>();
+  // Step 1: Group assets by assetText (the actual headline text)
+  // NOTE: assetTextId is broken in the data - same headlines have different IDs
+  const groupedAssets = new Map<string, Asset[]>();
 
   for (const asset of assets) {
-    const existing = groupedAssets.get(asset.assetTextId);
+    const existing = groupedAssets.get(asset.assetText);
     if (existing) {
       existing.push(asset);
     } else {
-      groupedAssets.set(asset.assetTextId, [asset]);
+      groupedAssets.set(asset.assetText, [asset]);
     }
   }
 
   // Step 2: Aggregate metrics for each group
   const aggregated: AggregatedAsset[] = [];
 
-  for (const [assetTextId, assetGroup] of groupedAssets.entries()) {
+  for (const [assetText, assetGroup] of groupedAssets.entries()) {
     // Use first occurrence for representative metadata
     const firstAsset = assetGroup[0];
 
@@ -72,7 +73,7 @@ export function aggregateAssets(assets: Asset[]): AggregatedAsset[] {
 
     // Build aggregated asset entry
     const aggregatedAsset: AggregatedAsset = {
-      assetTextId: assetTextId,
+      assetTextId: firstAsset.assetTextId, // Use first occurrence's ID (representative value)
       assetText: firstAsset.assetText,
       assetType: firstAsset.assetType,
       impressions: totalImpressions,
@@ -94,6 +95,6 @@ export function aggregateAssets(assets: Asset[]): AggregatedAsset[] {
     aggregated.push(aggregatedAsset);
   }
 
-  // Sort by assetTextId for consistency
-  return aggregated.sort((a, b) => a.assetTextId - b.assetTextId);
+  // Sort by assetText for consistency
+  return aggregated.sort((a, b) => a.assetText.localeCompare(b.assetText));
 }

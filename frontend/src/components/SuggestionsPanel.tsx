@@ -123,10 +123,10 @@ export default function SuggestionsPanel({
     return String(value);
   };
 
-  // Generate placeholder adsAffected count (5-15 as per Dev Notes)
+  // Get real adsAffected count from suggestion metrics
   const getAdsAffectedCount = (headlineId: number): number => {
-    // Use headline ID as seed for consistent random number
-    return 5 + (headlineId % 11);
+    const metrics = suggestionMetricsMap.get(headlineId);
+    return metrics?.adsAffected ?? 0;
   };
 
 
@@ -144,7 +144,7 @@ export default function SuggestionsPanel({
     { key: "conversions", label: "Conversions", align: "right", width: "80px" },
     { key: "ctr", label: "CTR", align: "right", width: "70px" },
     { key: "cvr", label: "CVR", align: "right", width: "70px" },
-    { key: "spend", label: "Cost", align: "right", width: "80px" },
+    { key: "cost", label: "Cost", align: "right", width: "80px" },
     { key: "revenue", label: "Revenue", align: "right", width: "80px" },
     { key: "roas", label: "ROAS", align: "right", width: "70px" },
     { key: "adsAffected", label: "# Ads", align: "right", width: "60px" },
