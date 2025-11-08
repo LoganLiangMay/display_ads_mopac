@@ -69,7 +69,7 @@ export default function ActionButtons({
             disabled={selectedCount === 0}
             className={
               selectedCount === 0
-                ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
+                ? "bg-blue-400 text-white cursor-not-allowed text-base px-8 py-3"
                 : "bg-blue-400 hover:bg-blue-500 text-white text-base px-8 py-3"
             }
           >
@@ -82,7 +82,7 @@ export default function ActionButtons({
             disabled={selectedCount === 0}
             className={
               selectedCount === 0
-                ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
+                ? "bg-blue-600 text-white cursor-not-allowed text-base px-8 py-3"
                 : "bg-blue-600 hover:bg-blue-700 text-white text-base px-8 py-3"
             }
           >

@@ -121,7 +121,10 @@ export default function ReplacementPanel({
     <div className="flex flex-col h-screen overflow-hidden">
       <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden mx-auto">
         {/* Header */}
-        <div className="bg-white border-b border-gray-200 px-6 py-4 shrink-0">
+        <div
+          className="px-6 py-4 flex-shrink-0 border-b"
+          style={{ backgroundColor: "#c1e0f3", borderColor: "#a3d1ed" }}
+        >
           <div className="flex justify-between items-start">
             <div className="flex items-start gap-4">
               <Button
@@ -133,10 +136,10 @@ export default function ReplacementPanel({
                 <ArrowLeft className="h-5 w-5" />
               </Button>
               <div>
-                <h1 className="text-2xl font-semibold text-gray-900">
+                <h1 className="text-2xl font-display font-semibold text-neutral-dark">
                   Replace with Top Performing Headlines
                 </h1>
-                <p className="text-sm text-gray-600 mt-1">
+                <p className="text-sm text-neutral-medium mt-1">
                   Review and apply high-performing headlines as replacements
                 </p>
               </div>
@@ -148,12 +151,46 @@ export default function ReplacementPanel({
         </div>
 
         {/* Split Panel Container with Unified Scrolling */}
-        <div className="flex-1 flex flex-col min-h-0 overflow-hidden px-6">
+        <div className="flex-1 flex flex-col min-h-0 overflow-hidden px-6 py-4">
+          {/* Selection count display with action buttons */}
+          <div className="mb-2 flex justify-between items-center flex-shrink-0">
+            <div className="text-sm text-neutral-medium">
+              {selectedRows.size}/{selectedHeadlines.length} headlines selected
+            </div>
+            <div className="flex items-center gap-4">
+              <button
+                disabled={selectedRows.size === 0}
+                onClick={handleStartABTest}
+                className={
+                  selectedRows.size === 0
+                    ? "font-display bg-[#63b2e0] text-white cursor-not-allowed text-base px-8 py-3 rounded-md"
+                    : "font-display bg-[#63b2e0] hover:bg-[#5497be] text-white text-base px-8 py-3 rounded-md transition-colors"
+                }
+              >
+                A/B Test
+              </button>
+              <button
+                disabled={selectedRows.size === 0}
+                onClick={handleApplyReplacements}
+                className={
+                  selectedRows.size === 0
+                    ? "font-display bg-[#63b2e0] text-white cursor-not-allowed text-base px-8 py-3 rounded-md"
+                    : "font-display bg-[#63b2e0] hover:bg-[#5497be] text-white text-base px-8 py-3 rounded-md transition-colors"
+                }
+              >
+                Apply
+              </button>
+            </div>
+          </div>
+
           {/* Border wrapper around entire table */}
           <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden">
             {/* Panel Headers - Fixed */}
             <div className="flex shrink-0 bg-white border-b border-gray-200">
-              <div className="w-1/2 border-r border-gray-200 px-4 py-3">
+              <div
+                className="w-1/2 px-4 py-3"
+                style={{ borderRight: "2px solid #4a8bb5" }}
+              >
                 <h2 className="text-sm font-medium text-gray-900 text-left">
                   Current Headlines
                 </h2>
@@ -170,7 +207,8 @@ export default function ReplacementPanel({
               {/* Left Panel - Independent horizontal scroll, synced vertical scroll */}
               <div
                 ref={leftPanelRef}
-                className="w-1/2 border-r border-gray-200 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
+                className="w-1/2 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
+                style={{ borderRight: "2px solid #4a8bb5" }}
               >
                 <SelectedHeadlinesPanel
                   headlines={paginatedHeadlines}
@@ -207,18 +245,36 @@ export default function ReplacementPanel({
           </div>
         </div>
 
-        {/* Action Button Bar */}
-        <ActionButtons
-          selectedCount={selectedRows.size}
-          onApplyReplacements={handleApplyReplacements}
-          onStartABTest={handleStartABTest}
-          currentPage={currentPage}
-          totalPages={totalPages}
-          onPreviousPage={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-          onNextPage={() =>
-            setCurrentPage((prev) => Math.min(totalPages, prev + 1))
-          }
-        />
+        {/* Pagination Bar */}
+        <div className="w-full px-8 py-2 bg-white shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="text-sm text-gray-600">
+              Page {currentPage} of {totalPages}
+            </div>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                disabled={currentPage === 1}
+                className="h-10 w-10 p-0"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+                }
+                disabled={currentPage === totalPages}
+                className="h-10 w-10 p-0"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        </div>
 
         {/* Ad Variation Modal (Story 9.6) */}
         <AdVariationModal

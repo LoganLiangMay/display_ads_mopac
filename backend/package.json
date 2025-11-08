@@ -13,7 +13,7 @@
     "test-variants": "tsx src/cli/test-variants.ts",
     "test-random-variants": "bash scripts/test-random-variants.sh",
     "generate-test-input": "tsx scripts/generate-test-input.ts",
-    "generate-mock-data": "tsx scripts/generate-mock-data.ts",
+    "generate-mock-data": "tsx src/utils/generate-watch-assets.ts",
     "generate-industry-headlines": "tsx scripts/generate-industry-headlines.ts",
     "generate-industry-variants": "tsx scripts/generate-industry-variants.ts",
     "industry-test": "tsx scripts/industry-test.ts",

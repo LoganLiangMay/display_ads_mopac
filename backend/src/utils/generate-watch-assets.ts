@@ -8,6 +8,14 @@
 import fs from 'fs';
 import path from 'path';
 
+/**
+ * Round up to the nearest even number
+ */
+function roundUpToEven(value: number): number {
+  const rounded = Math.ceil(value);
+  return rounded % 2 === 0 ? rounded : rounded + 1;
+}
+
 // Watch categories with cohesive copy for each
 const watchCategories = [
   {
@@ -166,53 +174,99 @@ const adGroups = [
   'Video - Awareness',
 ];
 
-// Helper to generate realistic performance metrics
+/**
+ * Helper to generate random float
+ */
+function randomFloat(min: number, max: number, decimals: number = 2): number {
+  const value = Math.random() * (max - min) + min;
+  return Number(value.toFixed(decimals));
+}
+
+// Helper to generate realistic performance metrics based on performance tiers
 function generateMetrics(category: string, assetQuality: 'high' | 'medium' | 'low') {
-  // Base metrics vary by category
-  const categoryMultipliers = {
-    'Luxury Swiss': { ctr: 1.2, cvr: 0.9, roas: 3.5, cpc: 2.5 },
-    'Affordable Everyday': { ctr: 1.5, cvr: 1.2, roas: 2.8, cpc: 0.8 },
-    'Smart Watches': { ctr: 1.8, cvr: 1.3, roas: 3.2, cpc: 1.5 },
-    'Sport/Dive': { ctr: 1.4, cvr: 1.1, roas: 3.0, cpc: 1.2 },
-    'Vintage Classic': { ctr: 1.1, cvr: 0.8, roas: 2.5, cpc: 1.8 },
-    'Fashion Designer': { ctr: 1.6, cvr: 1.0, roas: 3.3, cpc: 2.0 },
-  };
+  // Determine performance type with distribution:
+  // Type A (Top Performers): 15%
+  // Type B (Solid Performers): 25%
+  // Type C (Breakeven/Marginal): 30%
+  // Type D (Losers): 30%
+  const rand = Math.random() * 100;
+  let performanceType: 'A' | 'B' | 'C' | 'D';
 
-  const mult = categoryMultipliers[category as keyof typeof categoryMultipliers] || { ctr: 1.0, cvr: 1.0, roas: 2.5, cpc: 1.0 };
+  if (rand < 15) {
+    performanceType = 'A';
+  } else if (rand < 40) { // 15 + 25
+    performanceType = 'B';
+  } else if (rand < 70) { // 40 + 30
+    performanceType = 'C';
+  } else {
+    performanceType = 'D';
+  }
 
-  // Quality affects performance
-  const qualityMultipliers = {
-    'high': { ctr: 1.3, cvr: 1.4, roas: 1.3 },
-    'medium': { ctr: 1.0, cvr: 1.0, roas: 1.0 },
-    'low': { ctr: 0.7, cvr: 0.7, roas: 0.7 },
-  };
+  // Generate metrics based on performance type
+  let impressions: number;
+  let ctr: number;
+  let cvr: number;
+  let cpc: number;
+  let roas: number;
 
-  const qMult = qualityMultipliers[assetQuality];
+  switch (performanceType) {
+    case 'A': // Top Performers (ROAS 250%-318%)
+      impressions = roundUpToEven(Math.random() * 80000 + 20000); // 20K-100K
+      ctr = randomFloat(5.0, 12.0, 2); // 5-12%
+      cvr = randomFloat(3.0, 8.0, 2);  // 3-8%
+      cpc = randomFloat(0.5, 3.0, 2);
+      roas = randomFloat(2.5, 3.18, 2); // 250%-318%
+      break;
 
-  const impressions = Math.floor(Math.random() * 80000) + 20000;
-  const baseCtr = (Math.random() * 3 + 2) * mult.ctr * qMult.ctr; // 2-5% base
-  const clicks = Math.floor(impressions * (baseCtr / 100));
-  const baseCvr = (Math.random() * 4 + 1) * mult.cvr * qMult.cvr; // 1-5% base
-  const conversions = clicks * (baseCvr / 100);
-  const cpc = (Math.random() * 1.5 + 0.5) * mult.cpc;
-  const cost = clicks * cpc;
-  const baseRoas = (Math.random() * 2 + 1.5) * mult.roas * qMult.roas; // 1.5-3.5x base
-  const revenue = cost * baseRoas;
-  const cpa = conversions > 0 ? cost / conversions : 0;
+    case 'B': // Solid Performers (ROAS 150%-250%)
+      impressions = roundUpToEven(Math.random() * 50000 + 10000); // 10K-60K
+      ctr = randomFloat(3.0, 6.0, 2);  // 3-6%
+      cvr = randomFloat(1.5, 4.0, 2);  // 1.5-4%
+      cpc = randomFloat(0.5, 4.0, 2);
+      roas = randomFloat(1.5, 2.5, 2); // 150%-250%
+      break;
+
+    case 'C': // Breakeven/Marginal (ROAS 80%-150%)
+      impressions = roundUpToEven(Math.random() * 35000 + 5000); // 5K-40K
+      ctr = randomFloat(1.5, 4.0, 2);  // 1.5-4%
+      cvr = randomFloat(0.8, 2.5, 2);  // 0.8-2.5%
+      cpc = randomFloat(1.0, 6.0, 2);
+      roas = randomFloat(0.8, 1.5, 2); // 80%-150%
+      break;
+
+    case 'D': // Losers (ROAS 10%-80%)
+      impressions = roundUpToEven(Math.random() * 19000 + 1000); // 1K-20K
+      ctr = randomFloat(0.3, 2.5, 2);  // 0.3-2.5%
+      cvr = randomFloat(0.1, 1.2, 2);  // 0.1-1.2%
+      cpc = randomFloat(2.0, 12.0, 2);
+      roas = randomFloat(0.1, 0.8, 2); // 10%-80%
+      break;
+  }
+
+  // Calculate derived metrics with even numbers for impressions, clicks, conversions
+  const clicks = roundUpToEven(impressions * (ctr / 100));
+  const conversions = roundUpToEven(clicks * (cvr / 100));
+  const cost = Number((clicks * cpc).toFixed(2));
+  const revenue = Number((cost * roas).toFixed(2));
+
+  // Handle division by zero for per-conversion metrics
+  const costPerConversion = conversions > 0 ? Number((cost / conversions).toFixed(2)) : 0;
+  const revenuePerConversion = conversions > 0 ? Number((revenue / conversions).toFixed(2)) : 0;
+  const cpa = conversions > 0 ? Number((cost / conversions).toFixed(2)) : 0;
 
   return {
     impressions,
     clicks,
-    ctr: parseFloat(baseCtr.toFixed(2)),
-    conversions: parseFloat(conversions.toFixed(2)),
-    cvr: parseFloat(baseCvr.toFixed(2)),
-    cpc: parseFloat(cpc.toFixed(2)),
-    cpa: parseFloat(cpa.toFixed(2)),
-    costPerConversion: parseFloat(cpa.toFixed(2)),
-    revenuePerConversion: conversions > 0 ? parseFloat((revenue / conversions).toFixed(2)) : 0,
-    revenue: parseFloat(revenue.toFixed(2)),
-    cost: parseFloat(cost.toFixed(2)),
-    roas: parseFloat(baseRoas.toFixed(2)),
+    ctr,
+    conversions,
+    cvr,
+    cpc,
+    cpa,
+    costPerConversion,
+    revenuePerConversion,
+    revenue,
+    cost,
+    roas,
   };
 }
 

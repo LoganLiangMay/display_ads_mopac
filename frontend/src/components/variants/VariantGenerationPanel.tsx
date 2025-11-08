@@ -185,7 +185,10 @@ export function VariantGenerationPanel() {
                 </thead>
                 <tbody>
                   {highPerformers.map((asset) => (
-                    <tr key={asset.id} className="border-b hover:bg-gray-50 h-[60px]">
+                    <tr
+                      key={asset.id}
+                      className="border-b hover:bg-gray-50 h-[60px]"
+                    >
                       <td className="px-4 py-3 text-gray-900 align-middle">
                         <input
                           type="checkbox"
@@ -201,7 +204,9 @@ export function VariantGenerationPanel() {
                       <td className="px-4 py-3 text-gray-600 align-middle">
                         {asset.adGroup || "--"}
                       </td>
-                      <td className="px-4 py-3 text-gray-600 align-middle">{asset.adId}</td>
+                      <td className="px-4 py-3 text-gray-600 align-middle">
+                        {asset.adId}
+                      </td>
                       <td className="px-4 py-3 text-right text-gray-600 align-middle">
                         {asset.impressions.toLocaleString()}
                       </td>
@@ -247,7 +252,10 @@ export function VariantGenerationPanel() {
                   {highPerformers.map((asset) => {
                     const variants = variantsByAsset.get(asset.id) || [];
                     return (
-                      <tr key={asset.id} className="border-b hover:bg-gray-50 h-[60px]">
+                      <tr
+                        key={asset.id}
+                        className="border-b hover:bg-gray-50 h-[60px]"
+                      >
                         {[0, 1, 2].map((index) => {
                           const variant = variants[index];
                           return (

@@ -8,7 +8,6 @@ import {
   TableCell,
 } from '@/components/ui/table';
 import { Radio } from '@/components/ui/radio';
-import { Checkbox } from '@/components/ui/checkbox';
 import type { HeadlineData, Variant } from '@/types';
 
 interface VariantsPanelProps {
@@ -61,38 +60,6 @@ export default function VariantsPanel({
     onSelectVariant(newSelected);
   };
 
-  // Handle select all for variant 1 - selects first variant for ALL headlines (including paginated)
-  const handleSelectAllVariant1 = (checked: boolean) => {
-    const newSelected = new Map(selectedVariants);
-
-    // Use allHeadlines if available (for selecting across all pages), otherwise use headlines
-    const headlinesToSelect = allHeadlines || headlines;
-
-    if (checked) {
-      // Select variant 1 for all headlines
-      headlinesToSelect.forEach(headline => {
-        const assetVariants = variantsByAsset[headline.id] || [];
-        const variant1 = assetVariants[0];
-        if (variant1) {
-          newSelected.set(headline.id, variant1.id);
-        }
-      });
-    } else {
-      // Deselect all
-      newSelected.clear();
-    }
-
-    onSelectVariant(newSelected);
-  };
-
-  // Check if all visible headlines have variant 1 selected
-  const allVariant1Selected = useMemo(() => {
-    return headlines.length > 0 && headlines.every(headline => {
-      const assetVariants = variantsByAsset[headline.id] || [];
-      const variant1 = assetVariants[0];
-      return variant1 && selectedVariants.get(headline.id) === variant1.id;
-    });
-  }, [headlines, variantsByAsset, selectedVariants]);
 
   return (
     <div className="pb-6">
@@ -101,22 +68,15 @@ export default function VariantsPanel({
           <TableRow className="sticky top-0 bg-white z-30 after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-gray-200 after:z-10">
             {/* Variant 1 */}
             <TableHead
-              className="whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 text-center uppercase tracking-wide bg-white border-r border-gray-300"
+              className="whitespace-nowrap px-4 py-3 text-sm font-semibold text-neutral-dark text-left bg-white border-r border-gray-300"
               style={{ width: '33.33%' }}
             >
-              <div className="flex items-center justify-center gap-2">
-                <Checkbox
-                  checked={allVariant1Selected}
-                  onCheckedChange={handleSelectAllVariant1}
-                  aria-label="Select all variant 1"
-                />
-                <span>Variant 1</span>
-              </div>
+              Variant 1
             </TableHead>
 
             {/* Variant 2 */}
             <TableHead
-              className="whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 text-center uppercase tracking-wide bg-white border-r border-gray-300"
+              className="whitespace-nowrap px-4 py-3 text-sm font-semibold text-neutral-dark text-left bg-white border-r border-gray-300"
               style={{ width: '33.33%' }}
             >
               Variant 2
@@ -124,7 +84,7 @@ export default function VariantsPanel({
 
             {/* Variant 3 */}
             <TableHead
-              className="whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-700 text-center uppercase tracking-wide bg-white border-r border-gray-300"
+              className="whitespace-nowrap px-4 py-3 text-sm font-semibold text-neutral-dark text-left bg-white border-r border-gray-300"
               style={{ width: '33.33%' }}
             >
               Variant 3
@@ -153,11 +113,11 @@ export default function VariantsPanel({
               return (
                 <TableRow
                   key={headline.id}
-                  className={`hover:bg-gray-100 group ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} border-b border-gray-100 transition-colors h-[72px]`}
+                  className={`hover:bg-[#c1e0f3] group ${index % 2 === 0 ? 'bg-[#e0f0f9]' : 'bg-white'} border-b border-gray-100 transition-colors h-[72px]`}
                 >
                   {/* Variant 1 */}
                   <TableCell
-                    className={`px-4 py-3 text-sm text-gray-900 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 border-r border-gray-300 align-middle`}
+                    className={`px-4 py-3 text-sm text-neutral-dark ${index % 2 === 0 ? 'bg-[#e0f0f9]' : 'bg-white'} group-hover:bg-[#c1e0f3] border-r border-gray-300 align-middle`}
                     style={{ width: '33.33%', verticalAlign: 'middle' }}
                   >
                     {variant1 ? (
@@ -170,7 +130,7 @@ export default function VariantsPanel({
                           aria-label={`Select variant ${variant1.id}`}
                         />
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm text-gray-900 leading-relaxed break-words">
+                          <p className="text-sm text-neutral-dark leading-relaxed break-words">
                             {variant1.variantText}
                           </p>
                         </div>
@@ -186,7 +146,7 @@ export default function VariantsPanel({
 
                   {/* Variant 2 */}
                   <TableCell
-                    className={`px-4 py-3 text-sm text-gray-900 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 border-r border-gray-300 align-middle`}
+                    className={`px-4 py-3 text-sm text-neutral-dark ${index % 2 === 0 ? 'bg-[#e0f0f9]' : 'bg-white'} group-hover:bg-[#c1e0f3] border-r border-gray-300 align-middle`}
                     style={{ width: '33.33%', verticalAlign: 'middle' }}
                   >
                     {variant2 && (
@@ -199,7 +159,7 @@ export default function VariantsPanel({
                           aria-label={`Select variant ${variant2.id}`}
                         />
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm text-gray-900 leading-relaxed break-words">
+                          <p className="text-sm text-neutral-dark leading-relaxed break-words">
                             {variant2.variantText}
                           </p>
                         </div>
@@ -209,7 +169,7 @@ export default function VariantsPanel({
 
                   {/* Variant 3 */}
                   <TableCell
-                    className={`px-4 py-3 text-sm text-gray-900 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} group-hover:bg-gray-100 border-r border-gray-300 align-middle`}
+                    className={`px-4 py-3 text-sm text-neutral-dark ${index % 2 === 0 ? 'bg-[#e0f0f9]' : 'bg-white'} group-hover:bg-[#c1e0f3] border-r border-gray-300 align-middle`}
                     style={{ width: '33.33%', verticalAlign: 'middle' }}
                   >
                     {variant3 && (
@@ -222,7 +182,7 @@ export default function VariantsPanel({
                           aria-label={`Select variant ${variant3.id}`}
                         />
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm text-gray-900 leading-relaxed break-words">
+                          <p className="text-sm text-neutral-dark leading-relaxed break-words">
                             {variant3.variantText}
                           </p>
                         </div>

@@ -167,7 +167,10 @@ export default function HighPerformersPanel({
         )}
 
         {/* Header */}
-        <div className="bg-white border-b border-gray-200 px-6 py-4 shrink-0">
+        <div
+          className="px-6 py-4 flex-shrink-0 border-b"
+          style={{ backgroundColor: "#c1e0f3", borderColor: "#a3d1ed" }}
+        >
           <div className="flex justify-between items-start">
             <div className="flex items-start gap-4">
               <Button
@@ -179,34 +182,69 @@ export default function HighPerformersPanel({
                 <ArrowLeft className="h-5 w-5" />
               </Button>
               <div>
-                <h1 className="text-2xl font-semibold text-gray-900">
+                <h1 className="text-2xl font-display font-semibold text-neutral-dark">
                   Replace with AI-Generated Variants
                 </h1>
-                <p className="text-sm text-gray-600 mt-1">
+                <p className="text-sm text-neutral-medium mt-1">
                   Review and apply ai-generated variants as replacements
                 </p>
               </div>
             </div>
 
-            {/* Date Range Picker Only */}
+            {/* Date Range Picker */}
             <DateRangePicker />
           </div>
         </div>
 
         {/* Split Panel Container with Unified Scrolling */}
-        <div className="flex-1 flex flex-col min-h-0 overflow-hidden px-6">
+        <div className="flex-1 flex flex-col min-h-0 overflow-hidden px-6 py-4">
+          {/* Selection count display with action buttons */}
+          <div className="mb-2 flex justify-between items-center flex-shrink-0">
+            <div className="text-sm text-neutral-medium">
+              {selectedVariants.size}/{selectedHeadlines.length} variants
+              selected
+            </div>
+            <div className="flex items-center gap-4">
+              <button
+                disabled={selectedVariants.size === 0}
+                onClick={handleCreateABTests}
+                className={
+                  selectedVariants.size === 0
+                    ? "font-display bg-[#63b2e0] text-white cursor-not-allowed text-base px-8 py-3 rounded-md"
+                    : "font-display bg-[#63b2e0] hover:bg-[#5497be] text-white text-base px-8 py-3 rounded-md transition-colors"
+                }
+              >
+                A/B Test
+              </button>
+              <button
+                disabled={selectedVariants.size === 0}
+                onClick={() => console.log("Apply clicked")}
+                className={
+                  selectedVariants.size === 0
+                    ? "font-display bg-[#63b2e0] text-white cursor-not-allowed text-base px-8 py-3 rounded-md"
+                    : "font-display bg-[#63b2e0] hover:bg-[#5497be] text-white text-base px-8 py-3 rounded-md transition-colors"
+                }
+              >
+                Apply
+              </button>
+            </div>
+          </div>
+
           {/* Border wrapper around entire table */}
           <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden">
             {/* Panel Headers - Fixed */}
             <div className="flex shrink-0 bg-white border-b border-gray-200">
-              <div className="w-1/2 border-r border-gray-200 px-6 py-3">
-                <h2 className="text-sm font-medium text-gray-900 text-left">
-                  Current Asset Text
+              <div
+                className="w-1/2 px-4 py-4"
+                style={{ borderRight: "4px solid #4a8bb5" }}
+              >
+                <h2 className="text-lg font-display font-semibold text-neutral-dark text-left">
+                  Old Headlines
                 </h2>
               </div>
-              <div className="w-1/2 px-6 py-3">
-                <h2 className="text-sm font-medium text-gray-900 text-left">
-                  Generated Variants
+              <div className="w-1/2 px-4 py-4">
+                <h2 className="text-lg font-display font-semibold text-neutral-dark text-left">
+                  New Headlines
                 </h2>
               </div>
             </div>
@@ -216,7 +254,8 @@ export default function HighPerformersPanel({
               {/* Left Panel - Independent horizontal scroll, synced vertical scroll */}
               <div
                 ref={leftPanelRef}
-                className="w-1/2 border-r border-gray-200 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
+                className="w-1/2 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
+                style={{ borderRight: "4px solid #4a8bb5" }}
               >
                 <HighPerformersHeadlinesPanel
                   headlines={paginatedHeadlines}
@@ -273,42 +312,6 @@ export default function HighPerformersPanel({
                 className="h-10 w-10 p-0"
               >
                 <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        {/* Action Button Bar - A/B Tests and Apply */}
-        <div className="flex justify-end items-center w-full px-8 py-2 bg-white shrink-0">
-          {/* Assets affected count and buttons */}
-          <div className="flex flex-col items-center gap-2">
-            <p className="text-sm text-gray-600">
-              {selectedHeadlines.length} asset{selectedHeadlines.length !== 1 ? 's' : ''} affected
-            </p>
-            <div className="flex gap-4">
-              <Button
-                size="lg"
-                onClick={handleCreateABTests}
-                disabled={selectedVariants.size === 0}
-                className={
-                  selectedVariants.size === 0
-                    ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
-                    : "bg-blue-400 hover:bg-blue-500 text-white text-base px-8 py-3"
-                }
-              >
-                A/B Test
-              </Button>
-              <Button
-                size="lg"
-                onClick={() => console.log("Apply clicked")}
-                disabled={selectedVariants.size === 0}
-                className={
-                  selectedVariants.size === 0
-                    ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
-                    : "bg-blue-600 hover:bg-blue-700 text-white text-base px-8 py-3"
-                }
-              >
-                Apply
               </Button>
             </div>
           </div>
