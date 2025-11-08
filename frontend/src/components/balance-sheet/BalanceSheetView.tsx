@@ -9,7 +9,7 @@ import { DeleteConfirmationModal } from "@/components/approval/DeleteConfirmatio
 import { deleteAssets } from "@/api/client";
 import { toast } from "sonner";
 import type { OptimizationMetric, Asset } from "@/types";
-import { Trash2, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export function BalanceSheetView() {
   const { state, actions } = useAppContext();
@@ -163,11 +163,6 @@ export function BalanceSheetView() {
     return state.assets.filter((asset) => selectedAssetIds.includes(asset.id));
   };
 
-  // Open delete confirmation modal
-  const handleDelete = () => {
-    setDeleteModalOpen(true);
-  };
-
   // Confirm deletion - call API and handle response
   const handleDeleteConfirm = async () => {
     try {
@@ -216,13 +211,13 @@ export function BalanceSheetView() {
       )}
 
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
+      <div className="px-6 py-4 flex-shrink-0 border-b" style={{ backgroundColor: '#c1e0f3', borderColor: '#a3d1ed' }}>
         <div className="flex justify-between items-start">
           <div>
-            <h1 className="text-2xl font-semibold text-gray-900">
+            <h1 className="text-2xl font-display font-semibold text-neutral-dark">
               Copy Refresh
             </h1>
-            <p className="text-sm text-gray-600 mt-1">
+            <p className="text-sm text-neutral-medium mt-1">
               Replace losing headlines and iterate on winning ones
             </p>
           </div>
@@ -234,6 +229,7 @@ export function BalanceSheetView() {
       <div className="flex-1 px-6 py-4 min-h-0 overflow-hidden">
         <BalanceSheetTable
           assets={paginatedAssets}
+          allFilteredAssets={filteredAssets}
           activeFilters={state.activeFilters}
           onAddFilter={actions.addFilter}
           onRemoveFilter={actions.removeFilter}
@@ -249,7 +245,7 @@ export function BalanceSheetView() {
       {/* Pagination Bar */}
       <div className="px-6 py-2 flex-shrink-0">
         <div className="flex items-center gap-3">
-          <div className="text-sm text-gray-600">
+          <div className="text-sm text-neutral-medium">
             Page {currentPage} of {totalPages}
           </div>
           <div className="flex items-center gap-1">
@@ -277,49 +273,6 @@ export function BalanceSheetView() {
         </div>
       </div>
 
-      {/* Action Bar */}
-      <div className="px-6 py-2 flex-shrink-0 flex justify-between items-center">
-        {/* Left side: Delete button */}
-        <Button
-          onClick={handleDelete}
-          disabled={selectedAssetIds.length === 0}
-          className="bg-red-600 hover:bg-red-700 text-white self-end"
-        >
-          <Trash2 className="w-4 h-4 mr-2" />
-          Delete Headlines
-        </Button>
-
-        {/* Right side: Replace with buttons */}
-        <div className="flex flex-col items-center gap-2">
-          <div className="text-sm text-gray-600">Replace with</div>
-          <div className="flex items-center gap-4">
-            <Button
-              size="lg"
-              disabled={selectedAssetIds.length === 0}
-              onClick={() => handleMarkAsUnderPerformers(selectedAssetIds)}
-              className={
-                selectedAssetIds.length === 0
-                  ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
-                  : "bg-blue-600 hover:bg-blue-700 text-white text-base px-8 py-3"
-              }
-            >
-              Top Headlines
-            </Button>
-            <Button
-              size="lg"
-              disabled={selectedAssetIds.length === 0}
-              onClick={() => handleIterateOverperformers(selectedAssetIds)}
-              className={
-                selectedAssetIds.length === 0
-                  ? "bg-gray-300 text-gray-500 cursor-not-allowed text-base px-8 py-3"
-                  : "bg-blue-600 hover:bg-blue-700 text-white text-base px-8 py-3"
-              }
-            >
-              AI Variants
-            </Button>
-          </div>
-        </div>
-      </div>
 
       {/* Optimization Metric Modal */}
       <OptimizationMetricModal

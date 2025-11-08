@@ -55,9 +55,9 @@ export default function SelectedHeadlinesPanel({
       return `$${Number(value).toFixed(2)}`;
     }
 
-    // Format ROAS
+    // Format ROAS as percentage (e.g., 2.5 = 250% return)
     if (column === "roas") {
-      return Number(value).toFixed(2);
+      return `${(Number(value) * 100).toFixed(0)}%`;
     }
 
     // Format numbers

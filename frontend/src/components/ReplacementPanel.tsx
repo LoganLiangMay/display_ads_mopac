@@ -10,7 +10,8 @@ import { useAppContext } from "@/contexts/AppContext";
 import { AdVariationModal } from "@/components/approval/AdVariationModal";
 
 interface ReplacementPanelProps {
-  selectedHeadlines: HeadlineData[];
+  selectedHeadlines: HeadlineData[]; // Individual asset data for left panel
+  aggregatedSuggestions: HeadlineData[]; // Aggregated data for right panel
   onBack: () => void;
   onApply: (headlineId: number, suggestion: string) => void;
   onCreateTest: (headlineId: number, suggestion: string) => void;
@@ -20,6 +21,7 @@ interface ReplacementPanelProps {
 
 export default function ReplacementPanel({
   selectedHeadlines,
+  aggregatedSuggestions,
   onBack,
   onApply,
   onCreateTest,
@@ -188,7 +190,7 @@ export default function ReplacementPanel({
                 className="w-1/2 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
               >
                 <SuggestionsPanel
-                  headlines={paginatedHeadlines}
+                  headlines={aggregatedSuggestions}
                   suggestions={suggestions}
                   loadingSuggestions={loadingSuggestions}
                   onApply={onApply}

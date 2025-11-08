@@ -360,10 +360,10 @@ interface PerformanceMetrics {
 /**
  * Generate performance metrics based on performance type
  *
- * Type A (20%): High CTR + Low ROAS (optimize for clicks)
- * Type B (20%): High ROAS + Low CTR (optimize for revenue)
- * Type C (30%): Balanced performers
- * Type D (30%): Underperformers (enable replacement testing)
+ * Type A (15%): Top Performers - Strong ROAS, good CTR (winners to iterate on)
+ * Type B (25%): Solid Performers - Profitable but room to improve
+ * Type C (30%): Breakeven/Marginal - Need optimization or replacement
+ * Type D (30%): Losers - Clear underperformers, losing money (ROAS < 1.0)
  */
 function generatePerformanceMetrics(performanceType: PerformanceType): PerformanceMetrics {
   let impressions: number;
@@ -374,36 +374,36 @@ function generatePerformanceMetrics(performanceType: PerformanceType): Performan
 
   // Generate base metrics based on performance type
   switch (performanceType) {
-    case 'A': // High CTR + Low ROAS
-      impressions = randomInt(5000, 50000);
-      ctr = randomFloat(8, 15, 2);
-      cvr = randomFloat(0.5, 1.5, 2);
-      cpc = randomFloat(0.5, 2.0, 2);
-      roas = randomFloat(0.8, 1.5, 2);
+    case 'A': // Top Performers - Winners (250%-318% ROAS)
+      impressions = randomInt(20000, 100000);
+      ctr = randomFloat(5, 12, 2);
+      cvr = randomFloat(3, 8, 2);
+      cpc = randomFloat(0.75, 2.5, 2);
+      roas = randomFloat(2.5, 3.18, 2); // 250%-318% return
       break;
 
-    case 'B': // High ROAS + Low CTR
-      impressions = randomInt(5000, 50000);
-      ctr = randomFloat(1, 3, 2);
-      cvr = randomFloat(5, 10, 2);
-      cpc = randomFloat(1.0, 5.0, 2);
-      roas = randomFloat(4.0, 8.0, 2);
+    case 'B': // Solid Performers - Profitable (150%-250% ROAS)
+      impressions = randomInt(10000, 60000);
+      ctr = randomFloat(3, 6, 2);
+      cvr = randomFloat(1.5, 4, 2);
+      cpc = randomFloat(1.0, 3.5, 2);
+      roas = randomFloat(1.5, 2.5, 2); // 150%-250% return
       break;
 
-    case 'C': // Balanced Performers
-      impressions = randomInt(10000, 100000);
-      ctr = randomFloat(4, 7, 2);
-      cvr = randomFloat(2, 4, 2);
-      cpc = randomFloat(0.75, 3.0, 2);
-      roas = randomFloat(2.0, 3.5, 2);
+    case 'C': // Breakeven/Marginal - Needs work (80%-150% ROAS)
+      impressions = randomInt(5000, 40000);
+      ctr = randomFloat(1.5, 4, 2);
+      cvr = randomFloat(0.8, 2.5, 2);
+      cpc = randomFloat(1.5, 5.0, 2);
+      roas = randomFloat(0.8, 1.5, 2); // 80%-150% return
       break;
 
-    case 'D': // Underperformers
-      impressions = randomInt(1000, 10000);
-      ctr = randomFloat(0.5, 2, 2);
-      cvr = randomFloat(0.2, 1, 2);
-      cpc = randomFloat(2.0, 10.0, 2);
-      roas = randomFloat(0.3, 1.2, 2);
+    case 'D': // Losers - Losing money (10%-80% ROAS)
+      impressions = randomInt(1000, 20000);
+      ctr = randomFloat(0.3, 2.5, 2);
+      cvr = randomFloat(0.1, 1.2, 2);
+      cpc = randomFloat(2.0, 12.0, 2);
+      roas = randomFloat(0.1, 0.8, 2); // 10%-80% return (losing money)
       break;
   }
 
@@ -497,10 +497,10 @@ function generateHeadlineDefinitions(targetTotalRows: number): HeadlineDefinitio
  * - Each headline appears in 1-3 ads
  * - Each row represents one headline in one specific ad
  * - Performance distribution across all rows:
- *   - 20% Type A (High CTR + Low ROAS) = 400 rows
- *   - 20% Type B (High ROAS + Low CTR) = 400 rows
- *   - 30% Type C (Balanced) = 600 rows
- *   - 30% Type D (Underperformers) = 600 rows
+ *   - 15% Type A (Top Performers - ROAS 250%-318%) = 300 rows
+ *   - 25% Type B (Solid Performers - ROAS 150%-250%) = 500 rows
+ *   - 30% Type C (Breakeven/Marginal - ROAS 80%-150%) = 600 rows
+ *   - 30% Type D (Losers - ROAS 10%-80%) = 600 rows
  */
 function generateMockAssets(): Asset[] {
   const TOTAL_TARGET_ROWS = 2000;
@@ -517,8 +517,8 @@ function generateMockAssets(): Asset[] {
 
   // Pre-generate performance type assignments to match desired distribution
   const targetRows = headlineDefinitions.reduce((sum, def) => sum + def.numAds, 0);
-  const typeACounts = Math.round(targetRows * 0.20);
-  const typeBCounts = Math.round(targetRows * 0.20);
+  const typeACounts = Math.round(targetRows * 0.15);
+  const typeBCounts = Math.round(targetRows * 0.25);
   const typeCCounts = Math.round(targetRows * 0.30);
   const typeDCounts = targetRows - typeACounts - typeBCounts - typeCCounts;
 
@@ -531,10 +531,10 @@ function generateMockAssets(): Asset[] {
   performanceTypes.sort(() => Math.random() - 0.5);
 
   console.log('📊 Performance type distribution:');
-  console.log(`   Type A (High CTR + Low ROAS): ${typeACounts} rows (${((typeACounts/targetRows)*100).toFixed(1)}%)`);
-  console.log(`   Type B (High ROAS + Low CTR): ${typeBCounts} rows (${((typeBCounts/targetRows)*100).toFixed(1)}%)`);
-  console.log(`   Type C (Balanced): ${typeCCounts} rows (${((typeCCounts/targetRows)*100).toFixed(1)}%)`);
-  console.log(`   Type D (Underperformers): ${typeDCounts} rows (${((typeDCounts/targetRows)*100).toFixed(1)}%)\n`);
+  console.log(`   Type A (Top Performers - ROAS 250%-318%): ${typeACounts} rows (${((typeACounts/targetRows)*100).toFixed(1)}%)`);
+  console.log(`   Type B (Solid Performers - ROAS 150%-250%): ${typeBCounts} rows (${((typeBCounts/targetRows)*100).toFixed(1)}%)`);
+  console.log(`   Type C (Breakeven/Marginal - ROAS 80%-150%): ${typeCCounts} rows (${((typeCCounts/targetRows)*100).toFixed(1)}%)`);
+  console.log(`   Type D (Losers - ROAS 10%-80%): ${typeDCounts} rows (${((typeDCounts/targetRows)*100).toFixed(1)}%)\n`);
 
   console.log('🏗️  Generating asset rows...');
 
