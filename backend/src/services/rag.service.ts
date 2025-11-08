@@ -116,7 +116,7 @@ export async function getRelevantCandidates(
 
     // Convert Pinecone results to AggregatedAsset format with null-safe mapping
     // Store vector score directly to avoid index mismatch bugs
-    const candidates: (AggregatedAsset & { vectorScore: number })[] = pineconeResults.map(result => {
+    const candidatesWithNull = pineconeResults.map(result => {
       // Validate and convert assetTextId
       const assetTextId = Number(result.metadata.assetTextId);
       if (isNaN(assetTextId)) {
@@ -130,21 +130,23 @@ export async function getRelevantCandidates(
         assetType: result.metadata.assetType === 'Headline' ? 'Headline' : 'Description',
         impressions: result.metadata.impressions || 0,
         clicks: result.metadata.clicks || 0,
-        ctr: result.metadata.ctr || 0,
+        ctr: (result.metadata.ctr || 0) * 100, // Convert from decimal to percentage (0.052 → 5.2)
         conversions: result.metadata.conversions || 0,
-        cvr: result.metadata.cvr !== undefined ? result.metadata.cvr : 0,
+        cvr: (result.metadata.cvr !== undefined ? result.metadata.cvr : 0) * 100, // Convert from decimal to percentage
         cpc: result.metadata.cpc || 0,
         cpa: result.metadata.cpa || 0,
         cost: result.metadata.cost || 0,
         revenue: result.metadata.revenue || 0,
         roas: result.metadata.roas || 0,
         adsAffected: 1, // Pinecone stores individual ad instances (not aggregated)
-        adIds: [], // Don't include adId - this is aggregated data
+        adIds: [] as number[], // Don't include adId - this is aggregated data
         campaign: '', // Not stored in Pinecone
         adGroup: '', // Not stored in Pinecone
         vectorScore: result.score || 0, // Store vector score directly (0.0 - 1.0)
       };
-    }).filter((c): c is (AggregatedAsset & { vectorScore: number }) => c !== null);
+    });
+
+    const candidates = candidatesWithNull.filter((c): c is NonNullable<typeof c> => c !== null);
 
     // Step 4: Re-rank by performance metric (not vector similarity)
     console.log(`🔍 [RAG] Step 4: Re-ranking ${candidates.length} candidates by ${metric}`);
@@ -208,7 +210,8 @@ export async function getRelevantCandidates(
     console.log(`✓ [RAG] RAG pipeline completed in ${totalLatency}ms`);
     console.log(`✓ [RAG] Returning ${topResults.length} ranked candidates`);
 
-    return topResults;
+    // Return as AggregatedAsset[] (removing extra scoring properties)
+    return topResults as AggregatedAsset[];
 
   } catch (error: any) {
     // No fallback - let errors surface to see what's failing

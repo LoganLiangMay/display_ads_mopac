@@ -135,15 +135,16 @@ export function loadAssets(): void {
 }
 
 /**
- * Returns all cached assets with formatted numeric fields
- * @returns Array of all assets with formatted values
+ * Returns all cached assets with raw numeric values
+ * Formatting should be done on the frontend at display time
+ * @returns Array of all assets with raw numeric values
  * @throws Error if data not loaded
  */
 export function getAssets(): Asset[] {
   if (!cachedAssets) {
     throw new Error('Assets data not loaded. Call loadAssets() first.');
   }
-  return cachedAssets.map(formatAsset);
+  return cachedAssets;
 }
 
 /**

@@ -262,6 +262,10 @@ router.post('/suggestions', async (req: Request, res: Response) => {
       // Get all assets to look up each asset's adId
       const allAssets = getAssets();
 
+      // Get aggregated assets for accurate metrics
+      const { aggregateAssets } = await import('../utils/aggregate-assets');
+      const aggregatedAssets = aggregateAssets(allAssets);
+
       // Check if RAG pipeline is enabled (required)
       const useRagPipeline = process.env.USE_RAG_PIPELINE === 'true';
 
@@ -335,30 +339,49 @@ router.post('/suggestions', async (req: Request, res: Response) => {
         // Pick the top unused candidate (already ranked by RAG)
         const bestCandidate = unusedCandidates[0];
 
-        console.log(`✅ [RAG] Selected: "${bestCandidate.assetText}" (Score: ${bestCandidate.finalScore?.toFixed(1) || 'N/A'})`);
+        console.log(`✅ [RAG] Selected: "${bestCandidate.assetText}" (Score: ${'vectorScore' in bestCandidate && typeof bestCandidate.vectorScore === 'number' ? bestCandidate.vectorScore.toFixed(1) : 'N/A'})`);
 
         usedSuggestions.add(bestCandidate.assetText);
 
         // Check if this is a true RAG result (has vectorScore)
-        const hasVectorScore = 'vectorScore' in bestCandidate && bestCandidate.vectorScore !== undefined;
-        const scoreValue = hasVectorScore ? Math.round(bestCandidate.vectorScore) : 100;
+        const hasVectorScore = 'vectorScore' in bestCandidate && typeof bestCandidate.vectorScore === 'number';
+        const scoreValue = hasVectorScore ? Math.round(bestCandidate.vectorScore as number) : 100;
 
-        results.push({
-          assetId: assetId,
-          suggestion: bestCandidate.assetText,
-          metrics: {
-            impressions: bestCandidate.impressions,
-            clicks: bestCandidate.clicks,
-            ctr: bestCandidate.ctr,
-            conversions: bestCandidate.conversions,
-            cvr: bestCandidate.cvr,
-            revenue: bestCandidate.revenue,
-            roas: bestCandidate.roas,
-          },
-          relevanceScore: scoreValue,
-          reasoning: 'Selected via RAG pipeline (Pinecone vector similarity)',
-          combinedScore: scoreValue
-        });
+        // Look up aggregated metrics for this suggestion text
+        const aggregatedSuggestion = aggregatedAssets.find(
+          agg => agg.assetText === bestCandidate.assetText
+        );
+
+        if (!aggregatedSuggestion) {
+          console.warn(`⚠️  [RAG] Could not find aggregated metrics for suggestion: "${bestCandidate.assetText}"`);
+          results.push({
+            assetId: assetId,
+            suggestion: bestCandidate.assetText,
+            metrics: null,
+            relevanceScore: scoreValue,
+            reasoning: 'Suggestion found but no aggregated metrics available',
+            combinedScore: scoreValue
+          });
+        } else {
+          // Use aggregated metrics (not Pinecone metadata)
+          results.push({
+            assetId: assetId,
+            suggestion: bestCandidate.assetText,
+            metrics: {
+              impressions: aggregatedSuggestion.impressions,
+              clicks: aggregatedSuggestion.clicks,
+              ctr: aggregatedSuggestion.ctr,
+              conversions: aggregatedSuggestion.conversions,
+              cvr: aggregatedSuggestion.cvr,
+              spend: aggregatedSuggestion.cost,
+              revenue: aggregatedSuggestion.revenue,
+              roas: aggregatedSuggestion.roas,
+            },
+            relevanceScore: scoreValue,
+            reasoning: 'Selected via RAG pipeline (Pinecone vector similarity)',
+            combinedScore: scoreValue
+          });
+        }
 
         pipelineUsed = 'rag';
         const assetLatency = Date.now() - assetStartTime;
