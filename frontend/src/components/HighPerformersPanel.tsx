@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useAppContext } from "@/contexts/AppContext";
 import { generateVariants } from "@/api/client";
 import { toast } from "sonner";
+import { ApplyChangesModal } from "@/components/approval/ApplyChangesModal";
 
 type SortDirection = "asc" | "desc";
 
@@ -30,6 +31,7 @@ export default function HighPerformersPanel({
     new Map()
   );
   const [isLoadingVariants, setIsLoadingVariants] = useState(false);
+  const [showApplyModal, setShowApplyModal] = useState(false);
 
   // Sort state - lifted from child component
   const [sortColumn, setSortColumn] = useState<keyof HeadlineData>("ctr");
@@ -84,6 +86,34 @@ export default function HighPerformersPanel({
     onCreateABTest();
   };
 
+  // Handle Apply action
+  const handleApplyClick = () => {
+    console.log("Apply clicked", {
+      selectedCount: selectedVariants.size,
+      selectedRows: Array.from(selectedVariants.entries()),
+    });
+    setShowApplyModal(true);
+  };
+
+  const handleApplyChanges = async (label: string) => {
+    console.log("Applying changes with label:", label, {
+      selectedCount: selectedVariants.size,
+      selectedVariants: Array.from(selectedVariants.entries()),
+    });
+
+    // TODO: Implement actual API call to apply changes with label
+    // For now, just show success toast
+    toast.success("Changes applied", {
+      description: `Applied ${selectedVariants.size} variant${selectedVariants.size !== 1 ? 's' : ''} with label "${label}"`,
+    });
+
+    // Clear selections after successful apply
+    setSelectedVariants(new Map());
+
+    // Navigate back to home page
+    onBack();
+  };
+
   // Edge case handling - redirect if no assets selected
   useEffect(() => {
     if (selectedHeadlines.length === 0) {
@@ -108,13 +138,6 @@ export default function HighPerformersPanel({
         actions.setGeneratedVariants(variants);
       } catch (error) {
         console.error("❌ Failed to generate initial variants:", error);
-        const errorMessage =
-          error instanceof Error
-            ? error.message
-            : "Failed to generate variants";
-        toast.error("Error", {
-          description: errorMessage,
-        });
       } finally {
         setIsLoadingVariants(false);
       }
@@ -205,14 +228,14 @@ export default function HighPerformersPanel({
               <button
                 disabled={selectedVariants.size === 0}
                 onClick={handleCreateABTests}
-                className="font-display bg-brand hover:bg-brand-600 text-white cursor-not-allowed disabled:cursor-not-allowed text-base px-8 py-3 rounded-md transition-colors"
+                className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed text-white text-base px-8 py-3 rounded-md transition-colors"
               >
                 A/B Test
               </button>
               <button
                 disabled={selectedVariants.size === 0}
-                onClick={() => console.log("Apply clicked")}
-                className="font-display bg-brand hover:bg-brand-600 text-white disabled:cursor-not-allowed text-base px-8 py-3 rounded-md transition-colors"
+                onClick={handleApplyClick}
+                className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed text-white text-base px-8 py-3 rounded-md transition-colors"
               >
                 Apply
               </button>
@@ -222,7 +245,7 @@ export default function HighPerformersPanel({
           {/* Split Panel Container with gap and distinct borders */}
           <div className="flex-1 flex gap-2 min-h-0">
             {/* Left Panel - Old Headlines */}
-            <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm" style={{ borderTop: "3px solid #94a3b8" }}>
+            <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm" style={{ borderTop: "3px solid #63b2e0" }}>
               {/* Header */}
               <div className="shrink-0 bg-white border-b border-gray-200 px-4 py-4">
                 <h2 className="text-lg font-display font-semibold text-neutral-dark text-left">
@@ -255,7 +278,7 @@ export default function HighPerformersPanel({
             </div>
 
             {/* Right Panel - New Headlines */}
-            <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm" style={{ borderTop: "3px solid #64748b" }}>
+            <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm" style={{ borderTop: "3px solid #63b2e0" }}>
               {/* Header */}
               <div className="shrink-0 bg-white border-b border-gray-200 px-4 py-4">
                 <h2 className="text-lg font-display font-semibold text-neutral-dark text-left">
@@ -311,6 +334,15 @@ export default function HighPerformersPanel({
             </div>
           </div>
         </div>
+
+        {/* Apply Changes Modal */}
+        <ApplyChangesModal
+          isOpen={showApplyModal}
+          onClose={() => setShowApplyModal(false)}
+          onApply={handleApplyChanges}
+          selectedCount={selectedVariants.size}
+          itemType="variants"
+        />
       </div>
     </div>
   );

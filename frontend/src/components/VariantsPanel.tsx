@@ -60,6 +60,23 @@ export default function VariantsPanel({
     onSelectVariant(newSelected);
   };
 
+  // Select all variants for a specific column (0 = Variant 1, 1 = Variant 2, 2 = Variant 3)
+  const handleSelectAllVariants = (variantIndex: number) => {
+    const newSelected = new Map(selectedVariants);
+    const headlinesToSelect = allHeadlines || headlines;
+
+    headlinesToSelect.forEach(headline => {
+      const assetVariants = variantsByAsset[headline.id] || [];
+      const variant = assetVariants[variantIndex];
+
+      if (variant) {
+        newSelected.set(headline.id, variant.id);
+      }
+    });
+
+    onSelectVariant(newSelected);
+  };
+
 
   return (
     <div className="pb-6">
@@ -71,7 +88,15 @@ export default function VariantsPanel({
               className="whitespace-nowrap px-4 py-3 text-sm font-semibold text-neutral-dark text-left bg-white border-r border-gray-300"
               style={{ width: '33.33%' }}
             >
-              Variant 1
+              <div className="flex items-center justify-between">
+                <span>Variant 1</span>
+                <button
+                  onClick={() => handleSelectAllVariants(0)}
+                  className="text-xs text-brand hover:text-brand-600 font-normal transition-colors"
+                >
+                  Select all
+                </button>
+              </div>
             </TableHead>
 
             {/* Variant 2 */}
@@ -79,7 +104,15 @@ export default function VariantsPanel({
               className="whitespace-nowrap px-4 py-3 text-sm font-semibold text-neutral-dark text-left bg-white border-r border-gray-300"
               style={{ width: '33.33%' }}
             >
-              Variant 2
+              <div className="flex items-center justify-between">
+                <span>Variant 2</span>
+                <button
+                  onClick={() => handleSelectAllVariants(1)}
+                  className="text-xs text-brand hover:text-brand-600 font-normal transition-colors"
+                >
+                  Select all
+                </button>
+              </div>
             </TableHead>
 
             {/* Variant 3 */}
@@ -87,7 +120,15 @@ export default function VariantsPanel({
               className="whitespace-nowrap px-4 py-3 text-sm font-semibold text-neutral-dark text-left bg-white border-r border-gray-300"
               style={{ width: '33.33%' }}
             >
-              Variant 3
+              <div className="flex items-center justify-between">
+                <span>Variant 3</span>
+                <button
+                  onClick={() => handleSelectAllVariants(2)}
+                  className="text-xs text-brand hover:text-brand-600 font-normal transition-colors"
+                >
+                  Select all
+                </button>
+              </div>
             </TableHead>
           </TableRow>
         </TableHeader>

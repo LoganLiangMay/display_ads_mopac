@@ -7,6 +7,8 @@ import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAppContext } from "@/contexts/AppContext";
 import { AdVariationModal } from "@/components/approval/AdVariationModal";
+import { ApplyChangesModal } from "@/components/approval/ApplyChangesModal";
+import { toast } from "sonner";
 
 interface ReplacementPanelProps {
   selectedHeadlines: HeadlineData[]; // Individual asset data for left panel
@@ -36,6 +38,7 @@ export default function ReplacementPanel({
   // Track selection state from SelectedHeadlinesPanel
   const [selectedRows, setSelectedRows] = useState<Set<number>>(new Set());
   const [showAdVariationModal, setShowAdVariationModal] = useState(false);
+  const [showApplyModal, setShowApplyModal] = useState(false);
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -64,7 +67,26 @@ export default function ReplacementPanel({
       selectedCount: selectedRows.size,
       selectedIds: Array.from(selectedRows),
     });
-    // Future: Open ApprovalModal with "apply" action
+    setShowApplyModal(true);
+  };
+
+  const handleApplyChanges = async (label: string) => {
+    console.log("Applying changes with label:", label, {
+      selectedCount: selectedRows.size,
+      selectedIds: Array.from(selectedRows),
+    });
+
+    // TODO: Implement actual API call to apply changes with label
+    // For now, just show success toast
+    toast.success("Changes applied", {
+      description: `Applied ${selectedRows.size} replacements with label "${label}"`,
+    });
+
+    // Clear selections after successful apply
+    setSelectedRows(new Set());
+
+    // Navigate back to home page
+    onBack();
   };
 
   const handleStartABTest = () => {
@@ -176,7 +198,7 @@ export default function ReplacementPanel({
             {/* Left Panel - Current Headlines */}
             <div
               className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm"
-              style={{ borderTop: "3px solid #94a3b8" }}
+              style={{ borderTop: "3px solid #63b2e0" }}
             >
               {/* Header */}
               <div className="shrink-0 bg-white border-b border-gray-200 px-4 py-4">
@@ -217,7 +239,7 @@ export default function ReplacementPanel({
             {/* Right Panel - Suggested Replacements */}
             <div
               className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm"
-              style={{ borderTop: "3px solid #64748b" }}
+              style={{ borderTop: "3px solid #63b2e0" }}
             >
               {/* Header */}
               <div className="shrink-0 bg-white border-b border-gray-200 px-4 py-4">
@@ -290,6 +312,15 @@ export default function ReplacementPanel({
           onSuccess={() => {
             console.log("Ad variation created successfully");
           }}
+        />
+
+        {/* Apply Changes Modal */}
+        <ApplyChangesModal
+          isOpen={showApplyModal}
+          onClose={() => setShowApplyModal(false)}
+          onApply={handleApplyChanges}
+          selectedCount={selectedRows.size}
+          itemType="headlines"
         />
       </div>
     </div>

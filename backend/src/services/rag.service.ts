@@ -37,7 +37,8 @@ dotenv.config({ path: path.join(__dirname, '../../..', '.env') });
  */
 const PINECONE_TOP_K = 50; // Retrieve top 50 candidates from Pinecone
 const BASELINE_CLICKS = 100; // Minimum clicks required for statistical validity
-const MIN_VECTOR_SIMILARITY = 0.70; // Minimum 70% cosine similarity to be considered relevant
+const MIN_VECTOR_SIMILARITY = 0.50; // Minimum 50% cosine similarity to be considered relevant
+const PREFERRED_VECTOR_SIMILARITY = 0.70; // Preferred 70% similarity (log warning if below)
 
 /**
  * Build Pinecone metadata filter with baseline quality threshold
@@ -182,8 +183,16 @@ export async function getRelevantCandidates(
     console.log(`✓ [RAG] Filtered to ${relevantCandidates.length} candidates above ${MIN_VECTOR_SIMILARITY * 100}% similarity (excluding original asset)`);
 
     if (relevantCandidates.length === 0) {
-      console.error(`❌ [RAG] No candidates met ${MIN_VECTOR_SIMILARITY * 100}% similarity threshold - SEMANTIC MATCHING FAILED`);
-      throw new Error(`No semantically relevant candidates found (minimum ${MIN_VECTOR_SIMILARITY * 100}% similarity required)`);
+      console.warn(`⚠️  [RAG] No candidates met ${MIN_VECTOR_SIMILARITY * 100}% similarity threshold - returning empty results`);
+      const totalLatency = Date.now() - startTime;
+      console.log(`✓ [RAG] RAG pipeline completed in ${totalLatency}ms (no results)`);
+      return [];
+    }
+
+    // Check if results are below preferred threshold
+    const belowPreferred = relevantCandidates.filter(c => (c.vectorScore / 100) < PREFERRED_VECTOR_SIMILARITY);
+    if (belowPreferred.length === relevantCandidates.length) {
+      console.warn(`⚠️  [RAG] All candidates are below preferred ${PREFERRED_VECTOR_SIMILARITY * 100}% similarity threshold (range: ${MIN_VECTOR_SIMILARITY * 100}%-${PREFERRED_VECTOR_SIMILARITY * 100}%)`);
     }
 
     // Step 6: Sort by performance metric descending and return top limit

@@ -7,7 +7,6 @@ import { DateRangePicker, LoadingSpinner } from "@/components/shared";
 import { OptimizationMetricModal } from "@/components/approval/OptimizationMetricModal";
 import { DeleteConfirmationModal } from "@/components/approval/DeleteConfirmationModal";
 import { deleteAssets } from "@/api/client";
-import { toast } from "sonner";
 import type { OptimizationMetric, Asset } from "@/types";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -130,29 +129,9 @@ export function BalanceSheetView() {
 
       // Navigate to replacement panel
       actions.nextStep();
-
-      toast.success("Suggestions generated", {
-        description: `Generated ${
-          Object.keys(suggestionsMap).length
-        } replacement suggestions`,
-      });
     } catch (error) {
       clearTimeout(timeoutId);
       console.error("Error fetching suggestions:", error);
-
-      let errorMessage = "Failed to fetch suggestions";
-      if (error instanceof Error) {
-        if (error.name === "AbortError") {
-          errorMessage =
-            "Request timed out. Processing may take longer for many assets. Please try with fewer selections or try again.";
-        } else {
-          errorMessage = error.message;
-        }
-      }
-
-      toast.error("Error", {
-        description: errorMessage,
-      });
     } finally {
       setIsLoadingSuggestions(false);
     }
@@ -166,12 +145,7 @@ export function BalanceSheetView() {
   // Confirm deletion - call API and handle response
   const handleDeleteConfirm = async () => {
     try {
-      const result = await deleteAssets(selectedAssetIds);
-
-      // Show success toast
-      toast.success("Assets deleted", {
-        description: result.message,
-      });
+      await deleteAssets(selectedAssetIds);
 
       // Close modal
       setDeleteModalOpen(false);
@@ -181,13 +155,7 @@ export function BalanceSheetView() {
 
       // TODO: Refresh assets data (for now, just clear selection since it's mock)
     } catch (error) {
-      // Show error toast
-      const errorMessage =
-        error instanceof Error ? error.message : "Failed to delete assets";
-      toast.error("Error", {
-        description: errorMessage,
-      });
-
+      console.error("Failed to delete assets:", error);
       // Keep modal open on error
     }
   };
