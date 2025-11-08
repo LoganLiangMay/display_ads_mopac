@@ -1,6 +1,7 @@
 import { Pinecone } from '@pinecone-database/pinecone';
 import dotenv from 'dotenv';
 import path from 'path';
+import { AssetMetadata } from '../../../types/models';
 
 // Load environment variables from project root
 dotenv.config({ path: path.join(__dirname, '../../..', '.env') });
@@ -71,29 +72,8 @@ function initializePinecone(): Pinecone {
 export const pinecone = initializePinecone();
 export const indexName: string = process.env.PINECONE_INDEX_NAME || '';
 
-/**
- * Metadata schema for Pinecone vectors
- * Matches the Asset model for compatibility (IV2)
- */
-export interface AssetMetadata {
-  assetId: string;
-  assetTextId: string;
-  text: string;
-  adId: string;
-  impressions: number;
-  clicks: number;
-  CTR: number;
-  conversions: number;
-  CVR: number;
-  CPC: number;
-  CPA: number;
-  revenue: number;
-  ROAS: number;
-  spend: number;
-  assetType: 'headline' | 'description' | 'image';
-  createdAt: number;
-  [key: string]: string | number; // Index signature for Pinecone RecordMetadata
-}
+// Re-export AssetMetadata for convenience
+export { AssetMetadata };
 
 /**
  * Health check response interface
@@ -167,20 +147,20 @@ export async function checkPineconeConnection(): Promise<PineconeHealthCheckResu
 
 /**
  * Upsert a single asset to Pinecone
- * @param assetId - The unique asset ID (used as Pinecone vector ID)
+ * @param id - The unique asset ID (used as Pinecone vector ID)
  * @param embedding - The 1536-dimension embedding vector
  * @param metadata - Asset metadata (performance metrics, text, etc.)
  * @returns Promise with success status
  * @throws Error if validation fails or Pinecone API error occurs
  */
 export async function upsertAsset(
-  assetId: string,
+  id: string,
   embedding: number[],
   metadata: AssetMetadata
 ): Promise<{ success: boolean }> {
-  // Validate assetId
-  if (!assetId || assetId.trim().length === 0) {
-    throw new Error('assetId is required and cannot be empty');
+  // Validate id
+  if (!id || id.trim().length === 0) {
+    throw new Error('id is required and cannot be empty');
   }
 
   // Validate embedding
@@ -204,13 +184,13 @@ export async function upsertAsset(
 
     await index.upsert([
       {
-        id: assetId,
+        id: id,
         values: embedding,
         metadata: metadata,
       },
     ]);
 
-    console.log(`Upserted asset: ${assetId}`);
+    console.log(`Upserted asset: ${id}`);
     return { success: true };
   } catch (error: any) {
     console.error('Pinecone upsert error:', error);
@@ -229,7 +209,7 @@ export async function upsertAsset(
  */
 export async function batchUpsertAssets(
   assets: Array<{
-    assetId: string;
+    id: string;
     embedding: number[];
     metadata: AssetMetadata;
   }>
@@ -256,7 +236,7 @@ export async function batchUpsertAssets(
 
       // Transform to Pinecone vector format
       const vectors = chunk.map((asset) => ({
-        id: asset.assetId,
+        id: asset.id,
         values: asset.embedding,
         metadata: asset.metadata,
       }));
@@ -352,24 +332,24 @@ export async function queryRelevantAssets(
 
 /**
  * Delete an asset from Pinecone by its ID
- * @param assetId - The asset ID to delete
+ * @param id - The asset ID to delete
  * @returns Promise with success status
  * @throws Error if validation fails or Pinecone API error occurs
  */
 export async function deleteAsset(
-  assetId: string
+  id: string
 ): Promise<{ success: boolean }> {
-  // Validate assetId
-  if (!assetId || assetId.trim().length === 0) {
-    throw new Error('assetId is required and cannot be empty');
+  // Validate id
+  if (!id || id.trim().length === 0) {
+    throw new Error('id is required and cannot be empty');
   }
 
   try {
     const index = pinecone.index(indexName);
 
-    await index.deleteOne(assetId);
+    await index.deleteOne(id);
 
-    console.log(`Deleted asset: ${assetId}`);
+    console.log(`Deleted asset: ${id}`);
     return { success: true };
   } catch (error: any) {
     console.error('Pinecone delete error:', error);

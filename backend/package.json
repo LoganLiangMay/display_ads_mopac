@@ -8,6 +8,7 @@
     "test-pinecone": "tsx src/scripts/test-pinecone.ts",
     "test-embedding": "tsx src/scripts/test-embedding.ts",
     "test-pinecone-service": "tsx src/scripts/test-pinecone-service.ts",
+    "test-rag-service": "tsx src/scripts/test-rag-service.ts",
     "start": "tsx src/server.ts",
     "test-variants": "tsx src/cli/test-variants.ts",
     "test-random-variants": "bash scripts/test-random-variants.sh",

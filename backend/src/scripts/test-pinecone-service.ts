@@ -25,27 +25,27 @@ import { generateEmbedding } from '../services/embedding.service';
  * Generate sample asset metadata for testing
  */
 function createSampleMetadata(
-  assetId: string,
-  text: string,
-  CTR: number = 0.05,
+  id: string,
+  assetText: string,
+  ctr: number = 0.05,
   impressions: number = 1000
 ): AssetMetadata {
   return {
-    assetId,
-    assetTextId: `${assetId}-text`,
-    text,
-    adId: `ad-${assetId}`,
+    id,
+    assetTextId: `${id}-text`,
+    assetText,
+    adId: `ad-${id}`,
     impressions,
-    clicks: Math.floor(impressions * CTR),
-    CTR,
-    conversions: Math.floor(impressions * CTR * 0.1),
-    CVR: 0.1,
-    CPC: 0.5,
-    CPA: 5.0,
-    revenue: impressions * CTR * 0.1 * 10,
-    ROAS: 2.0,
-    spend: impressions * CTR * 0.5,
-    assetType: 'headline',
+    clicks: Math.floor(impressions * ctr),
+    ctr,
+    conversions: Math.floor(impressions * ctr * 0.1),
+    cvr: 0.1,
+    cpc: 0.5,
+    cpa: 5.0,
+    revenue: impressions * ctr * 0.1 * 10,
+    roas: 2.0,
+    cost: impressions * ctr * 0.5,
+    assetType: 'Headline',
     createdAt: Date.now(),
   };
 }
@@ -77,21 +77,21 @@ async function main(): Promise<void> {
     console.log('📦 Test 2: Batch Asset Upsert');
     const batchAssets = [
       {
-        assetId: `batch-asset-1-${Date.now()}`,
-        text: 'Limited Time Offer - 50% Off',
-        CTR: 0.08,
+        id: `batch-asset-1-${Date.now()}`,
+        assetText: 'Limited Time Offer - 50% Off',
+        ctr: 0.08,
         impressions: 3000,
       },
       {
-        assetId: `batch-asset-2-${Date.now()}`,
-        text: 'New Arrivals - Shop Now',
-        CTR: 0.06,
+        id: `batch-asset-2-${Date.now()}`,
+        assetText: 'New Arrivals - Shop Now',
+        ctr: 0.06,
         impressions: 2500,
       },
       {
-        assetId: `batch-asset-3-${Date.now()}`,
-        text: 'Best Sellers Back in Stock',
-        CTR: 0.09,
+        id: `batch-asset-3-${Date.now()}`,
+        assetText: 'Best Sellers Back in Stock',
+        ctr: 0.09,
         impressions: 4000,
       },
     ];
@@ -99,15 +99,15 @@ async function main(): Promise<void> {
     console.log(`  Generating embeddings for ${batchAssets.length} assets...`);
     const batchData = [];
     for (const asset of batchAssets) {
-      const embRes = await generateEmbedding(asset.text);
+      const embRes = await generateEmbedding(asset.assetText);
       const meta = createSampleMetadata(
-        asset.assetId,
-        asset.text,
-        asset.CTR,
+        asset.id,
+        asset.assetText,
+        asset.ctr,
         asset.impressions
       );
       batchData.push({
-        assetId: asset.assetId,
+        id: asset.id,
         embedding: embRes.embedding,
         metadata: meta,
       });
@@ -134,13 +134,13 @@ async function main(): Promise<void> {
     // Test 3: Query with Metadata Filters
     console.log('🔍 Test 3: Query with Metadata Filters');
 
-    // Test 3a: Query with CTR filter
-    console.log('  Query 3a: Assets with CTR >= 0.05');
+    // Test 3a: Query with ctr filter
+    console.log('  Query 3a: Assets with ctr >= 0.05');
     const queryEmbRes = await generateEmbedding('discount sale offer');
     const startTime1 = Date.now();
     const results1 = await queryRelevantAssets(
       queryEmbRes.embedding,
-      { CTR: { $gte: 0.05 } },
+      { ctr: { $gte: 0.05 } },
       10
     );
     const latency1 = Date.now() - startTime1;
@@ -148,7 +148,7 @@ async function main(): Promise<void> {
     console.log(`  ✓ Query completed in ${latency1}ms`);
     console.log(`  ✓ Found ${results1.length} results`);
     if (results1.length > 0) {
-      console.log(`  Top result: "${results1[0].metadata.text}" (score: ${results1[0].score.toFixed(4)})`);
+      console.log(`  Top result: "${results1[0].metadata.assetText}" (score: ${results1[0].score.toFixed(4)})`);
     }
 
     if (latency1 > 100) {
@@ -171,12 +171,12 @@ async function main(): Promise<void> {
     console.log(`  ✓ Found ${results2.length} results`);
 
     // Test 3c: Query with multiple filters
-    console.log('\n  Query 3c: Assets with CTR >= 0.05 AND impressions >= 2000');
+    console.log('\n  Query 3c: Assets with ctr >= 0.05 AND impressions >= 2000');
     const startTime3 = Date.now();
     const results3 = await queryRelevantAssets(
       queryEmbRes.embedding,
       {
-        $and: [{ CTR: { $gte: 0.05 } }, { impressions: { $gte: 2000 } }],
+        $and: [{ ctr: { $gte: 0.05 } }, { impressions: { $gte: 2000 } }],
       },
       10
     );
@@ -240,9 +240,9 @@ async function main(): Promise<void> {
       }
     }
 
-    // Test empty assetId
+    // Test empty id
     try {
-      console.log('  Testing empty assetId...');
+      console.log('  Testing empty id...');
       await upsertAsset(
         '',
         embeddingResult.embedding,
@@ -250,8 +250,8 @@ async function main(): Promise<void> {
       );
       console.log('  ❌ Should have thrown validation error');
     } catch (error: any) {
-      if (error.message.includes('assetId')) {
-        console.log('  ✅ Correctly rejected empty assetId');
+      if (error.message.includes('id')) {
+        console.log('  ✅ Correctly rejected empty id');
       } else {
         console.log(`  ⚠️  Unexpected error: ${error.message}`);
       }

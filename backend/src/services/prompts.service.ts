@@ -252,10 +252,10 @@ You are analyzing ad copy relevance for Google Ads optimization.
 
 TARGET AD CONTEXT (Ad ID: ${targetAdId}):
 Existing headlines in this ad:
-${adAssetTexts.map((text, i) => `${i + 1}. "${text}"`).join('\n')}
+${adAssetTexts.map((text, i) => `${i + 1}. ${JSON.stringify(text)}`).join('\n')}
 
 CANDIDATE SUGGESTIONS:
-${candidates.map((text, i) => `${i + 1}. "${text}"`).join('\n')}
+${candidates.map((text, i) => `${i + 1}. ${JSON.stringify(text)}`).join('\n')}
 
 TASK: Score each candidate suggestion (0-100) for semantic relevance to the target ad context.
 
