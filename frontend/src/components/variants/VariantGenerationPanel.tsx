@@ -476,12 +476,18 @@ export function VariantGenerationPanel() {
       <AdVariationModal
         isOpen={showAdVariationModal}
         onClose={() => setShowAdVariationModal(false)}
-        onSuccess={() => {
+        onSuccess={async () => {
           console.log("Ad variation created successfully");
-          // Close modal
-          setShowAdVariationModal(false);
+
+          // Simulate API delay to show loading screen
+          await new Promise(resolve => setTimeout(resolve, 2000));
+
           // Navigate back to home page
           actions.prevStep();
+
+          // Close modal (after navigation so loading state stays visible)
+          setShowAdVariationModal(false);
+
           // Show success toast on home page after a brief delay
           setTimeout(() => {
             toast.success("A/B test created", {

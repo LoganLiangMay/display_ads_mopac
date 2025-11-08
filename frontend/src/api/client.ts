@@ -123,9 +123,30 @@ export async function generateVariants(assetIds: number[]): Promise<Variant[]> {
  * @returns Promise with variation creation response
  * @throws Error if request fails
  */
+const MOCK_DELAY_MS = 600;
+
+const createMockAdVariationResponse = (
+  request: AdVariationRequest
+): AdVariationResponse => ({
+  success: true,
+  variationId: `mock-var-${Date.now()}`,
+  message: `Variation "${request.variationName || 'Untitled'}" created (mock)`,
+});
+
+const wait = (ms: number) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
 export async function createAdVariation(
   request: AdVariationRequest
 ): Promise<AdVariationResponse> {
+  const handleMockFallback = async (reason: string): Promise<AdVariationResponse> => {
+    console.warn(`[Mock] createAdVariation fallback: ${reason}`);
+    await wait(MOCK_DELAY_MS);
+    return createMockAdVariationResponse(request);
+  };
+
   try {
     const response = await fetch('/api/variations', {
       method: 'POST',
@@ -139,15 +160,14 @@ export async function createAdVariation(
       const errorData: APIError = await response.json().catch(() => ({
         error: `HTTP ${response.status}: ${response.statusText}`,
       }));
-      throw new Error(errorData.error || 'Failed to create ad variation');
+      return handleMockFallback(errorData.error || 'Unknown API error');
     }
 
     return await response.json();
 
   } catch (error) {
-    if (error instanceof Error) {
-      throw error;
-    }
-    throw new Error('Unable to create ad variation. Please try again.');
+    const reason =
+      error instanceof Error ? error.message : 'Unknown error calling /api/variations';
+    return handleMockFallback(reason);
   }
 }

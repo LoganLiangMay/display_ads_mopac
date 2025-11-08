@@ -179,10 +179,8 @@ export function BalanceSheetView() {
     // Clear selections
     setSelectedAssetIds([]);
 
-    // Reset loading state
+    // Reset loading state and close modal
     setIsRemovingHeadlines(false);
-
-    // Close modal
     setRemoveModalOpen(false);
 
     // Show success toast after a brief delay

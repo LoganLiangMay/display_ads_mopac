@@ -103,7 +103,7 @@ export default function VariantsPanel({
 
   return (
     <div className="pb-6">
-      <Table className="w-full border-collapse">
+      <Table className="w-full border-collapse" style={{ minWidth: '1000px' }}>
         <TableHeader>
           <TableRow className="sticky top-0 bg-white z-30 after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-gray-200 after:z-10">
             {/* Variant 1 */}
@@ -184,12 +184,13 @@ export default function VariantsPanel({
                 >
                   {/* Variant 1 */}
                   <TableCell
-                    className={`text-sm text-neutral-dark ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 border-r border-gray-300 align-middle`}
-                    style={{ width: '33.33%', verticalAlign: 'middle' }}
+                    className={`text-sm text-neutral-dark ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 border-r border-gray-300 ${variant1 ? 'cursor-pointer' : ''}`}
+                    style={{ width: '33.33%', height: '72px' }}
+                    onClick={variant1 ? () => handleSelectVariant(variant1.id, headline.id) : undefined}
                   >
                     {variant1 ? (
-                      <div className="flex items-start gap-3 cursor-pointer px-4 py-3" onClick={() => handleSelectVariant(variant1.id, headline.id)}>
-                        <div className="pt-0.5" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center gap-3 px-4 py-3 h-full">
+                        <div onClick={(e) => e.stopPropagation()}>
                           <Radio
                             name={`variant-row-${headline.id}`}
                             value={`${variant1.id}`}
@@ -198,15 +199,15 @@ export default function VariantsPanel({
                             aria-label={`Select variant ${variant1.id}`}
                           />
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm text-brand font-medium leading-relaxed break-words">
+                        <div className="flex-1">
+                          <p className="text-sm text-brand font-medium whitespace-nowrap">
                             {variant1.variantText}
                           </p>
                         </div>
                       </div>
                     ) : (
                       !hasAnyVariant && (
-                        <div className="text-center py-4 px-4 text-gray-400 text-sm italic">
+                        <div className="text-center py-4 px-4 text-gray-400 text-sm italic h-full flex items-center justify-center">
                           Generating variants...
                         </div>
                       )
@@ -215,12 +216,13 @@ export default function VariantsPanel({
 
                   {/* Variant 2 */}
                   <TableCell
-                    className={`text-sm text-neutral-dark ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 border-r border-gray-300 align-middle`}
-                    style={{ width: '33.33%', verticalAlign: 'middle' }}
+                    className={`text-sm text-neutral-dark ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 border-r border-gray-300 ${variant2 ? 'cursor-pointer' : ''}`}
+                    style={{ width: '33.33%', height: '72px' }}
+                    onClick={variant2 ? () => handleSelectVariant(variant2.id, headline.id) : undefined}
                   >
                     {variant2 && (
-                      <div className="flex items-start gap-3 cursor-pointer px-4 py-3" onClick={() => handleSelectVariant(variant2.id, headline.id)}>
-                        <div className="pt-0.5" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center gap-3 px-4 py-3 h-full">
+                        <div onClick={(e) => e.stopPropagation()}>
                           <Radio
                             name={`variant-row-${headline.id}`}
                             value={`${variant2.id}`}
@@ -229,8 +231,8 @@ export default function VariantsPanel({
                             aria-label={`Select variant ${variant2.id}`}
                           />
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm text-brand font-medium leading-relaxed break-words">
+                        <div className="flex-1">
+                          <p className="text-sm text-brand font-medium whitespace-nowrap">
                             {variant2.variantText}
                           </p>
                         </div>
@@ -240,12 +242,13 @@ export default function VariantsPanel({
 
                   {/* Variant 3 */}
                   <TableCell
-                    className={`text-sm text-neutral-dark ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 border-r border-gray-300 align-middle`}
-                    style={{ width: '33.33%', verticalAlign: 'middle' }}
+                    className={`text-sm text-neutral-dark ${index % 2 === 0 ? 'bg-brand-50' : 'bg-white'} group-hover:bg-brand-100 border-r border-gray-300 ${variant3 ? 'cursor-pointer' : ''}`}
+                    style={{ width: '33.33%', height: '72px' }}
+                    onClick={variant3 ? () => handleSelectVariant(variant3.id, headline.id) : undefined}
                   >
                     {variant3 && (
-                      <div className="flex items-start gap-3 cursor-pointer px-4 py-3" onClick={() => handleSelectVariant(variant3.id, headline.id)}>
-                        <div className="pt-0.5" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center gap-3 px-4 py-3 h-full">
+                        <div onClick={(e) => e.stopPropagation()}>
                           <Radio
                             name={`variant-row-${headline.id}`}
                             value={`${variant3.id}`}
@@ -254,8 +257,8 @@ export default function VariantsPanel({
                             aria-label={`Select variant ${variant3.id}`}
                           />
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm text-brand font-medium leading-relaxed break-words">
+                        <div className="flex-1">
+                          <p className="text-sm text-brand font-medium whitespace-nowrap">
                             {variant3.variantText}
                           </p>
                         </div>
