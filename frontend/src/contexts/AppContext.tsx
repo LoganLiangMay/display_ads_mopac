@@ -208,7 +208,7 @@ function appReducer(state: AppState, action: Action): AppState {
         currentStep: Math.max(state.currentStep - 1, 0) as -1 | 0 | 1 | 2 | 3,
       };
 
-    case "LOAD_MOCK_DATA":
+    case "LOAD_MOCK_DATA": {
       const assets = action.payload.assets;
       const aggregated = aggregateAssets(assets);
       console.log(`📊 Aggregated ${Object.keys(aggregated).length} unique headlines from ${assets.length} individual assets`);
@@ -218,6 +218,7 @@ function appReducer(state: AppState, action: Action): AppState {
         aggregatedAssets: aggregated,
         currentStep: 1,
       };
+    }
 
     // Filter actions (Story 3.6.3)
     case "ADD_FILTER":

@@ -41,6 +41,7 @@ interface BalanceSheetTableProps {
 
 export function BalanceSheetTable({
   assets,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   allFilteredAssets: _allFilteredAssets,
   onSort,
   currentSortColumn = "impressions",
