@@ -4,18 +4,32 @@ React client for the Marin platform with AWS Cognito authentication.
 
 ## Architecture Overview
 
-The Marin platform provides two ways to interact with services:
+The Marin client features a modern three-panel layout with Zustand state management:
 
-### 1. Direct Hit (Manual)
-- User explicitly selects one of the 5 available services
-- Direct communication: Client → API Gateway → Main API → Service
-- Faster and simpler for known use cases
+### Three-Panel Layout
 
-### 2. Agent Path (AI-Powered)
-- User describes their need in natural language
-- AI agent routes to appropriate service(s)
-- Flow: Client → API Gateway → Main API → SQS → Orchestrator → Agent (Bedrock Claude) → Dispatcher → Service(s)
-- Can handle complex requests requiring multiple services
+1. **Left Panel - Management**
+   - Browse and select service modules
+   - Quick navigation
+   - Settings access
+
+2. **Center Panel - Main Work Area**
+   - Tabbed interface (Modules, Analytics, History, Settings)
+   - Grid or detail view of modules
+   - Primary workspace
+
+3. **Right Panel - AI Agent**
+   - Natural language chat interface
+   - Agent suggestions flow to modules
+   - Always accessible
+
+### Unified Workflow
+
+The platform provides a **unified approach** where agent and manual workflows work together:
+- AI agent can suggest modules with pre-filled data
+- Users always have full control to modify any field
+- No artificial separation between "agent mode" and "manual mode"
+- Both workflows use the same module components
 
 ### Available Services
 1. **Ad Fraud** - Fraud detection and prevention
@@ -108,11 +122,28 @@ Headers: Authorization: Bearer {jwt-token}
 
 ```
 src/
+├── stores/                 # Zustand state management
+│   ├── appStore.js         # Global UI state
+│   ├── agentStore.js       # Agent chat state
+│   └── moduleStore.js      # Module execution state
 ├── components/
-│   ├── Dashboard.jsx       # Main dashboard with mode selector
-│   ├── DirectHit.jsx       # Direct service selection UI
-│   ├── AgentPath.jsx       # AI agent request UI
-│   └── *.css               # Component styles
+│   ├── layout/             # Layout components
+│   │   ├── LeftPanel.jsx   # Management panel
+│   │   ├── CenterPanel.jsx # Main work area with tabs
+│   │   └── RightPanel.jsx  # Agent chat panel
+│   ├── primitives/         # Design system primitives
+│   │   ├── Button, Input, TextArea, Card, etc.
+│   │   └── Stack, Grid, Container (layouts)
+│   ├── modules/            # Service modules
+│   │   ├── shared/         # Shared module components
+│   │   ├── ServiceModule.jsx
+│   │   └── [5 service modules]
+│   └── Dashboard.jsx       # Main layout orchestrator
+├── utils/
+│   ├── api.js              # API utilities
+│   └── moduleRegistry.js   # Module registry
+├── design/
+│   └── tokens.js           # Design tokens
 ├── aws-config.js           # AWS Amplify configuration
 ├── App.jsx                 # Main app with authentication
 └── main.jsx                # App entry point
@@ -131,14 +162,33 @@ Built files will be in the `dist/` directory.
 - **React 19** - UI framework
 - **Vite** - Build tool with HMR
 - **SWC** - Fast JavaScript/JSX compilation
+- **Zustand** - Lightweight state management
 - **AWS Amplify** - Cognito authentication
 - **@aws-amplify/ui-react** - Pre-built auth UI components
+- **Custom Design System** - Reusable primitives with design tokens
+
+## Key Features
+
+- **Three-Panel Layout**: Left (management), Center (work area), Right (agent chat)
+- **Zustand State Management**: Clean, performant state handling
+- **Design System**: Reusable primitives with consistent styling
+- **Unified Workflows**: Agent and manual modes work together seamlessly
+- **Responsive Design**: Adapts to different screen sizes
+- **Collapsible Panels**: Maximize workspace when needed
+- **Tabbed Interface**: Multiple aspects in center panel
+
+## Documentation
+
+- **[ARCHITECTURE.md](./ARCHITECTURE.md)** - Detailed architecture documentation
+- **[DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md)** - Design system guide
+- **[ZUSTAND_GUIDE.md](./ZUSTAND_GUIDE.md)** - State management patterns
 
 ## Next Steps
 
 - [ ] Backend team deploys API Gateway and Main API
 - [ ] Update `VITE_API_ENDPOINT` to point to deployed backend
 - [ ] Test authentication flow end-to-end
-- [ ] Implement error handling and retry logic
-- [ ] Add loading states and better UX
+- [ ] Implement Analytics tab with real metrics
+- [ ] Implement History tab with execution logs
+- [ ] Add keyboard shortcuts for navigation
 - [ ] Set up CI/CD pipeline
