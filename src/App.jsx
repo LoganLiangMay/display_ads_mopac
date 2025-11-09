@@ -1,6 +1,7 @@
 import { Authenticator } from '@aws-amplify/ui-react'
 import '@aws-amplify/ui-react/styles.css'
 import Dashboard from './components/Dashboard.jsx'
+import Button from './components/primitives/Button.jsx'
 import './App.css'
 
 function App() {
@@ -9,12 +10,14 @@ function App() {
       {({ signOut, user }) => (
         <div className="app-container">
           <header className="app-header">
-            <h1>Marin Platform</h1>
-            <div className="user-info">
-              <span>Welcome, {user.signInDetails?.loginId}</span>
-              <button onClick={signOut} className="sign-out-btn">
-                Sign Out
-              </button>
+            <div className="app-header-content">
+              <h1>Marin Platform</h1>
+              <div className="user-info">
+                <span>Welcome, {user.signInDetails?.loginId}</span>
+                <Button onClick={signOut} variant="secondary" size="sm">
+                  Sign Out
+                </Button>
+              </div>
             </div>
           </header>
           <Dashboard user={user} />
