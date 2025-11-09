@@ -5,8 +5,8 @@
 **Priority:** P0 - CRITICAL
 **Created:** 2025-11-09
 **Target Phase:** Phase 1 (Code Quality & Cleanup)
-**Story Points:** 15
-**Estimated Effort:** 8-11 hours dev + 4 hours testing
+**Story Points:** 17
+**Estimated Effort:** 9-13 hours dev + 4.5 hours testing
 
 ---
 
@@ -438,6 +438,90 @@ rg "^import.*from.*openai" backend/src/
 
 ---
 
+### Story 1.8: Clarify and Standardize Naming Conventions
+
+**Priority:** P1
+**Story Points:** 2
+**Effort:** 1-2 hours dev + 30 min testing
+
+**As a** developer
+**I want** clear naming conventions documented and applied consistently across components, flows, pages, and API calls
+**So that** the codebase is easier to navigate, maintain, and onboard new developers
+
+**Acceptance Criteria:**
+- [ ] When I review the codebase
+- [ ] Then all component names follow consistent conventions (e.g., PascalCase for components, camelCase for functions)
+- [ ] And all flow names are descriptive and follow a standard pattern (e.g., `{Entity}{Action}Flow`)
+- [ ] And all page components are clearly distinguished from UI components (e.g., `{Name}Page` vs `{Name}Panel`)
+- [ ] And all API endpoint names follow REST conventions (e.g., `/api/{resource}/{action}`)
+- [ ] And naming conventions are documented in `docs/architecture/coding-standards.md`
+- [ ] When I update files to match conventions
+- [ ] Then all components, flows, pages, and API calls use the standardized naming
+- [ ] And the application builds successfully
+- [ ] And all imports are updated to reflect new names
+
+**Naming Convention Standards:**
+
+**Components:**
+- **Pages:** `{Name}Page.tsx` (e.g., `BalanceSheetPage.tsx`)
+- **Panels:** `{Name}Panel.tsx` (e.g., `SuggestionsPanel.tsx`, `ReplacementPanel.tsx`)
+- **UI Components:** `{name}.tsx` (e.g., `dialog.tsx`, `input.tsx`, `button.tsx`)
+- **Business Components:** `{Name}{Type}.tsx` (e.g., `BalanceSheetTable.tsx`, `AssetCard.tsx`)
+
+**Flows:**
+- **Pattern:** `{entity}{action}Flow` (e.g., `suggestionRequestFlow`, `assetReplacementFlow`)
+- **File Location:** `frontend/src/flows/` or inline in relevant service
+
+**API Endpoints:**
+- **Pattern:** `/api/{resource}/{action?}` (e.g., `/api/suggestions`, `/api/variants/generate`)
+- **Methods:** GET (read), POST (create/action), PUT (update), DELETE (remove)
+
+**Services:**
+- **Backend:** `{domain}.service.ts` (e.g., `suggestions.service.ts`, `variants.service.ts`)
+- **Frontend:** `{domain}Service.ts` or `{domain}.ts` in `frontend/src/services/`
+
+**Types:**
+- **Shared:** `types/models.ts` (cross-cutting types)
+- **Domain-specific:** `{domain}.types.ts` (e.g., `suggestions.types.ts`)
+
+**Files to Update:**
+
+**Documentation:**
+- `docs/architecture/coding-standards.md` - Add naming conventions section
+
+**Potential Renames (after audit):**
+- Any components not following conventions
+- Any flows with ambiguous names
+- Any API endpoints not following REST patterns
+
+**Process:**
+1. Document naming conventions in `docs/architecture/coding-standards.md`
+2. Audit existing files for naming inconsistencies:
+   ```bash
+   # Find all components
+   fd -e tsx -e ts . frontend/src/components/
+
+   # Find all services
+   fd -e ts . backend/src/services/
+
+   # Find API routes
+   rg "app\.(get|post|put|delete)" backend/src/routes/
+   ```
+3. Create list of files to rename
+4. Rename files and update all imports
+5. Update documentation references
+6. Run builds to verify no broken imports
+7. Manual test all features
+
+**Testing:**
+- Frontend builds without errors
+- Backend builds without errors
+- All imports resolve correctly
+- No runtime errors related to renamed files
+- All existing features work (balance sheet, suggestions, variants)
+
+---
+
 ## Dependencies
 
 **Blocks:**
@@ -503,7 +587,7 @@ rg "^import.*from.*openai" backend/src/
 ## Success Criteria
 
 **Epic Complete When:**
-- ✅ All 7 stories marked "Done"
+- ✅ All 8 stories marked "Done"
 - ✅ All acceptance criteria met
 - ✅ Regression tests pass
 - ✅ Code reviewed and merged

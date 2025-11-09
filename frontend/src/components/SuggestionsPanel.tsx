@@ -133,7 +133,7 @@ export default function SuggestionsPanel({
 
   // Column definitions - Suggestion panel shows aggregated metrics only (no campaign/ad group/ad ID)
   const columns: Array<{
-    key: keyof HeadlineData | "adsAffected";
+    key: keyof HeadlineData | keyof NonNullable<SuggestionData['metrics']> | "adsAffected";
     label: string;
     align?: "left" | "right" | "center";
     width?: string;

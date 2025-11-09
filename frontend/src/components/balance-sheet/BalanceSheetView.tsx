@@ -2,7 +2,6 @@ import { useMemo, useState, useEffect } from "react";
 import { useAppContext } from "@/contexts/AppContext";
 import { filterAssets } from "@/utils/filterAssets";
 import { BalanceSheetTable } from "./BalanceSheetTable";
-import { Button } from "@/components/ui/button";
 import { DateRangePicker, LoadingSpinner } from "@/components/shared";
 import { OptimizationMetricModal } from "@/components/approval/OptimizationMetricModal";
 import { DeleteConfirmationModal } from "@/components/approval/DeleteConfirmationModal";
@@ -108,8 +107,10 @@ export function BalanceSheetView() {
               ctr: number;
               conversions: number;
               cvr: number;
+              cost: number;
               revenue: number;
               roas: number;
+              adsAffected: number;
             } | null;
           }) => {
             const assetId = parseInt(item.assetId, 10);

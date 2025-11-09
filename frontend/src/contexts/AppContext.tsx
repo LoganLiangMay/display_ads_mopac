@@ -364,6 +364,8 @@ function aggregateAssets(assets: Asset[]): Record<number, AggregatedAsset> {
         roas: asset.roas,
         adsAffected: 1,
         adIds: [asset.adId],
+        campaign: asset.campaign,
+        adGroup: asset.adGroup,
       };
     } else {
       // Aggregate with existing

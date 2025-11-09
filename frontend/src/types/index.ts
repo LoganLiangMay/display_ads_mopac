@@ -1,6 +1,10 @@
 // Import shared NEW Asset type from project root (for future use in Story 3.3)
 // Temporarily aliased to avoid conflicts with current Asset interface
-export type { Asset as AssetV2, AggregatedAsset } from '../../../types/models.js';
+import type { AggregatedAsset as SharedAggregatedAsset } from '../../../types/models';
+export type { Asset as AssetV2, AggregatedAsset } from '../../../types/models';
+
+// Use the shared type locally
+type AggregatedAsset = SharedAggregatedAsset;
 
 // CURRENT TYPES (In use until Story 3.3 migration)
 
@@ -116,7 +120,7 @@ export type OptimizationMetric =
   | "CPA"
   | "Revenue Per Conversion"
   | "Revenue"
-  | "Spend";
+  | "Cost";
 
 // Variant types (Epic 6)
 export type VariantType =

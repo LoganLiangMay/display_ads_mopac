@@ -406,6 +406,44 @@ module.exports = {
 - [ ] `filters.test.ts` - Test filter utility functions
 - [ ] `pagination.test.ts` - Test pagination utility functions
 
+**Technical Debt from Story 1.1 (Fix Suggestion Mapping Bug):**
+
+Story 1.1 was completed with comprehensive manual testing per MVP/YOLO strategy, but created technical debt that should be addressed in this epic:
+
+- [ ] **P1**: Integration test for POST /api/suggestions with multiple assets
+  - **Context**: Story 1.1 fixed critical bug where suggestions weren't being reused across assets
+  - **Test Coverage**: Same-suggestion distribution logic (api.ts:296-356)
+  - **Why**: Prevents regression of P0 bug fix that enabled core product value
+  - **References**: Story 1.1, Gate 1.1 (TEST-001)
+
+- [ ] **P1**: Automated test for per-ad de-duplication logic
+  - **Context**: De-duplication uses assetText comparison against ad context
+  - **Test Coverage**: Per-ad filtering logic (api.ts:345-356)
+  - **Why**: Validates critical business logic that ensures suggestions aren't already in ad
+  - **References**: Story 1.1 AC3, Gate 1.1 (TEST-001)
+
+- [ ] **P2**: Unit test for assetText vs assetTextId edge case
+  - **Context**: Story 1.1 discovered and fixed bug where assetTextId was broken (same text has multiple IDs)
+  - **Test Coverage**: assetText-based matching logic
+  - **Why**: Documents important data model quirk and prevents regression
+  - **References**: Story 1.1 Dev Notes line 376
+
+- [ ] **P2**: Performance benchmark test (RAG pipeline latency)
+  - **Context**: Story 1.1 achieved 5x performance improvement (15s → 3s for 5 assets)
+  - **Test Coverage**: RAG pipeline call optimization (api.ts:296)
+  - **Why**: Ensures performance improvement is maintained
+  - **Target**: < 5s latency for 5 assets
+  - **References**: Story 1.1 AC5, manual test results
+
+**Architectural Debt from Story 1.1:**
+
+- [ ] **P3** (Low Priority): Extract suggestion logic to suggestions.service.ts
+  - **Context**: Current implementation has business logic in route handler (api.ts:272-450)
+  - **Why**: Improves testability, reusability, and follows service layer pattern
+  - **Note**: Not blocking - acceptable for MVP per coding standards
+  - **References**: Gate 1.1 (ARCH-001)
+  - **Suggested Epic**: Consider deferring to future refactor epic if time constrained
+
 **Test Organization:**
 
 ```

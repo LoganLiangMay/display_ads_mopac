@@ -59,33 +59,33 @@ export default function AppRouter() {
     const uniqueAssetTextIds = [...new Set(selectedAssets.map(a => a.assetTextId))];
 
     // Map aggregated data to HeadlineData format
-    return uniqueAssetTextIds
-      .map((assetTextId) => {
-        const aggregated = state.aggregatedAssets[assetTextId];
-        if (!aggregated) return null;
+    const results: HeadlineData[] = [];
+    for (const assetTextId of uniqueAssetTextIds) {
+      const aggregated = state.aggregatedAssets[assetTextId];
+      if (!aggregated) continue;
 
-        return {
-          id: assetTextId, // Use assetTextId as ID for aggregated view
-          adId: `${aggregated.adsAffected} ads`, // Show number of ads affected
-          adGroup: `${aggregated.adsAffected} ad groups`, // Placeholder
-          campaign: `${aggregated.adsAffected} campaigns`, // Placeholder
-          text: aggregated.assetText,
-          impressions: aggregated.impressions,
-          opportunities: 0,
-          efficiency: 0,
-          hasRichMetrics: true,
-          clicks: aggregated.clicks,
-          conversions: aggregated.conversions,
-          ctr: aggregated.ctr,
-          cvr: aggregated.cvr,
-          cpc: aggregated.cpc,
-          cpa: aggregated.cpa,
-          revenue: aggregated.revenue,
-          spend: aggregated.cost,
-          roas: aggregated.roas,
-        };
-      })
-      .filter((item): item is HeadlineData => item !== null);
+      results.push({
+        id: assetTextId, // Use assetTextId as ID for aggregated view
+        adId: `${aggregated.adsAffected} ads`, // Show number of ads affected
+        adGroup: `${aggregated.adsAffected} ad groups`, // Placeholder
+        campaign: `${aggregated.adsAffected} campaigns`, // Placeholder
+        text: aggregated.assetText,
+        impressions: aggregated.impressions,
+        opportunities: 0,
+        efficiency: 0,
+        hasRichMetrics: true,
+        clicks: aggregated.clicks,
+        conversions: aggregated.conversions,
+        ctr: aggregated.ctr,
+        cvr: aggregated.cvr,
+        cpc: aggregated.cpc,
+        cpa: aggregated.cpa,
+        revenue: aggregated.revenue,
+        spend: aggregated.cost,
+        roas: aggregated.roas,
+      });
+    }
+    return results;
   };
 
   return (

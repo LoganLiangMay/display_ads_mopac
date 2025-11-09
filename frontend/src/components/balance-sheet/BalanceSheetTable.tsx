@@ -41,7 +41,7 @@ interface BalanceSheetTableProps {
 
 export function BalanceSheetTable({
   assets,
-  allFilteredAssets,
+  allFilteredAssets: _allFilteredAssets,
   onSort,
   currentSortColumn = "impressions",
   currentSortDirection = "desc",

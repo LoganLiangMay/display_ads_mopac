@@ -33,7 +33,6 @@ export default function ReplacementPanel({
 
   // Story 9.3: Use suggestions from context so metric changes update UI
   const suggestions = state.suggestions;
-  const loadingSuggestions = state.loadingSuggestions;
 
   // Track selection state from SelectedHeadlinesPanel
   const [selectedRows, setSelectedRows] = useState<Set<number>>(new Set());

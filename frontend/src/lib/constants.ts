@@ -22,7 +22,7 @@ export const AVAILABLE_METRICS: OptimizationMetric[] = [
   "CVR",
   "CPC",
   "CPA",
-  "Rev/Conv",
+  "Revenue Per Conversion",
   "Revenue",
   "Cost",
   "ROAS",
