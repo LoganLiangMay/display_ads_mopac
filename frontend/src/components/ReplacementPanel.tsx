@@ -368,12 +368,18 @@ export default function ReplacementPanel({
         <AdVariationModal
           isOpen={showAdVariationModal}
           onClose={() => setShowAdVariationModal(false)}
-          onSuccess={() => {
+          onSuccess={async () => {
             console.log("Ad variation created successfully");
+
+            // Simulate API delay to show loading screen
+            await new Promise(resolve => setTimeout(resolve, 2000));
+
             // Close modal
             setShowAdVariationModal(false);
+
             // Navigate back to home page
             onBack();
+
             // Show success toast on home page after a brief delay
             setTimeout(() => {
               toast.success("A/B test created", {

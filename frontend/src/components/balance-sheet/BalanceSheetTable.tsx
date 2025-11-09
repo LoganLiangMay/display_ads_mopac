@@ -10,7 +10,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Trash2, ChevronLeft, ChevronRight, X } from "lucide-react";
 import FilterChip from "../FilterChip";
 import FilterConfigModal from "../FilterConfigModal";
 import type { Asset, Filter } from "@/types";
@@ -483,15 +483,29 @@ export function BalanceSheetTable({
                     {index === 0 ? (
                       <div className="flex items-center gap-3">
                         <span className="font-medium">{column.label}</span>
-                        <Input
-                          placeholder="Search"
-                          value={filters[column.key] || ""}
-                          onChange={(e) =>
-                            handleFilterChange(column.key, e.target.value)
-                          }
-                          className="h-7 text-xs bg-white flex-1 border-gray-300"
-                          onClick={(e) => e.stopPropagation()}
-                        />
+                        <div className="relative flex-1">
+                          <Input
+                            placeholder="Search"
+                            value={filters[column.key] || ""}
+                            onChange={(e) =>
+                              handleFilterChange(column.key, e.target.value)
+                            }
+                            className="h-7 text-xs bg-white pr-7 border-gray-300"
+                            onClick={(e) => e.stopPropagation()}
+                          />
+                          {filters[column.key] && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleFilterChange(column.key, "");
+                              }}
+                              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                              aria-label="Clear search"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
                       </div>
                     ) : (
                       <div

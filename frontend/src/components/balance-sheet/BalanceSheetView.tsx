@@ -179,10 +179,8 @@ export function BalanceSheetView() {
     // Clear selections
     setSelectedAssetIds([]);
 
-    // Reset loading state
+    // Reset loading state and close modal
     setIsRemovingHeadlines(false);
-
-    // Close modal
     setRemoveModalOpen(false);
 
     // Show success toast after a brief delay
@@ -233,7 +231,7 @@ export function BalanceSheetView() {
         <div className="flex justify-between items-start">
           <div>
             <h1 className="text-2xl font-display font-semibold text-neutral-dark">
-              Copy Refresher
+              Copy Refresh
             </h1>
             <p className="text-sm text-neutral-medium mt-1">
               Replace losing headlines and iterate on winning ones

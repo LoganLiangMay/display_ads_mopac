@@ -147,8 +147,10 @@ export interface SuggestionData {
     ctr: number;
     conversions: number;
     cvr: number;
+    cost: number;
     revenue: number;
     roas: number;
+    adsAffected: number;         // Number of ads this suggestion aggregates data from
   } | null;                      // null when no suggestion available
 }
 

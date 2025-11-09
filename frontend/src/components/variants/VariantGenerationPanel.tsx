@@ -366,30 +366,36 @@ export function VariantGenerationPanel() {
                         {[0, 1, 2].map((index) => {
                           const variant = variants[index];
                           return (
-                            <td key={index} className="px-4 py-3 align-middle">
-                              {variant ? (
-                                <label className="flex items-center gap-2 select-none" style={{ cursor: "pointer" }}>
-                                  <input
-                                    type="radio"
-                                    name={`variant-${asset.id}`}
-                                    checked={state.selectedVariants.includes(
-                                      variant.id
-                                    )}
-                                    onChange={() => {
-                                      actions.toggleVariantSelection(variant.id);
-                                    }}
-                                    style={{ cursor: "pointer" }}
-                                    className="w-4 h-4 text-blue-600 focus:ring-2 focus:ring-blue-500 shrink-0"
-                                  />
-                                  <span className="text-gray-900 leading-tight">
-                                    {variant.variantText}
+                            <td key={index} className="align-middle">
+                              <div
+                                className="px-4 py-3 cursor-pointer w-full h-full"
+                                onClick={() => {
+                                  if (variant) {
+                                    actions.toggleVariantSelection(variant.id);
+                                  }
+                                }}
+                              >
+                                {variant ? (
+                                  <label className="flex items-center gap-2 select-none pointer-events-none">
+                                    <input
+                                      type="radio"
+                                      name={`variant-${asset.id}`}
+                                      checked={state.selectedVariants.includes(
+                                        variant.id
+                                      )}
+                                      readOnly
+                                      className="w-4 h-4 text-blue-600 focus:ring-2 focus:ring-blue-500 shrink-0 pointer-events-none"
+                                    />
+                                    <span className="text-gray-900 leading-tight">
+                                      {variant.variantText}
+                                    </span>
+                                  </label>
+                                ) : (
+                                  <span className="text-gray-400 text-xs">
+                                    No variant
                                   </span>
-                                </label>
-                              ) : (
-                                <span className="text-gray-400 text-xs">
-                                  No variant
-                                </span>
-                              )}
+                                )}
+                              </div>
                             </td>
                           );
                         })}
@@ -476,12 +482,18 @@ export function VariantGenerationPanel() {
       <AdVariationModal
         isOpen={showAdVariationModal}
         onClose={() => setShowAdVariationModal(false)}
-        onSuccess={() => {
+        onSuccess={async () => {
           console.log("Ad variation created successfully");
-          // Close modal
-          setShowAdVariationModal(false);
+
+          // Simulate API delay to show loading screen
+          await new Promise(resolve => setTimeout(resolve, 2000));
+
           // Navigate back to home page
           actions.prevStep();
+
+          // Close modal (after navigation so loading state stays visible)
+          setShowAdVariationModal(false);
+
           // Show success toast on home page after a brief delay
           setTimeout(() => {
             toast.success("A/B test created", {

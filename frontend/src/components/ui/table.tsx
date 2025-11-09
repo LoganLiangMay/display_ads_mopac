@@ -43,6 +43,23 @@ export function TableHead({ children, className = '', style }: TableProps) {
   );
 }
 
-export function TableCell({ children, className = '', colSpan, style }: TableProps) {
-  return <td className={`px-4 py-3 text-sm ${className}`} colSpan={colSpan} style={style}>{children}</td>;
+export function TableCell({
+  children,
+  className = '',
+  colSpan,
+  style,
+  onClick
+}: TableProps) {
+  return (
+    <td
+      className={`px-4 py-3 text-sm ${className}`}
+      colSpan={colSpan}
+      style={style}
+      onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+    >
+      {children}
+    </td>
+  );
 }

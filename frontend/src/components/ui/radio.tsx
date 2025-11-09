@@ -23,6 +23,7 @@ export function Radio({
       checked={checked}
       readOnly
       onClick={(e) => {
+        e.stopPropagation(); // Prevent cell onClick from also firing
         // Call parent handler for both select and deselect
         onCheckedChange();
       }}
