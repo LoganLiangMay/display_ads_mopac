@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import type { MouseEvent } from "react";
 import {
   Table,
   TableHeader,
@@ -100,6 +101,11 @@ export default function VariantsPanel({
     onSelectVariant(newSelected);
   };
 
+  const handleCellMouseDown = (event: MouseEvent<HTMLDivElement>) => {
+    // Prevent text selection when clicking cells to toggle variants
+    event.preventDefault();
+  };
+
   return (
     <div className="pb-6">
       <Table className="w-full border-collapse" style={{ minWidth: "1000px" }}>
@@ -176,15 +182,15 @@ export default function VariantsPanel({
               return (
                 <TableRow
                   key={headline.id}
-                  className={`hover:bg-brand-100 group ${
+                  className={`${
                     index % 2 === 0 ? "bg-brand-50" : "bg-white"
-                  } border-b border-gray-100 transition-colors h-[72px]`}
+                  } border-b border-gray-100 h-[72px]`}
                 >
                   {/* Variant 1 */}
                   <TableCell
-                    className={`text-sm text-neutral-dark ${
+                    className={`text-sm text-neutral-dark select-none ${
                       index % 2 === 0 ? "bg-brand-50" : "bg-white"
-                    } group-hover:bg-brand-100 border-r border-gray-300 ${
+                    } hover:bg-brand-100 border-r border-gray-300 ${
                       variant1 ? "cursor-pointer" : ""
                     }`}
                     style={{ width: "33.33%", height: "72px" }}
@@ -195,7 +201,10 @@ export default function VariantsPanel({
                     }
                   >
                     {variant1 ? (
-                      <div className="flex items-center gap-3 px-4 py-3 h-full">
+                      <div
+                        className="flex items-center gap-3 px-4 py-3 h-full"
+                        onMouseDown={handleCellMouseDown}
+                      >
                         <Radio
                           name={`variant-row-${headline.id}`}
                           value={`${variant1.id}`}
@@ -224,9 +233,9 @@ export default function VariantsPanel({
 
                   {/* Variant 2 */}
                   <TableCell
-                    className={`text-sm text-neutral-dark ${
+                    className={`text-sm text-neutral-dark select-none ${
                       index % 2 === 0 ? "bg-brand-50" : "bg-white"
-                    } group-hover:bg-brand-100 border-r border-gray-300 ${
+                    } hover:bg-brand-100 border-r border-gray-300 ${
                       variant2 ? "cursor-pointer" : ""
                     }`}
                     style={{ width: "33.33%", height: "72px" }}
@@ -237,7 +246,10 @@ export default function VariantsPanel({
                     }
                   >
                     {variant2 && (
-                      <div className="flex items-center gap-3 px-4 py-3 h-full">
+                      <div
+                        className="flex items-center gap-3 px-4 py-3 h-full"
+                        onMouseDown={handleCellMouseDown}
+                      >
                         <Radio
                           name={`variant-row-${headline.id}`}
                           value={`${variant2.id}`}
@@ -260,9 +272,9 @@ export default function VariantsPanel({
 
                   {/* Variant 3 */}
                   <TableCell
-                    className={`text-sm text-neutral-dark ${
+                    className={`text-sm text-neutral-dark select-none ${
                       index % 2 === 0 ? "bg-brand-50" : "bg-white"
-                    } group-hover:bg-brand-100 border-r border-gray-300 ${
+                    } hover:bg-brand-100 border-r border-gray-300 ${
                       variant3 ? "cursor-pointer" : ""
                     }`}
                     style={{ width: "33.33%", height: "72px" }}
@@ -273,7 +285,10 @@ export default function VariantsPanel({
                     }
                   >
                     {variant3 && (
-                      <div className="flex items-center gap-3 px-4 py-3 h-full">
+                      <div
+                        className="flex items-center gap-3 px-4 py-3 h-full"
+                        onMouseDown={handleCellMouseDown}
+                      >
                         <div
                           onClick={(e) => e.stopPropagation()}
                           className="flex justify-center"

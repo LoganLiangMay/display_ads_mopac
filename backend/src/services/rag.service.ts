@@ -28,6 +28,7 @@ import { queryRelevantAssets, AssetMetadata } from './pinecone.service';
 import { getSuggestions } from './suggestions.service';
 import { getAdContext } from './ads.service';
 import { getAssets } from './assets.service';
+import { aggregateAssets } from '../utils/aggregate-assets';
 
 // Load environment variables from project root
 dotenv.config({ path: path.join(__dirname, '../../..', '.env') });
@@ -87,6 +88,12 @@ export async function getRelevantCandidates(
   console.log(`\n🔍 [RAG] Starting RAG pipeline for adId=${targetAdId}, metric=${metric}, limit=${limit}`);
 
   try {
+    // Step 0: Get aggregated assets for true cross-ad performance ranking
+    console.log(`🔍 [RAG] Step 0: Computing aggregated metrics for anti-cherry-picking`);
+    const allAssets = getAssets();
+    const aggregatedAssets = aggregateAssets(allAssets);
+    console.log(`✓ [RAG] Computed ${aggregatedAssets.length} aggregated assets`);
+
     // Step 1: Build metadata filter (baseline quality only)
     console.log(`🔍 [RAG] Step 1: Building baseline quality filter (clicks >= ${BASELINE_CLICKS})`);
     const metadataFilter = buildMetadataFilter();
@@ -114,46 +121,58 @@ export async function getRelevantCandidates(
       return await fallbackToPhase1(targetAdId, metric, limit);
     }
 
-    // Convert Pinecone results to AggregatedAsset format with null-safe mapping
-    // Store vector score directly to avoid index mismatch bugs
-    const candidatesWithNull = pineconeResults.map(result => {
-      // Validate and convert assetTextId
-      const assetTextId = Number(result.metadata.assetTextId);
-      if (isNaN(assetTextId)) {
-        console.warn(`⚠️  [RAG] Invalid assetTextId: ${result.metadata.assetTextId}, skipping candidate`);
-        return null;
+    // Convert Pinecone results and deduplicate by assetText
+    // Then replace individual metrics with aggregated cross-ad metrics
+    console.log(`🔍 [RAG] Step 3.5: Deduplicating and looking up aggregated metrics`);
+
+    const seenTexts = new Map<string, number>(); // Track best vector score per unique text
+    const uniqueCandidates: Array<AggregatedAsset & { vectorScore: number }> = [];
+
+    for (const result of pineconeResults) {
+      const assetText = result.metadata.assetText || '';
+      const vectorScore = result.score || 0;
+
+      // Skip if we've already seen this text with a better vector score
+      if (seenTexts.has(assetText)) {
+        const existingScore = seenTexts.get(assetText)!;
+        if (vectorScore <= existingScore) {
+          continue; // Skip this duplicate
+        }
       }
 
-      return {
-        assetTextId,
-        assetText: result.metadata.assetText || '',
-        assetType: result.metadata.assetType === 'Headline' ? 'Headline' : 'Description',
-        impressions: result.metadata.impressions || 0,
-        clicks: result.metadata.clicks || 0,
-        ctr: (result.metadata.ctr || 0) * 100, // Convert from decimal to percentage (0.052 → 5.2)
-        conversions: result.metadata.conversions || 0,
-        cvr: (result.metadata.cvr !== undefined ? result.metadata.cvr : 0) * 100, // Convert from decimal to percentage
-        cpc: result.metadata.cpc || 0,
-        cpa: result.metadata.cpa || 0,
-        cost: result.metadata.cost || 0,
-        revenue: result.metadata.revenue || 0,
-        roas: result.metadata.roas || 0,
-        adsAffected: 1, // Pinecone stores individual ad instances (not aggregated)
-        adIds: [] as number[], // Don't include adId - this is aggregated data
-        campaign: '', // Not stored in Pinecone
-        adGroup: '', // Not stored in Pinecone
-        vectorScore: result.score || 0, // Store vector score directly (0.0 - 1.0)
-      };
-    });
+      // Look up aggregated metrics for this asset text
+      const aggregatedMetrics = aggregatedAssets.find(agg => agg.assetText === assetText);
 
-    const candidates = candidatesWithNull.filter((c): c is NonNullable<typeof c> => c !== null);
+      if (!aggregatedMetrics) {
+        console.warn(`⚠️  [RAG] No aggregated metrics found for "${assetText}", skipping`);
+        continue;
+      }
 
-    // Step 4: Re-rank by performance metric (not vector similarity)
-    console.log(`🔍 [RAG] Step 4: Re-ranking ${candidates.length} candidates by ${metric}`);
+      // Use aggregated metrics (true cross-ad performance) with vector score
+      seenTexts.set(assetText, vectorScore);
+
+      // Remove existing entry if this has a better vector score
+      const existingIndex = uniqueCandidates.findIndex(c => c.assetText === assetText);
+      if (existingIndex >= 0) {
+        uniqueCandidates.splice(existingIndex, 1);
+      }
+
+      uniqueCandidates.push({
+        ...aggregatedMetrics, // Use aggregated metrics for ranking
+        vectorScore, // Attach vector score for filtering
+      });
+    }
+
+    console.log(`✓ [RAG] Deduplicated ${pineconeResults.length} Pinecone results → ${uniqueCandidates.length} unique headlines`);
+
+    const candidates = uniqueCandidates;
+
+    // Step 4: Re-rank by AGGREGATED performance metric (not vector similarity, not individual metrics)
+    console.log(`🔍 [RAG] Step 4: Re-ranking ${candidates.length} candidates by AGGREGATED ${metric}`);
 
     const scoredCandidates = candidates.map(candidate => {
       // Vector score already stored in candidate (0.0 - 1.0)
-      // Get performance metric value
+      // Get performance metric value from AGGREGATED metrics (cross-ad performance)
       const performanceValue = (() => {
         if (metric === 'CTR') return candidate.ctr;
         if (metric === 'ROAS') return candidate.roas;
@@ -172,7 +191,7 @@ export async function getRelevantCandidates(
         ...candidate,
         vectorScore: candidate.vectorScore * 100, // Convert to 0-100 scale for display
         performanceValue,
-        finalScore: performanceValue, // Rank by performance, not vector similarity
+        finalScore: performanceValue, // Rank by AGGREGATED performance, not vector similarity
       };
     });
 
@@ -201,9 +220,9 @@ export async function getRelevantCandidates(
     const rankedResults = relevantCandidates.sort((a, b) => b.performanceValue - a.performanceValue);
     const topResults = rankedResults.slice(0, limit);
 
-    console.log(`✓ [RAG] Top ${topResults.length} results by ${metric}:`)
+    console.log(`✓ [RAG] Top ${topResults.length} results by AGGREGATED ${metric}:`)
     topResults.forEach((r, idx) => {
-      console.log(`     ${idx + 1}. "${r.assetText.substring(0, 50)}..." | ${metric}=${r.performanceValue.toFixed(2)} | Vector=${r.vectorScore.toFixed(1)}%`);
+      console.log(`     ${idx + 1}. "${r.assetText.substring(0, 30)}..." | ${metric}=${r.performanceValue.toFixed(2)} (aggregated across ${r.adsAffected} ads) | Vector=${r.vectorScore.toFixed(1)}%`);
     });
 
     const totalLatency = Date.now() - startTime;
