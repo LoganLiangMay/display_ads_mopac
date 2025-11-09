@@ -7,7 +7,8 @@
 
 import fs from 'fs';
 import path from 'path';
-import { openai, MODELS } from '../services/openai.service';
+import { openai } from '../services/openai.service';
+import { config } from '../config.js';
 import dotenv from 'dotenv';
 
 // Load environment variables
@@ -111,7 +112,7 @@ Affordable Luxury Watches
 Now generate ${count} headlines in this exact format:`;
 
   const response = await openai.chat.completions.create({
-    model: MODELS.GPT_4O_MINI,
+    model: config.openai.model,
     messages: [
       {
         role: 'system',

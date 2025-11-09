@@ -7,6 +7,7 @@ import { Variant, VariantType, Headline } from '../types/index';
 import { generateAssetVariants } from './openai.service';
 import { getAssets } from './assets.service';
 import { Asset } from '../../../types/models';
+import { config } from '../config.js';
 
 // Global counter for generating unique 10-digit IDs
 let variantIdCounter = 1000000000;
@@ -46,14 +47,14 @@ export async function generateVariants(
 
   // Generate variants for each asset in parallel with concurrency limit
   const result = new Map<number, Variant[]>();
-  const CONCURRENCY_LIMIT = 10; // Process 10 assets at a time to respect rate limits
+  const concurrencyLimit = config.variants.concurrencyLimit;
 
-  console.log(`⚡ Starting parallel variant generation for ${assetIds.length} assets (concurrency: ${CONCURRENCY_LIMIT})`);
+  console.log(`⚡ Starting parallel variant generation for ${assetIds.length} assets (concurrency: ${concurrencyLimit})`);
   const startTime = Date.now();
 
   // Process assets in batches
-  for (let i = 0; i < assetIds.length; i += CONCURRENCY_LIMIT) {
-    const batch = assetIds.slice(i, i + CONCURRENCY_LIMIT);
+  for (let i = 0; i < assetIds.length; i += concurrencyLimit) {
+    const batch = assetIds.slice(i, i + concurrencyLimit);
     const batchStartTime = Date.now();
 
     // Process batch in parallel

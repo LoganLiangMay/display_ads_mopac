@@ -1,26 +1,10 @@
 import OpenAI from 'openai';
 import dotenv from 'dotenv';
 import path from 'path';
+import { config } from '../config.js';
 
 // Load environment variables from project root
 dotenv.config({ path: path.join(__dirname, '../../..', '.env') });
-
-/**
- * Model configurations for OpenAI API
- */
-export const MODELS = {
-  GPT_4O: 'gpt-4o-mini', // Using mini for cost/speed
-  GPT_4O_MINI: 'gpt-4o-mini',   // Fallback if budget-conscious
-};
-
-/**
- * Default configuration for OpenAI API calls
- */
-export const CONFIG = {
-  temperature: 0,
-  max_tokens: 100,
-  timeout: 10000, // 10s
-};
 
 /**
  * Validates OpenAI API key format
@@ -57,9 +41,7 @@ export function validateApiKey(apiKey: string | undefined): boolean {
  * @throws Error if API key is missing or invalid
  */
 function initializeOpenAI(): OpenAI {
-  const apiKey = process.env.OPENAI_API_KEY;
-
-  if (!validateApiKey(apiKey)) {
+  if (!validateApiKey(config.openai.apiKey)) {
     throw new Error(
       'Invalid or missing OpenAI API key. ' +
       'Please ensure OPENAI_API_KEY is set in your .env file and starts with "sk-"'
@@ -67,7 +49,7 @@ function initializeOpenAI(): OpenAI {
   }
 
   return new OpenAI({
-    apiKey: apiKey,
+    apiKey: config.openai.apiKey,
   });
 }
 
@@ -98,9 +80,9 @@ export async function generateSuggestion(
 
   try {
     const response = await openai.chat.completions.create({
-      model: MODELS.GPT_4O,
-      temperature: CONFIG.temperature,
-      max_tokens: CONFIG.max_tokens,
+      model: config.openai.model,
+      temperature: config.openai.temperature,
+      max_tokens: config.openai.maxTokens,
       messages: [
         {
           role: 'user',
@@ -270,7 +252,7 @@ export async function generateVariants(
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       const response = await openai.chat.completions.create({
-        model: MODELS.GPT_4O,
+        model: config.openai.model,
         temperature: 0, // Higher for more variety
         max_tokens: 150, // More tokens for 5 headlines
         messages: [
@@ -389,7 +371,7 @@ export async function* generateBrainstormStream(
 
   try {
     const stream = await openai.chat.completions.create({
-      model: MODELS.GPT_4O,
+      model: config.openai.model,
       temperature: 0.7,
       max_tokens: 300,
       messages,
@@ -453,7 +435,7 @@ async function generateSingleVariant(
   }
 
   const response = await openai.chat.completions.create({
-    model: MODELS.GPT_4O,
+    model: config.openai.model,
     temperature: 0,
     max_tokens: 50,
     messages: [
@@ -491,7 +473,7 @@ export async function generateAssetVariants(assetText: string): Promise<string[]
 
   try {
     const response = await openai.chat.completions.create({
-      model: MODELS.GPT_4O,
+      model: config.openai.model,
       temperature: 0.7, // Higher temperature for variation
       max_tokens: 150,
       messages: [

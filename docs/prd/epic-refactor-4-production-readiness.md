@@ -1,19 +1,19 @@
-# Epic: Production Readiness & Infrastructure
+# Epic: Testing & Dispatcher Migration
 
 **Epic ID:** Refactor-4
 **Status:** Not Started
-**Priority:** P2 - MEDIUM
+**Priority:** P1 - HIGH
 **Created:** 2025-11-09
-**Target Phase:** Phase 4 (Testing, Infrastructure & Production Deployment)
-**Story Points:** 13-16 (TBD based on deployment complexity)
-**Estimated Effort:** 10-14 hours dev + 4-6 hours testing
+**Target Phase:** Phase 4 (Testing & Dispatcher Integration)
+**Story Points:** 10-12
+**Estimated Effort:** 8-12 hours dev + 3-4 hours testing
 **Prerequisites:** Epic Refactor-2 (Google Ads API Integration) must be complete
 
 ---
 
 ## Epic Summary
 
-Establish automated testing framework, migrate from direct Google Ads API integration to Dispatcher-based integration, and deploy Copy Refresh application to production (cloud platform). This epic enables test coverage for reliability, scalable infrastructure, and proper production deployment.
+Establish automated testing framework, migrate from direct Google Ads API integration to Dispatcher-based integration, and prepare frontend components for integration into existing application (Wednesday-Friday). This epic enables test coverage for reliability, centralized Google Ads API access via Dispatcher, and clean frontend integration.
 
 ---
 
@@ -22,58 +22,73 @@ Establish automated testing framework, migrate from direct Google Ads API integr
 **Problem Statement:**
 - No automated tests (YOLO mode) - manual testing slows development and risks regressions
 - Direct Google Ads API integration requires OAuth credentials stored in `.env` file (not scalable/secure)
-- Application only runs on localhost (can't share demos, can't scale to multiple users)
 - Dispatcher provides centralized authentication, rate limiting, and monitoring
+- Frontend needs to be prepared for integration into existing application (Wednesday-Friday)
 
 **Impact:**
-- **Quality:** Automated tests catch regressions before production
+- **Quality:** Automated tests catch regressions early
 - **Velocity:** Developers ship faster with confidence in test coverage
-- **Scalability:** Deploy to cloud for multi-user access
 - **Security:** Remove OAuth credentials from app, use Dispatcher auth
 - **Reliability:** Dispatcher handles rate limiting and retries + tests validate core flows
-- **Monitoring:** Centralized logging and observability
+- **Monitoring:** Centralized logging via Dispatcher
+- **Integration:** Frontend components ready for seamless integration into existing app
 
 **Success Metrics:**
-- ✅ Unit test framework established (Vitest frontend, Jest backend)
-- ✅ Critical paths covered by tests (suggestions, variants, filters)
-- ✅ Tests run automatically before commits/deploys
-- ✅ Backend connects to Dispatcher (when it's fixed)
+- ✅ Unit test framework established (Vitest for frontend + backend)
+- ✅ Critical paths covered by tests (>50% coverage on services)
+- ✅ Tests run successfully with `npm test`
+- ✅ Backend connects to Dispatcher (or feature-flagged for when it's fixed)
 - ✅ Remove Google Ads OAuth credentials from app
-- ✅ Application deployed to cloud (not localhost)
-- ✅ Demo URL accessible from anywhere
-- ✅ Multiple users can access simultaneously
+- ✅ Frontend components exported and documented for integration
+- ✅ Integration guide complete for Wednesday-Friday integration work
 
 ---
 
 ## Architecture Evolution
 
-### **Current State (Phase 2 - Direct API):**
+### **Current State (Phase 2-3 - Direct API):**
 ```
 React Frontend → Express Backend → Google Ads API (via google-ads-api npm)
-                      ↓
-                 OAuth Credentials (env var)
+  (localhost)      (localhost)            ↓
+                                    OAuth Credentials (env var)
 ```
 
-### **Target State (Phase 4 - Dispatcher + Cloud):**
+### **Target State (Phase 4 - Dispatcher Integration):**
 ```
-Internet → Cloud Platform (AWS/Vercel) → Express Backend → Dispatcher → Google Ads API
-                                              ↓
-                                         Dispatcher Auth Token
+React Frontend → Express Backend → Dispatcher → Google Ads API
+  (localhost)      (localhost)          ↓
+                              Dispatcher Auth Token
+
+Frontend Integration (Wed-Fri):
+Existing App → Copy Refresh Components → Express Backend (localhost) → Dispatcher
 ```
 
 ---
 
 ## User Stories
 
-### Story 4.1: Migrate to Dispatcher Integration
+### Execution Order
 
-**Priority:** P1
-**Story Points:** 4
-**Effort:** 3-4 hours dev + 1 hour testing
+**CRITICAL:** Stories must be executed in this specific order:
+
+| Execution Order | Story | Why This Order |
+|-----------------|-------|----------------|
+| **1st** | Story 4.1: Implement Unit Test Framework | Foundation - needed to test all other stories |
+| **2nd** | Story 4.2: Migrate to Dispatcher Integration | Core MVP goal - Google Ads API via Dispatcher |
+| **3rd** | Story 4.3: Prepare Frontend for Integration | Prep components for Wed-Fri integration into existing app |
+| **4th** | Story 4.4: Add Integration Documentation | Document how to integrate frontend (no cloud deployment needed) |
+
+---
+
+### Story 4.1: Implement Unit Test Framework
+
+**Priority:** P0 - CRITICAL
+**Story Points:** 5-6
+**Effort:** 4-6 hours dev + 2 hours writing initial tests
 
 **As a** developer
-**I want** to replace direct Google Ads API calls with Dispatcher calls
-**So that** I can benefit from centralized auth, rate limiting, and monitoring
+**I want** an automated unit test framework for frontend and backend
+**So that** I can catch regressions early, ship with confidence, and improve code quality
 
 **Acceptance Criteria:**
 - [ ] Wait for Dispatcher to be fixed (prerequisite)

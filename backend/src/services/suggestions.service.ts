@@ -15,6 +15,7 @@ import type { AggregatedAsset, Asset, OptimizationMetric } from '../../../types/
 import { getAdContext } from './ads.service.js';
 import { getAssets } from './assets.service.js';
 import { deduplicateSuggestions } from '../utils/deduplicate.js';
+import { config } from '../config.js';
 
 let aggregatedAssetsCache: AggregatedAsset[] | null = null;
 
@@ -41,7 +42,7 @@ interface MetricThresholds {
  * @returns Default threshold configuration for the metric
  */
 function getDefaultThresholds(metric: OptimizationMetric): MetricThresholds {
-  const minSampleSize = parseInt(process.env.MIN_SAMPLE_SIZE || '100', 10);
+  const minSampleSize = config.suggestions.minSampleSize;
 
   // Base thresholds that apply to all metrics
   const baseThresholds: MetricThresholds = {
@@ -265,8 +266,8 @@ export async function getSuggestions(
   limit: number = 10
 ): Promise<SuggestionsResponse> {
   const startTime = Date.now();
-  const filterFirstEnabled = process.env.FILTER_FIRST_ENABLED === 'true';
-  const candidateLimit = parseInt(process.env.CANDIDATE_LIMIT || '100', 10);
+  const filterFirstEnabled = config.suggestions.filterFirstEnabled;
+  const candidateLimit = config.suggestions.candidateLimit;
 
   // Generate aggregated assets
   const aggregatedAssets = generateAggregatedAssets();

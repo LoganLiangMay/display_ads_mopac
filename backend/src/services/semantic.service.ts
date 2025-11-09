@@ -14,9 +14,10 @@
 import type { AggregatedAsset, AdContext } from '../../../types/models.js';
 import { getAdContext } from './ads.service.js';
 import { getAssets } from './assets.service.js';
-import { openai, MODELS, CONFIG } from './openai.service.js';
+import { openai } from './openai.service.js';
 import { SEMANTIC_RELEVANCE_PROMPT } from './prompts.service.js';
 import { chunk } from 'lodash';
+import { config } from '../config.js';
 
 /**
  * Semantic relevance score for a candidate suggestion
@@ -215,7 +216,7 @@ export async function scoreSemanticRelevance(
 
       // Call OpenAI API
       const response = await openai.chat.completions.create({
-        model: MODELS.GPT_4O,
+        model: config.openai.model,
         temperature: 0, // Deterministic scoring
         max_tokens: 1000, // Enough for multiple candidates
         messages: [
