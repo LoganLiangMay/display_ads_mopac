@@ -40,7 +40,7 @@ export default function AppRouter() {
         cpc: asset.cpc,
         cpa: asset.cpa,
         revenue: asset.revenue,
-        spend: asset.cost,
+        cost: asset.cost,
         roas: asset.roas,
       }));
   };
@@ -81,7 +81,7 @@ export default function AppRouter() {
         cpc: aggregated.cpc,
         cpa: aggregated.cpa,
         revenue: aggregated.revenue,
-        spend: aggregated.cost,
+        cost: aggregated.cost,
         roas: aggregated.roas,
       });
     }

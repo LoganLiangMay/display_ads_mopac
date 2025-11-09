@@ -231,7 +231,7 @@ export function BalanceSheetTable({
 
     const unit = ["Efficiency", "CTR", "CVR", "ROAS"].includes(selectedMetric)
       ? "%"
-      : ["CPC", "CPA", "Revenue", "Spend"].includes(selectedMetric)
+      : ["CPC", "CPA", "Revenue", "Cost"].includes(selectedMetric)
       ? "$"
       : undefined;
 

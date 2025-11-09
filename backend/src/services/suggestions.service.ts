@@ -60,7 +60,7 @@ function getDefaultThresholds(metric: OptimizationMetric): MetricThresholds {
     'Clicks': { clicks: Math.max(minSampleSize, 100) },  // >= sample size
     'Conversions': { conversions: 10 },    // >= 10 conversions
     'Revenue': { revenue: 100.0 },         // >= $100 revenue
-    'Spend': {},  // No additional thresholds for spend metric
+    'Cost': {},  // No additional thresholds for cost metric
   };
 
   return {
@@ -159,7 +159,7 @@ function filterByThresholds(
   thresholds: MetricThresholds
 ): AggregatedAsset[] {
   // Determine which metrics have "lower is better" semantics
-  const isLowerBetter = metric === 'CPC' || metric === 'CPA' || metric === 'Spend';
+  const isLowerBetter = metric === 'CPC' || metric === 'CPA' || metric === 'Cost';
 
   return assets.filter(asset => {
     // Apply minimum sample size filter (clicks)
@@ -224,14 +224,14 @@ function sortByMetric(
     'CPC': 'cpc',
     'CPA': 'cpa',
     'Revenue': 'revenue',
-    'Spend': 'cost',
+    'Cost': 'cost',
   };
 
   const field = metricMap[metric];
 
-  // For cost metrics (CPC, CPA, Spend), lower is better - sort ascending
+  // For cost metrics (CPC, CPA, Cost), lower is better - sort ascending
   // For all other metrics, higher is better - sort descending
-  const isLowerBetter = metric === 'CPC' || metric === 'CPA' || metric === 'Spend';
+  const isLowerBetter = metric === 'CPC' || metric === 'CPA' || metric === 'Cost';
 
   return [...assets].sort((a, b) => {
     const aVal = a[field] as number;

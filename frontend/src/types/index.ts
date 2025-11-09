@@ -36,7 +36,7 @@ export interface HeadlineData {
   cpc?: number | null;
   cpa?: number | null;
   revenue?: number | null;
-  spend?: number | null;
+  cost?: number | null;
   roas?: number | null;
 }
 

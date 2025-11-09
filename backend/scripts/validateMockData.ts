@@ -153,7 +153,7 @@ class DataValidator {
   private validateRichMetricsPopulation(): void {
     const richMetricFields = [
       'clicks', 'conversions', 'ctr', 'cvr',
-      'cpc', 'cpa', 'revenue', 'spend', 'roas'
+      'cpc', 'cpa', 'revenue', 'cost', 'roas'
     ];
 
     let passed = true;
@@ -228,21 +228,21 @@ class DataValidator {
         break;
       }
 
-      const expectedCpc = headline.spend! / headline.clicks!;
+      const expectedCpc = headline.cost! / headline.clicks!;
       if (Math.abs(headline.cpc! - expectedCpc) > TOLERANCES.monetaryTolerance) {
         passed = false;
         errorDetails = `${headline.id}: cpc=${headline.cpc}, expected=${expectedCpc.toFixed(2)}`;
         break;
       }
 
-      const expectedCpa = headline.spend! / headline.conversions!;
+      const expectedCpa = headline.cost! / headline.conversions!;
       if (Math.abs(headline.cpa! - expectedCpa) > TOLERANCES.monetaryTolerance) {
         passed = false;
         errorDetails = `${headline.id}: cpa=${headline.cpa}, expected=${expectedCpa.toFixed(2)}`;
         break;
       }
 
-      const expectedRoas = headline.revenue! / headline.spend!;
+      const expectedRoas = headline.revenue! / headline.cost!;
       if (Math.abs(headline.roas! - expectedRoas) > TOLERANCES.roasTolerance) {
         passed = false;
         errorDetails = `${headline.id}: roas=${headline.roas}, expected=${expectedRoas.toFixed(2)}`;

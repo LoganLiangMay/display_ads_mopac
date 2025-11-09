@@ -92,7 +92,7 @@ export default function HighPerformersHeadlinesPanel({
     { key: "conversions", label: "Conversions", align: "right", width: "80px" },
     { key: "ctr", label: "CTR", align: "right", width: "70px" },
     { key: "cvr", label: "CVR", align: "right", width: "70px" },
-    { key: "spend", label: "Cost", align: "right", width: "80px" },
+    { key: "cost", label: "Cost", align: "right", width: "80px" },
     { key: "revenue", label: "Revenue", align: "right", width: "80px" },
     { key: "roas", label: "ROAS", align: "right", width: "70px" },
   ];

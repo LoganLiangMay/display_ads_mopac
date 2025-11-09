@@ -250,7 +250,7 @@ router.post('/suggestions', async (req: Request, res: Response) => {
       }
 
       // Validate optimizationMetric
-      const validMetrics = ['Impressions', 'Clicks', 'Conversions', 'CTR', 'ROAS', 'CVR', 'CPC', 'CPA', 'Revenue', 'Spend'];
+      const validMetrics = ['Impressions', 'Clicks', 'Conversions', 'CTR', 'ROAS', 'CVR', 'CPC', 'CPA', 'Revenue', 'Cost'];
       if (!validMetrics.includes(optimizationMetric)) {
         res.status(400).json({
           error: `Invalid optimization metric: ${optimizationMetric}. Valid options: ${validMetrics.join(', ')}`,

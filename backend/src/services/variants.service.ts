@@ -3,14 +3,12 @@
  * Handles variant generation for assets/headlines
  */
 
+import { randomUUID } from 'crypto';
 import { Variant, VariantType, Headline } from '../types/index';
 import { generateAssetVariants } from './openai.service';
 import { getAssets } from './assets.service';
 import { Asset } from '../../../types/models';
 import { config } from '../config.js';
-
-// Global counter for generating unique 10-digit IDs
-let variantIdCounter = 1000000000;
 
 /**
  * Generate variants for multiple assets
@@ -98,7 +96,7 @@ export async function generateVariantsForAsset(asset: Asset): Promise<Variant[]>
   // All variants use the marginal-tweak strategy
   const variants: Variant[] = variantTexts.map((text) => {
     return {
-      id: variantIdCounter++,
+      id: randomUUID(),
       originalAssetId: asset.id,
       variantText: text,
       variantType: 'marginal-tweak',

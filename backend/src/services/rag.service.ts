@@ -183,7 +183,7 @@ export async function getRelevantCandidates(
         if (metric === 'CPA') return candidate.cpa;
         if (metric === 'Clicks') return candidate.clicks;
         if (metric === 'Impressions') return candidate.impressions;
-        if (metric === 'Spend') return candidate.cost;
+        if (metric === 'Cost') return candidate.cost;
         return candidate.roas; // Default to ROAS
       })();
 

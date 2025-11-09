@@ -24,7 +24,7 @@ const METRIC_ABBREVIATIONS: Record<string, string> = {
   CPC: 'CPC',
   CPA: 'CPA',
   Revenue: 'Rev.',
-  Spend: 'Spend',
+  Cost: 'Cost',
 };
 
 const METRIC_UNITS: Record<string, string> = {
@@ -35,7 +35,7 @@ const METRIC_UNITS: Record<string, string> = {
   CPC: '$',
   CPA: '$',
   Revenue: '$',
-  Spend: '$',
+  Cost: '$',
 };
 
 export default function FilterConfigModal({

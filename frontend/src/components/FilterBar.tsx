@@ -23,7 +23,7 @@ const AVAILABLE_METRICS = [
   "CPC",
   "CPA",
   "Revenue",
-  "Spend",
+  "Cost",
 ];
 
 export default function FilterBar({
@@ -47,7 +47,7 @@ export default function FilterBar({
 
     const unit = ["Efficiency", "CTR", "CVR"].includes(selectedMetric)
       ? "%"
-      : ["CPC", "CPA", "Revenue", "Spend"].includes(selectedMetric)
+      : ["CPC", "CPA", "Revenue", "Cost"].includes(selectedMetric)
       ? "$"
       : undefined;
 
