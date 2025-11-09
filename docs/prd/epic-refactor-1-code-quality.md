@@ -5,8 +5,8 @@
 **Priority:** P0 - CRITICAL
 **Created:** 2025-11-09
 **Target Phase:** Phase 1 (Code Quality & Cleanup)
-**Story Points:** 12
-**Estimated Effort:** 6-8 hours dev + 3 hours testing
+**Story Points:** 15
+**Estimated Effort:** 8-11 hours dev + 4 hours testing
 
 ---
 
@@ -33,6 +33,9 @@ The replacement suggestion engine has a critical bug that returns different sugg
 - ✅ Zero global mutable state in services
 - ✅ Cache invalidates correctly when data reloads
 - ✅ Suggestions filtered by volume only (no restrictive metric thresholds)
+- ✅ No duplicate code patterns (DRY principle enforced)
+- ✅ All functions follow single responsibility principle
+- ✅ Service layer pattern consistently applied
 
 ---
 
@@ -358,6 +361,83 @@ const metricThresholds: Record<OptimizationMetric, MetricThresholds> = {
 
 ---
 
+### Story 1.7: Code Refactor Audit and Cleanup
+
+**Priority:** P1
+**Story Points:** 3
+**Effort:** 2-3 hours dev + 1 hour testing
+
+**As a** developer
+**I want** to identify and fix redundant files, refactorable logic, and duplicate code patterns in the codebase
+**So that** the codebase is cleaner, more maintainable, and follows DRY principles
+
+**Acceptance Criteria:**
+- [ ] When I audit the codebase for redundant files
+- [ ] Then I identify all duplicate or unused files
+- [ ] And I remove or consolidate them appropriately
+- [ ] And the application builds successfully
+- [ ] When I search for refactorable logic and functions
+- [ ] Then I identify duplicate code patterns, oversized functions, and violations of single responsibility principle
+- [ ] And I extract common logic into reusable functions/services
+- [ ] And I ensure extracted code follows coding standards from `docs/architecture/coding-standards.md`
+- [ ] When I review service files for redundancy
+- [ ] Then I identify duplicate business logic across services
+- [ ] And I consolidate duplicate logic into shared utilities
+- [ ] And all services follow the service layer pattern
+- [ ] When the refactoring is complete
+- [ ] Then the application builds without errors
+- [ ] And all existing features work correctly (balance sheet, suggestions, variants)
+- [ ] And no console errors occur during runtime
+
+**Audit Areas:**
+
+**Backend:**
+- API routes (`backend/src/routes/api.ts:272-401`) - likely has repeated try-catch patterns
+- Services - `suggestions.service.ts` and `variants.service.ts` may share OpenAI call patterns
+- Duplicate validation logic across route handlers
+- Functions >100 lines violating single responsibility
+
+**Frontend:**
+- Duplicate component patterns in `frontend/src/components/`
+- Repeated hooks or custom hook logic
+- Duplicate JSX patterns (table components, modals, action buttons)
+
+**Search Commands:**
+```bash
+# Find duplicate patterns
+rg "try \{" backend/src/routes/
+rg "catch \(error\)" backend/src/services/
+
+# Find long functions (>100 lines)
+fd -e ts -e tsx -x wc -l {} \; | awk '$1 > 100'
+
+# Search for duplicate imports
+rg "^import.*from.*openai" backend/src/
+```
+
+**Process:**
+1. Run audit commands to identify refactoring candidates
+2. Document candidates with file paths and line numbers
+3. Extract common logic into utility functions following coding standards
+4. Update original code to use new utilities
+5. Ensure all services follow service layer pattern
+6. Run builds to verify no errors
+7. Manual test all features (balance sheet, suggestions, variants)
+
+**Files to Create (if needed):**
+- `backend/src/utils/{shared-util}.ts` (for extracted backend logic)
+- `frontend/src/lib/{shared-util}.ts` (for extracted frontend logic)
+- `frontend/src/components/ui/{SharedComponent}.tsx` (for extracted UI patterns)
+
+**Testing:**
+- Build verification: `npm run build` in both frontend and backend
+- TypeScript compilation: `npx tsc --noEmit` in backend
+- Manual testing checklist (balance sheet, suggestions, variants, approval)
+- No console errors during runtime
+- All existing features work correctly
+
+---
+
 ## Dependencies
 
 **Blocks:**
@@ -423,7 +503,7 @@ const metricThresholds: Record<OptimizationMetric, MetricThresholds> = {
 ## Success Criteria
 
 **Epic Complete When:**
-- ✅ All 6 stories marked "Done"
+- ✅ All 7 stories marked "Done"
 - ✅ All acceptance criteria met
 - ✅ Regression tests pass
 - ✅ Code reviewed and merged

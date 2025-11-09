@@ -18,9 +18,10 @@ This document provides a high-level overview of the improvement-focused refactor
 | Phase | Focus | Priority | Status | Epics |
 |-------|-------|----------|--------|-------|
 | **Phase 1** | Code Quality & Cleanup | P0 - CRITICAL | Ready | Epic Refactor-1 |
-| **Phase 2** | Google Ads API Integration | P0 - CRITICAL | ✅ Ready | Epic Refactor-2 |
-| **Phase 3** | AI Quality Improvements | P1 - HIGH | Ready | Epic Refactor-3 |
-| **Phase 4** | Documentation Updates | P2 - MEDIUM | Not Planned Yet | TBD |
+| **Phase 2** | Google Ads API Integration (Direct) | P0 - CRITICAL | ✅ Ready | Epic Refactor-2 |
+| **Phase 3** | AI Quality + Rate Limiting | P1 - HIGH | Ready | Epic Refactor-3 |
+| **Phase 4** | Testing + Deployment | P2 - MEDIUM | ✅ Ready | Epic Refactor-4 |
+| **Phase 5** | Documentation Updates | P3 - LOW | Not Planned Yet | TBD |
 
 ---
 
@@ -56,39 +57,42 @@ This document provides a high-level overview of the improvement-focused refactor
 
 ---
 
-### Epic Refactor-2: Google Ads API Integration ✅ READY
+### Epic Refactor-2: Google Ads API Integration (Direct) ✅ READY
 
 **File:** `docs/prd/epic-refactor-2-google-ads-integration.md`
 **Priority:** P0 - CRITICAL
-**Story Points:** TBD
-**Estimated Effort:** TBD
+**Story Points:** 15
+**Estimated Effort:** 8-12 hours dev + 3-4 hours testing
 **Status:** Ready to Start
 **Target:** Wednesday 2025-11-12
 
 **Stories:**
-1. **Story 2.1:** Set up Dispatcher connection (P0)
-2. **Story 2.2:** Fetch real asset data via GAQL (P0)
-3. **Story 2.3:** Implement asset labeling (P1)
-4. **Story 2.4:** Apply changes to real assets (P1)
-5. **Story 2.5:** Performance tracking (before/after) (P2)
-6. **Story 2.6:** Toggle real vs mock data (P2)
+1. **Story 2.1:** Set up Google Ads API client (P0, 3 pts)
+2. **Story 2.2:** Fetch real asset data via GAQL (P0, 4 pts)
+3. **Story 2.3:** Implement asset labeling (P1, 2 pts)
+4. **Story 2.4:** Apply changes to real assets (P1, 3 pts)
+5. **Story 2.5:** Performance tracking (before/after) (P2, 2 pts)
+6. **Story 2.6:** Toggle real vs mock data (P2, 1 pt)
 
 **Key Deliverables:**
-- ✅ Connect Express backend to Dispatcher
+- ✅ Connect Express backend **directly** to Google Ads API
 - ✅ Fetch real Google Ads asset performance data
-- ✅ Apply changes to real assets via batch-jobs
+- ✅ Apply changes to real assets via API
 - ✅ Track performance before and after changes
-- ✅ Demo-ready with real customer data
+- ✅ Demo-ready with real customer data (on localhost)
 
 **Technical Stack:**
-- Dispatcher API: `http://pubgateway-dispatcher-alb-856277585.us-east-1.elb.amazonaws.com/`
-- Endpoints: `/search` (GAQL), `/batch-jobs` (mutations)
+- `google-ads-api` npm package (already installed)
+- OAuth 2.0 authentication (refresh token in `.env`)
+- GAQL queries for data fetching
 - Customer ID: Hardcoded in `.env` file
+
+**Note:** Dispatcher integration moved to **Phase 4** (Dispatcher currently broken)
 
 **Dependencies:**
 - Blocks: Phase 3 (AI Quality - need real data first)
 - Blocked By: Phase 1 (Code Quality - should complete first)
-- External: Dispatcher auth details (TBD)
+- External: Google Ads OAuth credentials (setup required)
 
 ---
 
@@ -117,6 +121,50 @@ This document provides a high-level overview of the improvement-focused refactor
 **Dependencies:**
 - Blocks: None
 - Blocked By: Phase 2 (Google Ads API Integration)
+
+---
+
+### Epic Refactor-4: Production Readiness & Infrastructure ✅ READY
+
+**File:** `docs/prd/epic-refactor-4-production-readiness.md`
+**Priority:** P2 - MEDIUM
+**Story Points:** 13-16
+**Estimated Effort:** 10-16 hours dev + 4-6 hours testing
+**Status:** Ready (execute AFTER Phase 3)
+
+**Stories:**
+1. **Story 4.5:** Implement unit test framework (P0, 5-6 pts) 🔴 CRITICAL
+2. **Story 4.1:** Migrate to Dispatcher integration (P1, 4 pts) - *when Dispatcher is fixed*
+3. **Story 4.2:** Deploy backend to cloud (P1, 3-4 pts)
+4. **Story 4.3:** Deploy frontend to cloud (P1, 2 pts)
+5. **Story 4.4:** Add deployment documentation (P2, 1 pt)
+
+**Key Deliverables:**
+- ✅ Unit test framework established (Vitest frontend, Jest backend)
+- ✅ Critical paths covered by tests (>50% coverage)
+- ✅ Tests run successfully with `npm test`
+- ✅ Backend migrated to Dispatcher (or feature-flagged for later)
+- ✅ Backend deployed to cloud (Render, AWS ECS, Railway, or Fly.io)
+- ✅ Frontend deployed to cloud (Vercel or Netlify)
+- ✅ Full end-to-end flow works in production
+- ✅ Demo URL accessible from anywhere
+- ✅ Deployment documentation complete
+- ✅ Testing documentation updated (YOLO → Automated)
+
+**Testing Stack:**
+- **Frontend:** Vitest + React Testing Library + jsdom
+- **Backend:** Jest + ts-jest
+- **Coverage:** >50% for critical paths (suggestions, variants, filters)
+
+**Deployment Options:**
+- **Backend:** Render.com (recommended for MVP), AWS ECS, Railway, Fly.io
+- **Frontend:** Vercel (recommended), Netlify, AWS S3+CloudFront
+- **Cost:** $0/month on free tiers 🎉
+
+**Dependencies:**
+- Blocks: None
+- Blocked By: Phase 2 (Google Ads API Integration)
+- External: Dispatcher fix (for Story 4.1), cloud platform accounts
 
 ---
 
@@ -259,7 +307,12 @@ This document provides a high-level overview of the improvement-focused refactor
 - Testing Time: 2.5-3.5 hours
 - Total: ~9-12.5 hours (~1.5-2 dev days)
 
-**Grand Total:** ~18-23.5 hours (~3-4 dev days for both phases)
+**Phase 4 (Optional):**
+- Dev Time: 10-16 hours
+- Testing Time: 4-6 hours
+- Total: ~14-22 hours (~2-3 dev days)
+
+**Grand Total (Phases 1-4):** ~42-56.5 hours (~6-8 dev days)
 
 **Cost Savings (Phase 3):**
 - Annual: ~$54/year in OpenAI costs
@@ -301,13 +354,21 @@ This document provides a high-level overview of the improvement-focused refactor
 2. Execute AI quality improvements
 3. Measure and report on success metrics
 
+**After Phase 3 (Optional/As Needed):**
+1. Execute Epic Refactor-4 if ready to deploy
+2. Skip Story 4.1 (Dispatcher) if Dispatcher still broken
+3. Deploy to cloud (Stories 4.2-4.4) for demos/testing
+4. Revisit Dispatcher migration when it's fixed
+
 ---
 
 ## Related Documentation
 
 - **Epics:**
   - `docs/prd/epic-refactor-1-code-quality.md`
+  - `docs/prd/epic-refactor-2-google-ads-integration.md`
   - `docs/prd/epic-refactor-3-ai-quality.md`
+  - `docs/prd/epic-refactor-4-production-readiness.md`
 
 - **Technical:**
   - `docs/prd/technical-findings-refactor.md`

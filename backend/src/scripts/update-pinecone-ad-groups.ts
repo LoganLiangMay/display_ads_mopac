@@ -56,7 +56,10 @@ async function updatePineconeAdGroups() {
       },
     }));
 
-    await index.update(updates);
+    // Update each vector individually (Pinecone update() expects single update, not array)
+    for (const update of updates) {
+      await index.update(update);
+    }
 
     updated += updates.length;
     console.log(`  Updated ${updated}/${assets.length} vectors...`);

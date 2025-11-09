@@ -1,19 +1,21 @@
-# Epic: Google Ads API Integration via Dispatcher
+# Epic: Google Ads API Integration (Direct)
 
 **Epic ID:** Refactor-2
 **Status:** Not Started
 **Priority:** P0 - CRITICAL
 **Created:** 2025-11-09
 **Target Phase:** Phase 2 (Google Ads API Integration)
-**Story Points:** TBD
-**Estimated Effort:** TBD
+**Story Points:** 13
+**Estimated Effort:** 8-12 hours dev + 3-4 hours testing
 **Target Completion:** Wednesday 2025-11-12
 
 ---
 
 ## Epic Summary
 
-Connect Copy Refresh service (Express backend) to Google Ads API via PubGateway Dispatcher to fetch real asset performance data, apply changes to assets, and track before/after performance. This epic replaces mock data with live Google Ads data and enables asset labeling for performance tracking.
+Connect Copy Refresh service (Express backend) **directly** to Google Ads API (using `google-ads-api` npm package) to fetch real asset performance data, apply changes to assets, and track before/after performance. This epic replaces mock data with live Google Ads data.
+
+**Note:** Dispatcher integration will be done later in **Epic Refactor-4** once Dispatcher is fixed.
 
 ---
 
@@ -44,249 +46,70 @@ Copy Refresh currently uses mock data and cannot connect to real Google Ads acco
 React Frontend → Express Backend → Mock Data (JSON files)
 ```
 
-### **Target State:**
+### **Target State (Phase 2 - Direct API):**
 ```
-React Frontend → Express Backend → Dispatcher → Google Ads API
+React Frontend → Express Backend → Google Ads API (via google-ads-api npm)
                       ↓
-                 Hardcoded Customer ID (env var)
+                 OAuth Credentials + Customer ID (env var)
 ```
 
-### **Dispatcher Integration:**
-- **Base URL:** `http://pubgateway-dispatcher-alb-856277585.us-east-1.elb.amazonaws.com/`
-- **Authentication:** TBD (likely `Authorization` header, details pending)
+### **Future State (Epic Refactor-4 - Dispatcher):**
+```
+React Frontend → Express Backend → Dispatcher → Google Ads API
+```
+
+### **Google Ads API Configuration:**
+- **Package:** `google-ads-api` (already installed in package.json)
+- **Authentication:** OAuth 2.0 (refresh token in `.env`)
 - **Customer ID:** Hardcoded in `.env` file (e.g., `GOOGLE_ADS_CUSTOMER_ID=5533110357`)
+- **API Version:** v22 (latest stable)
 
 ---
 
 ## Technical Approach
 
-### **Reading Assets (Fetch Performance Data):**
+### **Setup Google Ads Client:**
 
-**Endpoint:** `POST /api/v2/dispatcher/google/search`
-
-**Request:**
-```json
-{
-  "customerId": "5533110357",
-  "query": "SELECT ad_group_ad_asset_view.resource_name, asset.text_asset.text, ad_group_ad_asset_view.field_type, metrics.impressions, metrics.clicks, metrics.ctr, metrics.conversions, metrics.cost_micros, segments.date FROM ad_group_ad_asset_view WHERE segments.date DURING LAST_30_DAYS AND ad_group_ad_asset_view.field_type = 'HEADLINE'",
-  "pageSize": 1000,
-  "pageToken": null
-}
-```
-
-**Response:**
-```json
-{
-  "results": [
-    {
-      "adGroupAdAssetView": {
-        "resourceName": "customers/123/adGroupAdAssetViews/456~789~HEADLINE~1",
-        "fieldType": "HEADLINE"
-      },
-      "asset": {
-        "textAsset": {
-          "text": "Shop Summer Sale Now"
-        }
-      },
-      "metrics": {
-        "impressions": 12500,
-        "clicks": 340,
-        "ctr": 2.72,
-        "conversions": 12,
-        "costMicros": 4500000
-      },
-      "segments": {
-        "date": "2024-11-01"
-      }
-    }
-  ],
-  "nextPageToken": "abc123xyz"
-}
-```
-
----
-
-### **Writing Assets (Apply Changes):**
-
-**Endpoint:** `POST /api/v2/dispatcher/google/batch-jobs`
-
-**Flow:**
-1. **Create Batch Job**
-   ```
-   POST /api/v2/dispatcher/google/batch-jobs
-   Body: { "accountId": "5533110357" }
-   Response: { "id": "batch_job_789", "status": "PENDING" }
-   ```
-
-2. **Add Mutations**
-   ```
-   POST /api/v2/dispatcher/google/batch-jobs/batch_job_789/operations
-   Body: {
-     "operations": [
-       {
-         "operationType": "UPDATE",
-         "resourceType": "AD",
-         "resourceId": "ad_123",
-         "data": { "status": "PAUSED" }
-       }
-     ]
-   }
-   ```
-
-3. **Run Batch Job**
-   ```
-   POST /api/v2/dispatcher/google/batch-jobs/batch_job_789:run
-   ```
-
-4. **Poll Status**
-   ```
-   GET /api/v2/dispatcher/google/batch-jobs/batch_job_789
-   Response: { "status": "DONE" }
-   ```
-
-5. **Get Results**
-   ```
-   GET /api/v2/dispatcher/google/batch-jobs/batch_job_789/results
-   Response: {
-     "summary": { "total": 1, "succeeded": 1, "failed": 0 },
-     "results": [...]
-   }
-   ```
-
----
-
-## User Stories
-
-### Story 2.1: Set Up Dispatcher Connection
-
-**Priority:** P0
-**Story Points:** TBD
-**Effort:** TBD
-
-**As a** developer
-**I want** the Express backend to connect to Dispatcher
-**So that** I can make authenticated requests to Google Ads API
-
-**Acceptance Criteria:**
-- [ ] Create `backend/src/services/dispatcher.service.ts`
-- [ ] Add Dispatcher base URL to `.env`: `DISPATCHER_BASE_URL=http://pubgateway-dispatcher-alb-...`
-- [ ] Add customer ID to `.env`: `GOOGLE_ADS_CUSTOMER_ID=5533110357`
-- [ ] Implement authentication (Authorization header - details TBD)
-- [ ] Create helper functions:
-  - `dispatcherRequest(endpoint, method, body)` - Generic request wrapper
-  - `getCustomerId()` - Returns hardcoded customer ID
-- [ ] Test connection with health check: `GET /api/v2/dispatcher/health`
-- [ ] Log successful connection to Dispatcher
-
-**Technical Notes:**
-```typescript
-// backend/src/services/dispatcher.service.ts
-import axios from 'axios';
-import { config } from '../config';
-
-const DISPATCHER_BASE_URL = process.env.DISPATCHER_BASE_URL!;
-const CUSTOMER_ID = process.env.GOOGLE_ADS_CUSTOMER_ID!;
-
-export async function dispatcherRequest(
-  endpoint: string,
-  method: 'GET' | 'POST' | 'PATCH',
-  body?: any
-) {
-  const url = `${DISPATCHER_BASE_URL}${endpoint}`;
-
-  const response = await axios({
-    url,
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      // TODO: Add Authorization header when details available
-    },
-    data: body,
-  });
-
-  return response.data;
-}
-
-export function getCustomerId(): string {
-  return CUSTOMER_ID;
-}
-```
-
-**Files to Create:**
-- `backend/src/services/dispatcher.service.ts`
-
-**Files to Update:**
-- `backend/src/config.ts` (add Dispatcher config)
-- `.env` (add DISPATCHER_BASE_URL, GOOGLE_ADS_CUSTOMER_ID)
-
----
-
-### Story 2.2: Fetch Real Asset Data via GAQL
-
-**Priority:** P0
-**Story Points:** TBD
-**Effort:** TBD
-
-**As a** user
-**I want** to see real asset performance data from my Google Ads account
-**So that** I can analyze and optimize my campaigns with actual metrics
-
-**Acceptance Criteria:**
-- [ ] Build GAQL query in Google Ads Query Builder for `ad_group_ad_asset_view`
-- [ ] Create `backend/src/services/google-ads.service.ts`
-- [ ] Implement `fetchAssets(dateRange, pageToken)` function
-- [ ] Call Dispatcher `/search` endpoint with GAQL query
-- [ ] Handle pagination (nextPageToken)
-- [ ] Map Dispatcher response to existing `Asset` interface
-- [ ] Update `GET /api/assets` endpoint to use real data (toggle via env var)
-- [ ] Frontend displays real Google Ads data
-
-**GAQL Query (Template):**
-```sql
-SELECT
-  ad_group_ad_asset_view.resource_name,
-  asset.resource_name,
-  asset.text_asset.text,
-  ad_group_ad_asset_view.field_type,
-  ad_group.id,
-  ad_group.name,
-  campaign.id,
-  campaign.name,
-  metrics.impressions,
-  metrics.clicks,
-  metrics.ctr,
-  metrics.conversions,
-  metrics.cost_micros,
-  metrics.conversions_value,
-  segments.date
-FROM ad_group_ad_asset_view
-WHERE
-  segments.date DURING LAST_30_DAYS
-  AND ad_group_ad_asset_view.field_type = 'HEADLINE'
-ORDER BY metrics.impressions DESC
-```
-
-**Technical Implementation:**
 ```typescript
 // backend/src/services/google-ads.service.ts
-import { dispatcherRequest, getCustomerId } from './dispatcher.service';
+import { GoogleAdsApi, Customer } from 'google-ads-api';
 
-export async function fetchAssets(
-  dateRange: string = 'LAST_30_DAYS',
-  pageToken?: string
-) {
+const client = new GoogleAdsApi({
+  client_id: process.env.GOOGLE_ADS_CLIENT_ID!,
+  client_secret: process.env.GOOGLE_ADS_CLIENT_SECRET!,
+  developer_token: process.env.GOOGLE_ADS_DEVELOPER_TOKEN!,
+});
+
+const customer: Customer = client.Customer({
+  customer_id: process.env.GOOGLE_ADS_CUSTOMER_ID!,
+  refresh_token: process.env.GOOGLE_ADS_REFRESH_TOKEN!,
+  login_customer_id: process.env.GOOGLE_ADS_LOGIN_CUSTOMER_ID, // Optional MCC
+});
+```
+
+---
+
+### **Reading Assets (Fetch Performance Data):**
+
+**Using GAQL Query:**
+```typescript
+export async function fetchAssets(dateRange: string = 'LAST_30_DAYS') {
   const query = `
     SELECT
       ad_group_ad_asset_view.resource_name,
+      asset.resource_name,
       asset.text_asset.text,
       ad_group_ad_asset_view.field_type,
+      ad_group.id,
       ad_group.name,
+      campaign.id,
       campaign.name,
       metrics.impressions,
       metrics.clicks,
       metrics.ctr,
       metrics.conversions,
-      metrics.cost_micros
+      metrics.cost_micros,
+      metrics.conversions_value
     FROM ad_group_ad_asset_view
     WHERE
       segments.date DURING ${dateRange}
@@ -294,38 +117,166 @@ export async function fetchAssets(
     ORDER BY metrics.impressions DESC
   `;
 
-  const response = await dispatcherRequest(
-    '/api/v2/dispatcher/google/search',
-    'POST',
-    {
-      customerId: getCustomerId(),
-      query,
-      pageSize: 1000,
-      pageToken,
-    }
-  );
+  const results = await customer.query(query);
 
-  return {
-    assets: response.results.map(mapToAsset),
-    nextPageToken: response.nextPageToken,
-  };
+  return results.map(row => ({
+    resourceName: row.ad_group_ad_asset_view.resource_name,
+    assetText: row.asset.text_asset.text,
+    campaign: row.campaign.name,
+    adGroup: row.ad_group.name,
+    impressions: row.metrics.impressions,
+    clicks: row.metrics.clicks,
+    ctr: row.metrics.ctr * 100, // Convert to percentage
+    conversions: row.metrics.conversions,
+    cost: row.metrics.cost_micros / 1000000, // Convert micros to dollars
+  }));
+}
+```
+
+---
+
+### **Writing Assets (Apply Changes):**
+
+**Using AssetService:**
+```typescript
+export async function applyChanges(assetUpdates: AssetUpdate[]) {
+  const operations = assetUpdates.map(update => ({
+    update: {
+      resource_name: update.assetResourceName,
+      text_asset: {
+        text: update.newText,
+      },
+    },
+    update_mask: {
+      paths: ['text_asset.text'],
+    },
+  }));
+
+  const response = await customer.assets.mutate(operations);
+
+  return response.results.map(result => ({
+    resourceName: result.resource_name,
+    success: true,
+  }));
+}
+```
+
+**Alternative: Create New Assets + Update Ad**
+```typescript
+// 1. Create new asset
+const newAsset = await customer.assets.create({
+  text_asset: {
+    text: 'New headline text',
+  },
+  type: 'TEXT',
+});
+
+// 2. Add asset to ad group ad
+await customer.ad_group_ads.mutate([{
+  update: {
+    resource_name: adGroupAdResourceName,
+    ad: {
+      responsive_search_ad: {
+        headlines: [
+          { asset: newAsset.resource_name, pinned_field: 'HEADLINE_1' },
+        ],
+      },
+    },
+  },
+  update_mask: { paths: ['ad.responsive_search_ad.headlines'] },
+}]);
+```
+
+---
+
+## User Stories
+
+### Story 2.1: Set Up Google Ads API Client
+
+**Priority:** P0
+**Story Points:** 3
+**Effort:** 2-3 hours dev + 30 min testing
+
+**As a** developer
+**I want** the Express backend to connect directly to Google Ads API
+**So that** I can fetch real asset data and apply changes without Dispatcher
+
+**Acceptance Criteria:**
+- [ ] Create `backend/src/services/google-ads.service.ts`
+- [ ] Add Google Ads OAuth credentials to `.env` file
+- [ ] Initialize GoogleAdsApi client with credentials
+- [ ] Create Customer instance for target account
+- [ ] Test connection with simple GAQL query
+- [ ] Log successful connection to Google Ads API
+
+**Environment Variables Required:**
+```bash
+# .env
+GOOGLE_ADS_CLIENT_ID=your_client_id.apps.googleusercontent.com
+GOOGLE_ADS_CLIENT_SECRET=your_client_secret
+GOOGLE_ADS_DEVELOPER_TOKEN=your_developer_token
+GOOGLE_ADS_REFRESH_TOKEN=your_refresh_token
+GOOGLE_ADS_CUSTOMER_ID=5533110357
+GOOGLE_ADS_LOGIN_CUSTOMER_ID=optional_mcc_id  # Optional, for MCC accounts
+USE_REAL_GOOGLE_ADS_DATA=false  # Toggle real vs mock data
+```
+
+**Technical Implementation:**
+```typescript
+// backend/src/services/google-ads.service.ts
+import { GoogleAdsApi, Customer } from 'google-ads-api';
+
+let client: GoogleAdsApi;
+let customer: Customer;
+
+export function initializeGoogleAdsClient() {
+  client = new GoogleAdsApi({
+    client_id: process.env.GOOGLE_ADS_CLIENT_ID!,
+    client_secret: process.env.GOOGLE_ADS_CLIENT_SECRET!,
+    developer_token: process.env.GOOGLE_ADS_DEVELOPER_TOKEN!,
+  });
+
+  customer = client.Customer({
+    customer_id: process.env.GOOGLE_ADS_CUSTOMER_ID!,
+    refresh_token: process.env.GOOGLE_ADS_REFRESH_TOKEN!,
+    login_customer_id: process.env.GOOGLE_ADS_LOGIN_CUSTOMER_ID,
+  });
+
+  console.log('✅ Google Ads API client initialized');
+  console.log(`   Customer ID: ${process.env.GOOGLE_ADS_CUSTOMER_ID}`);
 }
 
-function mapToAsset(result: any) {
-  // Map Dispatcher response to existing Asset interface
-  return {
-    id: result.adGroupAdAssetView.resourceName, // Use resource name as ID
-    assetText: result.asset.textAsset.text,
-    assetType: 'Headline',
-    campaign: result.campaign.name,
-    adGroup: result.adGroup.name,
-    impressions: result.metrics.impressions,
-    clicks: result.metrics.clicks,
-    ctr: result.metrics.ctr * 100, // Convert to percentage
-    conversions: result.metrics.conversions,
-    cost: result.metrics.costMicros / 1000000, // Convert micros to dollars
-    // ... map other fields
-  };
+export function getCustomer(): Customer {
+  if (!customer) {
+    throw new Error('Google Ads client not initialized. Call initializeGoogleAdsClient() first.');
+  }
+  return customer;
+}
+
+// Test connection
+export async function testConnection() {
+  try {
+    const query = 'SELECT customer.id, customer.descriptive_name FROM customer LIMIT 1';
+    const result = await customer.query(query);
+    console.log('✅ Google Ads API connection successful');
+    console.log(`   Account: ${result[0]?.customer?.descriptive_name}`);
+    return true;
+  } catch (error) {
+    console.error('❌ Google Ads API connection failed:', error);
+    return false;
+  }
+}
+```
+
+**Initialize on Server Start:**
+```typescript
+// backend/src/server.ts
+import { initializeGoogleAdsClient, testConnection } from './services/google-ads.service';
+
+// Initialize Google Ads client if using real data
+if (process.env.USE_REAL_GOOGLE_ADS_DATA === 'true') {
+  initializeGoogleAdsClient();
+  testConnection().catch(console.error);
 }
 ```
 
@@ -333,22 +284,139 @@ function mapToAsset(result: any) {
 - `backend/src/services/google-ads.service.ts`
 
 **Files to Update:**
-- `backend/src/routes/api.ts` (update `/api/assets` to call `fetchAssets`)
+- `backend/src/config.ts` (add Google Ads config)
+- `backend/src/server.ts` (initialize client on startup)
+- `.env` (add all Google Ads credentials)
+
+**Setup Instructions:**
+1. Get OAuth credentials from Google Ads API Center
+2. Generate refresh token using OAuth Playground or auth script
+3. Add credentials to `.env` file
+4. Set `USE_REAL_GOOGLE_ADS_DATA=true` to enable
+5. Start server and verify connection test passes
 
 **Testing:**
-1. Set env var: `USE_REAL_GOOGLE_ADS_DATA=true`
+1. Start backend with real data flag
+2. Verify console shows "Google Ads API client initialized"
+3. Verify connection test passes
+4. Check account name matches expected account
+
+---
+
+### Story 2.2: Fetch Real Asset Data via GAQL
+
+**Priority:** P0
+**Story Points:** 4
+**Effort:** 3-4 hours dev + 1 hour testing
+
+**As a** user
+**I want** to see real asset performance data from my Google Ads account
+**So that** I can analyze and optimize my campaigns with actual metrics
+
+**Acceptance Criteria:**
+- [ ] Build GAQL query for `ad_group_ad_asset_view` (test in Google Ads Query Builder first)
+- [ ] Implement `fetchAssets(dateRange)` function in google-ads.service.ts
+- [ ] Execute GAQL query using customer.query()
+- [ ] Map Google Ads API response to existing `Asset` interface
+- [ ] Update `GET /api/assets` endpoint to use real data (toggle via env var)
+- [ ] Frontend displays real Google Ads data in Balance Sheet
+
+**Technical Implementation:**
+```typescript
+// backend/src/services/google-ads.service.ts (add to existing file)
+
+export async function fetchAssets(dateRange: string = 'LAST_30_DAYS') {
+  const customer = getCustomer();
+
+  const query = `
+    SELECT
+      ad_group_ad_asset_view.resource_name,
+      asset.resource_name,
+      asset.text_asset.text,
+      ad_group_ad_asset_view.field_type,
+      ad_group.id,
+      ad_group.name,
+      campaign.id,
+      campaign.name,
+      metrics.impressions,
+      metrics.clicks,
+      metrics.ctr,
+      metrics.conversions,
+      metrics.cost_micros,
+      metrics.conversions_value
+    FROM ad_group_ad_asset_view
+    WHERE
+      segments.date DURING ${dateRange}
+      AND ad_group_ad_asset_view.field_type = 'HEADLINE'
+    ORDER BY metrics.impressions DESC
+  `;
+
+  const results = await customer.query(query);
+
+  return results.map(row => mapToAsset(row));
+}
+
+function mapToAsset(row: any) {
+  const revenue = row.metrics.conversions_value || 0;
+  const cost = row.metrics.cost_micros / 1000000;
+  const roas = cost > 0 ? revenue / cost : 0;
+
+  return {
+    assetTextId: row.asset.resource_name, // Unique asset ID
+    assetText: row.asset.text_asset.text,
+    assetType: 'Headline',
+    campaign: row.campaign.name,
+    adGroup: row.ad_group.name,
+    impressions: row.metrics.impressions,
+    clicks: row.metrics.clicks,
+    ctr: row.metrics.ctr * 100, // Convert to percentage
+    conversions: row.metrics.conversions,
+    cost,
+    revenue,
+    roas,
+    // ... map other fields to match Asset interface
+  };
+}
+```
+
+**Update API Route:**
+```typescript
+// backend/src/routes/api.ts
+import { fetchAssets } from '../services/google-ads.service';
+import { getAssets } from '../services/assets.service'; // Mock data
+
+router.get('/assets', async (req, res) => {
+  const useRealData = process.env.USE_REAL_GOOGLE_ADS_DATA === 'true';
+
+  if (useRealData) {
+    const assets = await fetchAssets('LAST_30_DAYS');
+    res.json(assets);
+  } else {
+    const assets = getAssets(); // Existing mock data
+    res.json(assets);
+  }
+});
+```
+
+**Files to Update:**
+- `backend/src/services/google-ads.service.ts` (add fetchAssets function)
+- `backend/src/routes/api.ts` (update `/api/assets` endpoint)
+
+**Testing:**
+1. Set `USE_REAL_GOOGLE_ADS_DATA=true` in `.env`
 2. Start backend
-3. Call `GET /api/assets`
-4. Verify real Google Ads data returned
-5. Check pagination works (if >1000 results)
+3. Call `GET /api/assets` from frontend
+4. Verify real Google Ads data displays in Balance Sheet table
+5. Verify metrics calculate correctly (CTR, ROAS, etc.)
+6. Toggle back to mock data and verify still works
 
 ---
 
 ### Story 2.3: Implement Asset Labeling
 
 **Priority:** P1
-**Story Points:** TBD
-**Effort:** TBD
+**Story Points:** 2
+**Effort:** 1-2 hours dev + 30 min testing
 
 **As a** user
 **I want** to label assets I've modified
@@ -427,8 +495,8 @@ export function getLabels(assetId: string): AssetLabel[] {
 ### Story 2.4: Apply Changes to Real Assets
 
 **Priority:** P1
-**Story Points:** TBD
-**Effort:** TBD
+**Story Points:** 3
+**Effort:** 2-3 hours dev + 1 hour testing
 
 **As a** user
 **I want** to apply replacement suggestions to real Google Ads assets
@@ -515,8 +583,8 @@ export async function applyChanges(assetUpdates: AssetUpdate[]) {
 ### Story 2.5: Performance Tracking (Before/After)
 
 **Priority:** P2
-**Story Points:** TBD
-**Effort:** TBD
+**Story Points:** 2
+**Effort:** 1-2 hours dev + 30 min testing
 
 **As a** user
 **I want** to see performance improvements after applying changes
@@ -599,8 +667,8 @@ export async function getPerformanceComparison(
 ### Story 2.6: Toggle Real vs Mock Data
 
 **Priority:** P2
-**Story Points:** TBD
-**Effort:** TBD
+**Story Points:** 1
+**Effort:** 30 min dev + 15 min testing
 
 **As a** developer
 **I want** to easily switch between real Google Ads data and mock data
@@ -649,33 +717,38 @@ router.get('/assets', async (req, res) => {
 
 ## Technical Notes
 
-### **Dispatcher API Reference:**
-- **Base URL:** `http://pubgateway-dispatcher-alb-856277585.us-east-1.elb.amazonaws.com/`
-- **OpenAPI Spec:** Provided in conversation
-- **Key Endpoints:**
-  - `POST /api/v2/dispatcher/google/search` - GAQL queries
-  - `POST /api/v2/dispatcher/google/batch-jobs` - Mutations
-  - `GET /api/v2/dispatcher/health` - Health check
+### **Google Ads API Package:**
+- **NPM Package:** `google-ads-api` v21.0.1 (already installed)
+- **Documentation:** https://developers.google.com/google-ads/api/docs/start
+- **API Version:** v22 (latest stable)
+- **Authentication:** OAuth 2.0 with refresh token
 
 ### **Google Ads API Resources:**
-- **Asset Performance:** `ad_group_ad_asset_view`
-- **Mutations:** Use `AssetService.mutateAssets` via batch-jobs
-- **Labels:** Use `LabelService.mutateLabels` (optional)
+- **Asset Performance View:** `ad_group_ad_asset_view`
+  - Docs: https://developers.google.com/google-ads/api/fields/v22/ad_group_ad_asset_view
+- **Asset Service:** `AssetService.mutateAssets`
+  - Docs: https://developers.google.com/google-ads/api/reference/rpc/v22/AssetService
+- **Ad Group Ad Service:** `AdGroupAdService.mutateAdGroupAds`
+- **Label Service:** `LabelService.mutateLabels` (optional for tracking)
 
 ### **Data Mapping:**
 - Convert `costMicros` to dollars: `cost = costMicros / 1,000,000`
 - Convert `ctr` to percentage: `ctr_percent = ctr * 100`
-- Resource names are IDs: `customers/123/adGroupAdAssetViews/456~789~HEADLINE~1`
+- Resource names are unique IDs: `customers/123/adGroupAdAssetViews/456~789~HEADLINE~1`
+
+### **Rate Limiting:**
+- Google Ads API has rate limits per developer token
+- Use Bottleneck from Epic Refactor-3 Story 3.4 to avoid hitting limits
 
 ---
 
 ## Out of Scope (Phase 2)
 
 **NOT doing in this phase:**
+- ❌ Dispatcher integration (moved to **Epic Refactor-4** - Dispatcher is currently broken)
+- ❌ AWS/Cloud deployment (moved to **Epic Refactor-4** - staying on localhost for now)
 - ❌ A/B test experiments (complex multi-step flow - do later)
 - ❌ Cognito authentication setup (hardcode customer ID for now)
-- ❌ API Gateway configuration (direct Dispatcher access)
-- ❌ AWS deployment (stay on localhost for now)
 - ❌ Frontend consolidation with main app
 - ❌ Production-ready error handling (basic error handling sufficient)
 
@@ -731,34 +804,34 @@ router.get('/assets', async (req, res) => {
 ## Success Criteria
 
 **Phase 2 Complete When:**
-- ✅ Backend connects to Dispatcher successfully
+- ✅ Backend connects to Google Ads API directly
 - ✅ Real Google Ads asset data displays in UI
-- ✅ Assets can be labeled (Google Labels OR local storage)
-- ✅ Changes can be applied to real assets via batch-jobs
+- ✅ Assets can be labeled (local storage for MVP)
+- ✅ Changes can be applied to real assets via API
 - ✅ Performance tracking shows before/after metrics
-- ✅ Demo-ready with real customer data
+- ✅ Demo-ready with real customer data (on localhost)
 
 ---
 
 ## Next Steps (After Phase 2)
 
-1. **Phase 3:** AI Quality Improvements (optimize prompts with real data)
-2. **Cognito Integration:** Add proper authentication
-3. **A/B Test Experiments:** Implement complex experiment flow
-4. **Deployment:** Deploy to AWS for demo
-5. **Frontend Consolidation:** Merge with main app
+1. **Phase 3:** AI Quality Improvements + Rate Limiting (Epic Refactor-3)
+2. **Phase 4:** Dispatcher Migration + Deployment (Epic Refactor-4)
+3. **Future:** Cognito Integration + A/B Test Experiments
+4. **Future:** Frontend Consolidation with main app
 
 ---
 
 ## Related Documentation
 
-- **Dispatcher OpenAPI Spec:** Provided in conversation (saved in `docs/api/dispatcher-openapi.json` if needed)
 - **Google Ads API Docs:**
+  - `google-ads-api` npm package: https://www.npmjs.com/package/google-ads-api
   - `ad_group_ad_asset_view`: https://developers.google.com/google-ads/api/fields/v22/ad_group_ad_asset_view
   - `AssetService`: https://developers.google.com/google-ads/api/reference/rpc/v22/AssetService
   - GAQL Guide: https://developers.google.com/google-ads/api/docs/query/overview
-- **Architecture Diagram:** Provided in Image #1
+  - OAuth Setup: https://developers.google.com/google-ads/api/docs/oauth/overview
 - **ADR:** `docs/architecture/adr-001-improvement-refactor.md`
+- **Epic Refactor-4:** Dispatcher migration + deployment (TBD)
 
 ---
 

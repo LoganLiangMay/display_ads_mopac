@@ -29,15 +29,21 @@ CopyCleanup v5 is **feature-complete** with all core functionality working (bala
    - Stories: 6 | Points: 12 | Effort: 6-8 hours dev + 3 hours testing
    - Fix critical suggestion mapping bug, remove tech debt, clean up code
 
-2. **[Epic Refactor-2: Google Ads API Integration](./epic-refactor-2-google-ads-integration.md)**
+2. **[Epic Refactor-2: Google Ads API Integration (Direct)](./epic-refactor-2-google-ads-integration.md)**
    - Priority: P0 - CRITICAL
-   - Stories: 6 | Points: TBD | Target: Wednesday 2025-11-12
-   - Connect to Dispatcher, fetch real data, apply changes via batch-jobs
+   - Stories: 6 | Points: 15 | Effort: 8-12 hours dev + 3-4 hours testing
+   - Target: Wednesday 2025-11-12
+   - Connect directly to Google Ads API, fetch real data, apply changes
 
 3. **[Epic Refactor-3: AI Quality Improvements](./epic-refactor-3-ai-quality.md)**
    - Priority: P1 - HIGH
    - Stories: 4 | Points: 12 | Effort: 6.5-9 hours dev + 2.5-3.5 hours testing
    - Optimize prompts, add structured output, improve cost/performance, add rate limiting
+
+4. **[Epic Refactor-4: Production Readiness & Infrastructure](./epic-refactor-4-production-readiness.md)**
+   - Priority: P2 - MEDIUM
+   - Stories: 5 | Points: 13-16 | Effort: 10-16 hours dev + 4-6 hours testing
+   - Unit testing framework, Dispatcher migration (when fixed), deploy to cloud (AWS/Vercel/Render)
 
 ### **Project Context (v5 Foundation)**
 - [Intro Project Analysis and Context](./intro-project-analysis-and-context.md)
@@ -64,17 +70,19 @@ CopyCleanup v5 is **feature-complete** with all core functionality working (bala
 5. Add cache invalidation
 6. Remove hardcoded metric thresholds
 
-### **Phase 2: Google Ads API Integration** 🔌
+### **Phase 2: Google Ads API Integration (Direct)** 🔌
 **Status:** Ready to Start
 **Duration:** ~2-3 days (Target: Wednesday)
 
 **Stories:**
-1. Set up Dispatcher connection - `epic-refactor-2-google-ads-integration.md#story-21`
+1. Set up Google Ads API client (direct) - `epic-refactor-2-google-ads-integration.md#story-21`
 2. Fetch real asset data via GAQL
-3. Implement asset labeling
+3. Implement asset labeling (local storage for MVP)
 4. Apply changes to real assets
 5. Performance tracking (before/after)
 6. Toggle real vs mock data
+
+**Note:** Connects **directly** to Google Ads API (not Dispatcher). Dispatcher integration moved to Phase 4.
 
 ### **Phase 3: AI Quality Improvements** 🎯
 **Status:** Ready (Execute AFTER Phase 2)
@@ -85,7 +93,20 @@ CopyCleanup v5 is **feature-complete** with all core functionality working (bala
 2. Add character limit pre-enforcement
 3. Implement structured output
 
-### **Phase 4: Documentation Updates** 📚
+### **Phase 4: Production Readiness & Infrastructure** 🚀
+**Status:** Ready (Optional - Execute as needed)
+**Duration:** ~3-5 days
+
+**Stories:**
+1. Implement unit test framework (Vitest + Jest) - `epic-refactor-4-production-readiness.md#story-45`
+2. Migrate to Dispatcher integration (when fixed) - `epic-refactor-4-production-readiness.md#story-41`
+3. Deploy backend to cloud (Render/AWS/Railway)
+4. Deploy frontend to cloud (Vercel/Netlify)
+5. Add deployment documentation
+
+**Note:** Story 4.1 (Dispatcher) can be skipped if Dispatcher still broken. Story 4.5 (Testing) is critical for production readiness. Stories 4.2-4.4 (Deployment) can proceed independently.
+
+### **Phase 5: Documentation Updates** 📚
 **Status:** Not Planned Yet
 **Duration:** TBD
 
