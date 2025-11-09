@@ -1,0 +1,440 @@
+# Epic: Code Quality & Bug Fixes
+
+**Epic ID:** Refactor-1
+**Status:** Not Started
+**Priority:** P0 - CRITICAL
+**Created:** 2025-11-09
+**Target Phase:** Phase 1 (Code Quality & Cleanup)
+**Story Points:** 12
+**Estimated Effort:** 6-8 hours dev + 3 hours testing
+
+---
+
+## Epic Summary
+
+Fix critical bugs in the replacement suggestion engine, remove technical debt, and clean up unused code from v4 migration. This epic must be completed before Phase 2 (Google Ads API Integration) to ensure a stable foundation.
+
+---
+
+## Business Value
+
+**Problem Statement:**
+The replacement suggestion engine has a critical bug that returns different suggestions for each selected asset instead of returning the same top-performing headlines to all underperformers. Additionally, the codebase has accumulated technical debt (global mutable state, cache invalidation issues, hardcoded values) and unused components from the v4→v5 migration that increase maintenance burden.
+
+**Impact:**
+- **Bug Impact:** Users cannot effectively replace multiple underperforming assets with the same top performer (core product value broken)
+- **Tech Debt Impact:** Production deployment blocked by non-scalable patterns (global state, cache staleness)
+- **Code Bloat Impact:** Unused components slow down development and increase bundle size
+
+**Success Metrics:**
+- ✅ Suggestion mapping returns SAME top suggestions for all selected assets
+- ✅ Zero unused components in codebase (7 candidates removed)
+- ✅ All configuration centralized in `config.ts`
+- ✅ Zero global mutable state in services
+- ✅ Cache invalidates correctly when data reloads
+- ✅ Suggestions filtered by volume only (no restrictive metric thresholds)
+
+---
+
+## User Stories
+
+### Story 1.1: Fix Suggestion Mapping Bug 🔴 CRITICAL
+
+**Priority:** P0
+**Story Points:** 3
+**Effort:** 2-3 hours dev + 1 hour testing
+
+**As a** Google Ads manager
+**I want** all selected underperforming assets to receive the SAME top-performing replacement suggestions
+**So that** I can efficiently replace multiple losers with proven winners in a single action
+
+**Acceptance Criteria:**
+- [ ] When I select 5 underperforming assets and request suggestions
+- [ ] Then all 5 assets receive the SAME top suggestion text (not different suggestions per asset)
+- [ ] And suggestions are de-duplicated only against assets already in each asset's ad (via ad context)
+- [ ] And aggregated metrics are correctly displayed for each suggestion
+- [ ] And the RAG pipeline returns candidates ONCE (not per asset)
+
+**Technical Details:**
+
+**Current Bug:**
+```typescript
+// backend/src/routes/api.ts:272-401
+const usedSuggestions = new Set<string>(); // WRONG - prevents reuse
+
+for (let i = 0; i < assetIds.length; i++) {
+  const unusedCandidates = ragCandidates.filter(
+    c => !usedSuggestions.has(c.assetText)
+  ); // Each asset gets different suggestion
+  usedSuggestions.add(bestCandidate.assetText);
+}
+```
+
+**Fix Required:**
+1. Remove global `usedSuggestions` Set
+2. Get top N candidates ONCE before asset loop
+3. Return same suggestions for all assets
+4. De-duplicate only against each asset's specific ad context
+
+**Files to Modify:**
+- `backend/src/routes/api.ts:272-401`
+
+**Testing:**
+1. Select 5 underperforming assets with different `assetTextId` values
+2. Request suggestions with ROAS optimization metric
+3. Verify response:
+   ```json
+   {
+     "asset1": { "suggestion": "Top Performer 1", "metrics": {...} },
+     "asset2": { "suggestion": "Top Performer 1", "metrics": {...} }, // SAME
+     "asset3": { "suggestion": "Top Performer 1", "metrics": {...} },
+     "asset4": { "suggestion": "Top Performer 1", "metrics": {...} },
+     "asset5": { "suggestion": "Top Performer 1", "metrics": {...} }
+   }
+   ```
+4. Verify de-duplication works (suggestion not returned if already in ad)
+
+---
+
+### Story 1.2: Audit and Remove Unused Components
+
+**Priority:** P1
+**Story Points:** 2
+**Effort:** 1-2 hours dev + 30 min testing
+
+**As a** developer
+**I want** unused components from v4 removed
+**So that** the codebase is cleaner, easier to maintain, and has a smaller bundle size
+
+**Acceptance Criteria:**
+- [ ] When I search for imports of each candidate component
+- [ ] Then I can identify which components are unused
+- [ ] And I delete all unused components
+- [ ] And the application builds successfully
+- [ ] And no import errors occur
+
+**Components to Audit:**
+
+| Component | File | Audit Command |
+|-----------|------|---------------|
+| ConfigureThresholds | `frontend/src/components/ConfigureThresholds.tsx` | `grep -r "ConfigureThresholds" frontend/src/` |
+| BulkActionsBar | `frontend/src/components/BulkActionsBar.tsx` | `grep -r "BulkActionsBar" frontend/src/` |
+| EmptyFilterState | `frontend/src/components/EmptyFilterState.tsx` | `grep -r "EmptyFilterState" frontend/src/` |
+| ExpandIcon | `frontend/src/components/ExpandIcon.tsx` | `grep -r "ExpandIcon" frontend/src/` |
+| ResultCount | `frontend/src/components/ResultCount.tsx` | `grep -r "ResultCount" frontend/src/` |
+| FilterChip | `frontend/src/components/FilterChip.tsx` | `grep -r "FilterChip" frontend/src/` |
+| FilterConfigModal | `frontend/src/components/FilterConfigModal.tsx` | `grep -r "FilterConfigModal" frontend/src/` |
+
+**Process:**
+1. Run audit command for each component
+2. If no imports found (except in component itself), mark for deletion
+3. Delete component file
+4. Run `npm run build` to verify no errors
+5. Commit with message: "Remove unused component: {ComponentName}"
+
+**Testing:**
+- Frontend builds without errors
+- All existing features work (balance sheet, suggestions, variants)
+- No console errors related to missing imports
+
+---
+
+### Story 1.3: Create Centralized Configuration
+
+**Priority:** P1
+**Story Points:** 2
+**Effort:** 1 hour dev + 30 min testing
+
+**As a** developer
+**I want** all configuration values centralized in `config.ts`
+**So that** I can easily tune settings via environment variables without code changes
+
+**Acceptance Criteria:**
+- [ ] When I review the codebase
+- [ ] Then all magic numbers and hardcoded values are in `backend/src/config.ts`
+- [ ] And all config values support env var overrides
+- [ ] And services import from `config` instead of hardcoding values
+- [ ] And I can override any config value via `.env` file
+
+**Config Structure:**
+```typescript
+// backend/src/config.ts (NEW FILE)
+export const config = {
+  openai: {
+    apiKey: process.env.OPENAI_API_KEY!,
+    model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+    temperature: parseFloat(process.env.OPENAI_TEMP || '0'),
+    maxTokens: parseInt(process.env.OPENAI_MAX_TOKENS || '150'),
+  },
+  suggestions: {
+    minSampleSize: parseInt(process.env.MIN_SAMPLE_SIZE || '100'),
+    candidateLimit: parseInt(process.env.CANDIDATE_LIMIT || '100'),
+    filterFirstEnabled: process.env.FILTER_FIRST_ENABLED === 'true',
+  },
+  variants: {
+    concurrencyLimit: parseInt(process.env.VARIANT_CONCURRENCY || '10'),
+    count: 3, // Fixed for MVP
+  },
+};
+```
+
+**Files to Create:**
+- `backend/src/config.ts`
+
+**Files to Update:**
+- `backend/src/services/suggestions.service.ts` (import config.suggestions)
+- `backend/src/services/variants.service.ts` (import config.variants)
+- `backend/src/routes/api.ts` (import config.suggestions for candidate limit)
+- `backend/src/services/openai.service.ts` (import config.openai)
+
+**Testing:**
+1. Set custom env vars in `.env`:
+   ```
+   MIN_SAMPLE_SIZE=200
+   VARIANT_CONCURRENCY=5
+   OPENAI_TEMP=0.5
+   ```
+2. Start backend
+3. Verify config values are loaded correctly (add console.log)
+4. Test with default values (no env vars)
+5. Verify defaults work
+
+---
+
+### Story 1.4: Replace Variant ID Counter with UUID
+
+**Priority:** P2
+**Story Points:** 1
+**Effort:** 30 min dev + 15 min testing
+
+**As a** developer
+**I want** variant IDs generated using UUIDs instead of a global counter
+**So that** the system works correctly in distributed/serverless environments
+
+**Acceptance Criteria:**
+- [ ] When variants are generated
+- [ ] Then each variant has a unique UUID (not incremental number)
+- [ ] And concurrent requests don't generate duplicate IDs
+- [ ] And the `Variant` interface supports string IDs
+
+**Technical Changes:**
+
+**Before:**
+```typescript
+// backend/src/services/variants.service.ts:12
+let variantIdCounter = 1000000000; // Global mutable state
+```
+
+**After:**
+```typescript
+import { randomUUID } from 'crypto';
+
+// Generate UUID for each variant
+const variantId = randomUUID(); // e.g., "550e8400-e29b-41d4-a716-446655440000"
+```
+
+**Files to Update:**
+- `backend/src/services/variants.service.ts:12`
+- `types/models.ts` (update `Variant.id` to `string` if currently `number`)
+
+**Testing:**
+1. Generate variants for 10 assets concurrently
+2. Verify all variant IDs are unique (no duplicates)
+3. Verify IDs match UUID format (36 chars with hyphens)
+4. Verify frontend displays variant IDs correctly
+
+---
+
+### Story 1.5: Add Cache Invalidation
+
+**Priority:** P2
+**Story Points:** 2
+**Effort:** 1 hour dev + 30 min testing
+
+**As a** developer
+**I want** the aggregated assets cache to invalidate when data changes
+**So that** suggestions always use fresh data and never return stale results
+
+**Acceptance Criteria:**
+- [ ] When assets data is reloaded
+- [ ] Then the aggregated assets cache is cleared
+- [ ] And subsequent suggestion requests use the new data
+- [ ] And cache performance is maintained (don't invalidate too frequently)
+
+**Technical Changes:**
+
+**Add cache clearing:**
+```typescript
+// backend/src/services/suggestions.service.ts
+let aggregatedAssetsCache: AggregatedAsset[] | null = null;
+
+export function clearAggregatedCache() {
+  aggregatedAssetsCache = null;
+  console.log('[CACHE] Aggregated assets cache cleared');
+}
+
+// Call this when assets reload
+```
+
+**Update assets service:**
+```typescript
+// backend/src/services/assets.service.ts
+import { clearAggregatedCache } from './suggestions.service';
+
+export function loadAssets() {
+  // ... load assets logic
+  clearAggregatedCache(); // Clear cache when new data loads
+}
+```
+
+**Files to Update:**
+- `backend/src/services/suggestions.service.ts:19` (add clearAggregatedCache function)
+- `backend/src/services/assets.service.ts` (call clearAggregatedCache on reload)
+
+**Testing:**
+1. Load assets data
+2. Request suggestions (cache populated)
+3. Modify assets data and reload
+4. Request suggestions again
+5. Verify new data is reflected (not cached stale data)
+6. Check console logs for cache clear messages
+
+---
+
+### Story 1.6: Remove Hardcoded Metric Thresholds
+
+**Priority:** P2
+**Story Points:** 2
+**Effort:** 1 hour dev + 30 min testing
+
+**As a** Google Ads manager
+**I want** suggestions filtered only by minimum volume (clicks), not restrictive metric thresholds
+**So that** I see all statistically valid suggestions sorted by performance (not arbitrarily filtered out)
+
+**Acceptance Criteria:**
+- [ ] When I request suggestions with any optimization metric
+- [ ] Then candidates are filtered only by minimum clicks (100 for statistical validity)
+- [ ] And all qualifying candidates are sorted by the optimization metric
+- [ ] And no candidates are filtered out due to CTR <3% or ROAS <2x thresholds
+- [ ] And I see more suggestion candidates than before
+
+**Technical Changes:**
+
+**Before:**
+```typescript
+const metricThresholds: Record<OptimizationMetric, MetricThresholds> = {
+  'CTR': { ctr: 3.0 },   // TOO RESTRICTIVE
+  'ROAS': { roas: 2.0 }, // TOO RESTRICTIVE
+  'CVR': { cvr: 1.0 },
+  // ...
+};
+```
+
+**After:**
+```typescript
+const metricThresholds: Record<OptimizationMetric, MetricThresholds> = {
+  'CTR': { clicks: 100 },   // Only volume check
+  'ROAS': { clicks: 100 },  // Only volume check
+  'CVR': { clicks: 100 },
+  'CPC': { clicks: 100 },
+  'CPA': { clicks: 100 },
+  'Impressions': { impressions: 1000 },
+  'Clicks': { clicks: 100 },
+  'Conversions': { conversions: 10 },
+  'Revenue': { revenue: 100.0 },
+  'Spend': {},
+};
+```
+
+**Files to Update:**
+- `backend/src/services/suggestions.service.ts:53-62`
+
+**Testing:**
+1. Request suggestions with ROAS optimization
+2. Count number of candidates returned
+3. Verify candidates with ROAS <2x are included (if clicks ≥100)
+4. Verify candidates are sorted by ROAS descending
+5. Compare with old behavior (should return MORE candidates)
+
+---
+
+## Dependencies
+
+**Blocks:**
+- Epic 2: Google Ads API Integration (Phase 2)
+
+**Blocked By:**
+- None (can start immediately)
+
+**Related:**
+- ADR-001: Improvement-Focused Refactor
+- Technical Findings: `docs/prd/technical-findings-refactor.md`
+
+---
+
+## Technical Notes
+
+**Architecture Impact:**
+- No major architecture changes
+- Removes anti-patterns (global state, hardcoded values)
+- Improves code quality and maintainability
+
+**Performance Impact:**
+- Positive: Removing thresholds may return more candidates (faster sorting than filtering)
+- Neutral: Cache invalidation adds minimal overhead
+- Positive: UUID generation is fast (no performance concern)
+
+**Breaking Changes:**
+- Variant IDs change from numbers to UUIDs (frontend may need update)
+
+---
+
+## Testing Strategy
+
+**Unit Tests:**
+- Suggestion mapping returns same suggestions for all assets
+- Cache invalidates correctly on data reload
+- Config values load from env vars correctly
+- UUID generation produces unique IDs
+
+**Integration Tests:**
+- Full suggestion flow with multiple assets
+- Variant generation with UUID IDs
+- Config override via env vars
+
+**Manual Testing:**
+- Test all 6 stories individually
+- Full regression test after all stories complete
+- Verify no functionality broken
+
+---
+
+## Rollout Plan
+
+**Phase 1.1:** Critical bug fix (Story 1.1) - Deploy ASAP
+**Phase 1.2:** Technical debt (Stories 1.2-1.6) - Deploy together after testing
+
+**Rollback Plan:**
+- Git revert to pre-refactor commit
+- Archive is available: `docs/archive/2025-11-09-pre-refactor/`
+
+---
+
+## Success Criteria
+
+**Epic Complete When:**
+- ✅ All 6 stories marked "Done"
+- ✅ All acceptance criteria met
+- ✅ Regression tests pass
+- ✅ Code reviewed and merged
+- ✅ Deployed to dev/staging environment
+- ✅ Zero critical bugs in production
+
+---
+
+## Related Documentation
+
+- **ADR:** `docs/architecture/adr-001-improvement-refactor.md`
+- **Technical Findings:** `docs/prd/technical-findings-refactor.md`
+- **Archive:** `docs/archive/2025-11-09-pre-refactor/`
+- **Coding Standards:** `docs/architecture/coding-standards.md`
