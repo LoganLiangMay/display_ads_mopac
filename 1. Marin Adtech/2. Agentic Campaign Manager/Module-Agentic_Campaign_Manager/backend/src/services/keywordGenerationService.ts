@@ -1,4 +1,5 @@
 import { ProductInput } from '../types/product.types';
+import { CampaignPatterns } from '../types/campaign-patterns.types';
 import {
   KeywordSource,
   GeneratedKeyword,
@@ -17,7 +18,7 @@ import config from '../config/env';
  * Extracts keywords from product data
  */
 export function extractKeywordsFromProduct(
-  product: Omit<ProductInput, 'source'>
+  product: ProductInput
 ): KeywordSource[] {
   const keywords: KeywordSource[] = [];
 
@@ -91,8 +92,8 @@ export function extractKeywordsFromProduct(
  * Finds similar keywords from existing high-performing keywords
  */
 export function matchKeywordsFromExistingCampaigns(
-  product: Omit<ProductInput, 'source'>,
-  patterns?: { highPerformingKeywords?: Array<{ keyword: string; matchType: string; ctr: number; conversions: number; roas?: number }> }
+  product: ProductInput,
+  patterns?: CampaignPatterns
 ): KeywordSource[] {
   const keywords: KeywordSource[] = [];
 
@@ -148,7 +149,7 @@ export function matchKeywordsFromExistingCampaigns(
  * Generates keywords using LLM
  */
 export async function generateKeywordsWithLLM(
-  product: Omit<ProductInput, 'source'>
+  product: ProductInput
 ): Promise<KeywordSource[]> {
   try {
     const apiKey = config.openaiApiKey || '';
@@ -390,7 +391,7 @@ export async function generateKeywordsForProduct(
   const validationResults = validateKeywords(keywordTexts);
 
   // Filter out invalid keywords
-  const validKeywords = rankedKeywords.filter((_keyword, index) =>
+  const validKeywords = rankedKeywords.filter((keyword, index) => 
     validationResults[index].valid
   );
 

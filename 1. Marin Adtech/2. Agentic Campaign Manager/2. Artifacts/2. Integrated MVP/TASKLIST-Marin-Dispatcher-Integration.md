@@ -1,41 +1,14 @@
 # Task List: Marin Dispatcher Integration Implementation
 
-**Document Version**: 2.2
-**Created**: 2025-11-09
-**Last Updated**: 2025-11-10
-**Updated**: Marked completed tasks (Task 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.2.1, 1.3.2) - Phase 1 Subphase 1.1, 1.2, and 1.3.2 complete  
+**Document Version**: 2.0  
+**Created**: 2025-11-09  
+**Last Updated**: 2025-11-09  
+**Updated**: Aligned with InfraDocs (source of truth) - Added Lambda integration phase, X-Ray tracing, DISPATCHER_URL usage  
 **Project Timeline**: 2-3 days for full implementation  
 **Target**: Complete Marin Dispatcher API integration into Agentic Campaign Manager  
 **Framework**: TypeScript + Node.js + Express  
 **Integration**: Feature addition to Agentic Campaign Manager Module  
 **Collaborators**: GABE, VANES (working in parallel)
-
----
-
-## Progress Summary
-
-### Completed Tasks ✅
-- ✅ **Task 0.1.3**: Verify Project Structure
-- ✅ **Task 0.2.2**: Setup Development Environment
-- ✅ **Task 1.1.1**: Create Marin Dispatcher Base Types (Commit: 5a1ca65)
-- ✅ **Task 1.1.2**: Create Ad Structure Type Definitions (Commit: 65147ea)
-- ✅ **Task 1.1.3**: Create Batch Job Type Definitions (Commit: 41fe9bf)
-- ✅ **Task 1.1.4**: Create Type Validation Utilities (Commit: f2cfb06, PR #16)
-- ✅ **Task 1.2.1**: Update PlatformCampaignIds Interface (Commit: pending)
-- ✅ **Task 1.3.2**: Create Type Validator Tests (35 tests passing)
-
-### Current Status
-- **Phase 1 - Subphase 1.1**: ✅ **COMPLETE** (Core Type Definitions)
-- **Phase 1 - Subphase 1.2**: ✅ **COMPLETE** (Update Existing Types)
-- **Phase 1 - Subphase 1.3.2**: ✅ **COMPLETE** (Type Validator Tests)
-- **Next Up**: Phase 1 - Subphase 1.3.1 (Type Definition Tests)
-
-### Statistics
-- **Completed**: 8 tasks
-- **Total Tasks**: 100+ tasks
-- **Files Modified**: 2 (campaign.types.ts in backend and src)
-- **Lines of Code**: 1,063 lines (376 validation utils + 685 tests + 2 interface updates)
-- **Test Coverage**: 35 unit tests, all passing ✅
 
 ---
 
@@ -120,8 +93,8 @@ This document provides a granular, step-by-step task list for implementing the M
 - [ ] Test config loading in development mode
 - [ ] Test config loading in Lambda environment (verify DISPATCHER_URL is available)
 
-#### Task 0.1.3: Verify Project Structure ✅ COMPLETED
-**Assigned to**: VANES
+#### Task 0.1.3: Verify Project Structure
+**Assigned to**: VANES  
 **Dependencies**: None
 
 - [ ] Navigate to `Module-Agentic_Campaign_Manager` directory
@@ -158,8 +131,8 @@ This document provides a granular, step-by-step task list for implementing the M
 - [ ] Check for any dependency conflicts
 - [ ] Verify TypeScript compilation works: `npm run build`
 
-#### Task 0.2.2: Setup Development Environment ✅ COMPLETED
-**Assigned to**: VANES
+#### Task 0.2.2: Setup Development Environment
+**Assigned to**: VANES  
 **Dependencies**: Task 0.1.3
 
 - [ ] Navigate to `backend/` directory
@@ -177,13 +150,12 @@ This document provides a granular, step-by-step task list for implementing the M
 
 ### Subphase 1.1: Core Type Definitions (1.5 hours)
 
-#### Task 1.1.1: Create Marin Dispatcher Base Types ✅ COMPLETED
-**Assigned to**: GABE
+#### Task 1.1.1: Create Marin Dispatcher Base Types
+**Assigned to**: GABE  
 **Dependencies**: Subphase 0.1 complete
-**Status**: ✅ Completed - Commit 5a1ca65
 
-- [x] Create `backend/src/types/marinDispatcher.types.ts` file
-- [x] Add base request/response types:
+- [ ] Create `backend/src/types/marinDispatcher.types.ts` file
+- [ ] Add base request/response types:
   ```typescript
   export interface MarinBaseRequest {
     accountId: string;
@@ -196,7 +168,7 @@ This document provides a granular, step-by-step task list for implementing the M
     warnings?: string[];
   }
   ```
-- [x] Add campaign request/response types:
+- [ ] Add campaign request/response types:
   ```typescript
   export interface MarinCampaignRequest {
     accountId: string;
@@ -224,7 +196,7 @@ This document provides a granular, step-by-step task list for implementing the M
     updatedAt?: string;
   }
   ```
-- [x] Add campaign update types:
+- [ ] Add campaign update types:
   ```typescript
   export interface MarinCampaignUpdateRequest {
     name?: string;
@@ -236,7 +208,7 @@ This document provides a granular, step-by-step task list for implementing the M
     biddingStrategy?: string;
   }
   ```
-- [x] Add campaign list/query types:
+- [ ] Add campaign list/query types:
   ```typescript
   export interface MarinCampaignListRequest {
     accountId: string;
@@ -251,17 +223,16 @@ This document provides a granular, step-by-step task list for implementing the M
     offset: number;
   }
   ```
-- [x] Export all types
-- [x] Add JSDoc comments for all interfaces
-- [x] Add validation helper types
+- [ ] Export all types
+- [ ] Add JSDoc comments for all interfaces
+- [ ] Add validation helper types
 
-#### Task 1.1.2: Create Ad Structure Type Definitions ✅ COMPLETED
-**Assigned to**: VANES
+#### Task 1.1.2: Create Ad Structure Type Definitions
+**Assigned to**: VANES  
 **Dependencies**: Task 1.1.1
-**Status**: ✅ Completed - Commit 65147ea
 
-- [x] Open `backend/src/types/marinDispatcher.types.ts` file
-- [x] Add ad group types:
+- [ ] Open `backend/src/types/marinDispatcher.types.ts` file
+- [ ] Add ad group types:
   ```typescript
   export interface MarinAdGroupRequest {
     accountId: string;
@@ -327,7 +298,7 @@ This document provides a granular, step-by-step task list for implementing the M
     paths?: string[];
   }
   ```
-- [x] Add keyword types:
+- [ ] Add keyword types:
   ```typescript
   export interface MarinKeywordRequest {
     accountId: string;
@@ -361,17 +332,16 @@ This document provides a granular, step-by-step task list for implementing the M
     keywords: MarinKeywordRequest[];
   }
   ```
-- [x] Export all ad structure types
-- [x] Add JSDoc comments for all interfaces
-- [x] Add validation helper types
+- [ ] Export all ad structure types
+- [ ] Add JSDoc comments for all interfaces
+- [ ] Add validation helper types
 
-#### Task 1.1.3: Create Batch Job Type Definitions ✅ COMPLETED
-**Assigned to**: GABE
+#### Task 1.1.3: Create Batch Job Type Definitions
+**Assigned to**: GABE  
 **Dependencies**: Task 1.1.1
-**Status**: ✅ Completed - Commit 41fe9bf
 
-- [x] Open `backend/src/types/marinDispatcher.types.ts` file
-- [x] Add batch operation types:
+- [ ] Open `backend/src/types/marinDispatcher.types.ts` file
+- [ ] Add batch operation types:
   ```typescript
   export type BatchOperationType = 'CREATE' | 'UPDATE';
   export type BatchResourceType = 'CAMPAIGN' | 'ADGROUP' | 'AD' | 'KEYWORD';
@@ -436,17 +406,16 @@ This document provides a granular, step-by-step task list for implementing the M
     nextPageToken: string | null;  // For pagination if >1000 results
   }
   ```
-- [x] Export all batch job types
-- [x] Add JSDoc comments for all interfaces
-- [x] Add validation helper types
+- [ ] Export all batch job types
+- [ ] Add JSDoc comments for all interfaces
+- [ ] Add validation helper types
 
-#### Task 1.1.4: Create Type Validation Utilities ✅ COMPLETED
-**Assigned to**: VANES
+#### Task 1.1.4: Create Type Validation Utilities
+**Assigned to**: VANES  
 **Dependencies**: Tasks 1.1.1, 1.1.2, 1.1.3
-**Status**: ✅ Completed - Commit f2cfb06 - PR #16
 
-- [x] Create `backend/src/utils/marinTypeValidators.ts` file
-- [x] Implement `validateCampaignRequest()` function:
+- [ ] Create `backend/src/utils/marinTypeValidators.ts` file
+- [ ] Implement `validateCampaignRequest()` function:
   - Validate accountId is not empty
   - Validate name is not empty and max 255 characters
   - Validate status is valid enum value
@@ -454,42 +423,41 @@ This document provides a granular, step-by-step task list for implementing the M
   - Validate budget.deliveryMethod is valid enum value
   - Validate biddingStrategy is not empty
   - Return validation errors array
-- [x] Implement `validateAdGroupRequest()` function:
+- [ ] Implement `validateAdGroupRequest()` function:
   - Validate accountId, campaignId, name
   - Validate status if provided
   - Validate bid amounts if provided
   - Return validation errors array
-- [x] Implement `validateAdRequest()` function:
+- [ ] Implement `validateAdRequest()` function:
   - Validate accountId, adGroupId
   - Validate headlines (min 3, max 15, each max 30 chars)
   - Validate descriptions (min 2, max 4, each max 90 chars)
   - Validate finalUrl is valid URL
   - Return validation errors array
-- [x] Implement `validateKeywordRequest()` function:
+- [ ] Implement `validateKeywordRequest()` function:
   - Validate accountId, adGroupId, text
   - Validate text max 80 characters
   - Validate matchType is valid enum value
   - Validate cpcBid if provided
   - Return validation errors array
-- [x] Implement `validateBatchOperation()` function:
+- [ ] Implement `validateBatchOperation()` function:
   - Validate operationType and resourceType
   - Validate resourceId for UPDATE operations
   - Validate data matches resourceType
   - Return validation errors array
-- [x] Add unit tests for all validators
-- [x] Export all validation functions
+- [ ] Add unit tests for all validators
+- [ ] Export all validation functions
 
 ### Subphase 1.2: Update Existing Types (30 minutes)
 
-#### Task 1.2.1: Update PlatformCampaignIds Interface ✅ COMPLETED
-**Assigned to**: GABE
+#### Task 1.2.1: Update PlatformCampaignIds Interface
+**Assigned to**: GABE  
 **Dependencies**: Task 1.1.1
-**Status**: ✅ Completed
 
-- [x] Navigate to `backend/src/types/` directory
-- [x] Open `campaign.types.ts` file
-- [x] Locate `PlatformCampaignIds` interface
-- [x] Add `marin?` property:
+- [ ] Navigate to `backend/src/types/` directory
+- [ ] Open `campaign.types.ts` file
+- [ ] Locate `PlatformCampaignIds` interface
+- [ ] Add `marin?` property:
   ```typescript
   export interface PlatformCampaignIds {
     googleAds?: string;
@@ -499,9 +467,9 @@ This document provides a granular, step-by-step task list for implementing the M
     [platform: string]: string | undefined;
   }
   ```
-- [x] Verify TypeScript compilation: `npm run build`
-- [x] Check for any type errors
-- [x] Update any code that uses PlatformCampaignIds if needed
+- [ ] Verify TypeScript compilation: `npm run build`
+- [ ] Check for any type errors
+- [ ] Update any code that uses PlatformCampaignIds if needed
 
 #### Task 1.2.2: Verify IPlatformAPI Interface
 **Assigned to**: VANES  
@@ -539,23 +507,22 @@ This document provides a granular, step-by-step task list for implementing the M
 - [ ] Test type exports
 - [ ] Run tests: `npm test -- marinDispatcher.types`
 
-#### Task 1.3.2: Create Type Validator Tests ✅ COMPLETED
-**Assigned to**: VANES
+#### Task 1.3.2: Create Type Validator Tests
+**Assigned to**: VANES  
 **Dependencies**: Task 1.1.4
-**Status**: ✅ Completed - Commit f2cfb06 - PR #16 - 35 tests passing
 
-- [x] Create `backend/src/__tests__/utils/marinTypeValidators.test.ts` file
-- [x] Test `validateCampaignRequest()` with valid data
-- [x] Test `validateCampaignRequest()` with invalid data
-- [x] Test `validateAdGroupRequest()` with valid data
-- [x] Test `validateAdGroupRequest()` with invalid data
-- [x] Test `validateAdRequest()` with valid data
-- [x] Test `validateAdRequest()` with invalid data
-- [x] Test `validateKeywordRequest()` with valid data
-- [x] Test `validateKeywordRequest()` with invalid data
-- [x] Test `validateBatchOperation()` with valid data
-- [x] Test `validateBatchOperation()` with invalid data
-- [x] Run tests: `npm test -- marinTypeValidators`
+- [ ] Create `backend/src/__tests__/utils/marinTypeValidators.test.ts` file
+- [ ] Test `validateCampaignRequest()` with valid data
+- [ ] Test `validateCampaignRequest()` with invalid data
+- [ ] Test `validateAdGroupRequest()` with valid data
+- [ ] Test `validateAdGroupRequest()` with invalid data
+- [ ] Test `validateAdRequest()` with valid data
+- [ ] Test `validateAdRequest()` with invalid data
+- [ ] Test `validateKeywordRequest()` with valid data
+- [ ] Test `validateKeywordRequest()` with invalid data
+- [ ] Test `validateBatchOperation()` with valid data
+- [ ] Test `validateBatchOperation()` with invalid data
+- [ ] Run tests: `npm test -- marinTypeValidators`
 
 ---
 

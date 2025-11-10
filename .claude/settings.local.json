@@ -1,13 +1,7 @@
 {
   "permissions": {
     "allow": [
-      "mcp__ide__getDiagnostics",
-      "Bash(test:*)",
-      "Bash(npm run build:*)",
-      "Bash(npm run dev:*)",
-      "Bash(curl:*)",
-      "Bash(npm test)",
-      "Bash(gh pr create:*)"
+      "mcp__ide__getDiagnostics"
     ],
     "deny": [],
     "ask": []
