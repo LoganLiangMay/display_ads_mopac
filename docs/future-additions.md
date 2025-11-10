@@ -1,348 +1,362 @@
 # Future Additions & Deferred Work
 
-This document tracks features and integrations that are out of scope for the current 4-phase refactor but may be implemented later.
+**Last Updated:** 2025-11-10
+**Purpose:** Track deferred features and enhancements for post-MVP development.
 
-## Backend Integration
+---
 
-**Status:** Deferred  
-**Priority:** Medium  
-**Effort:** TBD
+## Infrastructure & Integration
 
-### Current State
-Backend runs as standalone Express server on localhost (port 3001).
+### Backend Integration
+**Status:** Deferred | **Priority:** Medium | **Effort:** TBD
 
-### Future State
-Backend will be **integrated into unified Express backend server** alongside other Marin Software services.
-
-**Integration Considerations:**
-- Routes will need to be namespaced (e.g., `/api/copy-refresh/*`)
-- Shared middleware (auth, CORS, logging) will be consolidated
-- Environment variables may need prefix (e.g., `COPY_REFRESH_*`)
-- Database connections may be shared with main application
-- Deployment will be part of unified deployment pipeline
+**Current:** Standalone Express server on localhost:3001
+**Future:** Integrate into unified Marin Software backend
 
 **Migration Path:**
-1. Extract backend routes/services as importable modules
-2. Test routes in isolation (existing Vitest tests help here)
-3. Import into unified backend codebase
-4. Update frontend `API_BASE_URL` to point to unified backend
-5. Deprecate standalone backend server
+1. Extract routes/services as importable modules
+2. Test in isolation (Vitest)
+3. Import into unified backend
+4. Update frontend `API_BASE_URL`
+5. Deprecate standalone server
 
-**For now:** Keep backend as standalone server on localhost - no integration work needed until after Phase 4.
+**Considerations:**
+- Route namespacing (e.g., `/api/copy-refresh/*`)
+- Shared middleware (auth, CORS, logging)
+- Environment variable prefixing (`COPY_REFRESH_*`)
+- Unified deployment pipeline
 
 ---
 
-## Pinecone Dispatcher Integration
+### Pinecone Dispatcher Integration
+**Status:** Deferred | **Priority:** Low | **Effort:** 2-3 hours
 
-**Status:** Deferred  
-**Priority:** Low  
-**Effort:** 2-3 hours
-
-### Current State
-Pinecone API calls are direct from backend using `@pinecone-database/pinecone` npm package.
-
-### Future State
-Route Pinecone calls through Dispatcher for centralized auth and monitoring (similar to Google Ads API integration in Phase 4).
+**Current:** Direct Pinecone API calls via npm package
+**Future:** Route through Dispatcher (similar to Google Ads)
 
 **Why Deferred:**
-- Pinecone integration is working well with direct API
-- Dispatcher doesn't currently support Pinecone (Google Ads only)
-- No immediate business need for centralized Pinecone auth
+- Direct API working well
+- Dispatcher doesn't support Pinecone yet
+- No immediate business need
 
-**Migration Path:**
-1. Wait for Dispatcher to add Pinecone support
-2. Create `dispatcher.pinecone.service.ts`
-3. Add feature flag `USE_DISPATCHER_FOR_PINECONE`
-4. Migrate using same pattern as Google Ads (Epic 4)
+**Migration:** Follow Google Ads pattern with `USE_DISPATCHER_FOR_PINECONE` flag
 
 ---
 
-## Cloud Deployment
+### Cloud Deployment
+**Status:** Deferred | **Priority:** Low | **Effort:** 3-4 hours
 
-**Status:** Deferred (Removed from Epic 4)  
-**Priority:** Low  
-**Effort:** 3-4 hours
-
-### Current State
-- Backend runs on localhost (port 3001)
-- Frontend integrates into existing application (Wednesday-Friday work)
-
-### Future State
-Backend deployed to cloud platform (Render.com, AWS ECS, or similar).
+**Current:** Localhost:3001
+**Future:** Cloud platform (Render.com, AWS ECS)
 
 **Why Deferred:**
-- Frontend integration into existing app is higher priority
-- Backend will eventually merge into unified backend (see above)
-- No immediate need for cloud hosting
-- Localhost deployment adequate for MVP and integration
-
-**If Cloud Deployment Needed:**
-- Use Render.com for quick deployment (free tier, zero config)
-- Or AWS ECS for enterprise-grade hosting
-- See archived Epic 4 stories for deployment guides
+- Frontend integration higher priority
+- Will merge into unified backend eventually
+- Localhost adequate for MVP
 
 ---
 
-## Multi-Tenant Support
+### Multi-Tenant Support
+**Status:** Deferred | **Priority:** Low | **Effort:** 5-8 hours
 
-**Status:** Deferred  
-**Priority:** Low  
-**Effort:** 5-8 hours
-
-### Current State
-Backend configured for single Google Ads customer ID (hardcoded in .env).
-
-### Future State
-Support multiple customer IDs with tenant isolation and authentication.
+**Current:** Single Google Ads customer ID (hardcoded)
+**Future:** Multiple customer IDs with tenant isolation
 
 **Requirements:**
-- User authentication (Cognito or Auth0)
-- Customer ID stored per user
-- Row-level security if using database
+- User authentication (Cognito/Auth0)
+- Per-user customer ID storage
+- Row-level security
 - Tenant-scoped caching
 
-**Migration Path:**
-1. Add authentication layer
-2. Store customer ID per authenticated user
-3. Pass customer ID from frontend to backend
-4. Update all Google Ads API calls to use user-specific customer ID
-5. Implement tenant-scoped caching/labels
+---
+
+### CI/CD Pipeline
+**Status:** Deferred | **Priority:** Low | **Effort:** 2-3 hours
+
+**Current:** Manual testing/deployment
+**Future:** GitHub Actions automation
+
+**Workflow:** Test on push/PR → Deploy on main merge
 
 ---
 
-## Automated CI/CD Pipeline
+## Feature Enhancements
 
-**Status:** Deferred  
-**Priority:** Low  
-**Effort:** 2-3 hours
+### 1. Description Support (High Priority)
+**Status:** Deferred from MVP | **Effort:** 2-3 days
 
-### Current State
-Manual testing, manual deployment.
-
-### Future State
-Automated testing and deployment via GitHub Actions or similar.
-
-**Workflow:**
-```yaml
-# .github/workflows/test-and-deploy.yml
-on:
-  push:
-    branches: [main]
-  pull_request:
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v2
-      - run: npm install
-      - run: npm test (frontend + backend)
-  
-  deploy:
-    needs: test
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - deploy to cloud platform
-```
-
-**For now:** Manual testing in Phase 4 is adequate for MVP.
+**Scope:**
+- Support RSA Descriptions alongside Headlines
+- Update GAQL query: `WHERE field_type IN ('HEADLINE', 'DESCRIPTION')`
+- Handle different character limits (Headlines: 30, Descriptions: 90)
+- Update variant generation prompts
+- Add asset type filtering
 
 ---
 
-## Descriptions Support (Beyond Headlines)
+### 2. Data-Informed Variant Generation
+**Status:** Deferred | **Effort:** 1-2 days
 
-**Status:** Deferred (Noted in PRD)  
-**Priority:** Medium  
-**Effort:** 3-5 hours
+**Current:** Pure LLM inference
+**Future:** Incorporate performance metrics into prompts
 
-### Current State
-MVP supports headlines only (`field_type = 'HEADLINE'`).
-
-### Future State
-Support RSA descriptions in addition to headlines.
-
-**Changes Required:**
-1. Update GAQL query: `WHERE field_type IN ('HEADLINE', 'DESCRIPTION')`
-2. Update UI to show asset type
-3. Update character limits (descriptions: 90 chars vs headlines: 30 chars)
-4. Update variant generation prompts for descriptions
-5. Add filtering by asset type
+**Example:** "High CVR, low CTR → generate variants emphasizing urgency"
 
 ---
 
-## Mobile-Responsive UI
+### 3. Data-Informed Replacement Suggestions
+**Status:** Deferred | **Effort:** 3-4 days
 
-**Status:** Deferred (Noted in PRD)
-**Priority:** Low
-**Effort:** 4-6 hours
+**Current:** Pure LLM relevance matching
+**Future:** Performance-weighted ranking
 
-### Current State
-Desktop-first UX, not optimized for mobile.
-
-### Future State
-Responsive design that works on tablets and mobile devices.
-
-**Changes Required:**
-- Update Tailwind breakpoints
-- Add mobile navigation
-- Optimize table display for small screens
-- Test on iOS/Android browsers
+**Example:** "Suggest replacements that historically perform well in similar ad groups"
 
 ---
 
-## Display Similarity Score in Suggestion UI
+### 4. Display Similarity Score in UI
+**Status:** Deferred | **Priority:** Medium | **Effort:** 1-2 hours
 
-**Status:** Deferred
-**Priority:** Medium
-**Effort:** 1-2 hours
-
-### Current State
-Suggestions show performance metrics (ROAS, CTR, clicks, etc.) but not the semantic similarity score that determined why they were selected.
-
-### Future State
-Add similarity percentage to the suggestion display alongside existing metrics.
+**Current:** Shows performance metrics only
+**Future:** Add semantic similarity % alongside ROAS/CTR
 
 **Benefits:**
-- **Transparency:** Users understand why each suggestion was selected
-- **Trust:** See the balance between performance (ROAS) and relevance (similarity)
-- **Decision-making:** Users can choose suggestions based on how similar vs. how high-performing they want
-
-**Implementation:**
-1. Add `similarityScore` field to suggestion response (backend already calculates it)
-2. Display in UI as a metric column or badge (e.g., "85% similar")
-3. Consider showing composite score breakdown: "Score: 77 (ROAS: 60%, Similarity: 40%)"
+- Transparency in suggestion selection
+- User trust in weighted scoring (60% ROAS + 40% similarity)
+- Better decision-making
 
 **Example UI:**
 ```
 Suggestion: "Durable Dive Watches Await"
-ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7% ←  NEW
+ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 ```
-
-**Related:**
-- Story 1.9 implemented weighted scoring (60% ROAS + 40% similarity)
-- Helps users understand the weighted ranking algorithm
-- May want to make weights configurable per-user in future
 
 ---
 
-## Redis Caching Strategy for Large Accounts
+### 5. Advanced De-duplication
+**Status:** Deferred | **Effort:** 2 days
 
-**Status:** Needs Evaluation (Low Priority)
-**Priority:** Low (unlikely to hit limits with single-account caching)
-**Effort:** 2-4 hours design + testing
-
-### Current State (Epic 5 Design)
-Redis caches BOTH datasets per account:
-- **Raw assets** (100k assets → ~20MB per account)
-- **Aggregated assets** (5k unique → ~2MB per account)
-- **Total**: ~23MB per 100k-asset account
-
-**Important:** Users work with ONE Google Ads account at a time (not multiple simultaneously). Even with MCC (manager accounts), users select one sub-account to process.
-
-### The Problem (Edge Case)
-Some individual accounts might have WAY more than 100k assets:
-
-| Account Size | Cache Required | Redis Instance | Cost/Month | Likelihood |
-|--------------|----------------|----------------|------------|------------|
-| 100k assets | 23MB | cache.t4g.micro (512MB) | $11 | ✅ Common |
-| 500k assets | 115MB | cache.t4g.small (1.37GB) | $23 | ✅ Possible |
-| 1M assets | 230MB | cache.t4g.small (1.37GB) | $23 | ⚠️ Rare |
-| 5M assets | 1.15GB | cache.t4g.medium (3.09GB) | $46 | ❌ Very rare |
-| 10M+ assets | 2.3GB+ | cache.r7g.large (13GB) | $115+ | ❌ Extreme edge case |
-
-**Reality check:** Since users process ONE account at a time, even 1M asset accounts fit comfortably in cache.t4g.small ($23/month). Only extreme accounts (5M+) would need larger Redis instances.
-
-### Solution Options
-
-**Option A: Never cache raw assets (query Google Ads API every time)**
-- **Pro**: Zero Redis memory for raw data
-- **Pro**: Always fresh data (no TTL issues)
-- **Con**: 20-30 seconds on every page load/sort/filter
-- **Con**: Rate limit concerns (many requests)
-- **Verdict**: ❌ Too slow for production UX
-
-**Option B: Hybrid caching (cache small accounts, query large accounts)**
-- **Pro**: Balance memory vs performance
-- **Pro**: Most accounts are small (<100k assets)
-- **Con**: Complex logic (cache if < 100k, else query)
-- **Example**:
-  ```typescript
-  if (accountSize < 100000) {
-    return await redis.get('assets:raw'); // Fast (100-350ms)
-  } else {
-    return await fetchFromGoogleAds();    // Slow (20-30s)
-  }
-  ```
-- **Verdict**: ✅ Best trade-off for mixed workloads
-
-**Option C: Server-side filtering at Google Ads API level**
-- **Pro**: No raw cache needed, query only what's displayed
-- **Pro**: Handles unlimited account sizes
-- **Con**: Google Ads API doesn't support semantic/metric-based filtering
-- **Con**: Would need to fetch all data anyway to filter/sort by ROAS/CTR
-- **Verdict**: ❌ Not feasible with current API
-
-**Option D: Paginated caching (cache only requested pages)**
-- **Pro**: Lower memory (only cache 50-500 rows per user)
-- **Con**: Cache invalidation complexity
-- **Con**: Can't pre-sort data (need to sort all before paging)
-- **Verdict**: ❌ Doesn't solve core problem
-
-**Option E: Database instead of Redis (PostgreSQL with indexes)**
-- **Pro**: Scales to any account size
-- **Pro**: Efficient sorting/filtering with SQL indexes
-- **Con**: Slower than Redis for small datasets
-- **Con**: Adds database infrastructure complexity
-- **Verdict**: 🤔 Consider for scale-out (10+ large accounts)
-
-### Recommendation
-
-**For MVP (Epic 5):**
-- ✅ Keep current design (cache raw + aggregated in Redis)
-- Works great for 95%+ of accounts (<1M assets)
-- Only extreme edge cases (5M+ assets) would hit limits
-
-**For Production (after launch):**
-- **Most scenarios**: Current design is fine (just upgrade Redis instance if needed)
-- **If extreme accounts (5M+ assets) become common**: Consider Option B (hybrid) or Option E (PostgreSQL)
-
-### When to Revisit
-
-**This is a LOW PRIORITY concern** since users process one account at a time.
-
-**Only revisit if:**
-- User reports slow loading for accounts with >1M assets
-- Redis memory usage consistently >70% (unlikely with single-account model)
-- AWS ElastiCache costs >$50/month (would need 5M+ asset account)
-- Multiple enterprise customers with 5M+ asset accounts
-
-### Implementation Notes
-
-**For Option B (Hybrid Caching):**
-```typescript
-// backend/src/services/cache-strategy.service.ts
-const CACHE_THRESHOLD = 100000; // Only cache accounts < 100k assets
-
-async function getAssets(customerId: string) {
-  const metadata = await redis.get(`assets:${customerId}:metadata`);
-
-  if (metadata.totalAssets < CACHE_THRESHOLD) {
-    // Small account: Use Redis cache (fast)
-    return await redis.get(`assets:${customerId}:raw`);
-  } else {
-    // Large account: Query Google Ads API (slow but saves memory)
-    return await fetchFromGoogleAds(customerId);
-  }
-}
-```
-
-**Add observability:**
-- Log cache hits/misses per account
-- Track query latency by account size
-- Alert on Redis memory usage >70%
+**Current:** De-dupe within single ad
+**Future:** Configurable scope (ad/ad group/campaign/account-level)
 
 ---
 
-**Last Updated:** 2025-11-09 by Winston (Architect)
-**Review Date:** After Phase 4 completion / After production usage data available
+### 6. Filter Presets & Saved Views
+**Status:** Deferred | **Effort:** 1-2 days
+
+- Save filter configurations
+- Presets (e.g., "Low ROAS Headlines")
+- Export/import configurations
+
+---
+
+### 7. "View All Headlines for This Ad" Panel
+**Status:** Deferred | **Effort:** 1 day
+
+- Show full ad context before approving replacements
+- Review cohesion across all headlines + descriptions
+
+---
+
+### 8. Bulk Operations Enhancements
+**Status:** Deferred | **Effort:** 2-3 days
+
+- "Replace All Losers" with auto-suggestions
+- "Generate Variants for All Winners"
+- Progress tracking
+- Undo capability
+
+---
+
+### 9. Web Scraping for Replacement Suggestions
+**Status:** Deferred | **Effort:** 4-5 days
+
+**Scope:**
+- Scrape competitor landing pages
+- Extract semantic context from target pages
+- Improve relevance matching with external data
+- Respect robots.txt and rate limits
+
+**Example:** "Analyze landing page messaging to suggest aligned replacements"
+
+---
+
+### 10. Inventory-Aware Replacement Suggestions
+**Status:** Deferred | **Effort:** 3-4 days
+
+**Scope:**
+- Analyze existing headline inventory across account
+- Identify semantic gaps
+- Suggest replacements that diversify coverage
+- Avoid semantic overlap with high-performers
+
+**Example:** "15 'discount' headlines but none about 'quality' → suggest diversity"
+
+---
+
+### 11. Campaign & Ad Variant Limits
+**Status:** Deferred | **Priority:** TBD | **Effort:** Medium (2-3 days)
+
+**Scope:**
+- Define limits on active campaigns per account
+- Set limits on ad variants per campaign (~3 initially)
+- Implement enforcement (hard stop, warning, or upgrade prompt)
+- Consider separate limits for active vs. draft campaigns
+
+**Open Questions:**
+- Should limits be configurable per account tier?
+- Performance implications of unlimited campaigns/variants?
+- Business model/tiering opportunity?
+
+**Dependencies:**
+- Account/organization management system
+- Resource monitoring capabilities
+
+---
+
+## Analytics & Insights
+
+### 12. Performance Trends Over Time
+**Status:** Deferred | **Effort:** 4-5 days
+
+- Show 7/30/90-day trends
+- Identify declining assets
+- Predict future underperformers
+
+---
+
+### 13. Campaign-Level Insights
+**Status:** Deferred | **Effort:** 2-3 days
+
+- Aggregate performance by campaign
+- Campaign-level recommendations
+- Identify highest optimization opportunities
+
+---
+
+## UX Enhancements
+
+### 14. Mobile Support
+**Status:** Deferred | **Effort:** 3-4 days
+
+- Responsive design for tablets/mobile
+- Touch-friendly controls
+
+---
+
+### 15. Dark Mode
+**Status:** Deferred | **Effort:** 1-2 days
+
+- Theme toggle + persist preference
+
+---
+
+### 16. Keyboard Shortcuts
+**Status:** Deferred | **Effort:** 1 day
+
+- Common actions (filter, sort, select)
+- Configurable shortcuts
+
+---
+
+### 17. Interactive Headline Suggestion Carousel
+**Status:** Deferred | **Effort:** 2-3 days
+
+**Scope:**
+- Browse multiple suggestion options (desktop-only)
+- Dynamic metrics updates per selection
+- Quick comparison between options
+- Preview potential performance
+
+**UI Pattern (TBD):** Side arrows OR dropdown selector
+
+---
+
+## Export & Integrations
+
+### 18. Export to CSV/Excel
+**Status:** Deferred | **Effort:** 1 day
+
+- Export balance sheet, filtered views, suggestions
+
+---
+
+## Testing & Performance
+
+### 19. Automated Testing
+**Status:** Deferred | **Effort:** 5-7 days
+
+- Unit tests (de-dupe, filtering, sorting)
+- Integration tests (API endpoints)
+- E2E tests (user flows)
+- CI/CD pipeline
+
+---
+
+### 20. Performance Optimization
+**Status:** Deferred | **Effort:** 3-4 days
+
+**Current:** 2,000 assets
+**Future:** 10,000+ assets with virtualization, pagination, query optimization
+
+---
+
+## Security & Compliance
+
+### 21. Authentication & Authorization
+**Status:** Deferred | **Effort:** 4-5 days
+
+- User login/auth
+- Role-based access control
+- Audit logging
+
+---
+
+### 22. Data Privacy & Compliance
+**Status:** Deferred | **Effort:** 5-7 days
+
+- GDPR compliance
+- Data encryption (rest + transit)
+- Privacy policy/ToS
+
+---
+
+## Redis Caching Strategy
+
+### Large Account Consideration
+**Status:** Low Priority (Unlikely Issue)
+
+**Current:** Cache raw + aggregated assets in Redis (~23MB per 100k-asset account)
+
+**Reality:** Users work with ONE account at a time. Most accounts <1M assets fit comfortably in cache.t4g.small ($23/month).
+
+**When to Revisit:**
+- User reports slow loading for >1M asset accounts
+- Redis memory >70%
+- Costs >$50/month
+- Multiple 5M+ asset accounts
+
+**Solution Options:**
+- **Option A:** Never cache raw (❌ too slow)
+- **Option B:** Hybrid caching - cache small (<100k), query large (✅ best trade-off)
+- **Option C:** Server-side filtering (❌ API doesn't support)
+- **Option D:** Paginated caching (❌ can't pre-sort)
+- **Option E:** PostgreSQL with indexes (🤔 consider for 10+ large accounts)
+
+**Recommendation:** Keep current design. Only extreme edge cases (5M+ assets) need consideration.
+
+---
+
+## Immediate Post-MVP Candidates
+
+Based on anticipated user feedback:
+
+1. **Description Support** - Complete asset type coverage
+2. **Data-Informed Suggestions** - Improve recommendation quality
+3. **"View All Headlines" Panel** - Address cohesion concerns
+4. **Display Similarity Score** - Transparency in weighted scoring
+
+---
+
+**Document Owner:** BMad Master
+**Review Cadence:** After MVP demo, re-prioritize based on feedback
