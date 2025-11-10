@@ -37,4 +37,9 @@ export const config = {
     concurrencyLimit: parseInt(process.env.VARIANT_CONCURRENCY || '10'),
     count: 3, // Fixed for MVP
   },
+  dispatcher: {
+    baseUrl: process.env.DISPATCHER_BASE_URL || '',
+    customerId: process.env.GOOGLE_ADS_CUSTOMER_ID || '',
+    useRealData: process.env.USE_REAL_GOOGLE_ADS_DATA === 'true',
+  },
 };

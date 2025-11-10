@@ -33,8 +33,9 @@ import { aggregateAssets } from '../utils/aggregate-assets';
  */
 const PINECONE_TOP_K = 50; // Retrieve top 50 candidates from Pinecone
 const BASELINE_CLICKS = 100; // Minimum clicks required for statistical validity
-const MIN_VECTOR_SIMILARITY = 0.50; // Minimum 50% cosine similarity to be considered relevant
-const PREFERRED_VECTOR_SIMILARITY = 0.70; // Preferred 70% similarity (log warning if below)
+const MIN_VECTOR_SIMILARITY = 0.60; // Minimum 60% cosine similarity - ensures relevance
+const ROAS_WEIGHT = 0.4; // Weight for ROAS in composite score (40%)
+const SIMILARITY_WEIGHT = 0.6; // Weight for similarity in composite score (60%)
 
 /**
  * Build Pinecone metadata filter with baseline quality threshold
@@ -117,23 +118,15 @@ export async function getRelevantCandidates(
     }
 
     // Convert Pinecone results and deduplicate by assetText
-    // Then replace individual metrics with aggregated cross-ad metrics
-    console.log(`🔍 [RAG] Step 3.5: Deduplicating and looking up aggregated metrics`);
+    // Look up aggregated metrics for each result
+    // NOTE: Deduplication removed in Story 1.9 - Pinecone now stores only unique headlines
+    console.log(`🔍 [RAG] Step 3.5: Looking up aggregated metrics for ${pineconeResults.length} results`);
 
-    const seenTexts = new Map<string, number>(); // Track best vector score per unique text
-    const uniqueCandidates: Array<AggregatedAsset & { vectorScore: number }> = [];
+    const candidates: Array<AggregatedAsset & { vectorScore: number }> = [];
 
     for (const result of pineconeResults) {
       const assetText = result.metadata.assetText || '';
       const vectorScore = result.score || 0;
-
-      // Skip if we've already seen this text with a better vector score
-      if (seenTexts.has(assetText)) {
-        const existingScore = seenTexts.get(assetText)!;
-        if (vectorScore <= existingScore) {
-          continue; // Skip this duplicate
-        }
-      }
 
       // Look up aggregated metrics for this asset text
       const aggregatedMetrics = aggregatedAssets.find(agg => agg.assetText === assetText);
@@ -144,23 +137,13 @@ export async function getRelevantCandidates(
       }
 
       // Use aggregated metrics (true cross-ad performance) with vector score
-      seenTexts.set(assetText, vectorScore);
-
-      // Remove existing entry if this has a better vector score
-      const existingIndex = uniqueCandidates.findIndex(c => c.assetText === assetText);
-      if (existingIndex >= 0) {
-        uniqueCandidates.splice(existingIndex, 1);
-      }
-
-      uniqueCandidates.push({
+      candidates.push({
         ...aggregatedMetrics, // Use aggregated metrics for ranking
         vectorScore, // Attach vector score for filtering
       });
     }
 
-    console.log(`✓ [RAG] Deduplicated ${pineconeResults.length} Pinecone results → ${uniqueCandidates.length} unique headlines`);
-
-    const candidates = uniqueCandidates;
+    console.log(`✓ [RAG] Retrieved ${candidates.length} unique candidates from Pinecone (no deduplication needed)`);
 
     // Step 4: Re-rank by AGGREGATED performance metric (not vector similarity, not individual metrics)
     console.log(`🔍 [RAG] Step 4: Re-ranking ${candidates.length} candidates by AGGREGATED ${metric}`);
@@ -190,13 +173,22 @@ export async function getRelevantCandidates(
       };
     });
 
-    // Step 5: Filter by minimum vector similarity AND exclude exact duplicates
+    // Step 5: Filter by minimum similarity threshold (ensures relevance)
+    console.log(`🔍 [RAG] Step 5: Filtering by ${MIN_VECTOR_SIMILARITY * 100}%+ similarity`);
+
+    // DEBUG: Show top 10 candidates by ROAS with their similarity scores
+    console.log(`📊 [RAG] Top 10 candidates by ROAS (before similarity filter):`);
+    scoredCandidates.slice(0, 10).forEach((c, idx) => {
+      console.log(`     ${idx + 1}. \"${c.assetText.substring(0, 35)}...\" | ROAS=${c.performanceValue.toFixed(2)} | Sim=${c.vectorScore.toFixed(1)}%`);
+    });
+
     const relevantCandidates = scoredCandidates.filter(
-      c => (c.vectorScore / 100) >= MIN_VECTOR_SIMILARITY &&
-           c.assetText !== targetAssetText // Exclude exact same text
+      c => c.assetText !== targetAssetText && // Exclude exact same text
+           c.vectorScore < 98 && // Exclude near-duplicates (>98% similarity)
+           c.vectorScore >= MIN_VECTOR_SIMILARITY * 100 // Minimum similarity threshold
     );
 
-    console.log(`✓ [RAG] Filtered to ${relevantCandidates.length} candidates above ${MIN_VECTOR_SIMILARITY * 100}% similarity (excluding original asset)`);
+    console.log(`✓ [RAG] Filtered to ${relevantCandidates.length} candidates above ${MIN_VECTOR_SIMILARITY * 100}% similarity`);
 
     if (relevantCandidates.length === 0) {
       console.warn(`⚠️  [RAG] No candidates met ${MIN_VECTOR_SIMILARITY * 100}% similarity threshold - returning empty results`);
@@ -205,19 +197,41 @@ export async function getRelevantCandidates(
       return [];
     }
 
-    // Check if results are below preferred threshold
-    const belowPreferred = relevantCandidates.filter(c => (c.vectorScore / 100) < PREFERRED_VECTOR_SIMILARITY);
-    if (belowPreferred.length === relevantCandidates.length) {
-      console.warn(`⚠️  [RAG] All candidates are below preferred ${PREFERRED_VECTOR_SIMILARITY * 100}% similarity threshold (range: ${MIN_VECTOR_SIMILARITY * 100}%-${PREFERRED_VECTOR_SIMILARITY * 100}%)`);
-    }
+    // Step 6: Calculate weighted composite score (balances similarity + ROAS)
+    console.log(`🔍 [RAG] Step 6: Calculating weighted scores (${SIMILARITY_WEIGHT * 100}% similarity + ${ROAS_WEIGHT * 100}% ROAS)`);
 
-    // Step 6: Sort by performance metric descending and return top limit
-    const rankedResults = relevantCandidates.sort((a, b) => b.performanceValue - a.performanceValue);
-    const topResults = rankedResults.slice(0, limit);
+    // Find min/max ROAS for normalization
+    const roasValues = relevantCandidates.map(c => c.performanceValue);
+    const minROAS = Math.min(...roasValues);
+    const maxROAS = Math.max(...roasValues);
+    const roasRange = maxROAS - minROAS || 1; // Avoid division by zero
 
-    console.log(`✓ [RAG] Top ${topResults.length} results by AGGREGATED ${metric}:`)
+    const weightedCandidates = relevantCandidates.map(c => {
+      // Normalize ROAS to 0-1 scale
+      const normalizedROAS = (c.performanceValue - minROAS) / roasRange;
+
+      // Normalize similarity to 0-1 scale (already 0-100, divide by 100)
+      const normalizedSimilarity = c.vectorScore / 100;
+
+      // Calculate weighted composite score
+      const compositeScore = (normalizedROAS * ROAS_WEIGHT) + (normalizedSimilarity * SIMILARITY_WEIGHT);
+
+      return {
+        ...c,
+        compositeScore,
+        normalizedROAS,
+        normalizedSimilarity
+      };
+    });
+
+    // Step 7: Sort by composite score and return top N
+    const topResults = weightedCandidates
+      .sort((a, b) => b.compositeScore - a.compositeScore)
+      .slice(0, limit);
+
+    console.log(`✓ [RAG] Top ${topResults.length} results by weighted score:`);
     topResults.forEach((r, idx) => {
-      console.log(`     ${idx + 1}. "${r.assetText.substring(0, 30)}..." | ${metric}=${r.performanceValue.toFixed(2)} (aggregated across ${r.adsAffected} ads) | Vector=${r.vectorScore.toFixed(1)}%`);
+      console.log(`     ${idx + 1}. "${r.assetText.substring(0, 35)}..." | Score=${(r.compositeScore * 100).toFixed(1)} | ${metric}=${r.performanceValue.toFixed(2)} | Sim=${r.vectorScore.toFixed(1)}%`);
     });
 
     const totalLatency = Date.now() - startTime;

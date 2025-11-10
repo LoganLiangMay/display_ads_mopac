@@ -173,6 +173,7 @@ export interface AssetMetadata {
 
   // Additional metadata
   createdAt: number;             // Timestamp
+  adsAffected?: number;          // Number of ads this headline appears in (optional)
 
   // Index signature for Pinecone RecordMetadata compatibility
   [key: string]: string | number;

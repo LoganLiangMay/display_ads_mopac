@@ -554,6 +554,75 @@ pinecone:{namespace}:vectors         → List of vector IDs (for incremental syn
 
 ---
 
+## Ranking Algorithm
+
+### Weighted Composite Scoring
+
+**Implemented in Story 1.9** to solve the "same suggestion for different inputs" problem.
+
+#### Problem
+
+With a low similarity threshold (50%), different input headlines were receiving the same suggestions because:
+1. Sorting only by ROAS ignored semantic relevance
+2. Broad similarity matches caused all queries to see the same "highest ROAS" headline
+
+#### Solution: Dual-Threshold Strategy
+
+```typescript
+// Step 1: Filter by similarity (ensures relevance)
+const relevant = candidates.filter(c => c.similarity >= 70);
+
+// Step 2: Calculate weighted composite score
+const score = (normalizedROAS × 0.6) + (similarity × 0.4);
+
+// Step 3: Sort by weighted score, return top N
+return relevant.sort(by score).slice(0, limit);
+```
+
+#### Configuration
+
+- **Similarity Threshold:** 70% minimum (configurable via `MIN_VECTOR_SIMILARITY`)
+- **ROAS Weight:** 60% (configurable via `ROAS_WEIGHT`)
+- **Similarity Weight:** 40% (configurable via `SIMILARITY_WEIGHT`)
+
+#### Normalization
+
+- **ROAS:** Min-max normalization to 0-1 scale within result set
+- **Similarity:** Already 0-100, divided by 100 to get 0-1 scale
+
+#### Example
+
+Given two candidates:
+
+**Candidate A:**
+- ROAS: 2.50
+- Similarity: 85%
+- Normalized ROAS: 0.71
+- Composite Score: (0.71 × 0.6) + (0.85 × 0.4) = **0.77**
+
+**Candidate B:**
+- ROAS: 2.80
+- Similarity: 55% ← Filtered out (below 70% threshold)
+
+**Result:** Candidate A selected despite lower ROAS due to strong semantic match.
+
+#### Benefits
+
+- ✅ Different inputs → different suggestions (70% similarity filter)
+- ✅ Balances performance and relevance (weighted scoring)
+- ✅ Prioritizes high ROAS while rewarding similarity
+- ✅ Configurable weights for different business needs
+
+#### Trade-offs
+
+- **Stricter threshold (70%)** may return fewer results for some queries
+- **Lower ROAS candidates** may win if significantly more relevant
+- **Weights are global** - not per-account (future enhancement)
+
+[Source: Story 1.9, backend/src/services/rag.service.ts]
+
+---
+
 ## Future Optimizations
 
 ### 1. Smart Re-Embedding Based on Metric Deltas

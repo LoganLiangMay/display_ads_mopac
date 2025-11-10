@@ -173,8 +173,8 @@ Support RSA descriptions in addition to headlines.
 
 ## Mobile-Responsive UI
 
-**Status:** Deferred (Noted in PRD)  
-**Priority:** Low  
+**Status:** Deferred (Noted in PRD)
+**Priority:** Low
 **Effort:** 4-6 hours
 
 ### Current State
@@ -191,5 +191,158 @@ Responsive design that works on tablets and mobile devices.
 
 ---
 
-**Last Updated:** 2025-11-09 by Winston (Architect)  
-**Review Date:** After Phase 4 completion
+## Display Similarity Score in Suggestion UI
+
+**Status:** Deferred
+**Priority:** Medium
+**Effort:** 1-2 hours
+
+### Current State
+Suggestions show performance metrics (ROAS, CTR, clicks, etc.) but not the semantic similarity score that determined why they were selected.
+
+### Future State
+Add similarity percentage to the suggestion display alongside existing metrics.
+
+**Benefits:**
+- **Transparency:** Users understand why each suggestion was selected
+- **Trust:** See the balance between performance (ROAS) and relevance (similarity)
+- **Decision-making:** Users can choose suggestions based on how similar vs. how high-performing they want
+
+**Implementation:**
+1. Add `similarityScore` field to suggestion response (backend already calculates it)
+2. Display in UI as a metric column or badge (e.g., "85% similar")
+3. Consider showing composite score breakdown: "Score: 77 (ROAS: 60%, Similarity: 40%)"
+
+**Example UI:**
+```
+Suggestion: "Durable Dive Watches Await"
+ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7% ←  NEW
+```
+
+**Related:**
+- Story 1.9 implemented weighted scoring (60% ROAS + 40% similarity)
+- Helps users understand the weighted ranking algorithm
+- May want to make weights configurable per-user in future
+
+---
+
+## Redis Caching Strategy for Large Accounts
+
+**Status:** Needs Evaluation (Low Priority)
+**Priority:** Low (unlikely to hit limits with single-account caching)
+**Effort:** 2-4 hours design + testing
+
+### Current State (Epic 5 Design)
+Redis caches BOTH datasets per account:
+- **Raw assets** (100k assets → ~20MB per account)
+- **Aggregated assets** (5k unique → ~2MB per account)
+- **Total**: ~23MB per 100k-asset account
+
+**Important:** Users work with ONE Google Ads account at a time (not multiple simultaneously). Even with MCC (manager accounts), users select one sub-account to process.
+
+### The Problem (Edge Case)
+Some individual accounts might have WAY more than 100k assets:
+
+| Account Size | Cache Required | Redis Instance | Cost/Month | Likelihood |
+|--------------|----------------|----------------|------------|------------|
+| 100k assets | 23MB | cache.t4g.micro (512MB) | $11 | ✅ Common |
+| 500k assets | 115MB | cache.t4g.small (1.37GB) | $23 | ✅ Possible |
+| 1M assets | 230MB | cache.t4g.small (1.37GB) | $23 | ⚠️ Rare |
+| 5M assets | 1.15GB | cache.t4g.medium (3.09GB) | $46 | ❌ Very rare |
+| 10M+ assets | 2.3GB+ | cache.r7g.large (13GB) | $115+ | ❌ Extreme edge case |
+
+**Reality check:** Since users process ONE account at a time, even 1M asset accounts fit comfortably in cache.t4g.small ($23/month). Only extreme accounts (5M+) would need larger Redis instances.
+
+### Solution Options
+
+**Option A: Never cache raw assets (query Google Ads API every time)**
+- **Pro**: Zero Redis memory for raw data
+- **Pro**: Always fresh data (no TTL issues)
+- **Con**: 20-30 seconds on every page load/sort/filter
+- **Con**: Rate limit concerns (many requests)
+- **Verdict**: ❌ Too slow for production UX
+
+**Option B: Hybrid caching (cache small accounts, query large accounts)**
+- **Pro**: Balance memory vs performance
+- **Pro**: Most accounts are small (<100k assets)
+- **Con**: Complex logic (cache if < 100k, else query)
+- **Example**:
+  ```typescript
+  if (accountSize < 100000) {
+    return await redis.get('assets:raw'); // Fast (100-350ms)
+  } else {
+    return await fetchFromGoogleAds();    // Slow (20-30s)
+  }
+  ```
+- **Verdict**: ✅ Best trade-off for mixed workloads
+
+**Option C: Server-side filtering at Google Ads API level**
+- **Pro**: No raw cache needed, query only what's displayed
+- **Pro**: Handles unlimited account sizes
+- **Con**: Google Ads API doesn't support semantic/metric-based filtering
+- **Con**: Would need to fetch all data anyway to filter/sort by ROAS/CTR
+- **Verdict**: ❌ Not feasible with current API
+
+**Option D: Paginated caching (cache only requested pages)**
+- **Pro**: Lower memory (only cache 50-500 rows per user)
+- **Con**: Cache invalidation complexity
+- **Con**: Can't pre-sort data (need to sort all before paging)
+- **Verdict**: ❌ Doesn't solve core problem
+
+**Option E: Database instead of Redis (PostgreSQL with indexes)**
+- **Pro**: Scales to any account size
+- **Pro**: Efficient sorting/filtering with SQL indexes
+- **Con**: Slower than Redis for small datasets
+- **Con**: Adds database infrastructure complexity
+- **Verdict**: 🤔 Consider for scale-out (10+ large accounts)
+
+### Recommendation
+
+**For MVP (Epic 5):**
+- ✅ Keep current design (cache raw + aggregated in Redis)
+- Works great for 95%+ of accounts (<1M assets)
+- Only extreme edge cases (5M+ assets) would hit limits
+
+**For Production (after launch):**
+- **Most scenarios**: Current design is fine (just upgrade Redis instance if needed)
+- **If extreme accounts (5M+ assets) become common**: Consider Option B (hybrid) or Option E (PostgreSQL)
+
+### When to Revisit
+
+**This is a LOW PRIORITY concern** since users process one account at a time.
+
+**Only revisit if:**
+- User reports slow loading for accounts with >1M assets
+- Redis memory usage consistently >70% (unlikely with single-account model)
+- AWS ElastiCache costs >$50/month (would need 5M+ asset account)
+- Multiple enterprise customers with 5M+ asset accounts
+
+### Implementation Notes
+
+**For Option B (Hybrid Caching):**
+```typescript
+// backend/src/services/cache-strategy.service.ts
+const CACHE_THRESHOLD = 100000; // Only cache accounts < 100k assets
+
+async function getAssets(customerId: string) {
+  const metadata = await redis.get(`assets:${customerId}:metadata`);
+
+  if (metadata.totalAssets < CACHE_THRESHOLD) {
+    // Small account: Use Redis cache (fast)
+    return await redis.get(`assets:${customerId}:raw`);
+  } else {
+    // Large account: Query Google Ads API (slow but saves memory)
+    return await fetchFromGoogleAds(customerId);
+  }
+}
+```
+
+**Add observability:**
+- Log cache hits/misses per account
+- Track query latency by account size
+- Alert on Redis memory usage >70%
+
+---
+
+**Last Updated:** 2025-11-09 by Winston (Architect)
+**Review Date:** After Phase 4 completion / After production usage data available
