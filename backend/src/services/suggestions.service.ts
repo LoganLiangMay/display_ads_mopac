@@ -13,11 +13,22 @@
 
 import type { AggregatedAsset, Asset, OptimizationMetric } from '../../../types/models.js';
 import { getAdContext } from './ads.service.js';
+// Note: This creates a safe circular dependency with assets.service.ts
+// It's safe because: (1) ES modules handle this gracefully, (2) only runtime function calls cross services
 import { getAssets } from './assets.service.js';
 import { deduplicateSuggestions } from '../utils/deduplicate.js';
 import { config } from '../config.js';
 
 let aggregatedAssetsCache: AggregatedAsset[] | null = null;
+
+/**
+ * Clear the aggregated assets cache
+ * Called when underlying assets data is reloaded to ensure fresh data
+ */
+export function clearAggregatedCache(): void {
+  aggregatedAssetsCache = null;
+  console.log('[CACHE] Aggregated assets cache cleared');
+}
 
 /**
  * Metric threshold configuration
@@ -60,6 +71,7 @@ function getDefaultThresholds(metric: OptimizationMetric): MetricThresholds {
     'Clicks': { clicks: Math.max(minSampleSize, 100) },  // >= sample size
     'Conversions': { conversions: 10 },    // >= 10 conversions
     'Revenue': { revenue: 100.0 },         // >= $100 revenue
+    'Revenue Per Conversion': {},          // No additional thresholds
     'Cost': {},  // No additional thresholds for cost metric
   };
 
@@ -112,6 +124,8 @@ function generateAggregatedAssets(): AggregatedAsset[] {
     const cvr = totals.clicks > 0 ? (totals.conversions / totals.clicks) * 100 : 0;
     const cpc = totals.clicks > 0 ? totals.cost / totals.clicks : 0;
     const cpa = totals.conversions > 0 ? totals.cost / totals.conversions : 0;
+    const costPerConversion = totals.conversions > 0 ? totals.cost / totals.conversions : 0;
+    const revenuePerConversion = totals.conversions > 0 ? totals.revenue / totals.conversions : 0;
     const roas = totals.cost > 0 ? totals.revenue / totals.cost : 0;
 
     // Collect unique ad IDs
@@ -129,6 +143,8 @@ function generateAggregatedAssets(): AggregatedAsset[] {
       cvr,
       cpc,
       cpa,
+      costPerConversion,
+      revenuePerConversion,
       cost: totals.cost,
       revenue: totals.revenue,
       roas,
@@ -223,6 +239,7 @@ function sortByMetric(
     'CVR': 'cvr',
     'CPC': 'cpc',
     'CPA': 'cpa',
+    'Revenue Per Conversion': 'revenuePerConversion',
     'Revenue': 'revenue',
     'Cost': 'cost',
   };
