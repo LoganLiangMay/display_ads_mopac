@@ -38,12 +38,18 @@ const getToolDisplayName = (tool) => {
 
 export const ToolCallDisplay = ({ toolCall, onReportClick }) => {
   const [expanded, setExpanded] = useState(false)
-  const [status, setStatus] = useState('pending')
+  // If tool call has a result, it's already complete (for old messages)
+  const [status, setStatus] = useState(toolCall.result ? 'complete' : 'pending')
   const [executionStart] = useState(Date.now())
-  const [duration, setDuration] = useState(null)
+  const [duration, setDuration] = useState(toolCall.result ? 1500 : null)
   
-  // Simulate execution stages
+  // Simulate execution stages (only if not already complete)
   useEffect(() => {
+    if (toolCall.result) {
+      // Already complete, skip animation
+      return
+    }
+    
     const timer1 = setTimeout(() => setStatus('executing'), 300)
     const timer2 = setTimeout(() => {
       setStatus('complete')
@@ -54,7 +60,7 @@ export const ToolCallDisplay = ({ toolCall, onReportClick }) => {
       clearTimeout(timer1)
       clearTimeout(timer2)
     }
-  }, [executionStart])
+  }, [executionStart, toolCall.result])
   
   const config = STATUS_CONFIG[status] || STATUS_CONFIG.complete
   const Icon = config.icon
@@ -67,11 +73,13 @@ export const ToolCallDisplay = ({ toolCall, onReportClick }) => {
     if (isReport && toolCall.result && onReportClick && status === 'complete') {
       e.preventDefault()
       e.stopPropagation()
+      console.log('ToolCallDisplay: Report clicked, calling onReportClick with:', toolCall.result)
       onReportClick(toolCall.result)
       return
     }
-    // For report tool calls without handler, do nothing (don't expand)
-    if (isReport) {
+    // For report tool calls without handler, log warning
+    if (isReport && !onReportClick) {
+      console.warn('ToolCallDisplay: Report tool call has no handler!', { toolCall, hasResult: !!toolCall.result, status })
       e.preventDefault()
       e.stopPropagation()
       return

@@ -35,7 +35,17 @@ export const ReportsPage = () => {
   
   // Load agent-generated report if available
   useEffect(() => {
+    console.log('ReportsPage: currentReport changed', currentReport)
     if (currentReport) {
+      console.log('ReportsPage: Loading report', currentReport)
+      console.log('ReportsPage: Report structure check:', {
+        hasStartDate: !!currentReport.startDate,
+        hasEndDate: !!currentReport.endDate,
+        hasMetrics: !!currentReport.metrics,
+        hasTopCampaigns: !!currentReport.topCampaigns,
+        hasBottomCampaigns: !!currentReport.bottomCampaigns
+      })
+      
       // Set dates from report
       if (currentReport.startDate) {
         setStartDate(new Date(currentReport.startDate).toISOString().split('T')[0])
@@ -52,11 +62,34 @@ export const ReportsPage = () => {
       setTimeout(() => {
         setIsStreaming(false)
       }, 2000) // 2 seconds for streaming animation
-      
-      // Clear current report after loading (so it doesn't persist on refresh)
-      // But keep it in history
+    } else {
+      console.log('ReportsPage: No currentReport, clearing report state')
+      // Don't clear report if we're just mounting - only clear if currentReport was explicitly cleared
     }
   }, [currentReport])
+  
+  // Also check currentReport on mount in case we're already on Reports page
+  useEffect(() => {
+    const checkCurrentReport = () => {
+      if (currentReport && !report) {
+        console.log('ReportsPage: Mounted with currentReport, loading it')
+        setReport(currentReport)
+        if (currentReport.startDate) {
+          setStartDate(new Date(currentReport.startDate).toISOString().split('T')[0])
+        }
+        if (currentReport.endDate) {
+          setEndDate(new Date(currentReport.endDate).toISOString().split('T')[0])
+        }
+        setIsStreaming(true)
+        setTimeout(() => setIsStreaming(false), 2000)
+      }
+    }
+    // Check immediately
+    checkCurrentReport()
+    // Also check after a short delay in case state hasn't propagated yet
+    const timer = setTimeout(checkCurrentReport, 100)
+    return () => clearTimeout(timer)
+  }, []) // Only run on mount
   
   const handleGenerate = async () => {
     if (!startDate || !endDate) {
@@ -144,6 +177,12 @@ export const ReportsPage = () => {
           <Spinner size="lg" />
           <span className="ml-3 text-neutral-600">Generating report...</span>
         </div>
+      )}
+      
+      {!loading && !report && currentReport && (
+        <Alert variant="info" className="mb-4">
+          Loading report data...
+        </Alert>
       )}
       
       {report && (

@@ -10,11 +10,11 @@ const LoginPage = () => <div className="p-8">Login Page (Kiran's work - placehol
 
 // Protected routes
 import { DashboardPage } from '@/manual/dashboard/DashboardPage'
+import { CampaignsPage } from '@/manual/dashboard/CampaignsPage'
 import { CampaignDetailPage } from '@/manual/dashboard/CampaignDetailPage'
 import { ReportsPage } from '@/manual/reports/ReportsPage'
 import { CopyRefreshPage } from '@/manual/copy-refresh/CopyRefreshPage'
 import { AdFraudPage } from '@/manual/ad-fraud/AdFraudPage'
-const CampaignsPage = () => <div className="p-8">Campaigns Page (Task 60)</div>
 
 export const router = createBrowserRouter([
   // Public routes

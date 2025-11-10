@@ -185,6 +185,7 @@ export const ChatSidebar = () => {
               generatedAt: new Date().toISOString(),
               generatedBy: 'agent'
             }
+            console.log('ChatSidebar: Setting currentReport for new agent response:', reportData)
             setCurrentReport(reportData)
             addRecentAction({
               type: 'report_generated',
@@ -201,9 +202,11 @@ export const ChatSidebar = () => {
             })
             
             // Navigate to Reports page to show the generated report
+            // Use a small delay to ensure state is set, then navigate
             setTimeout(() => {
-              navigate(ROUTES.REPORTS)
-            }, 2000) // Wait for animation to show
+              console.log('ChatSidebar: Navigating to Reports page')
+              navigate(ROUTES.REPORTS, { replace: false })
+            }, 100) // Reduced delay - state should be set immediately
           } else if (toolCall.tool === 'optimize_copy' && toolCall.result) {
             // Handle copy optimization - navigate to Copy Refresh page
             addRecentAction({

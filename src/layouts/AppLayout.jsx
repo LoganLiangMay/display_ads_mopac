@@ -1,11 +1,35 @@
 // AppLayout - Main layout for protected routes
 // Includes nav sidebar, main content area, and agent sidebar
 
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useState } from 'react'
 import { Nav } from '@/common/Nav'
 import { ChatSidebar } from '@/chat/ChatSidebar'
+import { useReportsStore } from '@/stores/useReportsStore'
+import { useAgentStore } from '@/stores/useAgentStore'
 
 export const AppLayout = () => {
+  const location = useLocation()
+  const [isAnimating, setIsAnimating] = useState(false)
+  const [mounted, setMounted] = useState(false)
+  
+  // Track when component mounts
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+  
+  // Trigger animation on route change (but not on initial mount)
+  useEffect(() => {
+    if (!mounted) return
+    
+    setIsAnimating(true)
+    const timer = setTimeout(() => {
+      setIsAnimating(false)
+    }, 200)
+    
+    return () => clearTimeout(timer)
+  }, [location.pathname, mounted])
+  
   return (
     <div className="flex h-screen bg-neutral-50">
       {/* Navigation Sidebar */}
@@ -18,9 +42,22 @@ export const AppLayout = () => {
         </div>
       </aside>
       
-      {/* Main Content Area */}
+      {/* Main Content Area with Transition */}
       <main className="flex-1 overflow-auto">
-        <Outlet />
+        <div
+          key={location.pathname}
+          className={`transition-all duration-200 ease-out ${
+            isAnimating && mounted
+              ? 'opacity-0 translate-y-1'
+              : 'opacity-100 translate-y-0'
+          }`}
+          style={{ 
+            transitionDuration: '200ms',
+            minHeight: '100%'
+          }}
+        >
+          <Outlet />
+        </div>
       </main>
       
       {/* Agent Sidebar (Right) */}

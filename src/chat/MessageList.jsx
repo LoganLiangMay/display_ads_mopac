@@ -19,13 +19,19 @@ export const MessageList = ({ messages, processing }) => {
   // Create report click handler for messages that don't have one
   const createReportClickHandler = () => {
     return (reportData) => {
+      console.log('MessageList: Report clicked, data:', reportData)
       const formattedReport = {
         ...reportData,
         generatedAt: new Date().toISOString(),
         generatedBy: 'agent'
       }
+      console.log('MessageList: Setting currentReport:', formattedReport)
       setCurrentReport(formattedReport)
-      navigate(ROUTES.REPORTS)
+      // Small delay to ensure state is set before navigation
+      setTimeout(() => {
+        console.log('MessageList: Navigating to Reports page')
+        navigate(ROUTES.REPORTS, { replace: false })
+      }, 100) // Slightly longer delay to ensure state is set
     }
   }
   const messagesEndRef = useRef(null)
@@ -136,8 +142,10 @@ export const MessageList = ({ messages, processing }) => {
                 <div className="mt-2 space-y-2">
                   {message.tool_calls.map((toolCall, idx) => {
                     // Use message's handler if available, otherwise create one for report tool calls
-                    const reportClickHandler = message.onReportClick || 
-                      (toolCall.tool === 'generate_report' && toolCall.result ? createReportClickHandler() : undefined)
+                    let reportClickHandler = message.onReportClick
+                    if (!reportClickHandler && toolCall.tool === 'generate_report' && toolCall.result) {
+                      reportClickHandler = createReportClickHandler()
+                    }
                     
                     return (
                       <ToolCallDisplay 
