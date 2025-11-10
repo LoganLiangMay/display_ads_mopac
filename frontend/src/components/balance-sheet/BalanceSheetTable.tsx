@@ -334,7 +334,7 @@ export function BalanceSheetTable({
   return (
     <div className="w-full h-full flex flex-col">
       {/* Selected count display with action buttons - always visible */}
-      <div className="mb-2 flex justify-between items-center flex-shrink-0">
+      <div className="mb-2 flex justify-between items-center shrink-0">
         <div className="text-sm text-neutral-medium">
           {getSelectedCount()}/{sortedAssets.length}{" "}
           headlines selected
@@ -374,7 +374,7 @@ export function BalanceSheetTable({
       {/* Table */}
       <div className="w-full border border-gray-200 rounded-lg flex flex-col flex-1 min-h-0">
         {/* Filter Bar - Integrated into table */}
-        <div className="bg-white px-4 py-3 border-b border-[#dadce0] flex-shrink-0">
+        <div className="bg-white px-4 py-3 border-b border-[#dadce0] shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 flex-wrap">
               <div className="relative">
@@ -598,7 +598,7 @@ export function BalanceSheetTable({
       </div>
 
       {/* Pagination Bar */}
-      <div className="py-2 flex-shrink-0">
+      <div className="py-2 shrink-0">
         <div className="flex items-center gap-3">
           <div className="text-sm text-neutral-medium">
             Page {currentPage} of {totalPages}

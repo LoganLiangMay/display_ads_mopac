@@ -228,7 +228,7 @@ export function AssetSelectionPage() {
       )}
 
       {/* Header */}
-      <div className="px-6 py-4 flex-shrink-0 border-b bg-brand-50 border-brand-200">
+      <div className="px-6 py-4 shrink-0 border-b bg-brand-50 border-brand-200">
         <div className="flex justify-between items-start">
           <div>
             <h1 className="text-2xl font-display font-semibold text-neutral-dark">
@@ -305,7 +305,7 @@ export function AssetSelectionPage() {
               /* Normal State */
               <>
                 <div className="flex items-start gap-3 mb-4">
-                  <div className="flex-shrink-0 w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+                  <div className="shrink-0 w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
                     <Trash2 className="h-5 w-5 text-red-600" />
                   </div>
                   <div>

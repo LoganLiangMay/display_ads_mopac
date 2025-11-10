@@ -217,7 +217,7 @@ export default function AIVariantsPage({
         )}
 
         {/* Header */}
-        <div className="px-6 py-4 flex-shrink-0 border-b bg-brand-50 border-brand-200">
+        <div className="px-6 py-4 shrink-0 border-b bg-brand-50 border-brand-200">
           <div className="flex justify-between items-start">
             <div className="flex items-start gap-4">
               <Button
@@ -246,7 +246,7 @@ export default function AIVariantsPage({
         {/* Split Panel Container with Unified Scrolling */}
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden px-6 py-4">
           {/* Selection count display with action buttons - positioned above right panel */}
-          <div className="mb-2 flex justify-end items-center flex-shrink-0">
+          <div className="mb-2 flex justify-end items-center shrink-0">
             <div className="flex items-center gap-4" style={{ width: 'calc(50% - 28px)' }}>
               <div className="text-sm text-neutral-medium">
                 {selectedVariants.size}/{selectedHeadlines.length} variants selected
@@ -301,7 +301,7 @@ export default function AIVariantsPage({
             </div>
 
             {/* Arrow Separator */}
-            <div className="flex items-center justify-center flex-shrink-0" title="Select variants to replace old headlines">
+            <div className="flex items-center justify-center shrink-0" title="Select variants to replace old headlines">
               <div className="text-4xl text-brand opacity-60">→</div>
             </div>
 
