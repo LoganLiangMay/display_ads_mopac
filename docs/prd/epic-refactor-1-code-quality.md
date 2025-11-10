@@ -5,8 +5,8 @@
 **Priority:** P0 - CRITICAL
 **Created:** 2025-11-09
 **Target Phase:** Phase 1 (Code Quality & Cleanup)
-**Story Points:** 17
-**Estimated Effort:** 9-13 hours dev + 4.5 hours testing
+**Story Points:** 20
+**Estimated Effort:** 11-16 hours dev + 5.5 hours testing
 
 ---
 
@@ -522,6 +522,70 @@ rg "^import.*from.*openai" backend/src/
 
 ---
 
+### Story 1.9: Optimize Pinecone with Unique Headline Vectors
+
+**Priority:** P2
+**Story Points:** 3
+**Effort:** 2-3 hours dev + 1 hour testing
+
+**As a** Google Ads manager
+**I want** the RAG pipeline to query only unique headline vectors in Pinecone
+**So that** I get 5+ semantically relevant suggestions without deduplication bottlenecks
+
+**Acceptance Criteria:**
+- [ ] When I request suggestions for any asset
+- [ ] Then Pinecone stores only unique headline texts as vectors (~168 unique headlines, not ~2000 duplicates)
+- [ ] And Pinecone returns 50 semantically similar unique headlines (no deduplication needed)
+- [ ] And the backend filters those 50 by aggregated metrics (clicks ≥100)
+- [ ] And I receive 5+ ranked suggestions sorted by the optimization metric
+- [ ] And the pipeline is faster (fewer vectors = faster queries)
+
+**Technical Details:**
+
+**Current Problem:**
+```
+Deduplication Bottleneck:
+1. Pinecone stores ~2000 vectors (many duplicates across ads)
+2. Query returns 50 results → Dedup reduces to 5 unique headlines
+3. Filter original asset → Only 4 final suggestions
+4. User sees limited choices (not ideal)
+```
+
+**Solution:**
+```
+Unique Vector Architecture:
+1. Pinecone stores ~168 unique headline vectors (no duplicates)
+2. Query returns 50 unique headlines (no dedup needed)
+3. Filter by aggregated metrics (clicks ≥100)
+4. Return 5+ suggestions (consistent count)
+5. Faster queries (fewer vectors in index)
+```
+
+**Files to Modify:**
+- Pinecone ingestion scripts (location TBD - find and update)
+- `backend/src/services/rag.service.ts:128-164` (remove deduplication logic)
+
+**Migration Required:**
+1. Update ingestion to deduplicate headlines before vectorization
+2. Re-ingest data to Pinecone with ~168 unique vectors
+3. Delete old duplicate vectors
+4. Update RAG pipeline to remove deduplication step
+
+**Testing:**
+1. Verify Pinecone index has ~168 vectors (not ~2000)
+2. Request suggestions and verify 5+ results returned
+3. Verify no deduplication log: "Deduplicated X → Y unique headlines"
+4. Verify filtering/sorting still works correctly
+5. Measure query latency improvement (expected: faster)
+
+**Benefits:**
+- 5+ consistent suggestion count (no bottleneck)
+- Faster Pinecone queries (fewer vectors)
+- Lower storage costs (168 vs 2000 vectors)
+- Simpler pipeline (no deduplication step)
+
+---
+
 ## Dependencies
 
 **Blocks:**
@@ -567,7 +631,7 @@ rg "^import.*from.*openai" backend/src/
 - Config override via env vars
 
 **Manual Testing:**
-- Test all 6 stories individually
+- Test all 9 stories individually
 - Full regression test after all stories complete
 - Verify no functionality broken
 
@@ -587,7 +651,7 @@ rg "^import.*from.*openai" backend/src/
 ## Success Criteria
 
 **Epic Complete When:**
-- ✅ All 8 stories marked "Done"
+- ✅ All 9 stories marked "Done"
 - ✅ All acceptance criteria met
 - ✅ Regression tests pass
 - ✅ Code reviewed and merged

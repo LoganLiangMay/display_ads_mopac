@@ -60,19 +60,19 @@ function getDefaultThresholds(metric: OptimizationMetric): MetricThresholds {
     clicks: minSampleSize,  // Minimum sample size for statistical validity
   };
 
-  // Metric-specific thresholds
+  // Metric-specific thresholds - CLICKS VOLUME ONLY
   const metricThresholds: Record<OptimizationMetric, MetricThresholds> = {
-    'CTR': { ctr: 3.0 },           // >= 3% CTR
-    'ROAS': { roas: 2.0 },         // >= 2x ROAS
-    'CVR': { cvr: 1.0 },           // >= 1% CVR
-    'CPC': { cpc: 2.0 },           // <= $2.00 CPC (lower is better)
-    'CPA': { cpa: 50.0 },          // <= $50.00 CPA (lower is better)
-    'Impressions': { impressions: 1000 },  // >= 1000 impressions
-    'Clicks': { clicks: Math.max(minSampleSize, 100) },  // >= sample size
-    'Conversions': { conversions: 10 },    // >= 10 conversions
-    'Revenue': { revenue: 100.0 },         // >= $100 revenue
-    'Revenue Per Conversion': {},          // No additional thresholds
-    'Cost': {},  // No additional thresholds for cost metric
+    'CTR': { clicks: 100 },           // Volume check only
+    'ROAS': { clicks: 100 },          // Volume check only
+    'CVR': { clicks: 100 },           // Volume check only
+    'CPC': { clicks: 100 },           // Volume check only
+    'CPA': { clicks: 100 },           // Volume check only
+    'Impressions': { clicks: 100 },   // Volume check only
+    'Clicks': { clicks: Math.max(minSampleSize, 100) },  // Volume check only
+    'Conversions': { clicks: 100 },   // Volume check only
+    'Revenue': { clicks: 100 },       // Volume check only
+    'Revenue Per Conversion': {},     // No additional thresholds
+    'Cost': {},  // No additional thresholds
   };
 
   return {
