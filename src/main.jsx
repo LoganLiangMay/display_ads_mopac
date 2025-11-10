@@ -5,6 +5,7 @@ import './index.css'
 // Initialize MSW mocks (if enabled)
 const useMocks = import.meta.env.VITE_USE_MOCKS === 'true'
 if (useMocks) {
+  // Import MSW browser setup (it handles async initialization internally)
   import('./mocks/browser.js')
 }
 

@@ -11,13 +11,17 @@ if (useMocks) {
   // Setup MSW worker with handlers
   const worker = setupWorker(...handlers)
   
-  // Start the worker
+  // Start the worker with proper configuration
   worker.start({
     onUnhandledRequest: 'bypass', // Don't warn about unhandled requests
+    serviceWorker: {
+      url: '/mockServiceWorker.js',
+    },
   }).then(() => {
     console.log('✅ MSW worker started successfully')
   }).catch((error) => {
     console.error('❌ Failed to start MSW worker:', error)
+    console.error('Make sure mockServiceWorker.js exists in the public directory')
   })
 } else {
   console.log('ℹ️ MSW mocks disabled (VITE_USE_MOCKS=false)')
