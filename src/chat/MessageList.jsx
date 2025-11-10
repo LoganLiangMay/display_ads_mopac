@@ -1,0 +1,102 @@
+// Message List Component
+// Displays chat messages and scrolls to bottom on new message
+
+import { useEffect, useRef } from 'react'
+import { ToolCallDisplay } from './ToolCallDisplay'
+import { User, Bot } from 'lucide-react'
+
+export const MessageList = ({ messages, processing }) => {
+  const messagesEndRef = useRef(null)
+  
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }
+  
+  useEffect(() => {
+    scrollToBottom()
+  }, [messages, processing])
+  
+  if (messages.length === 0 && !processing) {
+    return (
+      <div className="flex items-center justify-center h-full text-neutral-500">
+        <div className="text-center">
+          <Bot className="w-12 h-12 mx-auto mb-4 text-neutral-400" />
+          <p className="text-sm">Start a conversation with the agent</p>
+          <p className="text-xs mt-2">Try: "Create a summer sale campaign with $50/day budget"</p>
+        </div>
+      </div>
+    )
+  }
+  
+  return (
+    <div className="p-4 space-y-4">
+      {messages.map((message, index) => (
+        <div
+          key={index}
+          className={`flex gap-3 ${
+            message.role === 'user' ? 'justify-end' : 'justify-start'
+          }`}
+        >
+          {message.role === 'assistant' && (
+            <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center">
+              <Bot className="w-5 h-5 text-primary-600" />
+            </div>
+          )}
+          
+          <div
+            className={`max-w-[80%] rounded-lg p-3 ${
+              message.role === 'user'
+                ? 'bg-primary-500 text-white'
+                : 'bg-neutral-100 text-neutral-900'
+            }`}
+          >
+            <div className="text-sm whitespace-pre-wrap">{message.content}</div>
+            
+            {message.tool_calls && message.tool_calls.length > 0 && (
+              <div className="mt-2 space-y-2">
+                {message.tool_calls.map((toolCall, idx) => (
+                  <ToolCallDisplay key={idx} toolCall={toolCall} />
+                ))}
+              </div>
+            )}
+            
+            {message.timestamp && (
+              <div
+                className={`text-xs mt-1 ${
+                  message.role === 'user' ? 'text-primary-100' : 'text-neutral-500'
+                }`}
+              >
+                {new Date(message.timestamp).toLocaleTimeString()}
+              </div>
+            )}
+          </div>
+          
+          {message.role === 'user' && (
+            <div className="flex-shrink-0 w-8 h-8 rounded-full bg-neutral-200 flex items-center justify-center">
+              <User className="w-5 h-5 text-neutral-600" />
+            </div>
+          )}
+        </div>
+      ))}
+      
+      {processing && (
+        <div className="flex gap-3 justify-start">
+          <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center">
+            <Bot className="w-5 h-5 text-primary-600" />
+          </div>
+          <div className="bg-neutral-100 rounded-lg p-3">
+            <div className="flex items-center gap-2 text-sm text-neutral-600">
+              <div className="w-2 h-2 bg-neutral-400 rounded-full animate-bounce" />
+              <div className="w-2 h-2 bg-neutral-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }} />
+              <div className="w-2 h-2 bg-neutral-400 rounded-full animate-bounce" style={{ animationDelay: '0.4s' }} />
+              <span className="ml-2">Agent is thinking...</span>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      <div ref={messagesEndRef} />
+    </div>
+  )
+}
+

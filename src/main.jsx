@@ -1,12 +1,15 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Amplify } from 'aws-amplify'
 import './index.css'
-import App from './App.jsx'
-import { awsConfig } from './aws-config.js'
 
-// Configure Amplify
-Amplify.configure(awsConfig)
+// Initialize MSW mocks (if enabled)
+const useMocks = import.meta.env.VITE_USE_MOCKS === 'true'
+if (useMocks) {
+  import('./mocks/browser.js')
+}
+
+// Import App component
+import App from './App.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

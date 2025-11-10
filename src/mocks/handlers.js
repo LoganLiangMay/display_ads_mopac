@@ -1,0 +1,212 @@
+// MSW Request Handlers
+// Define mock API handlers here
+
+import { http, HttpResponse } from 'msw'
+import { MOCK_CAMPAIGNS } from './data'
+import { getActiveErrorScenario, ERROR_SCENARIOS } from './errorScenarios'
+
+// Base API URL
+const API_BASE = import.meta.env.VITE_API_BASE || '/api'
+
+// Helper to simulate delay
+const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms))
+
+export const handlers = [
+  // GET /api/campaigns - List all campaigns
+  http.get(`${API_BASE}/campaigns`, async () => {
+    const errorScenario = getActiveErrorScenario()
+    
+    // Network error
+    if (errorScenario === ERROR_SCENARIOS.NETWORK_ERROR) {
+      return HttpResponse.error()
+    }
+    
+    // Unauthorized
+    if (errorScenario === ERROR_SCENARIOS.UNAUTHORIZED) {
+      return HttpResponse.json(
+        { error: true, code: 'AUTH_FAILED', message: 'Token expired' },
+        { status: 401 }
+      )
+    }
+    
+    // Slow response
+    if (errorScenario === ERROR_SCENARIOS.SLOW_RESPONSE) {
+      await delay(3000)
+    }
+    
+    return HttpResponse.json({
+      campaigns: MOCK_CAMPAIGNS,
+      pagination: {
+        page: 1,
+        limit: 50,
+        total: MOCK_CAMPAIGNS.length,
+        hasMore: false
+      }
+    })
+  }),
+
+  // GET /api/campaigns/:id - Get single campaign
+  http.get(`${API_BASE}/campaigns/:id`, ({ params }) => {
+    const campaign = MOCK_CAMPAIGNS.find(c => c.id === params.id)
+    if (!campaign) {
+      return HttpResponse.json(
+        { error: true, code: 'NOT_FOUND', message: 'Campaign not found' },
+        { status: 404 }
+      )
+    }
+    return HttpResponse.json(campaign)
+  }),
+
+  // POST /api/campaigns - Create campaign
+  http.post(`${API_BASE}/campaigns`, async ({ request }) => {
+    const errorScenario = getActiveErrorScenario()
+    const body = await request.json()
+    
+    // Validation error
+    if (errorScenario === ERROR_SCENARIOS.VALIDATION_ERROR) {
+      return HttpResponse.json(
+        {
+          error: true,
+          code: 'INVALID_BUDGET',
+          message: 'Budget must be at least $10',
+          details: { field: 'budget.daily', value: body.budget?.daily, min: 10 }
+        },
+        { status: 400 }
+      )
+    }
+    
+    // Duplicate name
+    if (errorScenario === ERROR_SCENARIOS.DUPLICATE_NAME) {
+      return HttpResponse.json(
+        {
+          error: true,
+          code: 'DUPLICATE_NAME',
+          message: 'A campaign with this name already exists'
+        },
+        { status: 409 }
+      )
+    }
+    
+    // Rate limit
+    if (errorScenario === ERROR_SCENARIOS.RATE_LIMIT) {
+      return HttpResponse.json(
+        {
+          error: true,
+          code: 'RATE_LIMIT_EXCEEDED',
+          message: 'Too many requests'
+        },
+        { status: 429, headers: { 'Retry-After': '60' } }
+      )
+    }
+    
+    const newCampaign = {
+      id: `campaign_${Date.now()}`,
+      ...body,
+      createdAt: new Date().toISOString(),
+      _syncStatus: 'optimistic'
+    }
+    return HttpResponse.json(newCampaign, { status: 201 })
+  }),
+
+  // PATCH /api/campaigns/:id - Update campaign
+  http.patch(`${API_BASE}/campaigns/:id`, async ({ params, request }) => {
+    const body = await request.json()
+    const campaign = MOCK_CAMPAIGNS.find(c => c.id === params.id)
+    if (!campaign) {
+      return HttpResponse.json(
+        { error: true, code: 'NOT_FOUND', message: 'Campaign not found' },
+        { status: 404 }
+      )
+    }
+    const updatedCampaign = { ...campaign, ...body }
+    return HttpResponse.json(updatedCampaign)
+  }),
+
+  // DELETE /api/campaigns/:id - Delete campaign
+  http.delete(`${API_BASE}/campaigns/:id`, ({ params }) => {
+    const campaign = MOCK_CAMPAIGNS.find(c => c.id === params.id)
+    if (!campaign) {
+      return HttpResponse.json(
+        { error: true, code: 'NOT_FOUND', message: 'Campaign not found' },
+        { status: 404 }
+      )
+    }
+    return HttpResponse.json({ success: true, message: 'Campaign deleted' })
+  }),
+
+  // POST /api/agent/execute - Agent execution
+  http.post(`${API_BASE}/agent/execute`, async ({ request }) => {
+    const errorScenario = getActiveErrorScenario()
+    const body = await request.json()
+    
+    // Agent error
+    if (errorScenario === ERROR_SCENARIOS.AGENT_ERROR) {
+      return HttpResponse.json(
+        {
+          error: true,
+          code: 'AGENT_EXECUTION_FAILED',
+          message: 'I encountered an error processing your request. Please try again.'
+        },
+        { status: 500 }
+      )
+    }
+    
+    // Slow response
+    if (errorScenario === ERROR_SCENARIOS.SLOW_RESPONSE) {
+      await delay(5000)
+    }
+    
+    // Mock agent response
+    return HttpResponse.json({
+      message: 'Campaign created successfully',
+      tool_calls: [
+        {
+          tool: 'create_campaign',
+          args: {
+            name: body.prompt || 'New Campaign',
+            budget: { daily: 50 }
+          },
+          result: {
+            id: `campaign_${Date.now()}`,
+            name: body.prompt || 'New Campaign',
+            budget: { daily: 50 },
+            status: 'active'
+          }
+        }
+      ]
+    })
+  }),
+
+  // POST /api/reports/generate - Generate report
+  http.post(`${API_BASE}/reports/generate`, async ({ request }) => {
+    const body = await request.json()
+    return HttpResponse.json({
+      startDate: body.startDate,
+      endDate: body.endDate,
+      metrics: {
+        totalSpend: 12345.67,
+        totalConversions: 234,
+        averageROAS: 2.5,
+        averageCTR: 0.05,
+        averageCPC: 1.25
+      },
+      topCampaigns: MOCK_CAMPAIGNS.slice(0, 5),
+      bottomCampaigns: MOCK_CAMPAIGNS.slice(-5)
+    })
+  }),
+
+  // POST /api/copy-refresh/optimize - Optimize copy
+  http.post(`${API_BASE}/copy-refresh/optimize`, async ({ request }) => {
+    const body = await request.json()
+    return HttpResponse.json({
+      campaignId: body.campaignId,
+      currentCopy: 'Original ad copy text',
+      variants: [
+        { id: 1, copy: 'Optimized variant 1', score: 85 },
+        { id: 2, copy: 'Optimized variant 2', score: 82 },
+        { id: 3, copy: 'Optimized variant 3', score: 80 }
+      ]
+    })
+  })
+]
+

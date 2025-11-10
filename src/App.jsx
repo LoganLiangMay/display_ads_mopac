@@ -1,29 +1,15 @@
-import { Authenticator } from '@aws-amplify/ui-react'
-import '@aws-amplify/ui-react/styles.css'
-import Dashboard from './components/Dashboard.jsx'
-import Button from './components/primitives/Button.jsx'
-import './App.css'
+// App Component - Root component with Router
+import { RouterProvider } from 'react-router-dom'
+import { router } from './routes'
+import { ToastContainer } from './common/Toast'
+import { ErrorBoundary } from './components/ErrorBoundary'
 
 function App() {
   return (
-    <Authenticator>
-      {({ signOut, user }) => (
-        <div className="app-container">
-          <header className="app-header">
-            <div className="app-header-content">
-              <h1>Marin Platform</h1>
-              <div className="user-info">
-                <span>Welcome, {user.signInDetails?.loginId}</span>
-                <Button onClick={signOut} variant="secondary" size="sm">
-                  Sign Out
-                </Button>
-              </div>
-            </div>
-          </header>
-          <Dashboard user={user} />
-        </div>
-      )}
-    </Authenticator>
+    <ErrorBoundary>
+      <RouterProvider router={router} />
+      <ToastContainer />
+    </ErrorBoundary>
   )
 }
 

@@ -1,0 +1,82 @@
+// Campaign Store - Zustand store for campaign state management
+import { create } from 'zustand'
+
+/**
+ * Campaign Store
+ * Manages campaign data, loading states, errors, and sync status
+ */
+export const useCampaignStore = create((set, get) => ({
+  // State
+  campaigns: [],
+  loading: false,
+  error: null,
+  lastSync: null,
+
+  // Actions
+  setCampaigns: (campaigns) => set({ campaigns }),
+  
+  setLoading: (loading) => set({ loading }),
+  
+  setError: (error) => set({ error }),
+  
+  /**
+   * Add campaign with optimistic status
+   * Used when creating a new campaign - adds immediately with 'optimistic' status
+   */
+  addCampaign: (campaign) => {
+    const optimisticCampaign = {
+      ...campaign,
+      _syncStatus: campaign._syncStatus || 'optimistic',
+      _lastSync: campaign._lastSync || null
+    }
+    const campaigns = [...get().campaigns, optimisticCampaign]
+    set({ campaigns })
+  },
+  
+  updateCampaign: (id, updates) => {
+    const campaigns = get().campaigns.map(campaign =>
+      campaign.id === id ? { ...campaign, ...updates } : campaign
+    )
+    set({ campaigns })
+  },
+  
+  removeCampaign: (id) => {
+    const campaigns = get().campaigns.filter(campaign => campaign.id !== id)
+    set({ campaigns })
+  },
+  
+  // Sync status management
+  updateSyncStatus: (id, status) => {
+    const campaigns = get().campaigns.map(campaign =>
+      campaign.id === id ? { ...campaign, _syncStatus: status } : campaign
+    )
+    set({ campaigns })
+  },
+  
+  /**
+   * Verify campaign after optimistic update
+   * Called after API verification (10s delay)
+   */
+  verifyCampaign: (id, verifiedCampaign) => {
+    const campaigns = get().campaigns.map(campaign =>
+      campaign.id === id
+        ? {
+            ...verifiedCampaign,
+            _syncStatus: 'synced',
+            _lastSync: new Date().toISOString()
+          }
+        : campaign
+    )
+    set({ campaigns })
+  },
+  
+  setLastSync: (timestamp) => set({ lastSync: timestamp }),
+  
+  // Reset store
+  reset: () => set({
+    campaigns: [],
+    loading: false,
+    error: null,
+    lastSync: null
+  })
+}))
