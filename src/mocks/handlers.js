@@ -16,7 +16,7 @@ let dynamicCampaigns = []
 
 export const handlers = [
   // GET /api/campaigns - List all campaigns
-  http.get(`${API_BASE}/campaigns`, async () => {
+  http.get(`${API_BASE}/campaigns`, async ({ request }) => {
     const errorScenario = getActiveErrorScenario()
     
     // Network error
@@ -37,15 +37,21 @@ export const handlers = [
       await delay(3000)
     }
     
+    // Get account ID from header
+    const accountId = request.headers.get('X-Account-Id') || '1'
+    
     // Combine static mock campaigns with dynamically created ones
     const allCampaigns = [...MOCK_CAMPAIGNS, ...dynamicCampaigns]
     
+    // Filter by account ID
+    const filteredCampaigns = allCampaigns.filter(c => c.accountId === accountId)
+    
     return HttpResponse.json({
-      campaigns: allCampaigns,
+      campaigns: filteredCampaigns,
       pagination: {
         page: 1,
         limit: 50,
-        total: allCampaigns.length,
+        total: filteredCampaigns.length,
         hasMore: false
       }
     })
@@ -69,6 +75,7 @@ export const handlers = [
   http.post(`${API_BASE}/campaigns`, async ({ request }) => {
     const errorScenario = getActiveErrorScenario()
     const body = await request.json()
+    const accountId = request.headers.get('X-Account-Id') || '1'
     
     // Validation error
     if (errorScenario === ERROR_SCENARIOS.VALIDATION_ERROR) {
@@ -110,6 +117,7 @@ export const handlers = [
     const newCampaign = {
       id: `campaign_${Date.now()}`,
       ...body,
+      accountId, // Include account ID from header
       createdAt: new Date().toISOString(),
       _syncStatus: 'optimistic',
       spend: 0,
@@ -351,7 +359,7 @@ export const handlers = [
   }),
 
   // GET /api/agent/alerts - Get alerts
-  http.get(`${API_BASE}/agent/alerts`, async () => {
+  http.get(`${API_BASE}/agent/alerts`, async ({ request }) => {
     const errorScenario = getActiveErrorScenario()
     
     // Network error
@@ -372,8 +380,14 @@ export const handlers = [
       await delay(3000)
     }
     
+    // Get account ID from header
+    const accountId = request.headers.get('X-Account-Id') || '1'
+    
+    // Filter alerts by account ID
+    const filteredAlerts = MOCK_ALERTS.filter(a => a.accountId === accountId)
+    
     return HttpResponse.json({
-      alerts: MOCK_ALERTS
+      alerts: filteredAlerts
     })
   }),
 

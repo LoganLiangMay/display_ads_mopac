@@ -8,18 +8,49 @@ import { Nav } from '@/common/Nav'
 import { ChatSidebar } from '@/chat/ChatSidebar'
 import { useReportsStore } from '@/stores/useReportsStore'
 import { useAgentStore } from '@/stores/useAgentStore'
+import { useAccountStore } from '@/stores/useAccountStore'
+import { useCampaignStore } from '@/stores/useCampaignStore'
+import { useAlertStore } from '@/stores/useAlertStore'
+import { campaignAPI } from '@/api/campaigns'
+import { agentAPI } from '@/api/agent'
 
 export const AppLayout = () => {
   const location = useLocation()
   const [isAnimating, setIsAnimating] = useState(false)
   const [mounted, setMounted] = useState(false)
-  const [currentAccount, setCurrentAccount] = useState('1')
+  const { currentAccountId, setCurrentAccount } = useAccountStore()
+  const { setCampaigns } = useCampaignStore()
+  const { setAlerts: setAlertStoreAlerts } = useAlertStore()
   
   // Mock user data
   const user = {
     name: 'John Doe',
     email: 'john.doe@example.com'
   }
+
+  // Refetch data when account changes
+  useEffect(() => {
+    const refetchData = async () => {
+      try {
+        // Clear current data
+        setCampaigns([])
+        setAlertStoreAlerts([])
+        
+        // Fetch new data for the selected account
+        const campaignsResponse = await campaignAPI.getAll()
+        setCampaigns(campaignsResponse.campaigns || [])
+        
+        const alertsResponse = await agentAPI.getAlerts()
+        setAlertStoreAlerts(alertsResponse.alerts || [])
+      } catch (err) {
+        console.error('Failed to refetch data on account change:', err)
+      }
+    }
+    
+    if (mounted) {
+      refetchData()
+    }
+  }, [currentAccountId, mounted])
   
   // Track when component mounts
   useEffect(() => {
@@ -42,7 +73,7 @@ export const AppLayout = () => {
     <div className="flex flex-col h-screen bg-neutral-50">
       {/* Top Bar */}
       <TopBar 
-        currentAccount={currentAccount}
+        currentAccount={currentAccountId}
         onAccountChange={setCurrentAccount}
         notificationCount={1}
         user={user}

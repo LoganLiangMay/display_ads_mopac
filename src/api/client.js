@@ -29,6 +29,23 @@ const getAuthToken = () => {
 }
 
 /**
+ * Get current account ID from store
+ */
+const getCurrentAccountId = () => {
+  try {
+    // Import dynamically to avoid circular dependencies
+    const accountStore = localStorage.getItem('account-store')
+    if (accountStore) {
+      const parsed = JSON.parse(accountStore)
+      return parsed.state?.currentAccountId || '1'
+    }
+  } catch {
+    // Fallback to default
+  }
+  return '1'
+}
+
+/**
  * Base API client function
  * Handles authentication, error parsing, and response transformation
  * 
@@ -39,11 +56,13 @@ const getAuthToken = () => {
  */
 export const apiClient = async (endpoint, options = {}) => {
   const token = getAuthToken()
+  const accountId = getCurrentAccountId()
   
   const config = {
     ...options,
     headers: {
       'Content-Type': 'application/json',
+      'X-Account-Id': accountId, // Include account ID in headers
       ...(token && { 'Authorization': `Bearer ${token}` }),
       ...options.headers
     }
@@ -83,12 +102,50 @@ export const apiClient = async (endpoint, options = {}) => {
     }
     
     // Parse successful response
-    const data = await response.json()
-    return data
+    const contentType = response.headers.get('content-type') || ''
+    
+    // Clone response before reading (in case we need to read it multiple times)
+    const clonedResponse = response.clone()
+    
+    try {
+      if (contentType.includes('application/json')) {
+        const data = await response.json()
+        return data
+      } else {
+        // If response is not JSON, it might be HTML (404 page, etc.)
+        const text = await response.text()
+        throw new APIError(
+          `HTTP_${response.status}`,
+          `Server returned ${contentType || 'non-JSON'} response. This usually means the endpoint doesn't exist or MSW isn't intercepting the request.`,
+          { status: response.status, contentType, preview: text.substring(0, 200) }
+        )
+      }
+    } catch (parseError) {
+      // If JSON parsing fails, it might be HTML
+      if (parseError instanceof SyntaxError || (parseError.message && parseError.message.includes('JSON'))) {
+        // Try to get text to see what we got
+        const text = await clonedResponse.text()
+        throw new APIError(
+          'INVALID_RESPONSE',
+          'Server returned invalid JSON. This usually means the endpoint doesn\'t exist or MSW isn\'t intercepting the request. Check that MSW is initialized (VITE_USE_MOCKS=true) and the endpoint is correct.',
+          { originalError: parseError.message, preview: text.substring(0, 200) }
+        )
+      }
+      throw parseError
+    }
   } catch (error) {
     // Re-throw APIError as-is
     if (error instanceof APIError) {
       throw error
+    }
+    
+    // Handle JSON parse errors (usually means HTML response)
+    if (error instanceof SyntaxError && error.message.includes('JSON')) {
+      throw new APIError(
+        'INVALID_RESPONSE',
+        'Server returned invalid JSON. This usually means the endpoint doesn\'t exist or MSW isn\'t intercepting the request. Check that MSW is initialized and the endpoint is correct.',
+        { originalError: error.message }
+      )
     }
     
     // Handle network errors

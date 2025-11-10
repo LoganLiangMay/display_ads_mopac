@@ -48,8 +48,20 @@ export const CampaignsPage = () => {
   if (error && campaigns.length === 0) {
     return (
       <div className="p-8">
-        <Alert variant="error" title="Error loading campaigns">
+        <Alert variant="error" title="Error loading data">
           {error.message || 'Failed to load campaigns. Please try again.'}
+          {error.details && (
+            <div className="mt-2 text-sm text-neutral-600">
+              {error.details.originalError && (
+                <div>Details: {error.details.originalError}</div>
+              )}
+              {error.details.preview && (
+                <div className="mt-1 font-mono text-xs bg-neutral-100 p-2 rounded">
+                  {error.details.preview}
+                </div>
+              )}
+            </div>
+          )}
           <div className="mt-4">
             <Button onClick={fetchCampaigns} variant="primary" size="sm">
               Retry

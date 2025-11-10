@@ -1,7 +1,9 @@
 // Mock Data Fixtures
 // Contains 13+ campaigns with edge cases for testing
+// Each campaign has an accountId field to support multi-account filtering
 
-export const MOCK_CAMPAIGNS = [
+// Account 1 (Acme Corp) - Full dataset
+const ACME_CAMPAIGNS = [
   // Standard active campaign
   {
     id: 'campaign_1',
@@ -230,9 +232,148 @@ export const MOCK_CAMPAIGNS = [
   }
 ]
 
-// Mock Alerts Data
-// Realistic alert scenarios for testing alert system
-export const MOCK_ALERTS = [
+// Account 2 (Tech Startup Inc) - Smaller dataset focused on tech products
+const TECH_STARTUP_CAMPAIGNS = [
+  {
+    id: 'tech_campaign_1',
+    name: 'Product Launch Q4',
+    accountId: '2',
+    budget: { daily: 500 },
+    status: 'active',
+    spend: 12500.00,
+    spendLastWeek: 11000.00,
+    impressions: 500000,
+    clicks: 12500,
+    conversions: 250,
+    ctr: 0.025,
+    cpc: 1.00,
+    roas: 4.2,
+    createdAt: '2025-10-15T10:00:00Z',
+    _syncStatus: 'synced',
+    _lastSync: new Date().toISOString()
+  },
+  {
+    id: 'tech_campaign_2',
+    name: 'SaaS Trial Campaign',
+    accountId: '2',
+    budget: { daily: 300 },
+    status: 'active',
+    spend: 8500.00,
+    spendLastWeek: 8000.00,
+    impressions: 300000,
+    clicks: 7500,
+    conversions: 150,
+    ctr: 0.025,
+    cpc: 1.13,
+    roas: 3.8,
+    createdAt: '2025-10-20T10:00:00Z',
+    _syncStatus: 'synced',
+    _lastSync: new Date().toISOString()
+  },
+  {
+    id: 'tech_campaign_3',
+    name: 'Developer Tools',
+    accountId: '2',
+    budget: { daily: 200 },
+    status: 'paused',
+    spend: 4500.00,
+    impressions: 200000,
+    clicks: 5000,
+    conversions: 100,
+    ctr: 0.025,
+    cpc: 0.90,
+    roas: 3.5,
+    createdAt: '2025-09-10T10:00:00Z',
+    _syncStatus: 'synced',
+    _lastSync: new Date().toISOString()
+  }
+]
+
+// Account 3 (Global Marketing Co) - Enterprise-level campaigns
+const GLOBAL_MARKETING_CAMPAIGNS = [
+  {
+    id: 'global_campaign_1',
+    name: 'International Expansion',
+    accountId: '3',
+    budget: { daily: 5000 },
+    status: 'active',
+    spend: 125000.00,
+    spendLastWeek: 120000.00,
+    impressions: 5000000,
+    clicks: 125000,
+    conversions: 2500,
+    ctr: 0.025,
+    cpc: 1.00,
+    roas: 4.5,
+    createdAt: '2025-09-01T10:00:00Z',
+    _syncStatus: 'synced',
+    _lastSync: new Date().toISOString()
+  },
+  {
+    id: 'global_campaign_2',
+    name: 'Brand Awareness Campaign',
+    accountId: '3',
+    budget: { daily: 3000 },
+    status: 'active',
+    spend: 75000.00,
+    spendLastWeek: 70000.00,
+    impressions: 3000000,
+    clicks: 75000,
+    conversions: 1500,
+    ctr: 0.025,
+    cpc: 1.00,
+    roas: 3.9,
+    createdAt: '2025-09-15T10:00:00Z',
+    _syncStatus: 'synced',
+    _lastSync: new Date().toISOString()
+  },
+  {
+    id: 'global_campaign_3',
+    name: 'Multi-Region Campaign',
+    accountId: '3',
+    budget: { daily: 2000 },
+    status: 'active',
+    spend: 50000.00,
+    spendLastWeek: 48000.00,
+    impressions: 2000000,
+    clicks: 50000,
+    conversions: 1000,
+    ctr: 0.025,
+    cpc: 1.00,
+    roas: 4.1,
+    createdAt: '2025-10-01T10:00:00Z',
+    _syncStatus: 'synced',
+    _lastSync: new Date().toISOString()
+  },
+  {
+    id: 'global_campaign_4',
+    name: 'Enterprise B2B Campaign',
+    accountId: '3',
+    budget: { daily: 1500 },
+    status: 'active',
+    spend: 37500.00,
+    spendLastWeek: 36000.00,
+    impressions: 1500000,
+    clicks: 37500,
+    conversions: 750,
+    ctr: 0.025,
+    cpc: 1.00,
+    roas: 4.3,
+    createdAt: '2025-10-10T10:00:00Z',
+    _syncStatus: 'synced',
+    _lastSync: new Date().toISOString()
+  }
+]
+
+// Combine all campaigns with accountId
+export const MOCK_CAMPAIGNS = [
+  ...ACME_CAMPAIGNS.map(c => ({ ...c, accountId: '1' })),
+  ...TECH_STARTUP_CAMPAIGNS,
+  ...GLOBAL_MARKETING_CAMPAIGNS
+]
+
+// Mock Alerts Data - Account-specific alerts
+const ACME_ALERTS = [
   {
     id: 'alert_1',
     severity: 'warning',
@@ -288,5 +429,65 @@ export const MOCK_ALERTS = [
     },
     createdAt: new Date(Date.now() - 900000).toISOString() // 15 minutes ago
   }
+].map(a => ({ ...a, accountId: '1' }))
+
+const TECH_STARTUP_ALERTS = [
+  {
+    id: 'tech_alert_1',
+    accountId: '2',
+    severity: 'info',
+    message: 'Campaign "Product Launch Q4" performing well. Consider increasing budget.',
+    action: {
+      type: 'update_budget',
+      params: { campaignId: 'tech_campaign_1', budget: { daily: 600 } },
+      label: 'Increase Budget'
+    },
+    createdAt: new Date(Date.now() - 1800000).toISOString()
+  },
+  {
+    id: 'tech_alert_2',
+    accountId: '2',
+    severity: 'warning',
+    message: 'Campaign "Developer Tools" is paused. Consider reactivating.',
+    action: {
+      type: 'resume_campaign',
+      params: { campaignId: 'tech_campaign_3' },
+      label: 'Resume Campaign'
+    },
+    createdAt: new Date(Date.now() - 3600000).toISOString()
+  }
+]
+
+const GLOBAL_MARKETING_ALERTS = [
+  {
+    id: 'global_alert_1',
+    accountId: '3',
+    severity: 'info',
+    message: 'Campaign "International Expansion" has high ROAS (4.5x). Great performance!',
+    action: {
+      type: 'optimize_copy',
+      params: { campaignId: 'global_campaign_1' },
+      label: 'Optimize Copy'
+    },
+    createdAt: new Date(Date.now() - 900000).toISOString()
+  },
+  {
+    id: 'global_alert_2',
+    accountId: '3',
+    severity: 'warning',
+    message: 'Campaign "Brand Awareness Campaign" could benefit from audience expansion.',
+    action: {
+      type: 'optimize_copy',
+      params: { campaignId: 'global_campaign_2' },
+      label: 'Optimize Targeting'
+    },
+    createdAt: new Date(Date.now() - 5400000).toISOString()
+  }
+]
+
+export const MOCK_ALERTS = [
+  ...ACME_ALERTS,
+  ...TECH_STARTUP_ALERTS,
+  ...GLOBAL_MARKETING_ALERTS
 ]
 
