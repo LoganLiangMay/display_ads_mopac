@@ -61,12 +61,26 @@ export const ChatSidebar = () => {
       // Remove thinking indicator
       updateMessages(msgs => msgs.filter(m => m.id !== thinkingMessageId))
       
+      // Create handler for report clicks (if this message has report tool calls)
+      const hasReportToolCall = response.tool_calls?.some(tc => tc.tool === 'generate_report')
+      const handleReportClick = hasReportToolCall ? (reportData) => {
+        // Format report data for Reports page
+        const formattedReport = {
+          ...reportData,
+          generatedAt: new Date().toISOString(),
+          generatedBy: 'agent'
+        }
+        setCurrentReport(formattedReport)
+        navigate(ROUTES.REPORTS)
+      } : undefined
+      
       // Add assistant message
       addMessage({
         role: 'assistant',
         content: response.message,
         tool_calls: response.tool_calls,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
+        onReportClick: handleReportClick
       })
       
       // Process tool calls

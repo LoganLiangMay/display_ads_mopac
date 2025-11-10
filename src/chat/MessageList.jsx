@@ -2,14 +2,32 @@
 // Displays chat messages and scrolls to bottom on new message
 
 import { useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { ToolCallDisplay } from './ToolCallDisplay'
 import { ThinkingIndicator } from './ThinkingIndicator'
 import { ReportThinkingIndicator } from './ReportThinkingIndicator'
 import { CampaignCreationStatus } from './CampaignCreationStatus'
 import { SuccessAnimation } from './SuccessAnimation'
+import { useReportsStore } from '@/stores/useReportsStore'
+import { ROUTES } from '@/constants/routes'
 import { User, Bot } from 'lucide-react'
 
 export const MessageList = ({ messages, processing }) => {
+  const navigate = useNavigate()
+  const { setCurrentReport } = useReportsStore()
+  
+  // Create report click handler for messages that don't have one
+  const createReportClickHandler = () => {
+    return (reportData) => {
+      const formattedReport = {
+        ...reportData,
+        generatedAt: new Date().toISOString(),
+        generatedBy: 'agent'
+      }
+      setCurrentReport(formattedReport)
+      navigate(ROUTES.REPORTS)
+    }
+  }
   const messagesEndRef = useRef(null)
   
   const scrollToBottom = () => {
@@ -116,9 +134,19 @@ export const MessageList = ({ messages, processing }) => {
               
               {message.tool_calls && message.tool_calls.length > 0 && (
                 <div className="mt-2 space-y-2">
-                  {message.tool_calls.map((toolCall, idx) => (
-                    <ToolCallDisplay key={idx} toolCall={toolCall} />
-                  ))}
+                  {message.tool_calls.map((toolCall, idx) => {
+                    // Use message's handler if available, otherwise create one for report tool calls
+                    const reportClickHandler = message.onReportClick || 
+                      (toolCall.tool === 'generate_report' && toolCall.result ? createReportClickHandler() : undefined)
+                    
+                    return (
+                      <ToolCallDisplay 
+                        key={idx} 
+                        toolCall={toolCall}
+                        onReportClick={reportClickHandler}
+                      />
+                    )
+                  })}
                 </div>
               )}
               

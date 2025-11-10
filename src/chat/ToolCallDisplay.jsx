@@ -36,7 +36,7 @@ const getToolDisplayName = (tool) => {
   return toolNames[tool] || 'Tool Executed'
 }
 
-export const ToolCallDisplay = ({ toolCall }) => {
+export const ToolCallDisplay = ({ toolCall, onReportClick }) => {
   const [expanded, setExpanded] = useState(false)
   const [status, setStatus] = useState('pending')
   const [executionStart] = useState(Date.now())
@@ -59,11 +59,33 @@ export const ToolCallDisplay = ({ toolCall }) => {
   const config = STATUS_CONFIG[status] || STATUS_CONFIG.complete
   const Icon = config.icon
   
+  const isReport = toolCall.tool === 'generate_report'
+  const isClickable = isReport && toolCall.result && onReportClick && status === 'complete'
+  
+  const handleClick = (e) => {
+    // If it's a report tool call, always navigate (never expand)
+    if (isReport && toolCall.result && onReportClick && status === 'complete') {
+      e.preventDefault()
+      e.stopPropagation()
+      onReportClick(toolCall.result)
+      return
+    }
+    // For report tool calls without handler, do nothing (don't expand)
+    if (isReport) {
+      e.preventDefault()
+      e.stopPropagation()
+      return
+    }
+    // For non-report tool calls, toggle expand/collapse
+    setExpanded(!expanded)
+  }
+  
   return (
     <div className="border border-neutral-300 rounded-md overflow-hidden transition-all">
       <button
-        onClick={() => setExpanded(!expanded)}
-        className={`w-full flex items-center justify-between p-2 ${config.bg} hover:opacity-90 transition-colors text-left`}
+        onClick={handleClick}
+        className={`w-full flex items-center justify-between p-2 ${config.bg} ${isClickable ? 'hover:bg-primary-100 cursor-pointer' : 'hover:opacity-90'} transition-colors text-left`}
+        title={isClickable ? 'Click to view report in Reports page' : expanded ? 'Click to collapse' : 'Click to expand'}
       >
         <div className="flex items-center gap-2">
           <Icon 
@@ -76,15 +98,23 @@ export const ToolCallDisplay = ({ toolCall }) => {
           {status === 'complete' && duration && (
             <span className="text-xs text-neutral-500">{duration}ms</span>
           )}
+          {isClickable && (
+            <span className="text-xs text-primary-600 ml-1 font-medium">(Click to view report)</span>
+          )}
         </div>
-        {expanded ? (
-          <ChevronUp className="w-4 h-4 text-neutral-500" />
-        ) : (
-          <ChevronDown className="w-4 h-4 text-neutral-500" />
+        {/* Only show expand/collapse chevron for non-report tool calls */}
+        {!isReport && (
+          expanded ? (
+            <ChevronUp className="w-4 h-4 text-neutral-500" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-neutral-500" />
+          )
         )}
       </button>
       
-      {expanded && status === 'complete' && (
+      {/* Never show expanded JSON for report tool calls - they navigate instead */}
+      {/* Only show expanded view for non-report tool calls */}
+      {expanded && status === 'complete' && !isReport && (
         <div className="p-3 bg-white border-t border-neutral-200 animate-in slide-in-from-top">
           <div className="text-xs font-medium text-neutral-600 mb-2">Tool: {toolCall.tool}</div>
           <div className="text-xs text-neutral-700 mb-2">
