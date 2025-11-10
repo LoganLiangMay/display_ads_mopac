@@ -80,11 +80,19 @@ Background Worker (Daily at 2am):
 - Embed ONLY new headlines (200 new vs 4,800 existing)
 - Upsert to Pinecone namespace (customer_123456)
 - Update metadata for unchanged vectors
-- Cache in Redis with 24-hour TTL (matches Google Ads daily refresh)
+- Cache BOTH in Redis with 24-hour TTL:
+  - Raw assets (100k): For Balance Sheet table display
+  - Aggregated assets (5k): For RAG filtering/sorting
+
+Balance Sheet Table:
+- Fetch raw assets (100k) from Redis cache
+- Sort by user-selected metric (ROAS, CTR, etc.)
+- Return paginated results (50 rows per page)
+- Response time: <350ms (includes sort of 100k assets)
 
 RAG Pipeline:
 - Query Pinecone namespace for customer
-- Filter/sort using Redis-cached aggregated data
+- Filter/sort using Redis-cached aggregated data (5k unique)
 - Return 50 unique headlines (no deduplication needed)
 ```
 
@@ -124,16 +132,19 @@ RAG Pipeline:
 **Effort:** 1-2 hours dev + 30 min testing
 
 **As a** developer,
-**I want** aggregated assets stored in Redis with TTL,
-**So that** cache survives restarts and auto-invalidates daily (matching Google Ads data refresh).
+**I want** both raw and aggregated assets stored in Redis with TTL,
+**So that** cache survives restarts, supports both granular display and RAG queries, and auto-invalidates daily.
 
 **Acceptance Criteria:**
-- [ ] Update `assets.service.ts` to use Redis cache
-- [ ] Update `suggestions.service.ts` to use Redis cache
+- [ ] Cache BOTH datasets in Redis:
+  - **Raw assets** (100k): For display in Balance Sheet table (show each asset instance)
+  - **Aggregated assets** (5k): For RAG filtering/sorting (unique headlines only)
+- [ ] Update `assets.service.ts` to use Redis cache for both datasets
+- [ ] Update `suggestions.service.ts` to use Redis aggregated cache for RAG queries
 - [ ] Set TTL to 24 hours (configurable via `REDIS_TTL`)
 - [ ] Migrate `cachedAssets` and `aggregatedAssetsCache` to Redis
 - [ ] Preserve fallback to in-memory if Redis unavailable
-- [ ] Add cache metadata (lastRefreshed, totalAssets, nextRefresh)
+- [ ] Add cache metadata (lastRefreshed, totalAssets, totalUniqueHeadlines, nextRefresh)
 - [ ] Remove old module-scoped variables (`let cachedAssets: Asset[] | null`)
 
 **Files to Update:**
@@ -308,12 +319,36 @@ REDIS_URL=redis://copy-refresh.abc123.0001.use1.cache.amazonaws.com:6379
 
 **Key Structure:**
 ```
-assets:{customerId}:aggregated       → Full aggregated dataset
+assets:{customerId}:raw              → Full raw dataset (100k assets, ~20MB)
+assets:{customerId}:aggregated       → Aggregated unique headlines (5k assets, ~2MB)
 assets:{customerId}:metadata         → Sync metadata
 assets:sync:status                   → Sync progress
 assets:sync:lock                     → Distributed lock
 pinecone:{namespace}:vectors         → Vector ID list
 ```
+
+**Purpose:**
+- **Raw assets**: Used for Balance Sheet table display (show each asset instance per ad)
+- **Aggregated assets**: Used for RAG filtering/sorting (unique headlines with cross-ad metrics)
+- Both caches refreshed daily, 24-hour TTL
+
+**Storage Requirements:**
+
+| Dataset | Size per 100k Account | Notes |
+|---------|----------------------|-------|
+| Raw assets | ~20MB | All asset instances with per-ad metrics |
+| Aggregated assets | ~2MB | Unique headlines with cross-ad metrics |
+| Metadata + locks | <1MB | Sync status, timestamps |
+| **Total per account** | **~23MB** | |
+
+**Redis Instance Sizing:**
+
+| Instance Type | Memory | Max Accounts | Cost/Month |
+|--------------|--------|--------------|------------|
+| Local Docker | Unlimited | Unlimited | **FREE** |
+| cache.t4g.micro | 512 MB | ~22 accounts | ~$11 |
+| cache.t4g.small | 1.37 GB | ~59 accounts | ~$23 |
+| cache.t4g.medium | 3.09 GB | ~134 accounts | ~$46 |
 
 ---
 

@@ -225,8 +225,9 @@ customer_9876543210
 │     ↓ 4,800 vectors (no re-embedding)                         │
 │     Cost: $0.00                                               │
 │                                                                │
-│  7. Cache aggregated assets in Redis                          │
-│     ↓ Redis: assets:5533110357:aggregated                     │
+│  7. Cache BOTH datasets in Redis                              │
+│     ↓ Redis: assets:5533110357:raw (100k assets, ~20MB)       │
+│     ↓ Redis: assets:5533110357:aggregated (5k unique, ~2MB)   │
 │     TTL: 24 hours (matches Google Ads daily refresh)          │
 │                                                                │
 │  ✅ Sync complete in ~10-20 seconds                           │
@@ -406,22 +407,29 @@ const results = await index.query({
 **Cache Keys:**
 
 ```
-assets:{customerId}:aggregated       → Full aggregated dataset (5k assets)
+assets:{customerId}:raw              → Full raw dataset (100k assets, ~20MB)
+assets:{customerId}:aggregated       → Aggregated unique headlines (5k assets, ~2MB)
 assets:{customerId}:metadata         → Sync metadata (lastRefreshed, totalAssets)
 pinecone:{namespace}:vectors         → List of vector IDs (for incremental sync)
 ```
 
 **TTL Strategy:**
-- Aggregated assets: 24 hours (matches Google Ads daily data refresh)
+- Raw assets: 24 hours (matches Google Ads daily data refresh)
+- Aggregated assets: 24 hours
 - Vector list: 24 hours
 - Metadata: 24 hours
 
 **Purpose:**
-- **Aggregated assets:** Used for filtering/sorting in RAG pipeline
+- **Raw assets:** Used for Balance Sheet table display (show each asset instance per ad)
+- **Aggregated assets:** Used for filtering/sorting in RAG pipeline (unique headlines with cross-ad metrics)
 - **Vector list:** Used for incremental embedding (track existing vectors)
 - **Metadata:** Used for UI display ("Last refreshed: X hours ago")
 
 **Rationale:** Google Ads updates asset performance data once daily. Daily TTL ensures cache never expires between syncs while matching actual data freshness.
+
+**Performance:**
+- Balance Sheet sort/filter: 100-350ms (sort 100k raw assets in-memory)
+- RAG queries: <5 seconds (query 5k aggregated assets)
 
 ---
 
