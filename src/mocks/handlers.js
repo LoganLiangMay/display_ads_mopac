@@ -153,9 +153,10 @@ export const handlers = [
 
   // POST /api/agent/execute - Agent execution
   http.post(`${API_BASE}/agent/execute`, async ({ request }) => {
-    const errorScenario = getActiveErrorScenario()
-    const body = await request.json()
-    const prompt = (body.prompt || '').toLowerCase()
+    try {
+      const errorScenario = getActiveErrorScenario()
+      const body = await request.json()
+      const prompt = (body.prompt || '').toLowerCase()
     
     // Agent error
     if (errorScenario === ERROR_SCENARIOS.AGENT_ERROR) {
@@ -177,7 +178,13 @@ export const handlers = [
     // Detect user intent from prompt
     const isReportRequest = prompt.includes('report') || prompt.includes('generate report') || prompt.includes('show report')
     const isCopyOptimizeRequest = prompt.includes('optimize') && (prompt.includes('copy') || prompt.includes('ad copy'))
-    const isCampaignRequest = prompt.includes('create campaign') || prompt.includes('new campaign') || (!isReportRequest && !isCopyOptimizeRequest)
+    // Campaign request: check for campaign-related keywords
+    const isCampaignRequest = 
+      prompt.includes('create campaign') || 
+      prompt.includes('new campaign') || 
+      prompt.includes('create a campaign') ||
+      prompt.includes('make a campaign') ||
+      (!isReportRequest && !isCopyOptimizeRequest && (prompt.includes('campaign') || prompt.includes('spend') || prompt.includes('budget')))
     
     // Handle report generation request
     if (isReportRequest) {
@@ -243,11 +250,32 @@ export const handlers = [
     
     // Default: Create campaign (if prompt mentions campaign or is ambiguous)
     const campaignId = `campaign_${Date.now()}`
-    const campaignName = body.prompt || 'New Campaign'
+    
+    // Extract campaign name from prompt (look for text after "for" or "campaign for" or use first part)
+    let campaignName = 'New Campaign'
+    const forMatch = prompt.match(/(?:campaign|create|new).*?for\s+([^,]+?)(?:\s|$|,|spend|budget)/i)
+    if (forMatch && forMatch[1]) {
+      campaignName = forMatch[1].trim()
+    } else {
+      // Try to extract name from beginning of prompt
+      const nameMatch = prompt.match(/(?:create|new)\s+(?:a\s+)?campaign\s+(?:for\s+)?([^,]+?)(?:\s|$|,|spend|budget)/i)
+      if (nameMatch && nameMatch[1]) {
+        campaignName = nameMatch[1].trim()
+      }
+    }
+    
+    // Extract budget from prompt (look for $X or "spend $X" or "X per day")
+    let dailyBudget = 50 // default
+    const budgetMatch = prompt.match(/(?:spend|budget|daily).*?\$?(\d+(?:,\d{3})*(?:\.\d{2})?)/i) || 
+                        prompt.match(/\$(\d+(?:,\d{3})*(?:\.\d{2})?)/i)
+    if (budgetMatch && budgetMatch[1]) {
+      dailyBudget = parseFloat(budgetMatch[1].replace(/,/g, ''))
+    }
+    
     const newCampaign = {
       id: campaignId,
       name: campaignName,
-      budget: { daily: 50 },
+      budget: { daily: dailyBudget },
       status: 'active',
       spend: 0,
       impressions: 0,
@@ -265,18 +293,29 @@ export const handlers = [
     dynamicCampaigns.push(newCampaign)
     
     return HttpResponse.json({
-      message: 'Campaign created successfully',
+      message: `Campaign "${campaignName}" created successfully with a daily budget of $${dailyBudget.toLocaleString()}.`,
       tool_calls: [
         {
           tool: 'create_campaign',
           args: {
             name: campaignName,
-            budget: { daily: 50 }
+            budget: { daily: dailyBudget }
           },
           result: newCampaign
         }
       ]
     })
+    } catch (error) {
+      console.error('MSW Agent handler error:', error)
+      return HttpResponse.json(
+        {
+          error: true,
+          code: 'AGENT_EXECUTION_FAILED',
+          message: error.message || 'An error occurred processing your request.'
+        },
+        { status: 500 }
+      )
+    }
   }),
 
   // POST /api/reports/generate - Generate report
