@@ -11,7 +11,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { Asset } from '../../../types/models.js';
-import { aggregateAssets } from './aggregate-assets';
+import { aggregateAssets } from './aggregate-assets.js';
 import assetsData from '../data/assets.json';
 
 // Run aggregation

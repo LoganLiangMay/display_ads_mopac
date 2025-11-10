@@ -6,7 +6,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { Headline, HeadlinesData } from '../src/types/index';
+import { Headline, HeadlinesData } from '../src/types/index.js';
 
 // File path to headlines data
 const DATA_FILE = path.join(__dirname, '../src/data/headlines.json');

@@ -3,7 +3,7 @@
  * Handles sorting logic for assets
  */
 
-import { Asset } from '../../../types/models';
+import { Asset } from '../../../types/models.js';
 
 /**
  * Sort direction enum

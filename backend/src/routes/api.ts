@@ -4,29 +4,30 @@
  */
 
 import { Router, Request, Response } from "express";
+import type { Asset, AggregatedAsset } from "../../../types/models.js";
 import {
   getHeadlines,
   getHeadlinesCount,
   isDataLoaded,
-} from "../services/headlines.service";
+} from "../services/headlines.service.js";
 import {
   generateSuggestion,
   generateVariants,
-} from "../services/openai.service";
-import { generateVariants as generateAssetVariants } from "../services/variants.service";
-import { getAssets, isAssetsDataLoaded } from "../services/assets.service";
-import { applyFilters, AssetFilters } from "../utils/filters";
-import { applySorting, SortableField, SortDirection } from "../utils/sorting";
-import { applyPagination } from "../utils/pagination";
-import { getAdContext } from "../services/ads.service";
-import { getSuggestions } from "../services/suggestions.service";
+} from "../services/openai.service.js";
+import { generateVariants as generateAssetVariants } from "../services/variants.service.js";
+import { getAssets, isAssetsDataLoaded } from "../services/assets.service.js";
+import { applyFilters, AssetFilters } from "../utils/filters.js";
+import { applySorting, SortableField, SortDirection } from "../utils/sorting.js";
+import { applyPagination } from "../utils/pagination.js";
+import { getAdContext } from "../services/ads.service.js";
+import { getSuggestions } from "../services/suggestions.service.js";
 import {
   scoreSemanticRelevance,
   scoreSemanticRelevanceParallel,
-} from "../services/semantic.service";
-import { scoreBatchSemanticRelevance } from "../services/batch-scoring.service";
-import { getRelevantCandidates } from "../services/rag.service";
-import { parseFloatSafe } from "../utils/parsing";
+} from "../services/semantic.service.js";
+import { scoreBatchSemanticRelevance } from "../services/batch-scoring.service.js";
+import { getRelevantCandidates } from "../services/rag.service.js";
+import { parseFloatSafe } from "../utils/parsing.js";
 
 const router = Router();
 
@@ -174,9 +175,9 @@ router.get("/assets", (req: Request, res: Response) => {
       "adId",
     ];
     const parsedSortBy = sortBy as SortableField | undefined;
-    if (parsedSortBy && !validSortFields.includes(parsedSortBy)) {
+    if (parsedSortBy && !validSortFields.includes(String(parsedSortBy))) {
       res.status(400).json({
-        error: `Invalid sortBy field: "${parsedSortBy}". Valid fields: ${validSortFields.join(
+        error: `Invalid sortBy field: "${String(parsedSortBy)}". Valid fields: ${validSortFields.join(
           ", "
         )}`,
         code: "INVALID_SORT_FIELD",
@@ -299,7 +300,7 @@ router.post("/suggestions", async (req: Request, res: Response) => {
       const allAssets = getAssets();
 
       // Get aggregated assets for accurate metrics
-      const { aggregateAssets } = await import("../utils/aggregate-assets");
+      const { aggregateAssets } = await import("../utils/aggregate-assets.js");
       const aggregatedAssets = aggregateAssets(allAssets);
 
       // Check if RAG pipeline is enabled (required)
@@ -324,8 +325,8 @@ router.post("/suggestions", async (req: Request, res: Response) => {
       // Process each asset in parallel
       const ragStartTime = Date.now();
       const results = await Promise.all(
-        assetIds.map(async (assetId) => {
-          const asset = allAssets.find((a) => a.id.toString() === assetId);
+        assetIds.map(async (assetId: string) => {
+          const asset = allAssets.find((a: Asset) => a.id.toString() === assetId);
 
           if (!asset) {
             return {
@@ -371,13 +372,13 @@ router.post("/suggestions", async (req: Request, res: Response) => {
           // Get the asset texts already in this ad
           const existingAssetTexts = new Set<string>();
           if (adContext) {
-            const assetsInAd = allAssets.filter((a) => a.adId === asset.adId);
-            assetsInAd.forEach((a) => existingAssetTexts.add(a.assetText));
+            const assetsInAd = allAssets.filter((a: Asset) => a.adId === asset.adId);
+            assetsInAd.forEach((a: Asset) => existingAssetTexts.add(a.assetText));
           }
 
           // Filter candidates against THIS asset's ad context by assetText
           const availableCandidates = ragCandidates.filter(
-            (c) => !existingAssetTexts.has(c.assetText)
+            (c: AggregatedAsset) => !existingAssetTexts.has(c.assetText)
           );
 
           if (availableCandidates.length === 0) {
@@ -424,7 +425,7 @@ router.post("/suggestions", async (req: Request, res: Response) => {
           );
 
           const aggregatedSuggestion = aggregatedAssets.find(
-            (agg) => agg.assetText === bestCandidate.assetText
+            (agg: AggregatedAsset) => agg.assetText === bestCandidate.assetText
           );
 
           if (!aggregatedSuggestion) {
@@ -680,7 +681,7 @@ router.post("/generate-variants", async (req: Request, res: Response) => {
     // Convert variantsMap to object for JSON response
     // Frontend expects: { assetId: Variant[], assetId2: Variant[], ... }
     const result: Record<number, any[]> = {};
-    variantsMap.forEach((variants, assetId) => {
+    variantsMap.forEach((variants: any[], assetId: number) => {
       result[assetId] = variants;
     });
 
@@ -923,7 +924,7 @@ router.get("/ads/:adId", async (req: Request, res: Response) => {
 router.get("/debug/asset-ids", (req: Request, res: Response) => {
   try {
     const assets = getAssets();
-    const ids = assets.map((a) => a.id);
+    const ids = assets.map((a: Asset) => a.id);
     const minId = Math.min(...ids);
     const maxId = Math.max(...ids);
 
@@ -933,7 +934,7 @@ router.get("/debug/asset-ids", (req: Request, res: Response) => {
       maxId,
       firstFive: ids.slice(0, 5),
       lastFive: ids.slice(-5),
-      sample: assets.slice(0, 3).map((a) => ({ id: a.id, text: a.assetText })),
+      sample: assets.slice(0, 3).map((a: Asset) => ({ id: a.id, text: a.assetText })),
     });
   } catch (error) {
     res.status(500).json({ error: "Failed to get asset IDs" });
@@ -1058,7 +1059,7 @@ router.get("/google-ads/assets", async (req: Request, res: Response) => {
   try {
     // Import the service dynamically to handle initialization errors gracefully
     const { getGoogleAdsService } = await import(
-      "../services/google-ads.service"
+      "../services/google-ads.service.js"
     );
 
     // Extract date range from query params

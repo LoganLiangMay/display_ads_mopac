@@ -5,7 +5,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { Asset } from '../../../types/models';
+import { Asset } from '../../../types/models.js';
 // Note: This creates a safe circular dependency with suggestions.service.ts
 // It's safe because: (1) ES modules handle this gracefully, (2) only runtime function calls cross services
 import { clearAggregatedCache } from './suggestions.service.js';

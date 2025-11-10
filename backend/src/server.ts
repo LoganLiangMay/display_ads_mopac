@@ -1,10 +1,10 @@
 import express, { Express } from 'express';
 import cors from 'cors';
-import { validateApiKey } from './services/openai.service';
-import { loadHeadlines, getHeadlinesCount } from './services/headlines.service';
-import { loadAssets, getAssetsCount } from './services/assets.service';
-import apiRoutes from './routes/api';
-import { errorHandler } from './middleware/errorHandler';
+import { validateApiKey } from './services/openai.service.js';
+import { loadHeadlines, getHeadlinesCount } from './services/headlines.service.js';
+import { loadAssets, getAssetsCount } from './services/assets.service.js';
+import apiRoutes from './routes/api.js';
+import { errorHandler } from './middleware/errorHandler.js';
 
 /**
  * Validates environment configuration before starting server

@@ -3,7 +3,7 @@
  * Handles pagination logic for assets
  */
 
-import { Asset } from '../../../types/models';
+import { Asset } from '../../../types/models.js';
 
 /**
  * Pagination metadata interface

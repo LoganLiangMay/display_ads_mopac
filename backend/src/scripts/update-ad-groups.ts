@@ -7,7 +7,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import type { Asset } from '../../../types/models';
+import type { Asset } from '../../../types/models.js';
 
 // Mapping of old ad group names to new realistic search campaign names
 const AD_GROUP_MAPPING: Record<string, string> = {

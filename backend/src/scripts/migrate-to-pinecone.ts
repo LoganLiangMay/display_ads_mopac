@@ -35,10 +35,10 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
-import { generateBatchEmbeddings } from '../services/embedding.service';
-import { batchUpsertAssets } from '../services/pinecone.service';
-import { Asset, AggregatedAsset, AssetMetadata } from '../../../types/models';
-import { aggregateAssets } from '../utils/aggregate-assets';
+import { generateBatchEmbeddings } from '../services/embedding.service.js';
+import { batchUpsertAssets } from '../services/pinecone.service.js';
+import { Asset, AggregatedAsset, AssetMetadata } from '../../../types/models.js';
+import { aggregateAssets } from '../utils/aggregate-assets.js';
 
 // Get __dirname equivalent in ES modules
 const __filename = fileURLToPath(import.meta.url);
@@ -386,7 +386,7 @@ async function main(): Promise<void> {
 
   if (args.resumeFromId) {
     // Manual resume from specific assetTextId
-    const resumeIndex = aggregatedAssets.findIndex((a) => a.assetTextId.toString() === args.resumeFromId);
+    const resumeIndex = aggregatedAssets.findIndex((a: AggregatedAsset) => a.assetTextId.toString() === args.resumeFromId);
     if (resumeIndex === -1) {
       console.error(`\n✗ Resume assetTextId ${args.resumeFromId} not found in aggregated assets`);
       process.exit(2);
@@ -397,7 +397,7 @@ async function main(): Promise<void> {
     // Check for automatic checkpoint resume
     const checkpoint = loadCheckpoint();
     if (checkpoint) {
-      const resumeIndex = aggregatedAssets.findIndex((a) => a.assetTextId === checkpoint.lastProcessedAssetTextId);
+      const resumeIndex = aggregatedAssets.findIndex((a: AggregatedAsset) => a.assetTextId === checkpoint.lastProcessedAssetTextId);
       if (resumeIndex !== -1) {
         startIndex = resumeIndex + 1; // Start from next headline
         console.log(`\n✓ Resuming from checkpoint (index ${startIndex})`);
@@ -475,7 +475,7 @@ async function main(): Promise<void> {
     } else {
       // Batch failed after all retries
       failedCount += batch.length;
-      errorLog.failedAssetTextIds.push(...batch.map((a) => a.assetTextId));
+      errorLog.failedAssetTextIds.push(...batch.map((a: AggregatedAsset) => a.assetTextId));
       if (batchResult) {
         errorLog.errors.push(...batchResult.errors);
       }

@@ -3,7 +3,7 @@
  * Standardizes variant output format across the system
  */
 
-import { Variant } from '../types/index';
+import { Variant } from '../types/index.js';
 
 /**
  * Standardized variant output format

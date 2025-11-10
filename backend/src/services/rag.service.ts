@@ -20,13 +20,13 @@
  * Part of Epic 11: RAG Pipeline (Story 11.8)
  */
 
-import type { AggregatedAsset, OptimizationMetric } from '../../../types/models';
-import { generateEmbedding } from './embedding.service';
-import { queryRelevantAssets, AssetMetadata } from './pinecone.service';
-import { getSuggestions } from './suggestions.service';
-import { getAdContext } from './ads.service';
-import { getAssets } from './assets.service';
-import { aggregateAssets } from '../utils/aggregate-assets';
+import type { AggregatedAsset, OptimizationMetric } from '../../../types/models.js';
+import { generateEmbedding } from './embedding.service.js';
+import { queryRelevantAssets, AssetMetadata } from './pinecone.service.js';
+import { getSuggestions } from './suggestions.service.js';
+import { getAdContext } from './ads.service.js';
+import { getAssets } from './assets.service.js';
+import { aggregateAssets } from '../utils/aggregate-assets.js';
 
 /**
  * Configuration constants for RAG service

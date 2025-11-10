@@ -3,7 +3,7 @@
  * Handles filtering logic for assets
  */
 
-import { Asset } from '../../../types/models';
+import { Asset } from '../../../types/models.js';
 
 /**
  * Filter configuration interface
