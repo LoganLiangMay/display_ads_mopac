@@ -13,6 +13,10 @@ export const config = {
   googleAdsRefreshToken: process.env.GOOGLE_ADS_REFRESH_TOKEN || '',
   googleAdsDeveloperToken: process.env.GOOGLE_ADS_DEVELOPER_TOKEN || '',
   googleAdsCustomerId: process.env.GOOGLE_ADS_CUSTOMER_ID || '',
+  metaAppId: process.env.META_APP_ID || '',
+  metaAppSecret: process.env.META_APP_SECRET || '',
+  microsoftAdsClientId: process.env.MICROSOFT_ADS_CLIENT_ID || '',
+  microsoftAdsClientSecret: process.env.MICROSOFT_ADS_CLIENT_SECRET || '',
   marinDispatcher: {
     // Use DISPATCHER_URL from environment (InfraDocs pattern - set by CloudFormation in Lambda)
     // Fallback to MARIN_DISPATCHER_BASE_URL for local development
@@ -56,6 +60,10 @@ export interface Config {
   googleAdsRefreshToken: string;
   googleAdsDeveloperToken: string;
   googleAdsCustomerId: string;
+  metaAppId: string;
+  metaAppSecret: string;
+  microsoftAdsClientId: string;
+  microsoftAdsClientSecret: string;
   marinDispatcher: MarinDispatcherConfig;
 }
 
