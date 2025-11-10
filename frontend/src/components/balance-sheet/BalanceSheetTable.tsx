@@ -21,7 +21,6 @@ type SortDirection = "asc" | "desc";
 
 interface BalanceSheetTableProps {
   assets: Asset[];
-  allFilteredAssets?: Asset[]; // All filtered assets (across all pages) for select-all functionality
   onSort?: (column: keyof Asset, direction: SortDirection) => void;
   currentSortColumn?: keyof Asset;
   currentSortDirection?: SortDirection;
@@ -41,8 +40,6 @@ interface BalanceSheetTableProps {
 
 export function BalanceSheetTable({
   assets,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  allFilteredAssets: _allFilteredAssets,
   onSort,
   currentSortColumn = "impressions",
   currentSortDirection = "desc",

@@ -170,8 +170,9 @@ export default function AIVariantsPage({
       // Note: We intentionally don't reset fetchInitiatedRef here
       // because we want to prevent re-fetch on StrictMode remount
     };
+    // Only run on mount - dependencies checked inside the effect function
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Only run on mount
+  }, [])
 
   // Synchronize vertical scroll between panels
   useEffect(() => {

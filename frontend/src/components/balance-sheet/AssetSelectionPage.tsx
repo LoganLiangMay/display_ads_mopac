@@ -246,7 +246,6 @@ export function AssetSelectionPage() {
       <div className="flex-1 px-6 py-4 min-h-0 overflow-hidden">
         <BalanceSheetTable
           assets={filteredAssets}
-          allFilteredAssets={filteredAssets}
           activeFilters={state.activeFilters}
           onAddFilter={actions.addFilter}
           onRemoveFilter={actions.removeFilter}
