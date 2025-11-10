@@ -11,6 +11,9 @@ const API_BASE = import.meta.env.VITE_API_BASE || '/api'
 // Helper to simulate delay
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms))
 
+// In-memory store for dynamically created campaigns (for agent-created campaigns)
+let dynamicCampaigns = []
+
 export const handlers = [
   // GET /api/campaigns - List all campaigns
   http.get(`${API_BASE}/campaigns`, async () => {
@@ -34,12 +37,15 @@ export const handlers = [
       await delay(3000)
     }
     
+    // Combine static mock campaigns with dynamically created ones
+    const allCampaigns = [...MOCK_CAMPAIGNS, ...dynamicCampaigns]
+    
     return HttpResponse.json({
-      campaigns: MOCK_CAMPAIGNS,
+      campaigns: allCampaigns,
       pagination: {
         page: 1,
         limit: 50,
-        total: MOCK_CAMPAIGNS.length,
+        total: allCampaigns.length,
         hasMore: false
       }
     })
@@ -47,7 +53,9 @@ export const handlers = [
 
   // GET /api/campaigns/:id - Get single campaign
   http.get(`${API_BASE}/campaigns/:id`, ({ params }) => {
-    const campaign = MOCK_CAMPAIGNS.find(c => c.id === params.id)
+    // Check both static mock campaigns and dynamically created ones
+    const campaign = MOCK_CAMPAIGNS.find(c => c.id === params.id) || 
+                     dynamicCampaigns.find(c => c.id === params.id)
     if (!campaign) {
       return HttpResponse.json(
         { error: true, code: 'NOT_FOUND', message: 'Campaign not found' },
@@ -103,8 +111,17 @@ export const handlers = [
       id: `campaign_${Date.now()}`,
       ...body,
       createdAt: new Date().toISOString(),
-      _syncStatus: 'optimistic'
+      _syncStatus: 'optimistic',
+      spend: 0,
+      impressions: 0,
+      clicks: 0,
+      conversions: 0,
+      ctr: 0,
+      cpc: 0,
+      roas: 0
     }
+    // Store dynamically created campaign
+    dynamicCampaigns.push(newCampaign)
     return HttpResponse.json(newCampaign, { status: 201 })
   }),
 
@@ -138,6 +155,7 @@ export const handlers = [
   http.post(`${API_BASE}/agent/execute`, async ({ request }) => {
     const errorScenario = getActiveErrorScenario()
     const body = await request.json()
+    const prompt = (body.prompt || '').toLowerCase()
     
     // Agent error
     if (errorScenario === ERROR_SCENARIOS.AGENT_ERROR) {
@@ -156,22 +174,95 @@ export const handlers = [
       await delay(5000)
     }
     
-    // Mock agent response
+    // Detect user intent from prompt
+    const isReportRequest = prompt.includes('report') || prompt.includes('generate report') || prompt.includes('show report')
+    const isCopyOptimizeRequest = prompt.includes('optimize') && (prompt.includes('copy') || prompt.includes('ad copy'))
+    const isCampaignRequest = prompt.includes('create campaign') || prompt.includes('new campaign') || (!isReportRequest && !isCopyOptimizeRequest)
+    
+    // Handle report generation request
+    if (isReportRequest) {
+      // Extract date range from prompt (default to last 7 days)
+      const daysMatch = prompt.match(/(\d+)\s*days?/)
+      const days = daysMatch ? parseInt(daysMatch[1]) : 7
+      
+      const endDate = new Date()
+      const startDate = new Date()
+      startDate.setDate(startDate.getDate() - days)
+      
+      return HttpResponse.json({
+        message: `I've generated a performance report for the last ${days} days.`,
+        tool_calls: [
+          {
+            tool: 'generate_report',
+            args: {
+              startDate: startDate.toISOString(),
+              endDate: endDate.toISOString()
+            },
+            result: {
+              startDate: startDate.toISOString(),
+              endDate: endDate.toISOString(),
+              metrics: {
+                totalSpend: 12345.67,
+                totalConversions: 234,
+                averageROAS: 2.5,
+                averageCTR: 0.05,
+                averageCPC: 1.25
+              }
+            }
+          }
+        ]
+      })
+    }
+    
+    // Handle copy optimization request
+    if (isCopyOptimizeRequest) {
+      return HttpResponse.json({
+        message: 'I\'ve optimized the ad copy for your campaigns. Check the Copy Refresh page to see the suggestions.',
+        tool_calls: [
+          {
+            tool: 'optimize_copy',
+            args: {},
+            result: {
+              message: 'Copy optimization completed'
+            }
+          }
+        ]
+      })
+    }
+    
+    // Default: Create campaign (if prompt mentions campaign or is ambiguous)
+    const campaignId = `campaign_${Date.now()}`
+    const campaignName = body.prompt || 'New Campaign'
+    const newCampaign = {
+      id: campaignId,
+      name: campaignName,
+      budget: { daily: 50 },
+      status: 'active',
+      spend: 0,
+      impressions: 0,
+      clicks: 0,
+      conversions: 0,
+      ctr: 0,
+      cpc: 0,
+      roas: 0,
+      createdAt: new Date().toISOString(),
+      _syncStatus: 'optimistic',
+      _createdBy: 'agent'
+    }
+    
+    // Store dynamically created campaign
+    dynamicCampaigns.push(newCampaign)
+    
     return HttpResponse.json({
       message: 'Campaign created successfully',
       tool_calls: [
         {
           tool: 'create_campaign',
           args: {
-            name: body.prompt || 'New Campaign',
+            name: campaignName,
             budget: { daily: 50 }
           },
-          result: {
-            id: `campaign_${Date.now()}`,
-            name: body.prompt || 'New Campaign',
-            budget: { daily: 50 },
-            status: 'active'
-          }
+          result: newCampaign
         }
       ]
     })

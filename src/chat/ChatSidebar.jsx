@@ -67,6 +67,22 @@ export const ChatSidebar = () => {
               campaignName: toolCall.result.name,
               timestamp: new Date().toISOString()
             })
+          } else if (toolCall.tool === 'generate_report' && toolCall.result) {
+            // Handle report generation
+            addRecentAction({
+              type: 'report_generated',
+              startDate: toolCall.result.startDate,
+              endDate: toolCall.result.endDate,
+              timestamp: new Date().toISOString()
+            })
+            toast.success('Report generated! Check the Reports page.')
+          } else if (toolCall.tool === 'optimize_copy' && toolCall.result) {
+            // Handle copy optimization
+            addRecentAction({
+              type: 'copy_optimized',
+              timestamp: new Date().toISOString()
+            })
+            toast.success('Copy optimization completed! Check the Copy Refresh page.')
           }
         }
       }
