@@ -70,6 +70,8 @@ export function aggregateAssets(assets: Asset[]): AggregatedAsset[] {
     const roas = totalCost > 0 ? totalRevenue / totalCost : 0;
     const cpc = totalClicks > 0 ? totalCost / totalClicks : 0;
     const cpa = totalConversions > 0 ? totalCost / totalConversions : 0;
+    const costPerConversion = totalConversions > 0 ? totalCost / totalConversions : 0;
+    const revenuePerConversion = totalConversions > 0 ? totalRevenue / totalConversions : 0;
 
     // Build aggregated asset entry
     const aggregatedAsset: AggregatedAsset = {
@@ -83,6 +85,8 @@ export function aggregateAssets(assets: Asset[]): AggregatedAsset[] {
       cvr: parseFloat(cvr.toFixed(2)),
       cpc: parseFloat(cpc.toFixed(2)),
       cpa: parseFloat(cpa.toFixed(2)),
+      costPerConversion: parseFloat(costPerConversion.toFixed(2)),
+      revenuePerConversion: parseFloat(revenuePerConversion.toFixed(2)),
       cost: parseFloat(totalCost.toFixed(2)),
       revenue: parseFloat(totalRevenue.toFixed(2)),
       roas: parseFloat(roas.toFixed(2)),

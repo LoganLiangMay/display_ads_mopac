@@ -81,6 +81,8 @@ export interface AggregatedAsset {
   cvr: number;                   // Aggregated CVR = (total conversions / total clicks) * 100
   cpc: number;                   // Aggregated CPC = total cost / total clicks
   cpa: number;                   // Aggregated CPA = total cost / total conversions
+  costPerConversion: number;     // Cost per conversion (same as cpa)
+  revenuePerConversion: number;  // Revenue per conversion = total revenue / total conversions
   cost: number;                  // Total cost across all ads
   revenue: number;               // Total revenue across all ads
   roas: number;                  // Aggregated ROAS = total revenue / total cost
@@ -109,8 +111,9 @@ export type OptimizationMetric =
   | "CVR"
   | "CPC"
   | "CPA"
+  | "Revenue Per Conversion"
   | "Revenue"
-  | "Spend";
+  | "Cost";
 
 /**
  * AdContext Interface
@@ -170,6 +173,7 @@ export interface AssetMetadata {
 
   // Additional metadata
   createdAt: number;             // Timestamp
+  adsAffected?: number;          // Number of ads this headline appears in (optional)
 
   // Index signature for Pinecone RecordMetadata compatibility
   [key: string]: string | number;

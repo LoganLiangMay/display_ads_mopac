@@ -1,0 +1,362 @@
+# Future Additions & Deferred Work
+
+**Last Updated:** 2025-11-10
+**Purpose:** Track deferred features and enhancements for post-MVP development.
+
+---
+
+## Infrastructure & Integration
+
+### Backend Integration
+**Status:** Deferred | **Priority:** Medium | **Effort:** TBD
+
+**Current:** Standalone Express server on localhost:3001
+**Future:** Integrate into unified Marin Software backend
+
+**Migration Path:**
+1. Extract routes/services as importable modules
+2. Test in isolation (Vitest)
+3. Import into unified backend
+4. Update frontend `API_BASE_URL`
+5. Deprecate standalone server
+
+**Considerations:**
+- Route namespacing (e.g., `/api/copy-refresh/*`)
+- Shared middleware (auth, CORS, logging)
+- Environment variable prefixing (`COPY_REFRESH_*`)
+- Unified deployment pipeline
+
+---
+
+### Pinecone Dispatcher Integration
+**Status:** Deferred | **Priority:** Low | **Effort:** 2-3 hours
+
+**Current:** Direct Pinecone API calls via npm package
+**Future:** Route through Dispatcher (similar to Google Ads)
+
+**Why Deferred:**
+- Direct API working well
+- Dispatcher doesn't support Pinecone yet
+- No immediate business need
+
+**Migration:** Follow Google Ads pattern with `USE_DISPATCHER_FOR_PINECONE` flag
+
+---
+
+### Cloud Deployment
+**Status:** Deferred | **Priority:** Low | **Effort:** 3-4 hours
+
+**Current:** Localhost:3001
+**Future:** Cloud platform (Render.com, AWS ECS)
+
+**Why Deferred:**
+- Frontend integration higher priority
+- Will merge into unified backend eventually
+- Localhost adequate for MVP
+
+---
+
+### Multi-Tenant Support
+**Status:** Deferred | **Priority:** Low | **Effort:** 5-8 hours
+
+**Current:** Single Google Ads customer ID (hardcoded)
+**Future:** Multiple customer IDs with tenant isolation
+
+**Requirements:**
+- User authentication (Cognito/Auth0)
+- Per-user customer ID storage
+- Row-level security
+- Tenant-scoped caching
+
+---
+
+### CI/CD Pipeline
+**Status:** Deferred | **Priority:** Low | **Effort:** 2-3 hours
+
+**Current:** Manual testing/deployment
+**Future:** GitHub Actions automation
+
+**Workflow:** Test on push/PR → Deploy on main merge
+
+---
+
+## Feature Enhancements
+
+### 1. Description Support (High Priority)
+**Status:** Deferred from MVP | **Effort:** 2-3 days
+
+**Scope:**
+- Support RSA Descriptions alongside Headlines
+- Update GAQL query: `WHERE field_type IN ('HEADLINE', 'DESCRIPTION')`
+- Handle different character limits (Headlines: 30, Descriptions: 90)
+- Update variant generation prompts
+- Add asset type filtering
+
+---
+
+### 2. Data-Informed Variant Generation
+**Status:** Deferred | **Effort:** 1-2 days
+
+**Current:** Pure LLM inference
+**Future:** Incorporate performance metrics into prompts
+
+**Example:** "High CVR, low CTR → generate variants emphasizing urgency"
+
+---
+
+### 3. Data-Informed Replacement Suggestions
+**Status:** Deferred | **Effort:** 3-4 days
+
+**Current:** Pure LLM relevance matching
+**Future:** Performance-weighted ranking
+
+**Example:** "Suggest replacements that historically perform well in similar ad groups"
+
+---
+
+### 4. Display Similarity Score in UI
+**Status:** Deferred | **Priority:** Medium | **Effort:** 1-2 hours
+
+**Current:** Shows performance metrics only
+**Future:** Add semantic similarity % alongside ROAS/CTR
+
+**Benefits:**
+- Transparency in suggestion selection
+- User trust in weighted scoring (60% ROAS + 40% similarity)
+- Better decision-making
+
+**Example UI:**
+```
+Suggestion: "Durable Dive Watches Await"
+ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
+```
+
+---
+
+### 5. Advanced De-duplication
+**Status:** Deferred | **Effort:** 2 days
+
+**Current:** De-dupe within single ad
+**Future:** Configurable scope (ad/ad group/campaign/account-level)
+
+---
+
+### 6. Filter Presets & Saved Views
+**Status:** Deferred | **Effort:** 1-2 days
+
+- Save filter configurations
+- Presets (e.g., "Low ROAS Headlines")
+- Export/import configurations
+
+---
+
+### 7. "View All Headlines for This Ad" Panel
+**Status:** Deferred | **Effort:** 1 day
+
+- Show full ad context before approving replacements
+- Review cohesion across all headlines + descriptions
+
+---
+
+### 8. Bulk Operations Enhancements
+**Status:** Deferred | **Effort:** 2-3 days
+
+- "Replace All Losers" with auto-suggestions
+- "Generate Variants for All Winners"
+- Progress tracking
+- Undo capability
+
+---
+
+### 9. Web Scraping for Replacement Suggestions
+**Status:** Deferred | **Effort:** 4-5 days
+
+**Scope:**
+- Scrape competitor landing pages
+- Extract semantic context from target pages
+- Improve relevance matching with external data
+- Respect robots.txt and rate limits
+
+**Example:** "Analyze landing page messaging to suggest aligned replacements"
+
+---
+
+### 10. Inventory-Aware Replacement Suggestions
+**Status:** Deferred | **Effort:** 3-4 days
+
+**Scope:**
+- Analyze existing headline inventory across account
+- Identify semantic gaps
+- Suggest replacements that diversify coverage
+- Avoid semantic overlap with high-performers
+
+**Example:** "15 'discount' headlines but none about 'quality' → suggest diversity"
+
+---
+
+### 11. Campaign & Ad Variant Limits
+**Status:** Deferred | **Priority:** TBD | **Effort:** Medium (2-3 days)
+
+**Scope:**
+- Define limits on active campaigns per account
+- Set limits on ad variants per campaign (~3 initially)
+- Implement enforcement (hard stop, warning, or upgrade prompt)
+- Consider separate limits for active vs. draft campaigns
+
+**Open Questions:**
+- Should limits be configurable per account tier?
+- Performance implications of unlimited campaigns/variants?
+- Business model/tiering opportunity?
+
+**Dependencies:**
+- Account/organization management system
+- Resource monitoring capabilities
+
+---
+
+## Analytics & Insights
+
+### 12. Performance Trends Over Time
+**Status:** Deferred | **Effort:** 4-5 days
+
+- Show 7/30/90-day trends
+- Identify declining assets
+- Predict future underperformers
+
+---
+
+### 13. Campaign-Level Insights
+**Status:** Deferred | **Effort:** 2-3 days
+
+- Aggregate performance by campaign
+- Campaign-level recommendations
+- Identify highest optimization opportunities
+
+---
+
+## UX Enhancements
+
+### 14. Mobile Support
+**Status:** Deferred | **Effort:** 3-4 days
+
+- Responsive design for tablets/mobile
+- Touch-friendly controls
+
+---
+
+### 15. Dark Mode
+**Status:** Deferred | **Effort:** 1-2 days
+
+- Theme toggle + persist preference
+
+---
+
+### 16. Keyboard Shortcuts
+**Status:** Deferred | **Effort:** 1 day
+
+- Common actions (filter, sort, select)
+- Configurable shortcuts
+
+---
+
+### 17. Interactive Headline Suggestion Carousel
+**Status:** Deferred | **Effort:** 2-3 days
+
+**Scope:**
+- Browse multiple suggestion options (desktop-only)
+- Dynamic metrics updates per selection
+- Quick comparison between options
+- Preview potential performance
+
+**UI Pattern (TBD):** Side arrows OR dropdown selector
+
+---
+
+## Export & Integrations
+
+### 18. Export to CSV/Excel
+**Status:** Deferred | **Effort:** 1 day
+
+- Export balance sheet, filtered views, suggestions
+
+---
+
+## Testing & Performance
+
+### 19. Automated Testing
+**Status:** Deferred | **Effort:** 5-7 days
+
+- Unit tests (de-dupe, filtering, sorting)
+- Integration tests (API endpoints)
+- E2E tests (user flows)
+- CI/CD pipeline
+
+---
+
+### 20. Performance Optimization
+**Status:** Deferred | **Effort:** 3-4 days
+
+**Current:** 2,000 assets
+**Future:** 10,000+ assets with virtualization, pagination, query optimization
+
+---
+
+## Security & Compliance
+
+### 21. Authentication & Authorization
+**Status:** Deferred | **Effort:** 4-5 days
+
+- User login/auth
+- Role-based access control
+- Audit logging
+
+---
+
+### 22. Data Privacy & Compliance
+**Status:** Deferred | **Effort:** 5-7 days
+
+- GDPR compliance
+- Data encryption (rest + transit)
+- Privacy policy/ToS
+
+---
+
+## Redis Caching Strategy
+
+### Large Account Consideration
+**Status:** Low Priority (Unlikely Issue)
+
+**Current:** Cache raw + aggregated assets in Redis (~23MB per 100k-asset account)
+
+**Reality:** Users work with ONE account at a time. Most accounts <1M assets fit comfortably in cache.t4g.small ($23/month).
+
+**When to Revisit:**
+- User reports slow loading for >1M asset accounts
+- Redis memory >70%
+- Costs >$50/month
+- Multiple 5M+ asset accounts
+
+**Solution Options:**
+- **Option A:** Never cache raw (❌ too slow)
+- **Option B:** Hybrid caching - cache small (<100k), query large (✅ best trade-off)
+- **Option C:** Server-side filtering (❌ API doesn't support)
+- **Option D:** Paginated caching (❌ can't pre-sort)
+- **Option E:** PostgreSQL with indexes (🤔 consider for 10+ large accounts)
+
+**Recommendation:** Keep current design. Only extreme edge cases (5M+ assets) need consideration.
+
+---
+
+## Immediate Post-MVP Candidates
+
+Based on anticipated user feedback:
+
+1. **Description Support** - Complete asset type coverage
+2. **Data-Informed Suggestions** - Improve recommendation quality
+3. **"View All Headlines" Panel** - Address cohesion concerns
+4. **Display Similarity Score** - Transparency in weighted scoring
+
+---
+
+**Document Owner:** BMad Master
+**Review Cadence:** After MVP demo, re-prioritize based on feedback

@@ -37,14 +37,46 @@ export function Dialog({ open, onOpenChange, children }: DialogProps) {
 interface DialogContentProps {
   children: React.ReactNode;
   className?: string;
+  onEscapeKeyDown?: (event: KeyboardEvent) => void;
+  onPointerDownOutside?: (event: PointerEvent) => void;
 }
 
 export function DialogContent({
   children,
   className = "",
+  onEscapeKeyDown,
+  onPointerDownOutside,
 }: DialogContentProps) {
+  const contentRef = React.useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && onEscapeKeyDown) {
+        onEscapeKeyDown(e);
+      }
+    };
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (onPointerDownOutside && contentRef.current && !contentRef.current.contains(e.target as Node)) {
+        onPointerDownOutside(e);
+      }
+    };
+
+    if (onEscapeKeyDown) {
+      document.addEventListener("keydown", handleKeyDown);
+    }
+    if (onPointerDownOutside) {
+      document.addEventListener("pointerdown", handlePointerDown);
+    }
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
+    };
+  }, [onEscapeKeyDown, onPointerDownOutside]);
+
   return (
-    <div className={`relative bg-white rounded-lg shadow-lg z-50 ${className}`}>
+    <div ref={contentRef} className={`relative bg-white rounded-lg shadow-lg z-50 ${className}`}>
       {children}
     </div>
   );
@@ -52,18 +84,21 @@ export function DialogContent({
 
 interface DialogHeaderProps {
   children: React.ReactNode;
+  className?: string;
 }
 
-export function DialogHeader({ children }: DialogHeaderProps) {
-  return <div className="px-6 py-4 border-b">{children}</div>;
+export function DialogHeader({ children, className = "" }: DialogHeaderProps) {
+  return <div className={className || "px-6 py-4 border-b"}>{children}</div>;
 }
 
 interface DialogTitleProps {
   children: React.ReactNode;
+  className?: string;
+  id?: string;
 }
 
-export function DialogTitle({ children }: DialogTitleProps) {
-  return <h2 className="text-lg font-semibold">{children}</h2>;
+export function DialogTitle({ children, className = "", id }: DialogTitleProps) {
+  return <h2 id={id} className={className || "text-lg font-semibold"}>{children}</h2>;
 }
 
 interface DialogDescriptionProps {

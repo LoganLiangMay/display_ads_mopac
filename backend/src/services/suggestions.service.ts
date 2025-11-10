@@ -13,10 +13,22 @@
 
 import type { AggregatedAsset, Asset, OptimizationMetric } from '../../../types/models.js';
 import { getAdContext } from './ads.service.js';
+// Note: This creates a safe circular dependency with assets.service.ts
+// It's safe because: (1) ES modules handle this gracefully, (2) only runtime function calls cross services
 import { getAssets } from './assets.service.js';
 import { deduplicateSuggestions } from '../utils/deduplicate.js';
+import { config } from '../config.js';
 
 let aggregatedAssetsCache: AggregatedAsset[] | null = null;
+
+/**
+ * Clear the aggregated assets cache
+ * Called when underlying assets data is reloaded to ensure fresh data
+ */
+export function clearAggregatedCache(): void {
+  aggregatedAssetsCache = null;
+  console.log('[CACHE] Aggregated assets cache cleared');
+}
 
 /**
  * Metric threshold configuration
@@ -41,25 +53,26 @@ interface MetricThresholds {
  * @returns Default threshold configuration for the metric
  */
 function getDefaultThresholds(metric: OptimizationMetric): MetricThresholds {
-  const minSampleSize = parseInt(process.env.MIN_SAMPLE_SIZE || '100', 10);
+  const minSampleSize = config.suggestions.minSampleSize;
 
   // Base thresholds that apply to all metrics
   const baseThresholds: MetricThresholds = {
     clicks: minSampleSize,  // Minimum sample size for statistical validity
   };
 
-  // Metric-specific thresholds
+  // Metric-specific thresholds - CLICKS VOLUME ONLY
   const metricThresholds: Record<OptimizationMetric, MetricThresholds> = {
-    'CTR': { ctr: 3.0 },           // >= 3% CTR
-    'ROAS': { roas: 2.0 },         // >= 2x ROAS
-    'CVR': { cvr: 1.0 },           // >= 1% CVR
-    'CPC': { cpc: 2.0 },           // <= $2.00 CPC (lower is better)
-    'CPA': { cpa: 50.0 },          // <= $50.00 CPA (lower is better)
-    'Impressions': { impressions: 1000 },  // >= 1000 impressions
-    'Clicks': { clicks: Math.max(minSampleSize, 100) },  // >= sample size
-    'Conversions': { conversions: 10 },    // >= 10 conversions
-    'Revenue': { revenue: 100.0 },         // >= $100 revenue
-    'Spend': {},  // No additional thresholds for spend metric
+    'CTR': { clicks: 100 },           // Volume check only
+    'ROAS': { clicks: 100 },          // Volume check only
+    'CVR': { clicks: 100 },           // Volume check only
+    'CPC': { clicks: 100 },           // Volume check only
+    'CPA': { clicks: 100 },           // Volume check only
+    'Impressions': { clicks: 100 },   // Volume check only
+    'Clicks': { clicks: Math.max(minSampleSize, 100) },  // Volume check only
+    'Conversions': { clicks: 100 },   // Volume check only
+    'Revenue': { clicks: 100 },       // Volume check only
+    'Revenue Per Conversion': {},     // No additional thresholds
+    'Cost': {},  // No additional thresholds
   };
 
   return {
@@ -111,6 +124,8 @@ function generateAggregatedAssets(): AggregatedAsset[] {
     const cvr = totals.clicks > 0 ? (totals.conversions / totals.clicks) * 100 : 0;
     const cpc = totals.clicks > 0 ? totals.cost / totals.clicks : 0;
     const cpa = totals.conversions > 0 ? totals.cost / totals.conversions : 0;
+    const costPerConversion = totals.conversions > 0 ? totals.cost / totals.conversions : 0;
+    const revenuePerConversion = totals.conversions > 0 ? totals.revenue / totals.conversions : 0;
     const roas = totals.cost > 0 ? totals.revenue / totals.cost : 0;
 
     // Collect unique ad IDs
@@ -128,6 +143,8 @@ function generateAggregatedAssets(): AggregatedAsset[] {
       cvr,
       cpc,
       cpa,
+      costPerConversion,
+      revenuePerConversion,
       cost: totals.cost,
       revenue: totals.revenue,
       roas,
@@ -158,7 +175,7 @@ function filterByThresholds(
   thresholds: MetricThresholds
 ): AggregatedAsset[] {
   // Determine which metrics have "lower is better" semantics
-  const isLowerBetter = metric === 'CPC' || metric === 'CPA' || metric === 'Spend';
+  const isLowerBetter = metric === 'CPC' || metric === 'CPA' || metric === 'Cost';
 
   return assets.filter(asset => {
     // Apply minimum sample size filter (clicks)
@@ -222,15 +239,16 @@ function sortByMetric(
     'CVR': 'cvr',
     'CPC': 'cpc',
     'CPA': 'cpa',
+    'Revenue Per Conversion': 'revenuePerConversion',
     'Revenue': 'revenue',
-    'Spend': 'cost',
+    'Cost': 'cost',
   };
 
   const field = metricMap[metric];
 
-  // For cost metrics (CPC, CPA, Spend), lower is better - sort ascending
+  // For cost metrics (CPC, CPA, Cost), lower is better - sort ascending
   // For all other metrics, higher is better - sort descending
-  const isLowerBetter = metric === 'CPC' || metric === 'CPA' || metric === 'Spend';
+  const isLowerBetter = metric === 'CPC' || metric === 'CPA' || metric === 'Cost';
 
   return [...assets].sort((a, b) => {
     const aVal = a[field] as number;
@@ -265,8 +283,8 @@ export async function getSuggestions(
   limit: number = 10
 ): Promise<SuggestionsResponse> {
   const startTime = Date.now();
-  const filterFirstEnabled = process.env.FILTER_FIRST_ENABLED === 'true';
-  const candidateLimit = parseInt(process.env.CANDIDATE_LIMIT || '100', 10);
+  const filterFirstEnabled = config.suggestions.filterFirstEnabled;
+  const candidateLimit = config.suggestions.candidateLimit;
 
   // Generate aggregated assets
   const aggregatedAssets = generateAggregatedAssets();

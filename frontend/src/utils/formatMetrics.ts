@@ -68,7 +68,6 @@ export function formatMetricValue(
     column === "cpa" ||
     column === "revenue" ||
     column === "cost" ||
-    column === "spend" ||
     column === "costPerConversion" ||
     column === "revenuePerConversion"
   ) {
@@ -142,7 +141,7 @@ export function formatHeadlineForDisplay(headline: HeadlineData): Record<string,
     cpc: formatCurrency(headline.cpc ?? null),
     cpa: formatCurrency(headline.cpa ?? null),
     revenue: formatCurrency(headline.revenue ?? null),
-    spend: formatCurrency(headline.spend ?? null),
+    cost: formatCurrency(headline.cost ?? null),
     roas: formatRoas(headline.roas ?? null),
   };
 }

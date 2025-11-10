@@ -3,8 +3,8 @@ import type { Variant } from '../../types';
 
 interface VariantTableProps {
   variants: Variant[];
-  selectedVariants: number[];
-  onToggleVariant: (variantId: number) => void;
+  selectedVariants: string[];
+  onToggleVariant: (variantId: string) => void;
 }
 
 export function VariantTable({

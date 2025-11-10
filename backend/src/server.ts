@@ -1,5 +1,3 @@
-import dotenv from 'dotenv';
-import path from 'path';
 import express, { Express } from 'express';
 import cors from 'cors';
 import { validateApiKey } from './services/openai.service';
@@ -7,9 +5,6 @@ import { loadHeadlines, getHeadlinesCount } from './services/headlines.service';
 import { loadAssets, getAssetsCount } from './services/assets.service';
 import apiRoutes from './routes/api';
 import { errorHandler } from './middleware/errorHandler';
-
-// Load environment variables from project root
-dotenv.config({ path: path.join(__dirname, '../..', '.env') });
 
 /**
  * Validates environment configuration before starting server
@@ -94,9 +89,7 @@ async function startServer(): Promise<void> {
   }
 }
 
-// Start server if this file is run directly
-if (require.main === module) {
-  startServer();
-}
+// Start server (this is the entry point)
+startServer();
 
 export { startServer, validateEnvironment };

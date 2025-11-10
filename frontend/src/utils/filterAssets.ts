@@ -14,7 +14,6 @@ const METRIC_TO_PROPERTY_MAP: Record<string, keyof Asset> = {
   'Revenue Per Conversion': 'revenuePerConversion',
   'Revenue': 'revenue',
   'Cost': 'cost', // Column label "Cost" maps to "cost" property
-  'Spend': 'cost', // Alt: "Spend" also maps to "cost" property
   'ROAS': 'roas',
 };
 

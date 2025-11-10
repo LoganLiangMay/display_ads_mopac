@@ -1,8 +1,16 @@
 /**
- * Migration Script: Migrate Existing Assets to Pinecone Vector Index
+ * Migration Script: Migrate Unique Headlines to Pinecone Vector Index
  *
- * This script migrates all assets from the mock data file to Pinecone
- * by generating embeddings and upserting vectors with metadata.
+ * This script migrates unique headlines from the mock data file to Pinecone
+ * by aggregating duplicate headlines, generating embeddings, and upserting
+ * vectors with aggregated metadata. This prevents duplicate vectors and
+ * improves semantic search performance.
+ *
+ * Key Changes (Story 1.9):
+ * - Aggregates ~2000 assets → ~168 unique headlines
+ * - One vector per unique headline (not per asset instance)
+ * - Metadata includes aggregated metrics across all ads
+ * - Reduces storage, improves query speed, eliminates deduplication bottleneck
  *
  * Usage:
  *
@@ -12,22 +20,29 @@
  * Dry run (no actual upserts):
  *   npm run migrate-dry-run
  *
- * Test with 10 assets:
+ * Test with 10 unique headlines:
  *   npm run migrate-test
  *
- * Limit migration to 100 assets:
+ * Limit migration to 100 unique headlines:
  *   npm run migrate-to-pinecone -- --limit 100
  *
- * Resume from checkpoint:
+ * Resume from checkpoint (use assetTextId):
  *   npm run migrate-to-pinecone -- --resume-from 1000000123
  */
 
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
+import { fileURLToPath } from 'url';
+import { dirname } from 'path';
 import { generateBatchEmbeddings } from '../services/embedding.service';
 import { batchUpsertAssets } from '../services/pinecone.service';
-import { Asset, AssetMetadata } from '../../../types/models';
+import { Asset, AggregatedAsset, AssetMetadata } from '../../../types/models';
+import { aggregateAssets } from '../utils/aggregate-assets';
+
+// Get __dirname equivalent in ES modules
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 // Load environment variables from project root
 dotenv.config({ path: path.join(__dirname, '../../..', '.env') });
@@ -70,7 +85,7 @@ function parseCommandLineArgs(): CommandLineArgs {
  * Checkpoint interface
  */
 interface Checkpoint {
-  lastProcessedAssetId: number;
+  lastProcessedAssetTextId: number; // Changed to track unique headlines, not individual assets
   completedCount: number;
   timestamp: number;
 }
@@ -79,7 +94,7 @@ interface Checkpoint {
  * Error log interface
  */
 interface ErrorLog {
-  failedAssetIds: number[];
+  failedAssetTextIds: number[]; // Changed to track unique headlines
   errors: string[];
   timestamp: number;
 }
@@ -117,6 +132,7 @@ async function fetchAllAssets(): Promise<Asset[]> {
  * Transform Asset to Pinecone metadata schema
  * @param asset - Asset object from mock data
  * @returns AssetMetadata object for Pinecone
+ * @deprecated Use transformAggregatedToMetadata instead for unique headline vectors
  */
 function transformAssetToMetadata(asset: Asset): AssetMetadata {
   return {
@@ -140,6 +156,40 @@ function transformAssetToMetadata(asset: Asset): AssetMetadata {
 }
 
 /**
+ * Transform AggregatedAsset to Pinecone metadata schema
+ * Used for storing unique headline vectors with aggregated performance metrics
+ * @param aggregated - AggregatedAsset object with unique headline and aggregated metrics
+ * @returns AssetMetadata object for Pinecone
+ */
+function transformAggregatedToMetadata(aggregated: AggregatedAsset): AssetMetadata {
+  // Use assetTextId as the vector ID (unique per headline)
+  const vectorId = aggregated.assetTextId.toString();
+
+  // Use first adId from the list as representative adId
+  const representativeAdId = aggregated.adIds[0]?.toString() || '0';
+
+  return {
+    id: vectorId,
+    assetTextId: aggregated.assetTextId.toString(),
+    assetText: aggregated.assetText,
+    adId: representativeAdId,
+    assetType: aggregated.assetType,
+    impressions: aggregated.impressions,
+    clicks: aggregated.clicks,
+    ctr: aggregated.ctr / 100, // Convert percentage to decimal (5.2 → 0.052)
+    conversions: aggregated.conversions,
+    cvr: aggregated.cvr / 100, // Convert percentage to decimal
+    cpc: aggregated.cpc,
+    cpa: aggregated.cpa,
+    revenue: aggregated.revenue,
+    roas: aggregated.roas,
+    cost: aggregated.cost,
+    adsAffected: aggregated.adsAffected, // NEW: Track how many ads use this headline
+    createdAt: Math.floor(Date.now() / 1000), // Unix timestamp in seconds
+  };
+}
+
+/**
  * Batch processing result
  */
 interface BatchResult {
@@ -149,15 +199,15 @@ interface BatchResult {
 }
 
 /**
- * Process a single batch of assets
- * @param assets - Batch of assets to process
+ * Process a single batch of aggregated assets
+ * @param aggregatedAssets - Batch of unique aggregated assets to process
  * @param batchNum - Batch number (1-indexed)
  * @param totalBatches - Total number of batches
  * @param dryRun - If true, skip embedding generation and upserts
  * @returns Batch processing result
  */
 async function processBatch(
-  assets: Asset[],
+  aggregatedAssets: AggregatedAsset[],
   batchNum: number,
   totalBatches: number,
   dryRun: boolean
@@ -166,10 +216,10 @@ async function processBatch(
   const errors: string[] = [];
 
   try {
-    console.log(`\n[Batch ${batchNum}/${totalBatches}] Processing ${assets.length} assets...`);
+    console.log(`\n[Batch ${batchNum}/${totalBatches}] Processing ${aggregatedAssets.length} unique headlines...`);
 
     // 1. Extract text for embeddings
-    const texts = assets.map((asset) => asset.assetText);
+    const texts = aggregatedAssets.map((agg) => agg.assetText);
 
     // 2. Generate batch embeddings (or use mock in dry-run)
     let embeddings: number[][];
@@ -184,28 +234,28 @@ async function processBatch(
       console.log(`  ✓ Generated ${embeddings.length} embeddings in ${result.latency_ms}ms`);
     }
 
-    // 3. Transform to metadata
-    const metadatas = assets.map((asset) => transformAssetToMetadata(asset));
+    // 3. Transform to metadata (using aggregated data)
+    const metadatas = aggregatedAssets.map((agg) => transformAggregatedToMetadata(agg));
 
     // 4. Prepare batch upsert payload
-    const vectors = assets.map((asset, idx) => ({
-      id: asset.id.toString(),
+    const vectors = aggregatedAssets.map((agg, idx) => ({
+      id: agg.assetTextId.toString(), // Use assetTextId as vector ID (unique per headline)
       embedding: embeddings[idx],
       metadata: metadatas[idx],
     }));
 
     // 5. Batch upsert to Pinecone (or skip in dry-run)
     if (dryRun) {
-      console.log(`  [DRY RUN] Would upsert ${vectors.length} vectors to Pinecone`);
+      console.log(`  [DRY RUN] Would upsert ${vectors.length} unique vectors to Pinecone`);
     } else {
       const upsertResult = await batchUpsertAssets(vectors);
-      console.log(`  ✓ Upserted ${upsertResult.upsertedCount} vectors`);
+      console.log(`  ✓ Upserted ${upsertResult.upsertedCount} unique vectors`);
     }
 
     const elapsedMs = Date.now() - startTime;
     console.log(`  ✓ Batch completed in ${elapsedMs}ms`);
 
-    return { success: true, count: assets.length, errors };
+    return { success: true, count: aggregatedAssets.length, errors };
   } catch (error: any) {
     const errorMessage = `Batch ${batchNum} failed: ${error.message}`;
     console.error(`  ✗ ${errorMessage}`);
@@ -222,7 +272,7 @@ async function processBatch(
 function saveCheckpoint(checkpoint: Checkpoint): void {
   try {
     fs.writeFileSync(CHECKPOINT_FILE, JSON.stringify(checkpoint, null, 2));
-    console.log(`  ✓ Checkpoint saved: ${checkpoint.completedCount} assets processed`);
+    console.log(`  ✓ Checkpoint saved: ${checkpoint.completedCount} unique headlines processed`);
   } catch (error: any) {
     console.error(`  ✗ Failed to save checkpoint: ${error.message}`);
   }
@@ -240,7 +290,7 @@ function loadCheckpoint(): Checkpoint | null {
 
     const rawData = fs.readFileSync(CHECKPOINT_FILE, 'utf-8');
     const checkpoint: Checkpoint = JSON.parse(rawData);
-    console.log(`✓ Loaded checkpoint: Resume from asset ID ${checkpoint.lastProcessedAssetId}`);
+    console.log(`✓ Loaded checkpoint: Resume from assetTextId ${checkpoint.lastProcessedAssetTextId}`);
     return checkpoint;
   } catch (error: any) {
     console.error(`✗ Failed to load checkpoint: ${error.message}`);
@@ -326,64 +376,69 @@ async function main(): Promise<void> {
     process.exit(2);
   }
 
-  // 4. Check for existing checkpoint or resume-from argument
+  // 4. Aggregate assets to unique headlines
+  console.log(`\nAggregating assets to unique headlines...`);
+  const aggregatedAssets = aggregateAssets(assets);
+  console.log(`✓ Aggregated ${assets.length} assets → ${aggregatedAssets.length} unique headlines`);
+
+  // 5. Check for existing checkpoint or resume-from argument
   let startIndex = 0;
 
   if (args.resumeFromId) {
-    // Manual resume from specific asset ID
-    const resumeIndex = assets.findIndex((a) => a.id.toString() === args.resumeFromId);
+    // Manual resume from specific assetTextId
+    const resumeIndex = aggregatedAssets.findIndex((a) => a.assetTextId.toString() === args.resumeFromId);
     if (resumeIndex === -1) {
-      console.error(`\n✗ Resume asset ID ${args.resumeFromId} not found in assets`);
+      console.error(`\n✗ Resume assetTextId ${args.resumeFromId} not found in aggregated assets`);
       process.exit(2);
     }
-    startIndex = resumeIndex + 1; // Start from next asset
-    console.log(`\n✓ Resuming from asset ID ${args.resumeFromId} (index ${startIndex})`);
+    startIndex = resumeIndex + 1; // Start from next headline
+    console.log(`\n✓ Resuming from assetTextId ${args.resumeFromId} (index ${startIndex})`);
   } else {
     // Check for automatic checkpoint resume
     const checkpoint = loadCheckpoint();
     if (checkpoint) {
-      const resumeIndex = assets.findIndex((a) => a.id === checkpoint.lastProcessedAssetId);
+      const resumeIndex = aggregatedAssets.findIndex((a) => a.assetTextId === checkpoint.lastProcessedAssetTextId);
       if (resumeIndex !== -1) {
-        startIndex = resumeIndex + 1; // Start from next asset
+        startIndex = resumeIndex + 1; // Start from next headline
         console.log(`\n✓ Resuming from checkpoint (index ${startIndex})`);
       }
     }
   }
 
-  // 5. Apply limit if specified
-  let assetsToProcess = assets.slice(startIndex);
+  // 6. Apply limit if specified
+  let headlinesToProcess = aggregatedAssets.slice(startIndex);
 
   if (args.limit) {
-    assetsToProcess = assetsToProcess.slice(0, args.limit);
-    console.log(`\n✓ Limiting migration to ${args.limit} assets`);
+    headlinesToProcess = headlinesToProcess.slice(0, args.limit);
+    console.log(`\n✓ Limiting migration to ${args.limit} unique headlines`);
   }
 
-  const totalAssets = assetsToProcess.length;
-  const totalBatches = Math.ceil(totalAssets / BATCH_SIZE);
+  const totalHeadlines = headlinesToProcess.length;
+  const totalBatches = Math.ceil(totalHeadlines / BATCH_SIZE);
 
   console.log(`\nMigration Plan:`);
-  console.log(`  Total Assets: ${totalAssets}`);
+  console.log(`  Total Unique Headlines: ${totalHeadlines}`);
   console.log(`  Batch Size: ${BATCH_SIZE}`);
   console.log(`  Total Batches: ${totalBatches}`);
   console.log(`  Starting Index: ${startIndex}`);
 
-  // 6. Process batches sequentially
+  // 7. Process batches sequentially
   console.log(`\n${'='.repeat(60)}`);
-  console.log('Starting Migration');
+  console.log('Starting Migration (Unique Headlines)');
   console.log('='.repeat(60));
 
   let completedCount = 0;
   let failedCount = 0;
   const errorLog: ErrorLog = {
-    failedAssetIds: [],
+    failedAssetTextIds: [],
     errors: [],
     timestamp: Date.now(),
   };
 
   for (let i = 0; i < totalBatches; i++) {
     const batchStartIndex = i * BATCH_SIZE;
-    const batchEndIndex = Math.min(batchStartIndex + BATCH_SIZE, totalAssets);
-    const batch = assetsToProcess.slice(batchStartIndex, batchEndIndex);
+    const batchEndIndex = Math.min(batchStartIndex + BATCH_SIZE, totalHeadlines);
+    const batch = headlinesToProcess.slice(batchStartIndex, batchEndIndex);
 
     // Process batch with retry logic
     const MAX_RETRIES = 3;
@@ -410,9 +465,9 @@ async function main(): Promise<void> {
 
       // Save checkpoint after each successful batch (unless dry-run)
       if (!args.dryRun) {
-        const lastAsset = batch[batch.length - 1];
+        const lastHeadline = batch[batch.length - 1];
         saveCheckpoint({
-          lastProcessedAssetId: lastAsset.id,
+          lastProcessedAssetTextId: lastHeadline.assetTextId,
           completedCount: startIndex + completedCount,
           timestamp: Date.now(),
         });
@@ -420,7 +475,7 @@ async function main(): Promise<void> {
     } else {
       // Batch failed after all retries
       failedCount += batch.length;
-      errorLog.failedAssetIds.push(...batch.map((a) => a.id));
+      errorLog.failedAssetTextIds.push(...batch.map((a) => a.assetTextId));
       if (batchResult) {
         errorLog.errors.push(...batchResult.errors);
       }
@@ -428,12 +483,12 @@ async function main(): Promise<void> {
 
     // Progress tracking
     const elapsedMs = Date.now() - migrationStartTime;
-    const progress = Math.round(((completedCount + failedCount) / totalAssets) * 100);
+    const progress = Math.round(((completedCount + failedCount) / totalHeadlines) * 100);
     const avgTimePerBatch = elapsedMs / (i + 1);
     const remainingBatches = totalBatches - (i + 1);
     const etaMs = avgTimePerBatch * remainingBatches;
 
-    console.log(`\nProgress: ${completedCount + failedCount}/${totalAssets} (${progress}%)`);
+    console.log(`\nProgress: ${completedCount + failedCount}/${totalHeadlines} (${progress}%)`);
     console.log(`  Completed: ${completedCount}, Failed: ${failedCount}`);
     console.log(`  Elapsed: ${formatTime(elapsedMs)}, ETA: ${formatTime(etaMs)}`);
   }
@@ -449,7 +504,7 @@ async function main(): Promise<void> {
   console.log(`\n${'='.repeat(60)}`);
   console.log('Migration Summary');
   console.log('='.repeat(60));
-  console.log(`Total Assets Processed: ${completedCount + failedCount}`);
+  console.log(`Total Unique Headlines Processed: ${completedCount + failedCount}`);
   console.log(`Successful: ${completedCount}`);
   console.log(`Failed: ${failedCount}`);
   console.log(`Total Time: ${formatTime(totalElapsedMs)}`);
@@ -460,9 +515,9 @@ async function main(): Promise<void> {
   }
 
   if (failedCount > 0) {
-    console.log(`\n✗ ${failedCount} assets failed to migrate`);
+    console.log(`\n✗ ${failedCount} unique headlines failed to migrate`);
     console.log(`  Error log: ${ERROR_LOG_FILE}`);
-    console.log(`  To retry failed assets, fix errors and re-run migration`);
+    console.log(`  To retry failed headlines, fix errors and re-run migration`);
     process.exit(1); // Partial failure
   } else {
     console.log(`\n✓ Migration completed successfully!`);

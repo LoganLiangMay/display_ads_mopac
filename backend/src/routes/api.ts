@@ -16,6 +16,7 @@ import { getSuggestions } from '../services/suggestions.service';
 import { scoreSemanticRelevance, scoreSemanticRelevanceParallel } from '../services/semantic.service';
 import { scoreBatchSemanticRelevance } from '../services/batch-scoring.service';
 import { getRelevantCandidates } from '../services/rag.service';
+import { parseFloatSafe } from '../utils/parsing';
 
 const router = Router();
 
@@ -156,13 +157,6 @@ router.get('/assets', (req: Request, res: Response) => {
       return;
     }
 
-    // Helper function to safely parse float (returns undefined if NaN)
-    const parseFloatSafe = (value: string | undefined): number | undefined => {
-      if (!value) return undefined;
-      const parsed = parseFloat(value);
-      return isNaN(parsed) ? undefined : parsed;
-    };
-
     // Build filters object with validated numeric values
     const filters: AssetFilters = {
       assetText: assetText as string | undefined,
@@ -250,7 +244,7 @@ router.post('/suggestions', async (req: Request, res: Response) => {
       }
 
       // Validate optimizationMetric
-      const validMetrics = ['Impressions', 'Clicks', 'Conversions', 'CTR', 'ROAS', 'CVR', 'CPC', 'CPA', 'Revenue', 'Spend'];
+      const validMetrics = ['Impressions', 'Clicks', 'Conversions', 'CTR', 'ROAS', 'CVR', 'CPC', 'CPA', 'Revenue', 'Cost'];
       if (!validMetrics.includes(optimizationMetric)) {
         res.status(400).json({
           error: `Invalid optimization metric: ${optimizationMetric}. Valid options: ${validMetrics.join(', ')}`,
@@ -269,105 +263,113 @@ router.post('/suggestions', async (req: Request, res: Response) => {
       // Check if RAG pipeline is enabled (required)
       const useRagPipeline = process.env.USE_RAG_PIPELINE === 'true';
 
-      // Map each selected assetId to a suggestion deduplicated against its own ad
-      const results = [];
-      const usedSuggestions = new Set<string>(); // Track used suggestions globally to avoid duplicates
+      // RAG Pipeline (required) - Call individually for each asset with parallel embedding
+      if (!useRagPipeline) {
+        console.error(`❌ RAG pipeline is disabled - cannot process suggestions`);
+        res.status(400).json({
+          error: 'RAG pipeline is required for suggestions',
+          code: 'RAG_DISABLED'
+        });
+        return;
+      }
 
-      for (let i = 0; i < assetIds.length; i++) {
-        const assetId = assetIds[i];
-        let pipelineUsed: 'rag' = 'rag';
+      console.log(`\n🔍 [RAG] Calling RAG pipeline individually for ${assetIds.length} assets (with parallel embedding)`);
 
-        // Find the asset to get its adId
-        const asset = allAssets.find(a => a.id.toString() === assetId);
+      // Process each asset in parallel
+      const ragStartTime = Date.now();
+      const results = await Promise.all(
+        assetIds.map(async (assetId) => {
+          const asset = allAssets.find(a => a.id.toString() === assetId);
 
-        if (!asset) {
-          results.push({
-            assetId: assetId,
-            suggestion: 'No suggestions available',
-            metrics: null
-          });
-          continue;
-        }
+          if (!asset) {
+            return {
+              assetId: assetId,
+              suggestion: 'No suggestions available',
+              metrics: null,
+              relevanceScore: null,
+              reasoning: 'Asset not found'
+            };
+          }
 
-        const assetStartTime = Date.now();
+          const assetStartTime = Date.now();
 
-        // RAG Pipeline (required)
-        if (!useRagPipeline) {
-          console.error(`❌ RAG pipeline is disabled - cannot process suggestions`);
-          results.push({
-            assetId: assetId,
-            suggestion: 'No suggestions available',
-            metrics: null,
-            relevanceScore: null,
-            reasoning: 'RAG pipeline is disabled'
-          });
-          continue;
-        }
+          console.log(`\n🔍 [RAG] Processing assetId=${assetId} (adId=${asset.adId}, text="${asset.assetText}")`);
 
-        console.log(`\n🔍 [RAG] Processing assetId=${assetId} (adId=${asset.adId}, text="${asset.assetText}") using RAG pipeline`);
+          // Call RAG pipeline for THIS specific asset
+          const ragCandidates = await getRelevantCandidates(
+            asset.adId.toString(),
+            asset.assetText, // Use this asset's specific text for semantic matching
+            optimizationMetric,
+            {}, // No custom filters for now
+            10  // Get top 10 candidates
+          );
 
-        const ragCandidates = await getRelevantCandidates(
-          asset.adId.toString(),
-          asset.assetText, // Use ONLY this specific asset's text for semantic matching
-          optimizationMetric,
-          {}, // No custom filters for now
-          10  // Get top 10 candidates
-        );
+          if (ragCandidates.length === 0) {
+            console.log(`⚠️  [RAG] No candidates met minimum 60% similarity threshold`);
+            return {
+              assetId: assetId,
+              suggestion: 'No relevant suggestions available',
+              metrics: null,
+              relevanceScore: null,
+              reasoning: 'No candidates met minimum 60% similarity threshold'
+            };
+          }
 
-        // Filter out already-used suggestions
-        const unusedCandidates = ragCandidates.filter(
-          c => !usedSuggestions.has(c.assetText)
-        );
+          // Get ad context to filter candidates against THIS asset's ad only
+          const adContext = await getAdContext(asset.adId.toString());
 
-        if (unusedCandidates.length === 0) {
-          console.log(`⚠️  [RAG] No unused candidates available (either no results or all used)`);
-          results.push({
-            assetId: assetId,
-            suggestion: 'No relevant suggestions available',
-            metrics: null,
-            relevanceScore: null,
-            reasoning: ragCandidates.length === 0
-              ? 'No candidates met minimum 50% similarity threshold'
-              : 'All candidates already used'
-          });
-          pipelineUsed = 'rag';
-          const assetLatency = Date.now() - assetStartTime;
-          console.log(`✓ [RAG] Asset processed in ${assetLatency}ms (pipeline: ${pipelineUsed})`);
-          continue;
-        }
+          // Get the asset texts already in this ad
+          const existingAssetTexts = new Set<string>();
+          if (adContext) {
+            const assetsInAd = allAssets.filter(a => a.adId === asset.adId);
+            assetsInAd.forEach(a => existingAssetTexts.add(a.assetText));
+          }
 
-        // Pick the top unused candidate (already ranked by RAG)
-        const bestCandidate = unusedCandidates[0];
+          // Filter candidates against THIS asset's ad context by assetText
+          const availableCandidates = ragCandidates.filter(
+            c => !existingAssetTexts.has(c.assetText)
+          );
 
-        console.log(`✅ [RAG] Selected: "${bestCandidate.assetText}" (Score: ${'vectorScore' in bestCandidate && typeof bestCandidate.vectorScore === 'number' ? bestCandidate.vectorScore.toFixed(1) : 'N/A'})`);
+          if (availableCandidates.length === 0) {
+            console.log(`⚠️  [RAG] All candidates already exist in this asset's ad (adId=${asset.adId})`);
+            return {
+              assetId: assetId,
+              suggestion: 'No relevant suggestions available',
+              metrics: null,
+              relevanceScore: null,
+              reasoning: 'All candidates already exist in this ad'
+            };
+          }
 
-        usedSuggestions.add(bestCandidate.assetText);
+          // Pick the top available candidate for this asset (already ranked by RAG)
+          const bestCandidate = availableCandidates[0];
 
-        // Check if this is a true RAG result (has vectorScore)
-        const hasVectorScore = 'vectorScore' in bestCandidate && typeof bestCandidate.vectorScore === 'number';
-        const scoreValue = hasVectorScore ? Math.round(bestCandidate.vectorScore as number) : 100;
+          console.log(`✅ [RAG] Selected: "${bestCandidate.assetText}" (assetTextId=${bestCandidate.assetTextId}, Score: ${'vectorScore' in bestCandidate && typeof bestCandidate.vectorScore === 'number' ? bestCandidate.vectorScore.toFixed(1) : 'N/A'})`);
+          console.log(`   → Not in ad context (${existingAssetTexts.size} existing unique asset texts in ad ${asset.adId})`);
 
-        // Look up aggregated metrics for this suggestion using assetText
-        // NOTE: Using assetText because assetTextId is broken (same text has different IDs)
-        console.log(`🔍 [LOOKUP] Searching for "${bestCandidate.assetText}" in ${aggregatedAssets.length} aggregated assets`);
+          // Check if this is a true RAG result (has vectorScore)
+          const hasVectorScore = 'vectorScore' in bestCandidate && typeof bestCandidate.vectorScore === 'number';
+          const scoreValue = hasVectorScore ? Math.round(bestCandidate.vectorScore as number) : 100;
 
-        const aggregatedSuggestion = aggregatedAssets.find(
-          agg => agg.assetText === bestCandidate.assetText
-        );
+          // Look up aggregated metrics for this suggestion using assetText
+          console.log(`🔍 [LOOKUP] Searching for "${bestCandidate.assetText}" in ${aggregatedAssets.length} aggregated assets`);
 
-        if (!aggregatedSuggestion) {
-          console.warn(`⚠️  [RAG] Could not find aggregated metrics for suggestion: "${bestCandidate.assetText}"`);
-          console.warn(`   Available headlines (first 5): ${aggregatedAssets.slice(0, 5).map(a => `"${a.assetText}"`).join(', ')}...`);
+          const aggregatedSuggestion = aggregatedAssets.find(
+            agg => agg.assetText === bestCandidate.assetText
+          );
 
-          results.push({
-            assetId: assetId,
-            suggestion: bestCandidate.assetText,
-            metrics: null,
-            relevanceScore: scoreValue,
-            reasoning: 'Suggestion found but no aggregated metrics available',
-            combinedScore: scoreValue
-          });
-        } else {
+          if (!aggregatedSuggestion) {
+            console.warn(`⚠️  [RAG] Could not find aggregated metrics for suggestion: "${bestCandidate.assetText}"`);
+            return {
+              assetId: assetId,
+              suggestion: bestCandidate.assetText,
+              metrics: null,
+              relevanceScore: scoreValue,
+              reasoning: 'Suggestion found but no aggregated metrics available',
+              combinedScore: scoreValue
+            };
+          }
+
           // Use aggregated metrics (not Pinecone metadata)
           console.log(`✅ [AGGREGATION] Found! "${bestCandidate.assetText}"`);
           console.log(`   → Aggregated across ${aggregatedSuggestion.adsAffected} ads (IDs: ${aggregatedSuggestion.adIds.slice(0, 5).join(', ')}${aggregatedSuggestion.adIds.length > 5 ? '...' : ''})`);
@@ -375,7 +377,10 @@ router.post('/suggestions', async (req: Request, res: Response) => {
           console.log(`   → RATES: CTR ${aggregatedSuggestion.ctr}%, CVR ${aggregatedSuggestion.cvr}%, ROAS ${aggregatedSuggestion.roas}x`);
           console.log(`   → FINANCIALS: $${aggregatedSuggestion.cost} cost, $${aggregatedSuggestion.revenue} revenue`);
 
-          results.push({
+          const assetLatency = Date.now() - assetStartTime;
+          console.log(`✓ [RAG] Asset processed in ${assetLatency}ms (pipeline: rag)`);
+
+          return {
             assetId: assetId,
             suggestion: bestCandidate.assetText,
             metrics: {
@@ -387,18 +392,16 @@ router.post('/suggestions', async (req: Request, res: Response) => {
               cost: aggregatedSuggestion.cost,
               revenue: aggregatedSuggestion.revenue,
               roas: aggregatedSuggestion.roas,
-              adsAffected: aggregatedSuggestion.adsAffected, // Include ads affected count
+              adsAffected: aggregatedSuggestion.adsAffected,
             },
             relevanceScore: scoreValue,
             reasoning: 'Selected via RAG pipeline (Pinecone vector similarity)',
             combinedScore: scoreValue
-          });
-        }
+          };
+        })
+      );
 
-        pipelineUsed = 'rag';
-        const assetLatency = Date.now() - assetStartTime;
-        console.log(`✓ [RAG] Asset processed in ${assetLatency}ms (pipeline: ${pipelineUsed})`);
-      }
+      const ragDuration = Date.now() - ragStartTime;
 
       // Send response
       res.json(results);

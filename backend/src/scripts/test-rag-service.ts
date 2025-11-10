@@ -24,18 +24,20 @@ import { getAssets, loadAssets } from '../services/assets.service';
 import type { OptimizationMetric } from '../../../types/models';
 
 /**
- * Get a valid ad ID from the loaded assets
+ * Get a valid ad ID and sample asset text from the loaded assets
  */
-function getValidAdId(): string {
+function getTestData(): { adId: string; assetText: string } {
   const assets = getAssets();
   if (assets.length === 0) {
     throw new Error('No assets found in system');
   }
 
-  // Get first ad ID from loaded assets
+  // Get first ad ID and asset text from loaded assets
   const adId = assets[0].adId.toString();
+  const assetText = assets[0].assetText;
   console.log(`  Using test ad ID: ${adId}`);
-  return adId;
+  console.log(`  Using test asset text: "${assetText}"`);
+  return { adId, assetText };
 }
 
 async function main(): Promise<void> {
@@ -47,8 +49,8 @@ async function main(): Promise<void> {
     loadAssets();
     console.log('✓ Assets loaded\n');
 
-    // Get valid test ad ID
-    const testAdId = getValidAdId();
+    // Get valid test data
+    const testData = getTestData();
 
     // Test 1: Metadata Filter Building
     console.log('📝 Test 1: Metadata Filter Building');
@@ -66,10 +68,10 @@ async function main(): Promise<void> {
 
     // Test 2: RAG Flow End-to-End (CTR Optimization)
     console.log('🔍 Test 2: RAG Flow End-to-End (CTR Optimization)');
-    console.log(`  Testing with adId=${testAdId}, metric=CTR, limit=10`);
+    console.log(`  Testing with adId=${testData.adId}, assetText="${testData.assetText}", metric=CTR, limit=10`);
 
     const startTime1 = Date.now();
-    const ctrResults = await getRelevantCandidates(testAdId, 'CTR', undefined, 10);
+    const ctrResults = await getRelevantCandidates(testData.adId, testData.assetText, 'CTR', {}, 10);
     const ctrLatency = Date.now() - startTime1;
 
     console.log(`  ✓ RAG flow completed in ${ctrLatency}ms`);
@@ -98,7 +100,7 @@ async function main(): Promise<void> {
     // Test 3a: ROAS Optimization
     console.log('  Test 3a: ROAS Optimization');
     const startTime2 = Date.now();
-    const roasResults = await getRelevantCandidates(testAdId, 'ROAS', undefined, 10);
+    const roasResults = await getRelevantCandidates(testData.adId, testData.assetText, 'ROAS', {}, 10);
     const roasLatency = Date.now() - startTime2;
 
     console.log(`    ✓ Completed in ${roasLatency}ms`);
@@ -114,7 +116,7 @@ async function main(): Promise<void> {
     // Test 3b: Conversions Optimization
     console.log('\n  Test 3b: Conversions Optimization');
     const startTime3 = Date.now();
-    const convResults = await getRelevantCandidates(testAdId, 'Conversions', undefined, 10);
+    const convResults = await getRelevantCandidates(testData.adId, testData.assetText, 'Conversions', {}, 10);
     const convLatency = Date.now() - startTime3;
 
     console.log(`    ✓ Completed in ${convLatency}ms`);
@@ -183,7 +185,7 @@ async function main(): Promise<void> {
     console.log('  Testing fallback function directly...');
 
     const startTime5 = Date.now();
-    const fallbackResults = await fallbackToPhase1(testAdId, 'CTR', 10);
+    const fallbackResults = await fallbackToPhase1(testData.adId, 'CTR', 10);
     const fallbackLatency = Date.now() - startTime5;
 
     console.log(`  ✓ Fallback completed in ${fallbackLatency}ms`);
@@ -200,7 +202,7 @@ async function main(): Promise<void> {
     console.log('  Comparing RAG results against Phase 1 baseline...');
 
     const startTime6 = Date.now();
-    const phase1Results = await getSuggestions(testAdId, 'CTR', 10);
+    const phase1Results = await getSuggestions(testData.adId, 'CTR', 10);
     const phase1Latency = Date.now() - startTime6;
 
     console.log(`  Phase 1 completed in ${phase1Latency}ms`);

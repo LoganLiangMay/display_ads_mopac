@@ -31,7 +31,7 @@ interface Headline {
   cpa: number | null; // Cost per acquisition ($)
   revenue_per_conversion: number | null; // Revenue per conversion ($/conv)
   revenue: number | null; // Total revenue ($)
-  spend: number | null; // Total spend ($)
+  cost: number | null; // Total cost ($)
   roas: number | null; // Return on ad spend (ratio)
 }
 
@@ -257,7 +257,7 @@ function createHeadlineRecord(
     cpa: null,
     revenue_per_conversion: null,
     revenue: null,
-    spend: null,
+    cost: null,
     roas: null,
   };
 
@@ -296,17 +296,17 @@ function populateRichMetrics(headline: Headline): void {
 
   // DERIVED METRICS (calculated from base):
 
-  // 5. Spend = clicks × CPC
-  const spend = clicks * cpc;
+  // 5. Cost = clicks × CPC
+  const cost = clicks * cpc;
 
   // 6. Revenue = conversions × Rev/Conv
   const revenue = conversions * revenuePerConversion;
 
-  // 7. CPA = spend / conversions
-  const cpa = conversions > 0 ? spend / conversions : 0;
+  // 7. CPA = cost / conversions
+  const cpa = conversions > 0 ? cost / conversions : 0;
 
-  // 8. ROAS = revenue / spend (realistic: 1.5-5x)
-  const roas = spend > 0 ? revenue / spend : 0;
+  // 8. ROAS = revenue / cost (realistic: 1.5-5x)
+  const roas = cost > 0 ? revenue / cost : 0;
 
   // Update headline with rich metrics (rounded to 2 decimals)
   headline.clicks = clicks;
@@ -317,7 +317,7 @@ function populateRichMetrics(headline: Headline): void {
   headline.cpa = parseFloat(cpa.toFixed(2));
   headline.revenue_per_conversion = parseFloat(revenuePerConversion.toFixed(2));
   headline.revenue = parseFloat(revenue.toFixed(2));
-  headline.spend = parseFloat(spend.toFixed(2));
+  headline.cost = parseFloat(cost.toFixed(2));
   headline.roas = parseFloat(roas.toFixed(2));
 }
 

@@ -1,10 +1,5 @@
 import { Pinecone } from '@pinecone-database/pinecone';
-import dotenv from 'dotenv';
-import path from 'path';
-import { AssetMetadata } from '../../../types/models';
-
-// Load environment variables from project root
-dotenv.config({ path: path.join(__dirname, '../../..', '.env') });
+import type { AssetMetadata } from '../../../types/models.js';
 
 /**
  * Validates Pinecone configuration

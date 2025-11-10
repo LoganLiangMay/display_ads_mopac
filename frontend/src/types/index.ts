@@ -1,6 +1,10 @@
 // Import shared NEW Asset type from project root (for future use in Story 3.3)
 // Temporarily aliased to avoid conflicts with current Asset interface
-export type { Asset as AssetV2, AggregatedAsset } from '../../../types/models.js';
+import type { AggregatedAsset as SharedAggregatedAsset } from '../../../types/models';
+export type { Asset as AssetV2, AggregatedAsset } from '../../../types/models';
+
+// Use the shared type locally
+type AggregatedAsset = SharedAggregatedAsset;
 
 // CURRENT TYPES (In use until Story 3.3 migration)
 
@@ -32,7 +36,7 @@ export interface HeadlineData {
   cpc?: number | null;
   cpa?: number | null;
   revenue?: number | null;
-  spend?: number | null;
+  cost?: number | null;
   roas?: number | null;
 }
 
@@ -116,7 +120,7 @@ export type OptimizationMetric =
   | "CPA"
   | "Revenue Per Conversion"
   | "Revenue"
-  | "Spend";
+  | "Cost";
 
 // Variant types (Epic 6)
 export type VariantType =
@@ -127,7 +131,7 @@ export type VariantType =
   | 'urgency';           // Time-sensitive language (future)
 
 export interface Variant {
-  id: number;                    // 10-digit integer ID
+  id: string;                    // UUID (36 characters with hyphens, format: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)
   originalAssetId: number;       // Reference to source Asset
   variantText: string;           // Generated headline text
   variantType: VariantType;      // Strategy used for generation
@@ -214,7 +218,7 @@ export interface AppState {
 
   // Variants (Epic 6 - NEW structure)
   generatedVariants: Variant[]; // All generated variants
-  selectedVariants: number[]; // IDs of selected variants
+  selectedVariants: string[]; // UUIDs of selected variants
   loadingVariants: boolean; // Loading state for variant generation
 
   // OLD - Variants (Path C - deprecated, keeping for compatibility)
@@ -254,7 +258,7 @@ export interface AppActions {
   // Epic 6 - Variant actions
   setGeneratedVariants: (variants: Variant[]) => void;
   addGeneratedVariants: (variants: Variant[]) => void;
-  toggleVariantSelection: (variantId: number) => void;
+  toggleVariantSelection: (variantId: string) => void;
   setLoadingVariants: (loading: boolean) => void;
 
   // Story 9.1 - Replacement flow actions

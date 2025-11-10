@@ -30,7 +30,7 @@ export interface Headline {
   cpa: number | null;        // Cost per acquisition ($)
   revenue_per_conversion?: number | null;  // Optional field
   revenue: number | null;    // Total revenue ($)
-  spend: number | null;      // Total spend ($)
+  cost: number | null;       // Total cost ($)
   roas: number | null;       // Return on ad spend (ratio)
 }
 
@@ -71,7 +71,7 @@ export type VariantType =
   | 'urgency';           // Time-sensitive language (future)
 
 export interface Variant {
-  id: number;                    // 10-digit integer ID
+  id: string;                    // UUID (36 characters with hyphens, format: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)
   originalAssetId: number;       // Reference to source Asset
   variantText: string;           // Generated headline text
   variantType: VariantType;      // Strategy used for generation

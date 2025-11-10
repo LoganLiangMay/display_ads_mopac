@@ -18,10 +18,11 @@
 
 import type { AggregatedAsset, AdContext } from '../../../types/models.js';
 import { SemanticScore, SemanticRelevanceResponse, scoreSemanticRelevance } from './semantic.service.js';
-import { openai, MODELS, CONFIG } from './openai.service.js';
+import { openai } from './openai.service.js';
 import { SEMANTIC_RELEVANCE_PROMPT } from './prompts.service.js';
 import { getAdContext } from './ads.service.js';
 import { getAssets } from './assets.service.js';
+import { config } from '../config.js';
 
 /**
  * Score semantic relevance for a batch of candidates in a single LLM call
@@ -108,7 +109,7 @@ export async function scoreBatchSemanticRelevance(
         const maxTokens = Math.min(4000, 200 + batchSize * 150);
 
         const response = await openai.chat.completions.create({
-          model: MODELS.GPT_4O,
+          model: config.openai.model,
           temperature: 0, // Deterministic scoring
           max_tokens: maxTokens,
           response_format: { type: 'json_object' }, // Ensure valid JSON

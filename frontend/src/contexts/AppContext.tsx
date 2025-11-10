@@ -31,7 +31,7 @@ import type {
   cpc: number | null;
   cpa: number | null;
   revenue: number | null;
-  spend: number | null;
+  cost: number | null;
   roas: number | null;
 } */
 
@@ -80,7 +80,7 @@ type Action =
   // Epic 6 - Variant actions
   | { type: "SET_GENERATED_VARIANTS"; payload: import("../types").Variant[] }
   | { type: "ADD_GENERATED_VARIANTS"; payload: import("../types").Variant[] }
-  | { type: "TOGGLE_VARIANT_SELECTION"; payload: number }
+  | { type: "TOGGLE_VARIANT_SELECTION"; payload: string }
   | { type: "SET_LOADING_VARIANTS"; payload: boolean }
   // Story 9.1 - Replacement flow actions
   | { type: "SET_SELECTED_METRIC"; payload: import("../types").OptimizationMetric | null }
@@ -208,7 +208,7 @@ function appReducer(state: AppState, action: Action): AppState {
         currentStep: Math.max(state.currentStep - 1, 0) as -1 | 0 | 1 | 2 | 3,
       };
 
-    case "LOAD_MOCK_DATA":
+    case "LOAD_MOCK_DATA": {
       const assets = action.payload.assets;
       const aggregated = aggregateAssets(assets);
       console.log(`📊 Aggregated ${Object.keys(aggregated).length} unique headlines from ${assets.length} individual assets`);
@@ -218,6 +218,7 @@ function appReducer(state: AppState, action: Action): AppState {
         aggregatedAssets: aggregated,
         currentStep: 1,
       };
+    }
 
     // Filter actions (Story 3.6.3)
     case "ADD_FILTER":
@@ -364,6 +365,8 @@ function aggregateAssets(assets: Asset[]): Record<number, AggregatedAsset> {
         roas: asset.roas,
         adsAffected: 1,
         adIds: [asset.adId],
+        campaign: asset.campaign,
+        adGroup: asset.adGroup,
       };
     } else {
       // Aggregate with existing

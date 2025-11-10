@@ -1,9 +1,4 @@
 import { openai } from './openai.service';
-import dotenv from 'dotenv';
-import path from 'path';
-
-// Load environment variables from project root
-dotenv.config({ path: path.join(__dirname, '../../..', '.env') });
 
 /**
  * Model configuration for OpenAI embeddings
