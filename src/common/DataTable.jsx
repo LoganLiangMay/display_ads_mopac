@@ -9,6 +9,7 @@ import {
   getSortedRowModel,
   flexRender
 } from '@tanstack/react-table'
+import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react'
 import { Spinner } from './Spinner'
 import { Alert } from './Alert'
 
@@ -75,21 +76,35 @@ export const DataTable = ({
         <thead className="bg-neutral-50">
           {table.getHeaderGroups().map(headerGroup => (
             <tr key={headerGroup.id}>
-              {headerGroup.headers.map(header => (
-                <th
-                  key={header.id}
-                  className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider cursor-pointer hover:bg-neutral-100"
-                  onClick={header.column.getToggleSortingHandler()}
-                >
-                  <div className="flex items-center gap-2">
-                    {flexRender(header.column.columnDef.header, header.getContext())}
-                    {{
-                      asc: ' ↑',
-                      desc: ' ↓',
-                    }[header.column.getIsSorted()] ?? null}
-                  </div>
-                </th>
-              ))}
+              {headerGroup.headers.map(header => {
+                const canSort = header.column.getCanSort()
+                const sortDirection = header.column.getIsSorted()
+                
+                return (
+                  <th
+                    key={header.id}
+                    className={`px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider ${
+                      canSort ? 'cursor-pointer hover:bg-neutral-100' : ''
+                    }`}
+                    onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
+                  >
+                    <div className="flex items-center gap-2">
+                      {flexRender(header.column.columnDef.header, header.getContext())}
+                      {canSort && (
+                        <span className="text-neutral-400">
+                          {sortDirection === 'asc' ? (
+                            <ArrowUp className="h-3 w-3" />
+                          ) : sortDirection === 'desc' ? (
+                            <ArrowDown className="h-3 w-3" />
+                          ) : (
+                            <ArrowUpDown className="h-3 w-3" />
+                          )}
+                        </span>
+                      )}
+                    </div>
+                  </th>
+                )
+              })}
             </tr>
           ))}
         </thead>
@@ -97,11 +112,11 @@ export const DataTable = ({
           {table.getRowModel().rows.map(row => (
             <tr
               key={row.id}
-              className={onRowClick ? 'cursor-pointer hover:bg-neutral-50 transition-colors' : ''}
+              className={`${onRowClick ? 'cursor-pointer hover:bg-neutral-50 transition-colors' : ''} border-b border-neutral-200`}
               onClick={() => onRowClick?.(row.original)}
             >
               {row.getVisibleCells().map(cell => (
-                <td key={cell.id} className="px-6 py-4 whitespace-nowrap text-sm text-neutral-900">
+                <td key={cell.id} className="px-4 py-3 whitespace-nowrap text-sm text-neutral-900">
                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
               ))}

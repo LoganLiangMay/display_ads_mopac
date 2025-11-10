@@ -1066,12 +1066,312 @@ This checklist translates the PRD into concrete, testable tasks organized by sup
 
 ---
 
+## Supermodule 12: UI Redesign - Figma Implementation
+
+**Owner:** Frontend Team (Matt, Claudia)  
+**Can Start:** After MVP completion  
+**Parallel Work:** Yes - can work on different components simultaneously  
+**Dependencies:** Tasks 1-150 (MVP must be functional first)  
+**Priority:** High - Visual polish and professional appearance  
+**Note:** This supermodule updates UI to match Figma design. Agent functionality remains unchanged.
+
+### Module 12.1: Top Bar & Header (Priority 1 - Blocks Navigation)
+
+- [ ] **Task 151** **[Build]** Create TopBar component structure
+  - **Acceptance:** TopBar renders with proper layout (logo left, tabs center, actions right)
+  - **Dependencies:** Task 150 (MVP complete)
+  - **Testing:** Component renders without errors, responsive layout
+  - **Estimate:** 2 hours
+  - **File:** `src/layouts/TopBar.jsx`
+
+- [ ] **Task 152** **[Build]** Add AdsPro logo component (placeholder icon)
+  - **Acceptance:** Logo displays in top-left, clickable, uses placeholder icon (Lucide React)
+  - **Dependencies:** Task 151 (TopBar structure)
+  - **Testing:** Logo visible, clickable, icon renders correctly
+  - **Estimate:** 1 hour
+  - **File:** `src/common/Logo.jsx`
+  - **Question:** Do we have AdsPro logo SVG? If not, use placeholder icon temporarily
+
+- [ ] **Task 153** **[Build]** Implement account selector dropdown
+  - **Acceptance:** Dropdown shows "Acme Corp" (mock data), opens/closes on click
+  - **Dependencies:** Task 151 (TopBar structure)
+  - **Testing:** Dropdown opens, shows account name, closes on outside click
+  - **Estimate:** 2 hours
+  - **File:** `src/common/AccountSelector.jsx`
+  - **Question:** Should we implement account switching logic now or defer to Week 2?
+
+- [ ] **Task 154** **[Build]** Create horizontal tab navigation component
+  - **Acceptance:** Tabs render (Main, Campaigns, Ad Fraud, Reports), active tab highlighted
+  - **Dependencies:** Task 151 (TopBar structure)
+  - **Testing:** Tabs render, active state works, navigation works
+  - **Estimate:** 2 hours
+  - **File:** `src/common/TabNavigation.jsx`
+  - **Question:** Should tabs replace left sidebar or work alongside it? (Assumption: alongside)
+
+- [ ] **Task 155** **[Build]** Add date range selector dropdown
+  - **Acceptance:** Shows "Last 30 days", opens dropdown with options (7d, 30d, 90d, Custom)
+  - **Dependencies:** Task 151 (TopBar structure)
+  - **Testing:** Dropdown opens, options selectable, displays selected range
+  - **Estimate:** 2 hours
+  - **File:** `src/common/DateRangeSelector.jsx`
+
+- [ ] **Task 156** **[Build]** Add search icon button to top-right
+  - **Acceptance:** Search icon visible, clickable, opens search modal (placeholder)
+  - **Dependencies:** Task 151 (TopBar structure)
+  - **Testing:** Icon renders, click opens modal
+  - **Estimate:** 1 hour
+
+- [ ] **Task 157** **[Build]** Add notifications bell with badge
+  - **Acceptance:** Bell icon with red badge showing count (mock: 1), clickable
+  - **Dependencies:** Task 151 (TopBar structure)
+  - **Testing:** Icon renders, badge shows count, click opens notifications panel
+  - **Estimate:** 1.5 hours
+  - **File:** `src/common/NotificationsBell.jsx`
+
+- [ ] **Task 158** **[Build]** Add user avatar menu dropdown
+  - **Acceptance:** Avatar icon visible, click opens dropdown menu (Settings, Logout)
+  - **Dependencies:** Task 151 (TopBar structure)
+  - **Testing:** Avatar renders, dropdown opens/closes, menu items clickable
+  - **Estimate:** 2 hours
+  - **File:** `src/common/UserMenu.jsx`
+
+- [ ] **Task 159** **[Build]** Integrate TopBar into AppLayout
+  - **Acceptance:** TopBar renders above main content, spans full width
+  - **Dependencies:** Tasks 151-158 (all TopBar components)
+  - **Testing:** TopBar visible, layout correct, all components functional
+  - **Estimate:** 1 hour
+  - **File:** `src/layouts/AppLayout.jsx`
+
+### Module 12.2: Left Sidebar Redesign (Priority 1 - Blocks Navigation)
+
+- [ ] **Task 160** **[Build]** Redesign sidebar with proper icon components
+  - **Acceptance:** Sidebar uses Lucide React icons instead of emojis
+  - **Dependencies:** Task 159 (TopBar integrated)
+  - **Testing:** Icons render correctly, match Figma design
+  - **Estimate:** 2 hours
+  - **File:** `src/common/Nav.jsx`
+
+- [ ] **Task 161** **[Build]** Add "+ Create" prominent button at top of sidebar
+  - **Acceptance:** Blue button at top, opens create campaign modal
+  - **Dependencies:** Task 160 (sidebar redesigned)
+  - **Testing:** Button visible, clickable, opens modal
+  - **Estimate:** 1 hour
+  - **File:** `src/common/Nav.jsx`
+
+- [ ] **Task 162** **[Build]** Group navigation items into sections
+  - **Acceptance:** Sections: "Overview", "Insights & Reports", "Campaigns", "Tools", "Admin"
+  - **Dependencies:** Task 160 (sidebar redesigned)
+  - **Testing:** Sections render, items grouped correctly
+  - **Estimate:** 2 hours
+  - **File:** `src/common/Nav.jsx`
+
+- [ ] **Task 163** **[Build]** Update active state styling for sidebar items
+  - **Acceptance:** Active items match Figma (blue background, proper contrast)
+  - **Dependencies:** Task 160 (sidebar redesigned)
+  - **Testing:** Active state visible, matches design
+  - **Estimate:** 1 hour
+  - **File:** `src/common/Nav.jsx`
+
+### Module 12.3: Dashboard Metrics Enhancement (Priority 2 - High Visibility)
+
+- [ ] **Task 164** **[Build]** Create enhanced MetricCard component with comparison
+  - **Acceptance:** Card shows value, percentage change, trend arrow, "vs last period" label
+  - **Dependencies:** Task 159 (TopBar integrated)
+  - **Testing:** Card renders with all elements, styling matches Figma
+  - **Estimate:** 3 hours
+  - **File:** `src/common/MetricCard.jsx`
+
+- [ ] **Task 165** **[Build]** Add percentage change calculation logic
+  - **Acceptance:** Calculates change vs previous period (mock data for now)
+  - **Dependencies:** Task 164 (MetricCard component)
+  - **Testing:** Calculations correct, handles edge cases (no previous data)
+  - **Estimate:** 2 hours
+  - **File:** `src/utils/metrics.js`
+
+- [ ] **Task 166** **[Build]** Add trend indicators (up/down arrows) to MetricCard
+  - **Acceptance:** Green up arrow for positive, red down arrow for negative
+  - **Dependencies:** Task 164 (MetricCard component)
+  - **Testing:** Arrows render correctly, colors match design
+  - **Estimate:** 1 hour
+  - **File:** `src/common/MetricCard.jsx`
+
+- [ ] **Task 167** **[Build]** Update MetricsOverview to use enhanced MetricCard
+  - **Acceptance:** All 4 metrics show comparison data, proper styling
+  - **Dependencies:** Tasks 164-166 (MetricCard complete)
+  - **Testing:** Metrics display correctly, calculations work
+  - **Estimate:** 2 hours
+  - **File:** `src/manual/dashboard/MetricsOverview.jsx`
+
+- [ ] **Task 168** **[Build]** Update metric cards to match Figma layout
+  - **Acceptance:** Cards match Figma spacing, typography, shadows
+  - **Dependencies:** Task 167 (MetricsOverview updated)
+  - **Testing:** Visual match verified
+  - **Estimate:** 1 hour
+
+### Module 12.4: Filter Pills Component (Priority 2 - High Visibility)
+
+- [ ] **Task 169** **[Build]** Create FilterPills component
+  - **Acceptance:** Pills render horizontally, active pill highlighted (blue background)
+  - **Dependencies:** Task 159 (TopBar integrated)
+  - **Testing:** Pills render, active state works, clickable
+  - **Estimate:** 2 hours
+  - **File:** `src/common/FilterPills.jsx`
+
+- [ ] **Task 170** **[Build]** Implement filter options (All Campaigns, Active Only, Paused, High ROAS)
+  - **Acceptance:** All 4 filter options render, active state works
+  - **Dependencies:** Task 169 (FilterPills component)
+  - **Testing:** Filters render, active state correct
+  - **Estimate:** 1 hour
+  - **File:** `src/common/FilterPills.jsx`
+
+- [ ] **Task 171** **[Build]** Wire up filter logic to campaign table
+  - **Acceptance:** Selecting filter updates table data, filters work correctly
+  - **Dependencies:** Task 170 (filter options), Task 175 (campaign table enhanced)
+  - **Testing:** Filters work, table updates correctly
+  - **Estimate:** 2 hours
+  - **File:** `src/manual/dashboard/DashboardPage.jsx`, `src/manual/dashboard/CampaignsPage.jsx`
+
+- [ ] **Task 172** **[Build]** Add FilterPills to Dashboard and Campaigns pages
+  - **Acceptance:** Filter pills appear below metrics, above table
+  - **Dependencies:** Task 171 (filter logic wired)
+  - **Testing:** Pills visible, positioned correctly
+  - **Estimate:** 1 hour
+
+### Module 12.5: Campaign Table Enhancement (Priority 2 - Key Functionality)
+
+- [ ] **Task 173** **[Build]** Add checkboxes for bulk selection
+  - **Acceptance:** Checkbox column added, select all checkbox in header
+  - **Dependencies:** Task 159 (TopBar integrated)
+  - **Testing:** Checkboxes render, select all works, individual selection works
+  - **Estimate:** 2 hours
+  - **File:** `src/manual/dashboard/CampaignTable.jsx`
+
+- [ ] **Task 174** **[Build]** Create StatusDot component (colored dots)
+  - **Acceptance:** Green dot for Active, gray dot for Paused, red for Ended
+  - **Dependencies:** Task 159 (TopBar integrated)
+  - **Testing:** Dots render correctly, colors match design
+  - **Estimate:** 1 hour
+  - **File:** `src/common/StatusDot.jsx`
+
+- [ ] **Task 175** **[Build]** Replace status badges with StatusDot in table
+  - **Acceptance:** Table shows colored dots instead of text badges
+  - **Dependencies:** Task 174 (StatusDot component)
+  - **Testing:** Dots render, colors correct
+  - **Estimate:** 1 hour
+  - **File:** `src/manual/dashboard/CampaignTable.jsx`
+
+- [ ] **Task 176** **[Build]** Add sortable column indicators (arrows)
+  - **Acceptance:** Sortable columns show arrow icon, indicates sort direction
+  - **Dependencies:** Task 159 (TopBar integrated)
+  - **Testing:** Arrows render, sort direction indicated
+  - **Estimate:** 2 hours
+  - **File:** `src/common/DataTable.jsx`
+
+- [ ] **Task 177** **[Build]** Create ActionMenu component (three-dot dropdown)
+  - **Acceptance:** Three-dot menu renders, opens dropdown with actions (Edit, Delete, etc.)
+  - **Dependencies:** Task 159 (TopBar integrated)
+  - **Testing:** Menu renders, dropdown opens, actions clickable
+  - **Estimate:** 2 hours
+  - **File:** `src/common/ActionMenu.jsx`
+
+- [ ] **Task 178** **[Build]** Add ActionMenu to each campaign table row
+  - **Acceptance:** Each row has three-dot menu, actions work correctly
+  - **Dependencies:** Task 177 (ActionMenu component)
+  - **Testing:** Menus render, actions execute correctly
+  - **Estimate:** 1 hour
+  - **File:** `src/manual/dashboard/CampaignTable.jsx`
+
+- [ ] **Task 179** **[Build]** Create Pagination component
+  - **Acceptance:** Shows "Showing X-Y of Z campaigns", Previous/Next buttons, page numbers
+  - **Dependencies:** Task 159 (TopBar integrated)
+  - **Testing:** Pagination renders, navigation works
+  - **Estimate:** 3 hours
+  - **File:** `src/common/Pagination.jsx`
+
+- [ ] **Task 180** **[Build]** Integrate Pagination into CampaignTable
+  - **Acceptance:** Pagination appears below table, controls table data
+  - **Dependencies:** Task 179 (Pagination component)
+  - **Testing:** Pagination works, table updates correctly
+  - **Estimate:** 2 hours
+  - **File:** `src/manual/dashboard/CampaignTable.jsx`
+
+- [ ] **Task 181** **[Build]** Update table styling to match Figma
+  - **Acceptance:** Spacing, typography, borders match design
+  - **Dependencies:** Tasks 173-180 (all table enhancements)
+  - **Testing:** Visual match verified
+  - **Estimate:** 2 hours
+
+### Module 12.6: Color Palette & Styling Updates (Priority 3 - Polish)
+
+- [ ] **Task 182** **[Build]** Update Tailwind config with Figma color palette
+  - **Acceptance:** Colors match Figma (brand-blue, success-green, error-red, etc.)
+  - **Dependencies:** None (can be done in parallel)
+  - **Testing:** Colors available in Tailwind classes
+  - **Estimate:** 1 hour
+  - **File:** `tailwind.config.js`
+
+- [ ] **Task 183** **[Build]** Add consistent shadow utilities
+  - **Acceptance:** Shadow classes match Figma (subtle shadows for cards, buttons)
+  - **Dependencies:** Task 182 (color palette)
+  - **Testing:** Shadows render correctly
+  - **Estimate:** 1 hour
+  - **File:** `tailwind.config.js`
+
+- [ ] **Task 184** **[Build]** Update border-radius values to match Figma
+  - **Acceptance:** Consistent border-radius throughout (cards, buttons, inputs)
+  - **Dependencies:** Task 182 (color palette)
+  - **Testing:** Border-radius consistent
+  - **Estimate:** 1 hour
+  - **File:** `tailwind.config.js`
+
+- [ ] **Task 185** **[Build]** Improve typography hierarchy
+  - **Acceptance:** Font sizes, weights, line heights match Figma
+  - **Dependencies:** Task 182 (color palette)
+  - **Testing:** Typography consistent
+  - **Estimate:** 2 hours
+  - **File:** `src/index.css`, `tailwind.config.js`
+
+- [ ] **Task 186** **[Build]** Add consistent spacing throughout app
+  - **Acceptance:** Spacing matches Figma (padding, margins, gaps)
+  - **Dependencies:** Task 182 (color palette)
+  - **Testing:** Spacing consistent
+  - **Estimate:** 2 hours
+
+### Module 12.7: Integration & Testing (Priority 3 - Final Polish)
+
+- [ ] **Task 187** **[Validate]** Test all navigation flows with new UI
+  - **Acceptance:** All navigation works (tabs, sidebar, breadcrumbs)
+  - **Dependencies:** Tasks 151-186 (all UI components)
+  - **Testing:** Navigation tested, no broken links
+  - **Estimate:** 2 hours
+
+- [ ] **Task 188** **[Validate]** Verify responsive design
+  - **Acceptance:** UI works on mobile, tablet, desktop breakpoints
+  - **Dependencies:** Tasks 151-186 (all UI components)
+  - **Testing:** Responsive breakpoints tested
+  - **Estimate:** 2 hours
+
+- [ ] **Task 189** **[Validate]** Visual regression testing
+  - **Acceptance:** UI matches Figma design, no visual bugs
+  - **Dependencies:** Tasks 151-186 (all UI components)
+  - **Testing:** Visual comparison with Figma
+  - **Estimate:** 2 hours
+
+- [ ] **Task 190** **[Debug]** Fix any styling inconsistencies
+  - **Acceptance:** All components match design system
+  - **Dependencies:** Task 189 (visual regression)
+  - **Testing:** All inconsistencies fixed
+  - **Estimate:** 3 hours
+
+---
+
 ## References
 
 - **PRD:** `/docs/foundation/prd_dashboard_agent.md`
 - **Project Overview:** `/docs/foundation/project_overview_dashboard_agent.md`
 - **Architecture:** `/docs/foundation/architecture.md` (if exists)
 - **Regression Manifest:** `/docs/foundation/00_master_regression_manifest.md` (if exists)
+- **UI Redesign Spec:** `/docs/foundation/ui_redesign_spec.md` (NEW)
 
 ---
 
@@ -1082,11 +1382,12 @@ This checklist translates the PRD into concrete, testable tasks organized by sup
 - Testing expectations should be met before marking task complete
 - Daily standups at 9 AM to track progress
 - Escalate blockers immediately (don't wait >1 hour)
+- **UI Redesign Note:** Agent functionality remains unchanged - only UI updates
 
 ---
 
-**Document Version:** 1.0  
-**Last Updated:** November 9, 2025  
+**Document Version:** 1.1  
+**Last Updated:** December 2024  
 **Status:** Ready for Execution  
-**Next Phase:** Begin Supermodule 1 on Monday 9 AM
+**Next Phase:** Complete MVP (Tasks 1-150), then begin UI Redesign (Tasks 151-190)
 

@@ -30,9 +30,9 @@ export const Button = forwardRef(({
   const baseClasses = 'inline-flex items-center justify-center font-medium rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed'
   
   const variantClasses = {
-    primary: 'bg-primary-500 text-white hover:bg-primary-600 focus:ring-primary-500',
+    primary: 'bg-brand-blue-600 text-white hover:bg-brand-blue-700 focus:ring-brand-blue-500',
     secondary: 'bg-neutral-100 text-neutral-900 hover:bg-neutral-200 focus:ring-neutral-500',
-    outline: 'border-2 border-primary-500 text-primary-500 bg-transparent hover:bg-primary-50 focus:ring-primary-500',
+    outline: 'border-2 border-brand-blue-600 text-brand-blue-600 bg-transparent hover:bg-brand-blue-50 focus:ring-brand-blue-500',
     ghost: 'text-neutral-700 bg-transparent hover:bg-neutral-100 focus:ring-neutral-500'
   }
   
