@@ -11,9 +11,9 @@
 import { Command } from 'commander';
 import * as fs from 'fs';
 import * as path from 'path';
-import { generateVariants } from '../services/variants.service';
-import { loadHeadlines, getHeadlines } from '../services/headlines.service';
-import { formatMultipleVariants } from '../utils/formatVariants';
+import { generateVariants } from '../services/variants.service.js';
+import { loadHeadlines, getHeadlines } from '../services/headlines.service.js';
+import { formatMultipleVariants } from '../utils/formatVariants.js';
 import type { Headline, Variant } from '../types';
 
 /**
@@ -147,7 +147,7 @@ async function main() {
     // Check if these are custom assets (not in database)
     const headlines = getHeadlines();
     const headlineMap = new Map<string, Headline>();
-    headlines.forEach((h) => headlineMap.set(String(h.id), h));
+    headlines.forEach((h: Headline) => headlineMap.set(String(h.id), h));
     
     const hasCustomAssets = inputData.assets.some(a => !headlineMap.has(a.id));
 
@@ -159,7 +159,7 @@ async function main() {
     if (hasCustomAssets) {
       // Direct generation for custom assets
       log('   (Using custom input data, bypassing database lookup)');
-      const { generateVariantsForAsset } = await import('../services/variants.service');
+      const { generateVariantsForAsset } = await import('../services/variants.service.js');
       
       for (const asset of inputData.assets) {
         const assetData: any = {
@@ -191,7 +191,7 @@ async function main() {
       // Standard database lookup
       variantsMap.clear();
       const serviceVariants = await generateVariants(assetIds);
-      serviceVariants.forEach((variants, id) => variantsMap.set(id, variants));
+      serviceVariants.forEach((variants: Variant[], id: number) => variantsMap.set(id, variants));
     }
     
     const variantsTime = Date.now() - variantsStart;
@@ -209,7 +209,7 @@ async function main() {
 
     // Show results in detailed format for logging
     log('📝 RESULTS:');
-    results.forEach((result, idx) => {
+    results.forEach((result: VariantOutput, idx: number) => {
       const assetId = assetIds[idx];
       const variants = variantsMap.get(assetId) || [];
       

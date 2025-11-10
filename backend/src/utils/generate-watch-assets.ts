@@ -7,7 +7,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { openai } from '../services/openai.service';
+import { openai } from '../services/openai.service.js';
 import { config } from '../config.js';
 import dotenv from 'dotenv';
 

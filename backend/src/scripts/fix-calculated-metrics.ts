@@ -17,7 +17,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { Asset } from '../../../types/models';
+import { Asset } from '../../../types/models.js';
 
 const ASSETS_FILE = path.join(__dirname, '../data/assets.json');
 const BACKUP_FILE = path.join(__dirname, '../data/assets.json.backup');

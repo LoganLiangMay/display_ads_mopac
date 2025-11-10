@@ -1,4 +1,4 @@
-import { openai } from './openai.service';
+import { openai } from './openai.service.js';
 
 /**
  * Model configuration for OpenAI embeddings

@@ -8,12 +8,14 @@
 ## Infrastructure & Integration
 
 ### Backend Integration
+
 **Status:** Deferred | **Priority:** Medium | **Effort:** TBD
 
 **Current:** Standalone Express server on localhost:3001
 **Future:** Integrate into unified Marin Software backend
 
 **Migration Path:**
+
 1. Extract routes/services as importable modules
 2. Test in isolation (Vitest)
 3. Import into unified backend
@@ -21,6 +23,7 @@
 5. Deprecate standalone server
 
 **Considerations:**
+
 - Route namespacing (e.g., `/api/copy-refresh/*`)
 - Shared middleware (auth, CORS, logging)
 - Environment variable prefixing (`COPY_REFRESH_*`)
@@ -29,12 +32,14 @@
 ---
 
 ### Pinecone Dispatcher Integration
+
 **Status:** Deferred | **Priority:** Low | **Effort:** 2-3 hours
 
 **Current:** Direct Pinecone API calls via npm package
 **Future:** Route through Dispatcher (similar to Google Ads)
 
 **Why Deferred:**
+
 - Direct API working well
 - Dispatcher doesn't support Pinecone yet
 - No immediate business need
@@ -44,12 +49,14 @@
 ---
 
 ### Cloud Deployment
+
 **Status:** Deferred | **Priority:** Low | **Effort:** 3-4 hours
 
 **Current:** Localhost:3001
 **Future:** Cloud platform (Render.com, AWS ECS)
 
 **Why Deferred:**
+
 - Frontend integration higher priority
 - Will merge into unified backend eventually
 - Localhost adequate for MVP
@@ -57,12 +64,14 @@
 ---
 
 ### Multi-Tenant Support
+
 **Status:** Deferred | **Priority:** Low | **Effort:** 5-8 hours
 
 **Current:** Single Google Ads customer ID (hardcoded)
 **Future:** Multiple customer IDs with tenant isolation
 
 **Requirements:**
+
 - User authentication (Cognito/Auth0)
 - Per-user customer ID storage
 - Row-level security
@@ -71,6 +80,7 @@
 ---
 
 ### CI/CD Pipeline
+
 **Status:** Deferred | **Priority:** Low | **Effort:** 2-3 hours
 
 **Current:** Manual testing/deployment
@@ -83,9 +93,11 @@
 ## Feature Enhancements
 
 ### 1. Description Support (High Priority)
+
 **Status:** Deferred from MVP | **Effort:** 2-3 days
 
 **Scope:**
+
 - Support RSA Descriptions alongside Headlines
 - Update GAQL query: `WHERE field_type IN ('HEADLINE', 'DESCRIPTION')`
 - Handle different character limits (Headlines: 30, Descriptions: 90)
@@ -95,6 +107,7 @@
 ---
 
 ### 2. Data-Informed Variant Generation
+
 **Status:** Deferred | **Effort:** 1-2 days
 
 **Current:** Pure LLM inference
@@ -105,6 +118,7 @@
 ---
 
 ### 3. Data-Informed Replacement Suggestions
+
 **Status:** Deferred | **Effort:** 3-4 days
 
 **Current:** Pure LLM relevance matching
@@ -115,17 +129,20 @@
 ---
 
 ### 4. Display Similarity Score in UI
+
 **Status:** Deferred | **Priority:** Medium | **Effort:** 1-2 hours
 
 **Current:** Shows performance metrics only
 **Future:** Add semantic similarity % alongside ROAS/CTR
 
 **Benefits:**
+
 - Transparency in suggestion selection
 - User trust in weighted scoring (60% ROAS + 40% similarity)
 - Better decision-making
 
 **Example UI:**
+
 ```
 Suggestion: "Durable Dive Watches Await"
 ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
@@ -134,6 +151,7 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 ---
 
 ### 5. Advanced De-duplication
+
 **Status:** Deferred | **Effort:** 2 days
 
 **Current:** De-dupe within single ad
@@ -142,6 +160,7 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 ---
 
 ### 6. Filter Presets & Saved Views
+
 **Status:** Deferred | **Effort:** 1-2 days
 
 - Save filter configurations
@@ -151,6 +170,7 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 ---
 
 ### 7. "View All Headlines for This Ad" Panel
+
 **Status:** Deferred | **Effort:** 1 day
 
 - Show full ad context before approving replacements
@@ -159,6 +179,7 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 ---
 
 ### 8. Bulk Operations Enhancements
+
 **Status:** Deferred | **Effort:** 2-3 days
 
 - "Replace All Losers" with auto-suggestions
@@ -169,9 +190,11 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 ---
 
 ### 9. Web Scraping for Replacement Suggestions
+
 **Status:** Deferred | **Effort:** 4-5 days
 
 **Scope:**
+
 - Scrape competitor landing pages
 - Extract semantic context from target pages
 - Improve relevance matching with external data
@@ -182,9 +205,11 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 ---
 
 ### 10. Inventory-Aware Replacement Suggestions
+
 **Status:** Deferred | **Effort:** 3-4 days
 
 **Scope:**
+
 - Analyze existing headline inventory across account
 - Identify semantic gaps
 - Suggest replacements that diversify coverage
@@ -195,20 +220,24 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 ---
 
 ### 11. Campaign & Ad Variant Limits
+
 **Status:** Deferred | **Priority:** TBD | **Effort:** Medium (2-3 days)
 
 **Scope:**
+
 - Define limits on active campaigns per account
 - Set limits on ad variants per campaign (~3 initially)
 - Implement enforcement (hard stop, warning, or upgrade prompt)
 - Consider separate limits for active vs. draft campaigns
 
 **Open Questions:**
+
 - Should limits be configurable per account tier?
 - Performance implications of unlimited campaigns/variants?
 - Business model/tiering opportunity?
 
 **Dependencies:**
+
 - Account/organization management system
 - Resource monitoring capabilities
 
@@ -217,6 +246,7 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 ## Analytics & Insights
 
 ### 12. Performance Trends Over Time
+
 **Status:** Deferred | **Effort:** 4-5 days
 
 - Show 7/30/90-day trends
@@ -226,6 +256,7 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 ---
 
 ### 13. Campaign-Level Insights
+
 **Status:** Deferred | **Effort:** 2-3 days
 
 - Aggregate performance by campaign
@@ -237,6 +268,7 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 ## UX Enhancements
 
 ### 14. Mobile Support
+
 **Status:** Deferred | **Effort:** 3-4 days
 
 - Responsive design for tablets/mobile
@@ -245,6 +277,7 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 ---
 
 ### 15. Dark Mode
+
 **Status:** Deferred | **Effort:** 1-2 days
 
 - Theme toggle + persist preference
@@ -252,6 +285,7 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 ---
 
 ### 16. Keyboard Shortcuts
+
 **Status:** Deferred | **Effort:** 1 day
 
 - Common actions (filter, sort, select)
@@ -260,9 +294,11 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 ---
 
 ### 17. Interactive Headline Suggestion Carousel
+
 **Status:** Deferred | **Effort:** 2-3 days
 
 **Scope:**
+
 - Browse multiple suggestion options (desktop-only)
 - Dynamic metrics updates per selection
 - Quick comparison between options
@@ -275,6 +311,7 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 ## Export & Integrations
 
 ### 18. Export to CSV/Excel
+
 **Status:** Deferred | **Effort:** 1 day
 
 - Export balance sheet, filtered views, suggestions
@@ -284,6 +321,7 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 ## Testing & Performance
 
 ### 19. Automated Testing
+
 **Status:** Deferred | **Effort:** 5-7 days
 
 - Unit tests (de-dupe, filtering, sorting)
@@ -294,6 +332,7 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 ---
 
 ### 20. Performance Optimization
+
 **Status:** Deferred | **Effort:** 3-4 days
 
 **Current:** 2,000 assets
@@ -301,9 +340,63 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 
 ---
 
+### 21. Infinite Scroll for Asset Tables
+
+**Status:** Deferred | **Priority:** Low | **Effort:** 2-3 days
+
+**Current:** Traditional pagination with page numbers (10/25/50/100 per page)
+**Future:** Infinite scroll with virtual scrolling for large datasets
+
+**Scope:**
+
+- Replace pagination controls with infinite scroll in Balance Sheet table
+- Implement virtual scrolling (react-window or @tanstack/react-virtual)
+- Load next batch when user scrolls near bottom (threshold: 80%)
+- Maintain sort/filter state during scroll
+- Show loading indicator at bottom during fetch
+- Preserve scroll position on filter/sort changes
+
+**Benefits:**
+
+- Smoother UX for browsing large asset lists (no page clicks)
+- Better mobile experience (natural scrolling behavior)
+- Reduced cognitive load (no page number tracking)
+- Faster perceived performance (progressive loading)
+
+**Considerations:**
+
+- **Not suitable for Replacement Suggestions Panel** - Small result sets (typically 1-10 suggestions per asset) don't benefit from infinite scroll
+- **Not suitable for Variants Panel** - Fixed 3 variants per asset, always fits on screen
+- **Keyboard navigation** - Ensure accessibility with keyboard shortcuts
+- **"Select All" behavior** - Clarify whether it selects visible items or all items (requires UX decision)
+- **URL state** - Can't bookmark specific "page", need alternative approach (scroll position? item ID?)
+- **Memory management** - Virtual scrolling essential for 100k+ assets to prevent DOM bloat
+
+**Implementation Notes:**
+
+- Use `@tanstack/react-virtual` (lightweight, 3KB, better than react-window for tables)
+- Fetch in batches of 50-100 items (balance network calls vs. responsiveness)
+- Cache fetched data in React Context to avoid re-fetching on scroll up
+- Debounce scroll events (100-200ms) to reduce API calls
+- Provide "Back to Top" button after scrolling >500px
+
+**When to Implement:**
+
+- After user feedback indicates pagination is friction point
+- When majority of users have >1000 assets per account
+- After mobile usage increases significantly
+
+**Alternative Considered:**
+
+- **Hybrid approach** - Infinite scroll on mobile, pagination on desktop (adds complexity)
+- **"Load More" button** - Simpler than infinite scroll, but less seamless
+
+---
+
 ## Security & Compliance
 
-### 21. Authentication & Authorization
+### 22. Authentication & Authorization
+
 **Status:** Deferred | **Effort:** 4-5 days
 
 - User login/auth
@@ -312,7 +405,8 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 
 ---
 
-### 22. Data Privacy & Compliance
+### 23. Data Privacy & Compliance
+
 **Status:** Deferred | **Effort:** 5-7 days
 
 - GDPR compliance
@@ -324,6 +418,7 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 ## Redis Caching Strategy
 
 ### Large Account Consideration
+
 **Status:** Low Priority (Unlikely Issue)
 
 **Current:** Cache raw + aggregated assets in Redis (~23MB per 100k-asset account)
@@ -331,12 +426,14 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 **Reality:** Users work with ONE account at a time. Most accounts <1M assets fit comfortably in cache.t4g.small ($23/month).
 
 **When to Revisit:**
+
 - User reports slow loading for >1M asset accounts
 - Redis memory >70%
 - Costs >$50/month
 - Multiple 5M+ asset accounts
 
 **Solution Options:**
+
 - **Option A:** Never cache raw (❌ too slow)
 - **Option B:** Hybrid caching - cache small (<100k), query large (✅ best trade-off)
 - **Option C:** Server-side filtering (❌ API doesn't support)

@@ -4,11 +4,11 @@
 **Status:** In Progress
 **Priority:** P0 - CRITICAL
 **Created:** 2025-11-09
-**Updated:** 2025-11-09 (Pivoted to Dispatcher-first approach)
+**Updated:** 2025-11-10 (Stories aligned with Google Ads API operations)
 **Target Phase:** Phase 2 (Google Ads API Integration)
-**Story Points:** 10
-**Estimated Effort:** 6-8 hours dev + 2-3 hours testing
-**Target Completion:** Wednesday 2025-11-12
+**Story Points:** 17 (2.1: ✅ 2, 2.2: 3, 2.3: 4, 2.4: 3, 2.5: 5)
+**Estimated Effort:** 10-13 hours dev + 3-4 hours testing
+**Target Completion:** Friday 2025-11-15 (extended for write operations)
 
 ---
 
@@ -262,17 +262,41 @@ USE_REAL_GOOGLE_ADS_DATA=false  # Toggle real vs mock data
 **Effort:** 2-3 hours dev + 1 hour testing
 **Status:** Not Started
 
+**Google Ads API Operation:** READ - Asset Performance Data
+**Dispatcher Endpoint:** `POST /api/v2/dispatcher/google/search` (paginated)
+**Resource:** `ad_group_ad_asset_view`
+
 **As a** user
 **I want** to see real asset performance data from my Google Ads account
 **So that** I can analyze and optimize my campaigns with actual metrics
 
 **Acceptance Criteria:**
-- [ ] Build GAQL query for `ad_group_ad_asset_view` (already tested in scripts)
-- [ ] Implement `fetchAssetPerformance()` in `dispatcher.service.ts`
+- [ ] Implement GAQL query for `ad_group_ad_asset_view` with required fields:
+  - `asset.id`, `asset.text_asset.text`, `ad_group_ad_asset_view.field_type`
+  - `ad_group.id`, `ad_group.name`, `campaign.id`, `campaign.name`
+  - `metrics.impressions`, `metrics.clicks`, `metrics.ctr`, `metrics.conversions`
+  - `metrics.cost_micros`, `metrics.conversions_value`
+  - `ad_group_ad.ad.id`, `ad_group_ad_asset_view.pinned_field`
+- [ ] Use **paginated `search` endpoint** (not searchStream) with pageSize: 1000
+- [ ] Implement pagination handling for 50k-100k assets
 - [ ] Map dispatcher response (camelCase) to existing `Asset` interface
-- [ ] Update `GET /api/assets` endpoint to use dispatcher data (toggle via env var)
+- [ ] Update `GET /api/assets` endpoint in `backend/src/routes/api.ts`:
+  - Check `USE_REAL_GOOGLE_ADS_DATA` env var
+  - Call `dispatcher.fetchAssetPerformance()` if true
+  - Return paginated results to frontend
 - [ ] Frontend displays real Google Ads data in Balance Sheet
-- [ ] Handle accounts with no recent metrics gracefully
+- [ ] Handle edge cases: no recent metrics, empty campaigns, API errors
+
+**Technical Notes:**
+- Dispatcher returns camelCase (e.g., `adGroup`, `costMicros`)
+- Convert `cost_micros` to dollars: `cost = costMicros / 1,000,000`
+- Convert `ctr` to percentage: `ctr_percent = ctr * 100`
+- Expected volume: 50k-100k assets per account
+
+**WRITE Operations (Future Stories):**
+- [ ] Apply headline changes via Dispatcher batch jobs (Story 2.3)
+- [ ] Apply Google Ads labels via Dispatcher (Story 2.4)
+- [ ] Create A/B test experiments via Dispatcher (Story 2.5)
 
 **Technical Implementation:**
 ```typescript
@@ -367,209 +391,194 @@ Customer ID 5533110357 has mostly REMOVED campaigns with limited recent metrics.
 
 ---
 
-### Story 2.3: Implement Asset Labeling
+### Story 2.3: Update Ad Headlines in Bulk
 
-**Priority:** P1
-**Story Points:** 2
-**Effort:** 1-2 hours dev + 30 min testing
+**Priority:** P0
+**Story Points:** 4
+**Effort:** 3-4 hours dev + 1 hour testing
 **Status:** Not Started
 
+**Google Ads API Operation:** WRITE - Asset Changes (Update Headlines)
+**Dispatcher Endpoint:** `POST /api/v2/dispatcher/google/batch-jobs` (batch operations)
+**Resource:** `AdGroupAd` (specifically `responsive_search_ad.headlines`)
+
 **As a** user
-**I want** to label assets I've modified
-**So that** I can track which assets were changed and measure their performance
+**I want** to apply replacement suggestions to real Google Ads assets in bulk
+**So that** I can improve campaign performance with optimized copy at scale
 
 **Acceptance Criteria:**
-- [ ] Decide on labeling approach (Option B recommended for MVP)
-- [ ] Implement label storage/retrieval (in-memory or JSON file)
-- [ ] Create `POST /api/labels` endpoint
-- [ ] Update frontend to allow labeling assets
-- [ ] Show labels in Balance Sheet UI
+- [ ] Implement **GET → MODIFY → UPDATE workflow**:
+  1. Retrieve current `AdGroupAd` resource by ID (get existing headlines)
+  2. Construct new complete list of 3-15 `AdTextAsset` objects
+  3. Submit UPDATE operation with complete headlines list + FieldMask
+- [ ] Create `POST /api/apply-changes` endpoint in `backend/src/routes/api.ts`
+- [ ] Implement batch job workflow in dispatcher service:
+  - Create batch job
+  - Add operations (up to 10,000 ad updates)
+  - Run batch job
+  - Poll status until DONE (max 60s timeout)
+  - Return results
+- [ ] Validate ad constraints:
+  - Min 3 headlines, max 15 headlines
+  - Preserve `pinned_field` status for kept headlines
+  - Validate 30-char headline limit
+- [ ] Handle batch job errors and return clear messages to frontend
+- [ ] Frontend shows loading state during batch execution
+- [ ] Display success/error messages after completion
 
-**Implementation Options:**
-
-**Option A: Google Ads Labels** (Future)
-- Use Dispatcher batch-jobs to create labels via LabelService
-- Requires additional API calls and complexity
-- Deferred to later phase
-
-**Option B: Local Storage** (Recommended for MVP)
-```typescript
-// backend/src/services/labels.service.ts
-interface AssetLabel {
-  assetId: string;
-  labelText: string;
-  appliedDate: string;
-  appliedBy: string;
-}
-
-const labelsStore: AssetLabel[] = [];
-
-export function labelAssets(assetIds: string[], labelText: string) {
-  assetIds.forEach(id => {
-    labelsStore.push({
-      assetId: id,
-      labelText,
-      appliedDate: new Date().toISOString(),
-      appliedBy: 'demo-user',
-    });
-  });
-}
-
-export function getLabels(assetId: string): AssetLabel[] {
-  return labelsStore.filter(l => l.assetId === assetId);
+**Request Body Example:**
+```json
+{
+  "customerId": "5533110357",
+  "adUpdates": [
+    {
+      "adId": "555001",
+      "adGroupId": "123456",
+      "headlineChanges": [
+        { "action": "REMOVE", "assetTextId": "1000000123", "oldText": "Affordable Watches" },
+        { "action": "ADD", "newText": "Budget-Friendly Timepieces", "pinPosition": null }
+      ]
+    }
+  ]
 }
 ```
 
-**Files to Create:**
-- `backend/src/services/labels.service.ts`
+**Technical Notes:**
+- Must send **complete new list** of headlines (API interprets as overwrite)
+- FieldMask: `responsive_search_ad.headlines`
+- Batch jobs support up to 10,000 operations per job
+- Polling interval: 2 seconds, max 30 attempts (60s total)
 
 **Files to Update:**
-- `backend/src/routes/api.ts` (add `/api/labels` endpoints)
-- `frontend/src/components/balance-sheet/BalanceSheetTable.tsx` (show labels)
+- `backend/src/routes/api.ts` (add `POST /api/apply-changes`)
+- `backend/src/services/dispatcher.service.ts` (enhance `applyChanges()` method)
 
 ---
 
-### Story 2.4: Apply Changes via Dispatcher Batch Jobs
+### Story 2.4: Apply Google Ads Labels in Bulk
 
 **Priority:** P1
 **Story Points:** 3
 **Effort:** 2-3 hours dev + 1 hour testing
 **Status:** Not Started
 
+**Google Ads API Operation:** WRITE - Update Ad Labels (Tracking Metadata)
+**Dispatcher Endpoint:** `POST /api/v2/dispatcher/google/batch-jobs` (batch operations)
+**Services:** `LabelService` (create labels) + `AdGroupAdLabelService` (apply to ads)
+
 **As a** user
-**I want** to apply replacement suggestions to real Google Ads assets
-**So that** I can improve campaign performance with optimized copy
+**I want** to label modified ads in Google Ads with tracking metadata
+**So that** I can track which ads were changed by Copy Refresh and when
 
 **Acceptance Criteria:**
-- [ ] Implement `applyChanges()` using dispatcher batch jobs API
-- [ ] Create batch job, add operations, run, poll for completion
-- [ ] Update `POST /api/apply-changes` endpoint
-- [ ] Handle batch job polling (check status until DONE)
+- [ ] Create `POST /api/labels` endpoint in `backend/src/routes/api.ts`
+- [ ] Implement label creation and application via dispatcher batch jobs:
+  1. **Step 1:** Create labels if they don't exist (LabelService.MutateLabels)
+  2. **Step 2:** Apply labels to ads (AdGroupAdLabelService.MutateAdGroupAdLabels)
+- [ ] Support bulk labeling (100+ ads at once)
+- [ ] Label format:
+  - `CopyRefresh_Modified` - Marks ad as modified by tool
+  - `CopyRefresh_Date_{YYYY-MM-DD}` - Modification date
+  - `CopyRefresh_Original_Asset_{assetTextId}` - Original asset ID
 - [ ] Return success/failure results to frontend
-- [ ] Show loading state in UI while batch job runs
-- [ ] Display success/error messages
+- [ ] Frontend displays confirmation message
 
-**Technical Implementation:**
-```typescript
-// backend/src/services/dispatcher.service.ts (already implemented)
-async applyChanges(assetUpdates: Array<{ assetId: string; newText: string }>) {
-  // 1. Create batch job
-  const batchJob = await this.createBatchJob();
-
-  // 2. Add operations
-  const operations = assetUpdates.map(update => ({
-    operationType: 'UPDATE',
-    resourceType: 'ASSET',
-    resourceId: update.assetId,
-    data: { text_asset: { text: update.newText } },
-  }));
-
-  await this.addBatchOperations(batchJob.id, operations);
-
-  // 3. Run batch job
-  await this.runBatchJob(batchJob.id);
-
-  // 4. Poll status (max 60s)
-  let status = 'PENDING';
-  let attempts = 0;
-  while ((status === 'PENDING' || status === 'RUNNING') && attempts < 30) {
-    await sleep(2000);
-    const jobStatus = await this.getBatchJobStatus(batchJob.id);
-    status = jobStatus.status;
-    attempts++;
-  }
-
-  // 5. Get results
-  return this.getBatchJobResults(batchJob.id);
+**Request Body Example:**
+```json
+{
+  "customerId": "5533110357",
+  "adIds": ["555001", "555002"],
+  "labels": [
+    { "name": "CopyRefresh_Modified", "description": "Modified by Copy Refresh" },
+    { "name": "CopyRefresh_Date_2025-11-10", "description": "Modification date" }
+  ]
 }
 ```
 
-**Files to Update:**
-- `backend/src/routes/api.ts` (update `/api/apply-changes` endpoint)
+**Use Cases:**
+- Filter view: "Show me all ads modified in the last 7 days"
+- Audit trail: "Which headlines were replaced and when?"
+- GAQL query: `WHERE label.name = 'CopyRefresh_Modified'`
 
-**Testing:**
-1. Select underperforming assets
-2. Apply replacement suggestions
-3. Click "Apply" button
-4. Verify batch job runs successfully
-5. Check Google Ads UI to confirm changes applied
+**Technical Notes:**
+- Labels are account-level resources (reusable across campaigns)
+- Check if label exists before creating (avoid duplicates)
+- Batch job supports multiple label operations at once
+
+**Files to Update:**
+- `backend/src/routes/api.ts` (add `POST /api/labels`)
+- `backend/src/services/dispatcher.service.ts` (add label batch job methods)
 
 ---
 
-### Story 2.5: Performance Tracking (Before/After)
+### Story 2.5: Create A/B Test Experiments
 
-**Priority:** P2
-**Story Points:** 2
-**Effort:** 1-2 hours dev + 30 min testing
+**Priority:** P1-P2 (defer-able if needed)
+**Story Points:** 5
+**Effort:** 4-5 hours dev + 1-2 hours testing
 **Status:** Not Started
 
+**Google Ads API Operation:** WRITE - Create Experiments (A/B Tests)
+**Dispatcher Endpoint:** `POST /:publisher/experiments` (direct endpoint, NOT batch jobs)
+**Services:** `ExperimentService`, `ExperimentArmService`, `AdGroupAdService`
+
 **As a** user
-**I want** to see performance improvements after applying changes
-**So that** I can validate that Copy Refresh is improving my campaign results
+**I want** to create A/B test experiments to compare original headlines vs AI-optimized headlines
+**So that** I can validate the performance impact of Copy Refresh changes
 
 **Acceptance Criteria:**
-- [ ] Query asset performance for X weeks BEFORE changes applied
-- [ ] Query asset performance for X weeks AFTER changes applied
-- [ ] Calculate improvement metrics (CTR change, conversion change, etc.)
-- [ ] Create `GET /api/performance-tracking` endpoint
-- [ ] Build reporting UI to show before/after comparison
-- [ ] Show % improvement or decline
+- [ ] Create `POST /api/experiments` endpoint in `backend/src/routes/api.ts`
+- [ ] Implement **multi-step experiment workflow** via dispatcher:
+  1. **Phase 1:** Create experiment (ExperimentService.MutateExperiments)
+     - `type = SEARCH_CUSTOM`
+     - `status = SETUP`
+     - Set `start_date` and `end_date`
+  2. **Phase 2:** Create arms (ExperimentArmService.MutateExperimentArms)
+     - **Control Arm:** Links to base campaign (original ads)
+     - **Treatment Arm:** Creates draft campaign (will contain modified ads)
+     - Set `traffic_split` (default: 50/50)
+  3. **Phase 3:** Apply changes (AdGroupAdService.MutateAdGroupAds)
+     - Target the **draft campaign ID** from Treatment Arm
+     - Apply headline changes (as defined in Story 2.3 workflow)
+  4. **Phase 4:** Launch experiment (ExperimentService.ScheduleExperiment)
+     - Start traffic split on specified date
+- [ ] Frontend displays experiment creation confirmation with experiment ID
+- [ ] Return experiment URL for user to view in Google Ads UI
 
-**GAQL Query for Time-Series Data:**
-```sql
-SELECT
-  asset.id,
-  asset.text_asset.text,
-  metrics.impressions,
-  metrics.clicks,
-  metrics.ctr,
-  metrics.conversions,
-  segments.date
-FROM ad_group_ad_asset_view
-WHERE
-  asset.id = 587307335
-  AND segments.date BETWEEN '2024-10-01' AND '2024-12-31'
-```
-
-**Implementation:**
-```typescript
-export async function getPerformanceComparison(
-  assetId: string,
-  changeDate: string,
-  weeksBeforeAfter: number = 4
-) {
-  // Query BEFORE period
-  const beforeData = await fetchAssetPerformance(
-    assetId,
-    getDateWeeksAgo(changeDate, weeksBeforeAfter * 2),
-    getDateWeeksAgo(changeDate, weeksBeforeAfter)
-  );
-
-  // Query AFTER period
-  const afterData = await fetchAssetPerformance(
-    assetId,
-    changeDate,
-    new Date().toISOString().split('T')[0]
-  );
-
-  // Calculate improvement
-  return {
-    before: aggregateMetrics(beforeData),
-    after: aggregateMetrics(afterData),
-    improvement: {
-      ctrChange: ((afterData.ctr - beforeData.ctr) / beforeData.ctr) * 100,
-      conversionsChange: afterData.conversions - beforeData.conversions,
+**Request Body Example:**
+```json
+{
+  "customerId": "5533110357",
+  "experimentName": "Copy Refresh Test - Campaign XYZ - 2025-11-10",
+  "baseCampaignId": "123456789",
+  "trafficSplit": 50,
+  "startDate": "2025-11-15",
+  "endDate": "2025-12-15",
+  "adModifications": [
+    {
+      "adId": "555001",
+      "headlineChanges": [
+        { "remove": "Affordable Watches" },
+        { "add": "Budget-Friendly Timepieces" }
+      ]
     }
-  };
+  ]
 }
 ```
 
-**Files to Create:**
-- `backend/src/services/performance-tracking.service.ts`
-- `frontend/src/components/PerformanceReport.tsx`
+**Technical Notes:**
+- Experiments are most complex operation (4 phases, 3 services)
+- Draft campaign ID is auto-generated by Treatment Arm creation
+- Changes apply to draft campaign, not base campaign
+- Experiment can be paused/resumed/ended via Google Ads UI
 
 **Files to Update:**
-- `backend/src/routes/api.ts` (add `/api/performance-tracking` endpoint)
+- `backend/src/routes/api.ts` (add `POST /api/experiments`)
+- `backend/src/services/dispatcher.service.ts` (add experiment methods)
+
+**Defer Decision:**
+- This story can be deferred to after Stories 2.3-2.4 if timeline is tight
+- Core "Apply Changes" (2.3) and "Labels" (2.4) are higher priority
 
 ---
 
@@ -636,10 +645,14 @@ export async function getPerformanceComparison(
 - ❌ OAuth credential management (using dispatcher instead)
 - ❌ `google-ads-api` npm package integration (using dispatcher HTTP API)
 - ❌ AWS/Cloud deployment (staying on localhost)
-- ❌ A/B test experiments (complex multi-step flow)
+- ❌ Performance tracking / before-after analysis (deferred to future epic)
 - ❌ Cognito authentication setup
 - ❌ Frontend consolidation with main app
 - ❌ Production-ready error handling (basic error handling sufficient for MVP)
+
+**Changed Scope:**
+- ✅ A/B test experiments NOW IN SCOPE as Story 2.5 (defer-able)
+- ✅ Google Ads labels IN SCOPE as Story 2.4 (not local labels)
 
 ---
 
@@ -702,11 +715,15 @@ export async function getPerformanceComparison(
 - ✅ Backend connects to Dispatcher API successfully
 - ✅ Dispatcher service implemented with all methods
 - ✅ Test scripts validate connection and queries
-- [ ] Real Google Ads asset data displays in UI
-- [ ] Assets can be labeled (local storage)
-- [ ] Changes can be applied via batch jobs
-- [ ] Performance tracking shows before/after metrics
-- [ ] Demo-ready with real customer data (on localhost)
+- [ ] Real Google Ads asset data displays in UI (Story 2.2)
+- [ ] Ad headlines can be updated in bulk via batch jobs (Story 2.3)
+- [ ] Ads can be labeled with Google Ads labels for tracking (Story 2.4)
+- [ ] A/B test experiments can be created (Story 2.5 - defer-able)
+- [ ] Demo-ready with real customer data modifications (on localhost)
+
+**Out of Scope for Epic 2:**
+- ❌ Performance tracking / before-after analysis (deferred to future epic)
+- ❌ Local label storage (using Google Ads labels instead)
 
 **Current Status:** Story 2.1 complete (dispatcher service + tests). Ready for Story 2.2 (fetch assets integration).
 
@@ -742,6 +759,15 @@ export async function getPerformanceComparison(
 ---
 
 ## Change Log
+
+**2025-11-10:** Updated stories 2.2-2.5 to align with Google Ads API operations architecture
+- Story 2.2: Clarified use of paginated `search` endpoint, added detailed field requirements
+- Story 2.3: REPLACED "local labels" with "Update Ad Headlines in Bulk" (batch jobs)
+- Story 2.4: REPLACED bundled operations with "Apply Google Ads Labels in Bulk" (tracking)
+- Story 2.5: REPLACED "Performance Tracking" with "Create A/B Test Experiments" (defer-able)
+- Removed performance tracking from Epic 2 scope (deferred to future)
+- Updated Success Criteria and Out of Scope sections
+- Story points updated: 2+3+2+3+2=12 → 2+3+4+3+5=17 (more realistic)
 
 **2025-11-09:** Pivoted from `google-ads-api` direct integration to Dispatcher-first approach
 - Removed OAuth credential management complexity

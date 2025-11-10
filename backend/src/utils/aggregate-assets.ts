@@ -1,4 +1,4 @@
-import { Asset, AggregatedAsset } from '../../../types/models';
+import { Asset, AggregatedAsset } from '../../../types/models.js';
 
 /**
  * Aggregate Assets by Asset Text ID

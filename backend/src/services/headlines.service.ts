@@ -5,7 +5,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { Headline, HeadlinesData } from '../types/index';
+import { Headline, HeadlinesData } from '../types/index.js';
 import { getDirname } from '../utils/dirname.js';
 
 const __dirname = getDirname(import.meta.url);

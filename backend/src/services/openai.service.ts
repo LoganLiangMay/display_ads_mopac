@@ -64,7 +64,7 @@ export async function generateSuggestion(
   context?: string
 ): Promise<{ suggestion: string; latency_ms: number }> {
   // Import the prompt template
-  const { SUGGESTION_PROMPT } = await import('./prompts.service');
+  const { SUGGESTION_PROMPT } = await import('./prompts.service.js');
 
   // Validate required parameters
   if (!original_headline || original_headline.trim().length === 0) {
@@ -229,7 +229,7 @@ export async function generateVariants(
   variants_count: number = 5
 ): Promise<{ variants: string[]; latency_ms: number }> {
   // Import the prompt template
-  const { VARIANTS_PROMPT } = await import('./prompts.service');
+  const { VARIANTS_PROMPT } = await import('./prompts.service.js');
 
   // Validate required parameters
   if (!original_headline || original_headline.trim().length === 0) {
@@ -346,7 +346,7 @@ export async function* generateBrainstormStream(
   user_message: string
 ): AsyncGenerator<string, void, unknown> {
   // Import the system prompt
-  const { BRAINSTORM_SYSTEM_PROMPT } = await import('./prompts.service');
+  const { BRAINSTORM_SYSTEM_PROMPT } = await import('./prompts.service.js');
 
   // Validate required parameters
   if (!user_message || user_message.trim().length === 0) {
@@ -414,7 +414,7 @@ async function generateSingleVariant(
     MARGINAL_TWEAK_VARIANT_PROMPT,
     EMOTIONAL_VARIANT_PROMPT,
     BENEFIT_FOCUSED_VARIANT_PROMPT,
-  } = await import('./prompts.service');
+  } = await import('./prompts.service.js');
 
   let prompt: string;
   switch (variantType) {
@@ -463,7 +463,7 @@ export async function generateAssetVariants(assetText: string): Promise<string[]
     throw new Error('assetText is required and cannot be empty');
   }
 
-  const { THREE_MARGINAL_TWEAKS_PROMPT } = await import('./prompts.service');
+  const { THREE_MARGINAL_TWEAKS_PROMPT } = await import('./prompts.service.js');
   const prompt = THREE_MARGINAL_TWEAKS_PROMPT(assetText);
 
   try {

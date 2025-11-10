@@ -16,7 +16,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import OpenAI from 'openai';
 import dotenv from 'dotenv';
-import { GENERATE_INDUSTRY_HEADLINES_PROMPT } from '../src/services/prompts.service';
+import { GENERATE_INDUSTRY_HEADLINES_PROMPT } from '../src/services/prompts.service.js';
 
 // Load environment variables
 dotenv.config();

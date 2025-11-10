@@ -18,8 +18,8 @@ import {
   queryRelevantAssets,
   deleteAsset,
   AssetMetadata,
-} from '../services/pinecone.service';
-import { generateEmbedding } from '../services/embedding.service';
+} from '../services/pinecone.service.js';
+import { generateEmbedding } from '../services/embedding.service.js';
 
 /**
  * Generate sample asset metadata for testing
@@ -188,7 +188,7 @@ async function main(): Promise<void> {
     // Verify results are sorted by score
     if (results3.length > 1) {
       const sorted = results3.every(
-        (r, i) => i === 0 || r.score <= results3[i - 1].score
+        (r: any, i: number) => i === 0 || r.score <= results3[i - 1].score
       );
       console.log(
         `  ${sorted ? '✅' : '❌'} Results sorted by similarity score (descending)`
@@ -212,7 +212,7 @@ async function main(): Promise<void> {
     console.log(`  Verifying deletion...`);
     await new Promise((resolve) => setTimeout(resolve, 1000)); // Wait for deletion to propagate
     const verifyResults = await queryRelevantAssets(embeddingResult.embedding, {}, 100);
-    const deletedAssetFound = verifyResults.some((r) => r.id === testAssetId);
+    const deletedAssetFound = verifyResults.some((r: any) => r.id === testAssetId);
 
     if (!deletedAssetFound) {
       console.log('  ✅ Verified: Deleted asset not found in query results\n');

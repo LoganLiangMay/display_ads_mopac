@@ -13,7 +13,7 @@ import {
   getCacheStats,
   clearCache,
   EMBEDDING_DIMENSIONS,
-} from '../services/embedding.service';
+} from '../services/embedding.service.js';
 
 async function main(): Promise<void> {
   console.log('\n🧪 Testing Embedding Service...\n');
@@ -33,7 +33,7 @@ async function main(): Promise<void> {
     console.log(`✓ Text: "${testText}"`);
     console.log(`✓ Embedding dimensions: ${result1.embedding.length}`);
     console.log(`✓ Latency: ${result1.latency_ms}ms`);
-    console.log(`✓ First 5 values: [${result1.embedding.slice(0, 5).map(v => v.toFixed(4)).join(', ')}...]`);
+    console.log(`✓ First 5 values: [${result1.embedding.slice(0, 5).map((v: number) => v.toFixed(4)).join(', ')}...]`);
 
     if (result1.embedding.length !== EMBEDDING_DIMENSIONS) {
       throw new Error(`Expected ${EMBEDDING_DIMENSIONS} dimensions, got ${result1.embedding.length}`);

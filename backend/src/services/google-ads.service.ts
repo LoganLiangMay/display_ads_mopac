@@ -1,5 +1,5 @@
 import { GoogleAdsApi, Customer } from "google-ads-api";
-import type { Asset } from "../../../types/models";
+import type { Asset } from "../../../types/models.js";
 
 /**
  * Google Ads API Service

@@ -9,7 +9,7 @@ import { Pinecone } from '@pinecone-database/pinecone';
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
-import type { Asset } from '../../../types/models';
+import type { Asset } from '../../../types/models.js';
 
 dotenv.config({ path: path.join(__dirname, '../../..', '.env') });
 

@@ -18,9 +18,9 @@ import {
   getRelevantCandidates,
   fallbackToPhase1,
   buildMetadataFilter,
-} from '../services/rag.service';
-import { getSuggestions } from '../services/suggestions.service';
-import { getAssets, loadAssets } from '../services/assets.service';
+} from '../services/rag.service.js';
+import { getSuggestions } from '../services/suggestions.service.js';
+import { getAssets, loadAssets } from '../services/assets.service.js';
 import type { OptimizationMetric } from '../../../types/models';
 
 /**
@@ -138,7 +138,7 @@ async function main(): Promise<void> {
     // Use ROAS results from Test 3a
     if (roasResults.length > 0) {
       const allMeetBaseline = roasResults.every(
-        (c) => (c.clicks || 0) >= 100
+        (c: any) => (c.clicks || 0) >= 100
       );
       console.log(
         `  ${allMeetBaseline ? '✅' : '❌'} ${allMeetBaseline ? 'All results meet baseline (clicks >= 100)' : 'Some results do not meet baseline'}`

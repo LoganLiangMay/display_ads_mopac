@@ -4,10 +4,10 @@
  */
 
 import { randomUUID } from 'crypto';
-import { Variant, VariantType, Headline } from '../types/index';
-import { generateAssetVariants } from './openai.service';
-import { getAssets } from './assets.service';
-import { Asset } from '../../../types/models';
+import { Variant, VariantType, Headline } from '../types/index.js';
+import { generateAssetVariants } from './openai.service.js';
+import { getAssets } from './assets.service.js';
+import { Asset } from '../../../types/models.js';
 import { config } from '../config.js';
 
 /**

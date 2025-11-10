@@ -7,7 +7,8 @@
  *   tsx scripts/generate-test-input.ts 5 --output test.json
  */
 
-import { loadHeadlines, getHeadlines } from '../src/services/headlines.service';
+import { loadHeadlines, getHeadlines } from '../src/services/headlines.service.js';
+import { type Headline } from '../src/types/index.js';
 import * as fs from 'fs';
 
 const count = parseInt(process.argv[2] || '3', 10);
@@ -19,7 +20,7 @@ loadHeadlines();
 const headlines = getHeadlines();
 
 // Filter to only headlines with valid metrics
-const validHeadlines = headlines.filter(hl => 
+const validHeadlines = headlines.filter((hl: Headline) =>
   hl.ctr !== null && hl.ctr !== undefined &&
   hl.conversions !== null && hl.conversions !== undefined
 );

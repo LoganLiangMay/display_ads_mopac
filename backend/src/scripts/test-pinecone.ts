@@ -7,7 +7,7 @@
  * Usage: npm run test-pinecone
  */
 
-import { checkPineconeConnection } from '../services/pinecone.service';
+import { checkPineconeConnection } from '../services/pinecone.service.js';
 
 async function main(): Promise<void> {
   console.log('\n🔍 Testing Pinecone connection...\n');
