@@ -131,7 +131,7 @@ export type VariantType =
   | 'urgency';           // Time-sensitive language (future)
 
 export interface Variant {
-  id: number;                    // 10-digit integer ID
+  id: string;                    // UUID (36 characters with hyphens, format: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)
   originalAssetId: number;       // Reference to source Asset
   variantText: string;           // Generated headline text
   variantType: VariantType;      // Strategy used for generation
@@ -218,7 +218,7 @@ export interface AppState {
 
   // Variants (Epic 6 - NEW structure)
   generatedVariants: Variant[]; // All generated variants
-  selectedVariants: number[]; // IDs of selected variants
+  selectedVariants: string[]; // UUIDs of selected variants
   loadingVariants: boolean; // Loading state for variant generation
 
   // OLD - Variants (Path C - deprecated, keeping for compatibility)
@@ -258,7 +258,7 @@ export interface AppActions {
   // Epic 6 - Variant actions
   setGeneratedVariants: (variants: Variant[]) => void;
   addGeneratedVariants: (variants: Variant[]) => void;
-  toggleVariantSelection: (variantId: number) => void;
+  toggleVariantSelection: (variantId: string) => void;
   setLoadingVariants: (loading: boolean) => void;
 
   // Story 9.1 - Replacement flow actions
