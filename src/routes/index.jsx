@@ -18,6 +18,7 @@ import { AdFraudPage } from '@/manual/ad-fraud/AdFraudPage'
 import { RecommendationsPanel } from '@/manual/dashboard/RecommendationsPanel'
 import { WorkflowBuilder } from '@/manual/workflows/WorkflowBuilder'
 import { CustomPromptEditor } from '@/settings/CustomPromptEditor'
+import { LogsPage } from '@/manual/logs/LogsPage'
 
 export const router = createBrowserRouter([
   // Public routes
@@ -88,6 +89,10 @@ export const router = createBrowserRouter([
             element: <CustomPromptEditor />
           }
         ]
+      },
+      {
+        path: 'logs',
+        element: <LogsPage />
       }
     ]
   },

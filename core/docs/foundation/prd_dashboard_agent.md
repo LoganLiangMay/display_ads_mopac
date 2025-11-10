@@ -309,13 +309,39 @@ User navigates to Copy Refresh tab
 ```
 
 #### 6. Generate & View Report
+
+#### 7. View Activity Logs (NEW)
+**User:** Mike (Agency) & Pam (Small Business)  
+**Goal:** Understand what the AI agent did and why, troubleshoot issues, and maintain control  
+**Flow:**
+1. User navigates to "Log" tab in dashboard
+2. Sees chronological timeline of all actions (AI + manual)
+3. For AI actions, sees reasoning ("Why did it pause my campaign?")
+4. Can filter by actor (Agent/User), action type, date range
+5. Can expand entries to see full context (before/after, metrics, expected impact)
+6. Can undo AI actions with one click
+7. Can export logs for client reporting
+
+**Key Features:**
+- **Transparency:** Every AI action shows human-readable reasoning
+- **Trust Building:** Shows expected impact + actual outcome (24h later)
+- **Control:** Undo button on every AI action
+- **Troubleshooting:** Before/after state comparison, related events
+- **Learning:** Users see AI logic and improve their own skills
+
+**Success Criteria:**
+- Users can answer "What did the AI do and why?" in <30 seconds
+- Users feel confident using AI automation (can undo if needed)
+- Agency users can export logs for client reports
+
+**Flow:**
 ```
-User navigates to Reports tab
-  → Clicks "Generate Report"
-  → POST /api/reports/generate
-  → Shows loading state
-  → Displays report with metrics, top/bottom campaigns
-  → Can download as PDF (future)
+User navigates to Log tab
+  → Sees timeline of all actions (newest first)
+  → Filters by actor (Agent/User) or action type
+  → Expands entry to see full reasoning/context
+  → Clicks "Undo" on AI action → Confirms → Action reverted
+  → Exports logs for client reporting
 ```
 
 ---
@@ -683,6 +709,67 @@ interface AgentResponse {
     code: string
     message: string
   }
+}
+```
+
+### Log Entry
+
+```typescript
+interface LogEntry {
+  // Identity
+  id: string
+  timestamp: string
+  actor: 'agent' | 'user' | 'system'
+  actorName: string // "AI Agent" or "Matt" or "Google Ads API"
+  
+  // Action
+  action: 'campaign_created' | 'campaign_paused' | 'budget_changed' | 
+          'ad_created' | 'targeting_updated' | 'copy_optimized' | etc.
+  subject: {
+    type: 'campaign' | 'ad' | 'budget' | 'targeting'
+    id: string
+    name: string
+  }
+  
+  // Changes
+  changes: {
+    field: string
+    before: any
+    after: any
+  }[]
+  
+  // AI Reasoning (if agent action)
+  reasoning?: {
+    why: string // Human-readable explanation
+    context: {
+      metrics: Record<string, number> // Metrics that triggered decision
+      thresholds: Record<string, number> // Thresholds crossed
+      trends: string[] // ["ROAS declining", "Spend accelerating"]
+    }
+    expectedImpact: string // "Save $75/day, prevent further loss"
+    confidence: number // 0-100
+  }
+  
+  // Results (tracked over time)
+  outcome?: {
+    measuredAt: string
+    metrics: Record<string, number>
+    summary: string // "ROAS improved 18% as predicted"
+    status: 'improved' | 'neutral' | 'worsened'
+  }
+  
+  // Undo capability
+  undoable: boolean
+  undoData?: {
+    snapshot: any // Full state to restore
+    warning: string // "This will also revert 3 related changes"
+  }
+  undoneAt?: string
+  undoneBy?: string
+  
+  // Metadata
+  tags: string[] // ['budget', 'critical', 'automation']
+  relatedLogIds: string[] // Other logs related to this action
 }
 ```
 

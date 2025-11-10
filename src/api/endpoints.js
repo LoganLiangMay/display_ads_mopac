@@ -20,6 +20,11 @@ export const ENDPOINTS = {
   COPY_REFRESH_OPTIMIZE: '/copy-refresh/optimize',
   
   // Ad Fraud
-  AD_FRAUD_LIST: '/ad-fraud/list'
+  AD_FRAUD_LIST: '/ad-fraud/list',
+  
+  // Logs
+  LOGS: '/logs',
+  LOGS_UNDO: (id) => `/logs/${id}/undo`,
+  LOGS_EXPORT: '/logs/export'
 }
 

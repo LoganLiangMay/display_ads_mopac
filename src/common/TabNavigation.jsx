@@ -9,7 +9,7 @@ const TABS = [
   { id: 'campaigns', label: 'Campaigns', path: ROUTES.CAMPAIGNS },
   { id: 'ad-fraud', label: 'Ad Fraud', path: ROUTES.AD_FRAUD },
   { id: 'reports', label: 'Reports', path: ROUTES.REPORTS },
-  { id: 'log', label: 'Log', path: '/log' }
+  { id: 'log', label: 'Log', path: ROUTES.LOGS }
 ]
 
 export const TabNavigation = () => {
@@ -22,7 +22,7 @@ export const TabNavigation = () => {
     if (location.pathname.startsWith(ROUTES.CAMPAIGNS)) return 'campaigns'
     if (location.pathname === ROUTES.AD_FRAUD) return 'ad-fraud'
     if (location.pathname === ROUTES.REPORTS) return 'reports'
-    if (location.pathname === '/log') return 'log'
+    if (location.pathname === ROUTES.LOGS) return 'log'
     return 'main'
   }
   

@@ -2,7 +2,7 @@
 // Define mock API handlers here
 
 import { http, HttpResponse } from 'msw'
-import { MOCK_CAMPAIGNS, MOCK_ALERTS } from './data'
+import { MOCK_CAMPAIGNS, MOCK_ALERTS, MOCK_LOGS } from './data'
 import { getActiveErrorScenario, ERROR_SCENARIOS } from './errorScenarios'
 
 // Base API URL
@@ -420,6 +420,131 @@ export const handlers = [
     return HttpResponse.json({
       success: true,
       message: 'Alert dismissed'
+    })
+  }),
+
+  // GET /api/logs - Get activity logs
+  http.get(`${API_BASE}/logs`, async ({ request }) => {
+    const errorScenario = getActiveErrorScenario()
+    
+    // Network error
+    if (errorScenario === ERROR_SCENARIOS.NETWORK_ERROR) {
+      return HttpResponse.error()
+    }
+    
+    // Unauthorized
+    if (errorScenario === ERROR_SCENARIOS.UNAUTHORIZED) {
+      return HttpResponse.json(
+        { error: true, code: 'AUTH_FAILED', message: 'Token expired' },
+        { status: 401 }
+      )
+    }
+    
+    // Slow response
+    if (errorScenario === ERROR_SCENARIOS.SLOW_RESPONSE) {
+      await delay(3000)
+    }
+    
+    // Get account ID from header
+    const accountId = request.headers.get('X-Account-Id') || '1'
+    
+    // Get query params
+    const url = new URL(request.url)
+    const actor = url.searchParams.get('actor')
+    const action = url.searchParams.get('action')
+    const startDate = url.searchParams.get('startDate')
+    const endDate = url.searchParams.get('endDate')
+    
+    // Filter logs by account ID
+    let filteredLogs = MOCK_LOGS.filter(log => log.accountId === accountId)
+    
+    // Filter by actor
+    if (actor && actor !== 'all') {
+      filteredLogs = filteredLogs.filter(log => log.actor === actor)
+    }
+    
+    // Filter by action
+    if (action && action !== 'all') {
+      filteredLogs = filteredLogs.filter(log => log.action === action)
+    }
+    
+    // Filter by date range
+    if (startDate) {
+      filteredLogs = filteredLogs.filter(log => new Date(log.timestamp) >= new Date(startDate))
+    }
+    if (endDate) {
+      filteredLogs = filteredLogs.filter(log => new Date(log.timestamp) <= new Date(endDate))
+    }
+    
+    // Sort by timestamp (newest first)
+    filteredLogs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+    
+    return HttpResponse.json({
+      logs: filteredLogs
+    })
+  }),
+
+  // POST /api/logs/:id/undo - Undo a log action
+  http.post(`${API_BASE}/logs/:id/undo`, async ({ params, request }) => {
+    const log = MOCK_LOGS.find(l => l.id === params.id)
+    if (!log) {
+      return HttpResponse.json(
+        { error: true, code: 'NOT_FOUND', message: 'Log entry not found' },
+        { status: 404 }
+      )
+    }
+    
+    if (!log.undoable) {
+      return HttpResponse.json(
+        { error: true, code: 'NOT_UNDOABLE', message: 'This action cannot be undone' },
+        { status: 400 }
+      )
+    }
+    
+    // Simulate undo - in real app, this would revert the action
+    return HttpResponse.json({
+      success: true,
+      message: 'Action undone successfully',
+      log: {
+        ...log,
+        undoneAt: new Date().toISOString(),
+        undoneBy: 'user'
+      }
+    })
+  }),
+
+  // GET /api/logs/export - Export logs as CSV
+  http.get(`${API_BASE}/logs/export`, async ({ request }) => {
+    const accountId = request.headers.get('X-Account-Id') || '1'
+    const url = new URL(request.url)
+    const actor = url.searchParams.get('actor')
+    const action = url.searchParams.get('action')
+    
+    let filteredLogs = MOCK_LOGS.filter(log => log.accountId === accountId)
+    
+    if (actor && actor !== 'all') {
+      filteredLogs = filteredLogs.filter(log => log.actor === actor)
+    }
+    if (action && action !== 'all') {
+      filteredLogs = filteredLogs.filter(log => log.action === action)
+    }
+    
+    // Generate CSV (simplified)
+    const csvHeaders = 'Timestamp,Actor,Action,Subject,Reasoning\n'
+    const csvRows = filteredLogs.map(log => {
+      const timestamp = new Date(log.timestamp).toLocaleString()
+      const actor = log.actorName
+      const action = log.action.replace(/_/g, ' ')
+      const subject = log.subject.name
+      const reasoning = log.reasoning?.why || 'N/A'
+      return `"${timestamp}","${actor}","${action}","${subject}","${reasoning}"`
+    }).join('\n')
+    
+    return HttpResponse.text(csvHeaders + csvRows, {
+      headers: {
+        'Content-Type': 'text/csv',
+        'Content-Disposition': `attachment; filename="logs-${new Date().toISOString().split('T')[0]}.csv"`
+      }
     })
   })
 ]

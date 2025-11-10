@@ -491,3 +491,388 @@ export const MOCK_ALERTS = [
   ...GLOBAL_MARKETING_ALERTS
 ]
 
+// Mock Logs Data - Activity log entries for transparency and trust
+export const MOCK_LOGS = [
+  // AI Agent Action - Campaign Paused (with reasoning)
+  {
+    id: 'log_1',
+    timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), // 2 hours ago
+    actor: 'agent',
+    actorName: 'AI Agent',
+    action: 'campaign_paused',
+    subject: {
+      type: 'campaign',
+      id: 'campaign_1',
+      name: 'Summer Sale 2025'
+    },
+    changes: [
+      {
+        field: 'status',
+        before: 'active',
+        after: 'paused'
+      }
+    ],
+    reasoning: {
+      why: 'Daily spend exceeded 150% of target ($175 vs $100) while ROAS fell below 2.5x threshold (2.1x vs 2.5x target)',
+      context: {
+        metrics: {
+          spend: 175,
+          spendTarget: 100,
+          roas: 2.1,
+          roasTarget: 2.5
+        },
+        thresholds: {
+          spendThreshold: 150,
+          roasThreshold: 2.5
+        },
+        trends: ['ROAS declining 15% per day over last 3 days', 'Spend accelerating beyond target']
+      },
+      expectedImpact: 'Save ~$75/day, prevent $2,250/month waste',
+      confidence: 85
+    },
+    undoable: true,
+    undoData: {
+      snapshot: { status: 'active' },
+      warning: 'This will resume the campaign and may result in continued budget overrun'
+    },
+    tags: ['budget', 'critical', 'automation'],
+    relatedLogIds: [],
+    accountId: '1'
+  },
+  // User Action - Budget Increased
+  {
+    id: 'log_2',
+    timestamp: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(), // 3 hours ago
+    actor: 'user',
+    actorName: 'You',
+    action: 'budget_changed',
+    subject: {
+      type: 'campaign',
+      id: 'campaign_2',
+      name: 'Black Friday Sale'
+    },
+    changes: [
+      {
+        field: 'budget.daily',
+        before: 50,
+        after: 200
+      }
+    ],
+    undoable: true,
+    undoData: {
+      snapshot: { budget: { daily: 50 } },
+      warning: 'This will reduce daily budget back to $50'
+    },
+    tags: ['budget', 'manual'],
+    relatedLogIds: [],
+    accountId: '1'
+  },
+  // AI Agent Action - Copy Optimized (with outcome)
+  {
+    id: 'log_3',
+    timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(), // 1 day ago
+    actor: 'agent',
+    actorName: 'AI Agent',
+    action: 'copy_optimized',
+    subject: {
+      type: 'ad',
+      id: 'ad_1',
+      name: 'Holiday Promo'
+    },
+    changes: [
+      {
+        field: 'headline',
+        before: 'Holiday Sale 🎄',
+        after: 'Save 40% on Holiday Gifts 🎁'
+      },
+      {
+        field: 'description',
+        before: 'Shop our holiday collection',
+        after: 'Limited time: Save 40% on all holiday gifts. Free shipping!'
+      }
+    ],
+    reasoning: {
+      why: 'Original headline CTR (1.8%) below account average (2.4%). New variant predicted to improve CTR by 25%',
+      context: {
+        metrics: {
+          ctr: 1.8,
+          accountAverageCtr: 2.4
+        },
+        thresholds: {},
+        trends: ['CTR declining over past week']
+      },
+      expectedImpact: '+25% CTR, +$150/day revenue',
+      confidence: 78
+    },
+    outcome: {
+      measuredAt: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(),
+      metrics: {
+        ctr: 2.3,
+        ctrChange: 28
+      },
+      summary: 'CTR improved to 2.3% (+28% ✓)',
+      status: 'improved'
+    },
+    undoable: true,
+    undoData: {
+      snapshot: {
+        headline: 'Holiday Sale 🎄',
+        description: 'Shop our holiday collection'
+      },
+      warning: 'This will revert to the original lower-performing copy'
+    },
+    tags: ['copy', 'optimization', 'automation'],
+    relatedLogIds: [],
+    accountId: '1'
+  },
+  // AI Agent Action - Campaign Created
+  {
+    id: 'log_4',
+    timestamp: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString(), // 4 hours ago
+    actor: 'agent',
+    actorName: 'AI Agent',
+    action: 'campaign_created',
+    subject: {
+      type: 'campaign',
+      id: 'campaign_new_1',
+      name: 'apple'
+    },
+    changes: [
+      {
+        field: 'status',
+        before: null,
+        after: 'active'
+      },
+      {
+        field: 'budget.daily',
+        before: null,
+        after: 2000
+      }
+    ],
+    reasoning: {
+      why: 'Created campaign based on user request: "Create campaign for Apple $2000 a day focus on runners"',
+      context: {
+        metrics: {},
+        thresholds: {},
+        trends: []
+      },
+      expectedImpact: 'New campaign targeting runners with $2,000/day budget',
+      confidence: 95
+    },
+    undoable: false,
+    tags: ['creation', 'automation'],
+    relatedLogIds: [],
+    accountId: '1'
+  },
+  // User Action - Campaign Deleted
+  {
+    id: 'log_5',
+    timestamp: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(), // 5 hours ago
+    actor: 'user',
+    actorName: 'You',
+    action: 'campaign_deleted',
+    subject: {
+      type: 'campaign',
+      id: 'campaign_old',
+      name: 'Old Test Campaign'
+    },
+    changes: [
+      {
+        field: 'status',
+        before: 'active',
+        after: 'deleted'
+      }
+    ],
+    undoable: false,
+    tags: ['deletion', 'manual'],
+    relatedLogIds: [],
+    accountId: '1'
+  },
+  // AI Agent Action - Budget Updated (with reasoning)
+  {
+    id: 'log_6',
+    timestamp: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString(), // 6 hours ago
+    actor: 'agent',
+    actorName: 'AI Agent',
+    action: 'budget_changed',
+    subject: {
+      type: 'campaign',
+      id: 'campaign_3',
+      name: 'Cyber Monday'
+    },
+    changes: [
+      {
+        field: 'budget.daily',
+        before: 150,
+        after: 200
+      }
+    ],
+    reasoning: {
+      why: 'Campaign performing well (ROAS 3.2x, above 2.5x target). Increasing budget to scale successful campaign',
+      context: {
+        metrics: {
+          roas: 3.2,
+          roasTarget: 2.5,
+          conversions: 8
+        },
+        thresholds: {
+          roasThreshold: 2.5
+        },
+        trends: ['ROAS stable and above target', 'Conversions increasing']
+      },
+      expectedImpact: '+33% daily spend, +$160/day revenue',
+      confidence: 82
+    },
+    undoable: true,
+    undoData: {
+      snapshot: { budget: { daily: 150 } },
+      warning: 'This will reduce budget back to $150/day'
+    },
+    tags: ['budget', 'optimization', 'automation'],
+    relatedLogIds: [],
+    accountId: '1'
+  },
+  // System Action - Sync Failed
+  {
+    id: 'log_7',
+    timestamp: new Date(Date.now() - 7 * 60 * 60 * 1000).toISOString(), // 7 hours ago
+    actor: 'system',
+    actorName: 'Google Ads API',
+    action: 'sync_failed',
+    subject: {
+      type: 'campaign',
+      id: 'campaign_4',
+      name: 'Year End Sale'
+    },
+    changes: [],
+    undoable: false,
+    tags: ['sync', 'error'],
+    relatedLogIds: [],
+    accountId: '1'
+  },
+  // AI Agent Action - Campaign Resumed
+  {
+    id: 'log_8',
+    timestamp: new Date(Date.now() - 8 * 60 * 60 * 1000).toISOString(), // 8 hours ago
+    actor: 'agent',
+    actorName: 'AI Agent',
+    action: 'campaign_resumed',
+    subject: {
+      type: 'campaign',
+      id: 'campaign_9',
+      name: 'Paused Campaign'
+    },
+    changes: [
+      {
+        field: 'status',
+        before: 'paused',
+        after: 'active'
+      }
+    ],
+    reasoning: {
+      why: 'Campaign conditions improved. ROAS now above threshold (2.8x vs 2.5x target)',
+      context: {
+        metrics: {
+          roas: 2.8,
+          roasTarget: 2.5
+        },
+        thresholds: {
+          roasThreshold: 2.5
+        },
+        trends: ['ROAS improved after pause period']
+      },
+      expectedImpact: 'Resume campaign with improved performance',
+      confidence: 75
+    },
+    undoable: true,
+    undoData: {
+      snapshot: { status: 'paused' },
+      warning: 'This will pause the campaign again'
+    },
+    tags: ['status', 'automation'],
+    relatedLogIds: [],
+    accountId: '1'
+  },
+  // User Action - Campaign Updated
+  {
+    id: 'log_9',
+    timestamp: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(), // 12 hours ago
+    actor: 'user',
+    actorName: 'You',
+    action: 'campaign_updated',
+    subject: {
+      type: 'campaign',
+      id: 'campaign_5',
+      name: 'Old Campaign'
+    },
+    changes: [
+      {
+        field: 'name',
+        before: 'Old Campaign',
+        after: 'Updated Campaign Name'
+      }
+    ],
+    undoable: true,
+    undoData: {
+      snapshot: { name: 'Old Campaign' },
+      warning: 'This will revert the campaign name'
+    },
+    tags: ['update', 'manual'],
+    relatedLogIds: [],
+    accountId: '1'
+  },
+  // AI Agent Action - Targeting Updated
+  {
+    id: 'log_10',
+    timestamp: new Date(Date.now() - 18 * 60 * 60 * 1000).toISOString(), // 18 hours ago
+    actor: 'agent',
+    actorName: 'AI Agent',
+    action: 'targeting_updated',
+    subject: {
+      type: 'campaign',
+      id: 'campaign_7',
+      name: 'Enterprise Campaign'
+    },
+    changes: [
+      {
+        field: 'targeting.ageRange',
+        before: '18-65',
+        after: '25-45'
+      },
+      {
+        field: 'targeting.interests',
+        before: ['general'],
+        after: ['technology', 'business']
+      }
+    ],
+    reasoning: {
+      why: 'Narrowing targeting to 25-45 age range with tech/business interests to improve conversion rate',
+      context: {
+        metrics: {
+          conversionRate: 2.5,
+          targetConversionRate: 3.0
+        },
+        thresholds: {
+          conversionRateThreshold: 3.0
+        },
+        trends: ['Conversion rate below target', 'Older demographics underperforming']
+      },
+      expectedImpact: '+20% conversion rate, +$500/day revenue',
+      confidence: 70
+    },
+    undoable: true,
+    undoData: {
+      snapshot: {
+        targeting: {
+          ageRange: '18-65',
+          interests: ['general']
+        }
+      },
+      warning: 'This will revert to broader targeting'
+    },
+    tags: ['targeting', 'optimization', 'automation'],
+    relatedLogIds: [],
+    accountId: '1'
+  }
+]
+

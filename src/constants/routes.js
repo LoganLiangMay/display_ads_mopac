@@ -17,6 +17,7 @@ export const ROUTES = {
   WORKFLOWS: '/workflows',
   SETTINGS: '/settings',
   CUSTOM_PROMPT: '/settings/custom-prompt',
+  LOGS: '/logs',
   
   // Default redirects
   HOME: '/',

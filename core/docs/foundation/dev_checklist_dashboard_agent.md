@@ -22,7 +22,7 @@ This checklist translates the PRD into concrete, testable tasks organized by sup
 - Dependencies on Kiran's auth work are clearly marked (assumes auth exists)
 - Tasks are numbered sequentially (1, 2, 3...) for easy reference during development
 
-**Total Tasks:** 218 tasks across 16 supermodules (auth removed)  
+**Total Tasks:** 231 tasks across 17 supermodules (auth removed)  
 **Estimated Duration:** 5 days (Monday-Friday) for MVP, then ongoing UI enhancements  
 **Success Criteria:** All 6 user stories functional, zero crashes, ready for customer onboarding
 
@@ -1606,6 +1606,102 @@ This checklist translates the PRD into concrete, testable tasks organized by sup
 
 ---
 
+## Supermodule 17: Activity Logs Feature
+
+**Owner:** Frontend Team (Matt)  
+**Can Start:** Immediately  
+**Parallel Work:** No - Sequential implementation  
+**Dependencies:** Tasks 191-196 (Alert system), Task 22 (useAgentStore)  
+**Priority:** High - New feature for transparency and trust
+
+### Module 17.1: Logs Core Components
+
+- [x] **Task 219** **[Build]** Create LogsPage component (`/src/manual/logs/LogsPage.jsx`)
+  - **Acceptance:** Timeline view showing chronological list of all actions. Shows actor (Agent/User), timestamp, action summary. Filters by actor and action type. Expandable entries.
+  - **Dependencies:** Task 60 (DashboardPage), Task 14 (AppLayout)
+  - **Testing:** Page renders, timeline shows entries, filters work, expand/collapse works
+  - **Implementation Notes:** Create new route `/logs`. Use timeline layout with cards for each entry. Show relative timestamps ("2 hours ago"). Add filters at top.
+
+- [x] **Task 220** **[Build]** Create LogEntry component (`/src/manual/logs/LogEntry.jsx`)
+  - **Acceptance:** Displays single log entry with actor avatar, timestamp, action summary, reasoning (for AI), before/after changes, action buttons.
+  - **Dependencies:** Task 219 (LogsPage)
+  - **Testing:** Entry renders correctly, shows all fields, expand/collapse works
+  - **Implementation Notes:** Card-based design. Show 🤖 for agent, 👤 for user. Collapsible details section. Action buttons: View Subject, Undo (if undoable), Details.
+
+- [x] **Task 221** **[Build]** Create LogFilters component (`/src/manual/logs/LogFilters.jsx`)
+  - **Acceptance:** Filter by actor (All/Agent/User), action type, date range. Clear filters button.
+  - **Dependencies:** Task 219 (LogsPage), Task 197 (DateRangePicker)
+  - **Testing:** Filters work, date range works, clear resets all
+  - **Implementation Notes:** Use FilterPills for actor/action type. Use DateRangePicker for dates. Store filter state in useFilterStore or local state.
+
+### Module 17.2: Logs Data & API
+
+- [x] **Task 222** **[Build]** Create useLogsStore (`/src/stores/useLogsStore.js`)
+  - **Acceptance:** Zustand store for logs state. Fetch logs, filter logs, undo action. Persist dismissed/read logs.
+  - **Dependencies:** Task 10 (Zustand setup)
+  - **Testing:** Store works, fetch works, filters work, undo works
+  - **Implementation Notes:** Similar to useAlertStore. Include fetchLogs, filterLogs, undoAction actions. Persist read/unread state.
+
+- [x] **Task 223** **[Build]** Add logs API endpoints (`/src/api/logs.js`)
+  - **Acceptance:** getLogs(), undoLogAction(logId), exportLogs(filters). Returns LogEntry[].
+  - **Dependencies:** Task 8 (API client)
+  - **Testing:** API calls work, endpoints return correct data
+  - **Implementation Notes:** Create new API file. Define endpoints in endpoints.js. Add MSW handlers.
+
+- [x] **Task 224** **[Build]** Add mock logs data (`/src/mocks/data.js`)
+  - **Acceptance:** MOCK_LOGS array with 10+ realistic log entries. Mix of agent and user actions. Include reasoning, outcomes, undo data.
+  - **Dependencies:** Task 223 (Logs API)
+  - **Testing:** Mock data realistic, covers all action types
+  - **Implementation Notes:** Create diverse set: AI paused campaign (with reasoning), user changed budget, AI optimized copy (with outcome), etc.
+
+- [x] **Task 225** **[Build]** Add MSW handlers for logs (`/src/mocks/handlers.js`)
+  - **Acceptance:** GET /api/logs returns filtered logs. POST /api/logs/undo reverts action. GET /api/logs/export returns CSV.
+  - **Dependencies:** Task 224 (Mock data)
+  - **Testing:** Handlers work, filtering works, undo works
+  - **Implementation Notes:** Filter by account ID, actor, action type, date range. Undo handler updates campaign state.
+
+### Module 17.3: Logs Advanced Features
+
+- [ ] **Task 226** **[Build]** Implement undo functionality
+  - **Acceptance:** Undo button on undoable entries. Confirmation modal. Reverts action and updates campaign state. Shows success toast.
+  - **Dependencies:** Task 220 (LogEntry), Task 222 (useLogsStore), Task 223 (Logs API)
+  - **Testing:** Undo works, confirmation shows, state updates, toast appears
+  - **Implementation Notes:** Call undo API, update campaign store, add "undone" badge to log entry, show success message.
+
+- [ ] **Task 227** **[Build]** Add outcome tracking display
+  - **Acceptance:** Shows "Actual Outcome" section for entries with outcome data. Shows status badge (improved/neutral/worsened). Displays metrics comparison.
+  - **Dependencies:** Task 220 (LogEntry)
+  - **Testing:** Outcome displays correctly, badges show right color, metrics compare correctly
+  - **Implementation Notes:** Add outcome section to LogEntry. Use Badge component for status. Show before/after metrics.
+
+- [ ] **Task 228** **[Build]** Add export functionality
+  - **Acceptance:** Export button exports filtered logs to CSV. Includes all fields. Properly formatted.
+  - **Dependencies:** Task 221 (LogFilters), Task 223 (Logs API)
+  - **Testing:** Export works, CSV format correct, includes filtered data only
+  - **Implementation Notes:** Use csv-export library or manual CSV generation. Trigger download. Include current filters in filename.
+
+- [ ] **Task 229** **[Build]** Add search functionality
+  - **Acceptance:** Search input filters logs by text. Searches action summary, reasoning, subject name. Highlights matches.
+  - **Dependencies:** Task 219 (LogsPage)
+  - **Testing:** Search works, highlights matches, clears correctly
+  - **Implementation Notes:** Add search input to LogFilters. Filter logs array by search term. Highlight matches in LogEntry.
+
+### Module 17.4: Logs Integration
+
+- [ ] **Task 230** **[Build]** Integrate logging into campaign actions
+  - **Acceptance:** All campaign create/update/delete actions create log entries. Agent actions include reasoning. User actions show attribution.
+  - **Dependencies:** Task 222 (useLogsStore), Task 60 (DashboardPage)
+  - **Testing:** Actions create logs, reasoning included, attribution correct
+  - **Implementation Notes:** Update campaign store actions to create logs. Update agent store to log actions with reasoning. Include user context.
+
+- [x] **Task 231** **[Build]** Add logs route to navigation
+  - **Acceptance:** "Log" tab in TabNavigation links to /logs. Route added to router. Page accessible.
+  - **Dependencies:** Task 219 (LogsPage), Task 14 (AppLayout)
+  - **Testing:** Route works, navigation works, page accessible
+  - **Implementation Notes:** Add route constant. Add to TabNavigation. Add route to router config.
+
+---
+
 ## References
 
 - **PRD:** `/docs/foundation/prd_dashboard_agent.md`
@@ -1630,5 +1726,5 @@ This checklist translates the PRD into concrete, testable tasks organized by sup
 **Document Version:** 1.3  
 **Last Updated:** November 2024  
 **Status:** Ready for Execution  
-**Next Phase:** Complete MVP (Tasks 1-150), then begin UI Redesign (Tasks 151-190), then Priority 1-3 UI Tasks (Tasks 191-214), then Dashboard UI Updates (Tasks 215-218)
+**Next Phase:** Complete MVP (Tasks 1-150), then begin UI Redesign (Tasks 151-190), then Priority 1-3 UI Tasks (Tasks 191-214), then Dashboard UI Updates (Tasks 215-218), then Activity Logs Feature (Tasks 219-231)
 
