@@ -19,7 +19,7 @@
 **Infrastructure:**
 - Frontend dev: Vite dev server
 - Backend dev: tsx src/server.ts
-- No database (mock data in-memory for MVP)
+- No database (mock data for MVP Phase 1, real Google Ads data via Dispatcher in Phase 2/Epic Refactor-2)
 - No authentication (deferred - see `docs/future-additions.md` #17)
 
 ---

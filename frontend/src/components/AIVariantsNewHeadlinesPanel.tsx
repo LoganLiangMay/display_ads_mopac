@@ -40,7 +40,12 @@ export default function AIVariantsNewHeadlinesPanel({
     // Sort variants within each group by ID to ensure consistent ordering
     Object.keys(grouped).forEach((assetIdStr) => {
       const assetId = Number(assetIdStr);
-      grouped[assetId].sort((a, b) => a.id.localeCompare(b.id));
+      grouped[assetId].sort((a, b) => {
+        // Handle both string (UUID) and number IDs
+        const aId = String(a.id);
+        const bId = String(b.id);
+        return aId.localeCompare(bId);
+      });
     });
 
     return grouped;

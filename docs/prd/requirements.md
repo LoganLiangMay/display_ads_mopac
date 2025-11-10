@@ -4,6 +4,8 @@
 
 **FR1**: System shall query and aggregate all headlines across all RSAs in the account into a single unified data set.
 
+**Implementation Note:** MVP Phase 1 uses mock data (2,000 assets). Epic Refactor-2 transitions to real Google Ads data via Dispatcher API (50k-100k+ assets). All FR requirements remain valid for both data sources.
+
 **FR2**: System shall display all assets in a "balance sheet" table with the following columns (in order):
 - **Asset Text** (locked/frozen column, always visible during horizontal scroll)
 - **Asset Type** (always "Headline" for MVP)

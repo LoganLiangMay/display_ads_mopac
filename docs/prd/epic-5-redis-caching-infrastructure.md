@@ -1,26 +1,31 @@
-# Epic 5: Redis Caching & Background Sync Infrastructure
+# Epic 5: ElastiCache Redis Caching & Background Sync Infrastructure
 
 **Epic ID:** Epic-5
-**Status:** Not Started
+**Status:** Not Started (Blocked - Awaiting ElastiCache Provisioning)
 **Priority:** P0 - CRITICAL (Blocks Epic 2: Google Ads Integration)
 **Created:** 2025-11-09
 **Target Phase:** Phase 2 (Infrastructure)
-**Story Points:** 9
-**Estimated Effort:** 6-8 hours dev + 2-3 hours testing
+**Story Points:** 6
+**Estimated Effort:** 4-6 hours dev + 2 hours testing
 **Target Completion:** TBD
+**Prerequisite:** AWS ElastiCache provisioned by infrastructure team
 
 ---
 
 ## Epic Summary
 
-Build Redis caching infrastructure with background sync worker to handle 100,000+ Google Ads assets without performance bottlenecks. Implements incremental embedding strategy for Pinecone RAG pipeline and provides persistent, TTL-based caching layer to replace in-memory storage.
+Build AWS ElastiCache Redis caching infrastructure with background sync worker to handle 100,000+ Google Ads assets without performance bottlenecks. Implements incremental embedding strategy for Pinecone RAG pipeline and provides persistent, TTL-based caching layer to replace in-memory storage.
 
 **Key Deliverables:**
-- Redis cache infrastructure (local Docker + AWS ElastiCache ready)
+- AWS ElastiCache Redis integration (provisioned by infra team)
 - Background sync worker with Google Ads API pagination
 - Incremental embedding (only embed new/changed headlines)
 - Per-account Pinecone namespace support
 - Server startup <1 second (no blocking operations)
+
+**Prerequisites:**
+- AWS ElastiCache Redis cluster provisioned and accessible
+- `REDIS_URL` environment variable configured with ElastiCache endpoint
 
 ---
 
@@ -44,11 +49,11 @@ Copy Refresh currently uses in-memory caching that:
 
 **Success Metrics:**
 - ✅ Server starts in <1 second (no embedding at startup)
-- ✅ Redis caching with TTL (24-hour auto-expiration, matches Google Ads daily updates)
+- ✅ ElastiCache Redis caching with TTL (24-hour auto-expiration, matches Google Ads daily updates)
 - ✅ Background sync handles 100k assets in <2 minutes
 - ✅ Incremental embedding reduces costs by 99% ($0.30/month vs $30/month)
 - ✅ Per-account data isolation (Pinecone namespaces)
-- ✅ Graceful fallback to in-memory if Redis unavailable
+- ✅ Graceful fallback to in-memory if ElastiCache unavailable
 
 ---
 
@@ -68,7 +73,7 @@ RAG Pipeline:
 ### **Target State (Epic 5):**
 ```
 Server Startup (<1 second):
-- Initialize Redis connection
+- Initialize ElastiCache Redis connection (or fallback to in-memory)
 - Initialize Google Ads client
 - Schedule background worker (non-blocking)
 - ✅ Server ready immediately
@@ -80,7 +85,7 @@ Background Worker (Daily at 2am):
 - Embed ONLY new headlines (200 new vs 4,800 existing)
 - Upsert to Pinecone namespace (customer_123456)
 - Update metadata for unchanged vectors
-- Cache BOTH in Redis with 24-hour TTL:
+- Cache BOTH in ElastiCache Redis with 24-hour TTL:
   - Raw assets (100k): For Balance Sheet table display
   - Aggregated assets (5k): For RAG filtering/sorting
 
@@ -104,24 +109,30 @@ RAG Pipeline:
 
 ## User Stories
 
-### Story 5.1: Set Up Redis Cache Infrastructure
+### Story 5.1: Set Up ElastiCache Redis Integration
 
 **Priority:** P0 (Blocks all other stories)
-**Story Points:** 2
-**Effort:** 1-2 hours dev + 30 min testing
+**Story Points:** 1
+**Effort:** 1 hour dev + 30 min testing
+**Blocked By:** Infrastructure team ElastiCache provisioning
 
 **As a** developer,
-**I want** Redis caching infrastructure set up with local Docker Redis,
-**So that** I can cache 100k+ Google Ads assets with TTL, persistence, and prepare for AWS ElastiCache migration.
+**I want** AWS ElastiCache Redis integration with graceful fallback,
+**So that** I can cache 100k+ Google Ads assets with TTL and persistence once ElastiCache is provisioned.
 
 **Status:** ✅ Story doc created: `docs/stories/5.0.setup-redis-cache.md` (needs rename to 5.1)
 
+**Prerequisites:**
+- AWS ElastiCache Redis cluster provisioned by infrastructure team
+- ElastiCache endpoint accessible from application
+- Security group/VPC configuration completed
+
 **Key Deliverables:**
-- Redis running in Docker locally
 - `redis` npm package installed
 - `backend/src/services/cache.service.ts` with Redis client
-- Graceful fallback to in-memory if Redis unavailable
-- Environment variables: `REDIS_URL`, `REDIS_TTL`
+- ElastiCache connection logic with graceful fallback to in-memory
+- Environment variables: `REDIS_URL` (ElastiCache endpoint), `REDIS_TTL`
+- Health check for Redis connection status
 
 ---
 
@@ -286,14 +297,19 @@ See `docs/architecture/rag-embedding-strategy.md` for full design details.
 - Epic 6: Replace Losers Logic (needs Redis-cached aggregated assets)
 
 **Blocked By:**
-- None (foundational infrastructure)
+- Infrastructure team ElastiCache provisioning (CRITICAL)
 
 **External Dependencies:**
-- Docker (for local Redis development)
-- Redis server (local or AWS ElastiCache)
+- **AWS ElastiCache Redis** (provisioned by infrastructure team - REQUIRED)
 - Google Ads API access (for sync worker)
 - Pinecone API access (for vector storage)
 - OpenAI API access (for embeddings)
+
+**Infrastructure Team Requirements:**
+- ElastiCache Redis cluster (t4g.micro minimum, see sizing table below)
+- VPC security group allowing application access
+- `REDIS_URL` endpoint provided to development team
+- TLS/SSL configuration (optional but recommended)
 
 ---
 
@@ -301,21 +317,24 @@ See `docs/architecture/rag-embedding-strategy.md` for full design details.
 
 ### Redis Configuration
 
-**Local Development:**
+**AWS ElastiCache (Provisioned by Infrastructure Team):**
 ```bash
-# Start Redis in Docker
-docker run -d -p 6379:6379 --name redis redis:alpine
-
-# .env
-REDIS_URL=redis://localhost:6379
+# .env - Provided by infrastructure team
+REDIS_URL=redis://copy-refresh-prod.abc123.0001.use1.cache.amazonaws.com:6379
 REDIS_TTL=86400  # 24 hours (matches Google Ads daily refresh)
 ```
 
-**AWS ElastiCache (Future):**
+**Development/Testing (No Redis Available):**
 ```bash
-# .env
-REDIS_URL=redis://copy-refresh.abc123.0001.use1.cache.amazonaws.com:6379
+# .env - Leave REDIS_URL unset for in-memory fallback
+# REDIS_URL=  # Commented out or omitted
+REDIS_TTL=86400
 ```
+
+**Connection Strategy:**
+- If `REDIS_URL` is set: Connect to ElastiCache
+- If connection fails or `REDIS_URL` unset: Graceful fallback to in-memory cache
+- Log warnings for fallback mode to alert developers
 
 **Key Structure:**
 ```
@@ -341,14 +360,15 @@ pinecone:{namespace}:vectors         → Vector ID list
 | Metadata + locks | <1MB | Sync status, timestamps |
 | **Total per account** | **~23MB** | |
 
-**Redis Instance Sizing:**
+**ElastiCache Instance Sizing:**
 
 | Instance Type | Memory | Max Accounts | Cost/Month |
 |--------------|--------|--------------|------------|
-| Local Docker | Unlimited | Unlimited | **FREE** |
 | cache.t4g.micro | 512 MB | ~22 accounts | ~$11 |
 | cache.t4g.small | 1.37 GB | ~59 accounts | ~$23 |
 | cache.t4g.medium | 3.09 GB | ~134 accounts | ~$46 |
+
+**Recommendation:** Start with `cache.t4g.micro` for MVP (supports 22 accounts)
 
 ---
 
@@ -397,10 +417,11 @@ const index = pinecone.index(indexName).namespace(namespace);
 - ❌ Replace Losers UI/API (moved to Epic 6)
 - ❌ Optimization metric selection modal (Epic 6)
 - ❌ Suggestion panels (Epic 6)
-- ❌ AWS ElastiCache deployment (local Docker for now)
+- ❌ ElastiCache infrastructure provisioning (handled by infrastructure team)
 - ❌ Multi-region Pinecone replication
 - ❌ Vector compression
 - ❌ Smart re-embedding based on metric deltas (future optimization)
+- ❌ TLS/SSL configuration (infrastructure team responsibility)
 
 ---
 
@@ -408,12 +429,14 @@ const index = pinecone.index(indexName).namespace(namespace);
 
 | Risk | Likelihood | Impact | Mitigation |
 |------|------------|--------|------------|
-| Redis unavailable | LOW | MEDIUM | Graceful fallback to in-memory cache |
+| ElastiCache not provisioned on time | MEDIUM | HIGH | Graceful fallback to in-memory cache for development |
+| ElastiCache unavailable (downtime) | LOW | MEDIUM | Graceful fallback to in-memory cache, logging, alerts |
 | Google Ads API rate limits | MEDIUM | HIGH | Token bucket rate limiter + backoff |
 | Pinecone embedding quota | LOW | HIGH | Incremental embedding (only new headlines) |
 | Background sync fails silently | MEDIUM | MEDIUM | Logging, monitoring, health checks |
 | Concurrent syncs (race condition) | LOW | MEDIUM | Distributed lock (Redis) |
 | Large accounts (500k+ assets) | LOW | MEDIUM | Pagination, batching, staggered sync |
+| Development without ElastiCache | HIGH | LOW | In-memory fallback for local development |
 
 ---
 
@@ -421,18 +444,19 @@ const index = pinecone.index(indexName).namespace(namespace);
 
 ### Manual Testing Checklist
 
-**Story 5.1 (Redis Setup):**
-- [ ] Start Redis via Docker
-- [ ] Start backend → verify Redis connected
-- [ ] Stop Redis → verify graceful fallback
-- [ ] Restart backend → verify reconnection
+**Story 5.1 (ElastiCache Setup):**
+- [ ] Configure `REDIS_URL` with ElastiCache endpoint
+- [ ] Start backend → verify ElastiCache connected
+- [ ] Test with invalid `REDIS_URL` → verify graceful fallback to in-memory
+- [ ] Omit `REDIS_URL` → verify in-memory mode works for development
 
-**Story 5.2 (Migrate to Redis):**
-- [ ] Load assets → verify cached in Redis
+**Story 5.2 (Migrate to ElastiCache):**
+- [ ] Load assets → verify cached in ElastiCache
 - [ ] Restart server → verify persistence
 - [ ] Wait 24 hours → verify TTL expiration (or test with shorter TTL)
-- [ ] Check redis-cli: `GET assets:123456:aggregated`
+- [ ] Check ElastiCache via redis-cli: `GET assets:123456:aggregated`
 - [ ] Verify TTL: `TTL assets:123456:aggregated` (should show ~86400 seconds)
+- [ ] Test fallback mode (no `REDIS_URL`) → verify in-memory cache works
 
 **Story 5.3 (Background Sync):**
 - [ ] Start server → verify worker scheduled (non-blocking)
@@ -440,7 +464,8 @@ const index = pinecone.index(indexName).namespace(namespace);
 - [ ] Check logs → verify sync progress
 - [ ] Check Pinecone → verify vectors upserted
 - [ ] Run second sync → verify incremental (only new headlines)
-- [ ] Check Redis → verify assets cached with 24-hour TTL
+- [ ] Check ElastiCache → verify assets cached with 24-hour TTL
+- [ ] Test fallback mode → verify background sync works with in-memory cache
 
 **Story 5.4 (Rate Limiting):**
 - [ ] Make 20 requests → verify only 10 succeed
@@ -452,15 +477,16 @@ const index = pinecone.index(indexName).namespace(namespace);
 ## Success Criteria
 
 **Epic 5 Complete When:**
-- ✅ Redis cache infrastructure working (local Docker)
-- ✅ Assets cached in Redis with TTL (24 hours, matches Google Ads daily refresh)
+- ✅ ElastiCache Redis integration working (provisioned by infra team)
+- ✅ Assets cached in ElastiCache with TTL (24 hours, matches Google Ads daily refresh)
 - ✅ Background sync worker runs daily (2am default)
 - ✅ Incremental embedding working (only new headlines)
 - ✅ Per-account Pinecone namespaces implemented
 - ✅ Server starts in <1 second (non-blocking)
 - ✅ Sync completes in <2 minutes for 100k assets
 - ✅ Cost reduced to $0.30/month (99% savings vs $30/month)
-- ✅ Graceful fallback to in-memory if Redis unavailable
+- ✅ Graceful fallback to in-memory if ElastiCache unavailable
+- ✅ Development mode works without ElastiCache (in-memory fallback)
 - ✅ All manual tests pass
 - ✅ Optional manual sync trigger endpoint for testing
 
