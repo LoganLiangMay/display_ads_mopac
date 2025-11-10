@@ -2,6 +2,7 @@
 // Right sidebar for agent chat interface
 
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAgentStore } from '@/stores/useAgentStore'
 import { MessageList } from './MessageList'
 import { InputBar } from './InputBar'
@@ -9,11 +10,15 @@ import { QuickActions } from './QuickActions'
 import { agentAPI } from '@/api/agent'
 import { campaignAPI } from '@/api/campaigns'
 import { useCampaignStore } from '@/stores/useCampaignStore'
+import { useReportsStore } from '@/stores/useReportsStore'
+import { ROUTES } from '@/constants/routes'
 import { toast } from '@/common/Toast'
 
 export const ChatSidebar = () => {
+  const navigate = useNavigate()
   const { messages, processing, addMessage, setProcessing, addRecentAction } = useAgentStore()
   const { addCampaign, verifyCampaign } = useCampaignStore()
+  const { setCurrentReport } = useReportsStore()
   
   const handleSendMessage = async (text) => {
     if (!text.trim() || processing) return
@@ -68,26 +73,38 @@ export const ChatSidebar = () => {
               timestamp: new Date().toISOString()
             })
           } else if (toolCall.tool === 'generate_report' && toolCall.result) {
-            // Handle report generation
+            // Handle report generation - store report and navigate to Reports page
+            const reportData = {
+              ...toolCall.result,
+              generatedAt: new Date().toISOString(),
+              generatedBy: 'agent'
+            }
+            setCurrentReport(reportData)
             addRecentAction({
               type: 'report_generated',
               startDate: toolCall.result.startDate,
               endDate: toolCall.result.endDate,
               timestamp: new Date().toISOString()
             })
-            toast.success('Report generated! Check the Reports page.')
+            // Navigate to Reports page to show the generated report
+            navigate(ROUTES.REPORTS)
+            toast.success('Report generated! Showing report now.')
           } else if (toolCall.tool === 'optimize_copy' && toolCall.result) {
-            // Handle copy optimization
+            // Handle copy optimization - navigate to Copy Refresh page
             addRecentAction({
               type: 'copy_optimized',
               timestamp: new Date().toISOString()
             })
-            toast.success('Copy optimization completed! Check the Copy Refresh page.')
+            navigate(ROUTES.COPY_REFRESH)
+            toast.success('Copy optimization completed! Showing Copy Refresh page.')
           }
         }
       }
       
-      toast.success('Agent executed successfully')
+      // Only show generic success if no specific action was taken
+      if (!response.tool_calls || response.tool_calls.length === 0) {
+        toast.success('Agent executed successfully')
+      }
     } catch (err) {
       addMessage({
         role: 'assistant',

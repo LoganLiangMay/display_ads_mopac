@@ -189,6 +189,9 @@ export const handlers = [
       const startDate = new Date()
       startDate.setDate(startDate.getDate() - days)
       
+      // Combine static and dynamic campaigns for report
+      const allCampaigns = [...MOCK_CAMPAIGNS, ...dynamicCampaigns]
+      
       return HttpResponse.json({
         message: `I've generated a performance report for the last ${days} days.`,
         tool_calls: [
@@ -207,7 +210,15 @@ export const handlers = [
                 averageROAS: 2.5,
                 averageCTR: 0.05,
                 averageCPC: 1.25
-              }
+              },
+              topCampaigns: allCampaigns
+                .filter(c => c.spend > 0)
+                .sort((a, b) => (b.roas || 0) - (a.roas || 0))
+                .slice(0, 5),
+              bottomCampaigns: allCampaigns
+                .filter(c => c.spend > 0)
+                .sort((a, b) => (a.roas || 0) - (b.roas || 0))
+                .slice(0, 5)
             }
           }
         ]
