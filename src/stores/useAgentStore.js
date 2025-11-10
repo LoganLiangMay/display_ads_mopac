@@ -14,6 +14,7 @@ export const useAgentStore = create(
       messages: [],
       processing: false,
       recentActions: [],
+      queuedJob: null, // { alerts: [], plan: [], waitingForApproval: boolean }
 
       // Actions
       addMessage: (message) => {
@@ -36,10 +37,22 @@ export const useAgentStore = create(
 
       clearMessages: () => set({ messages: [] }),
 
+      setQueuedJob: (job) => set({ queuedJob: job }),
+
+      clearQueuedJob: () => set({ queuedJob: null }),
+
+      approveQueuedJob: () => {
+        const job = get().queuedJob
+        if (job) {
+          set({ queuedJob: { ...job, waitingForApproval: false } })
+        }
+      },
+
       reset: () => set({
         messages: [],
         processing: false,
-        recentActions: []
+        recentActions: [],
+        queuedJob: null
       })
     }),
     {

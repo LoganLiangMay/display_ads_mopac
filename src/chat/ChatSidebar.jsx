@@ -1,7 +1,7 @@
 // Chat Sidebar Component
 // Right sidebar for agent chat interface
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAgentStore } from '@/stores/useAgentStore'
 import { MessageList } from './MessageList'
@@ -14,12 +14,88 @@ import { useCampaignStore } from '@/stores/useCampaignStore'
 import { useReportsStore } from '@/stores/useReportsStore'
 import { ROUTES } from '@/constants/routes'
 import { toast } from '@/common/Toast'
+import { Button } from '@/common/Button'
+import { CheckCircle, X, AlertTriangle, Zap, Bell } from 'lucide-react'
 
 export const ChatSidebar = () => {
   const navigate = useNavigate()
-  const { messages, processing, addMessage, updateMessages, setProcessing, addRecentAction } = useAgentStore()
-  const { addCampaign, verifyCampaign } = useCampaignStore()
+  const { 
+    messages, 
+    processing, 
+    queuedJob,
+    addMessage, 
+    updateMessages, 
+    setProcessing, 
+    addRecentAction,
+    approveQueuedJob,
+    clearQueuedJob
+  } = useAgentStore()
+  const { addCampaign, verifyCampaign, updateCampaign } = useCampaignStore()
   const { setCurrentReport } = useReportsStore()
+
+  const executeQueuedJob = async (job) => {
+    setProcessing(true)
+    
+    try {
+      // Execute each action in the plan
+      for (const planItem of job.plan) {
+        const alert = job.alerts.find(a => a.id === planItem.id)
+        if (!alert || !alert.action) continue
+
+        // Execute the action
+        await agentAPI.executeAction(alert.action.type, alert.action.params)
+
+        // Handle different action types
+        const { type, params } = alert.action
+        
+        if (type === 'pause_campaign' && params.campaignId) {
+          updateCampaign(params.campaignId, { status: 'paused' })
+        } else if (type === 'update_budget' && params.campaignId && params.budget) {
+          updateCampaign(params.campaignId, { budget: params.budget })
+        } else if (type === 'retry_sync' && params.campaignId) {
+          updateCampaign(params.campaignId, { _syncStatus: 'syncing' })
+          setTimeout(() => {
+            updateCampaign(params.campaignId, { _syncStatus: 'synced', _lastSync: new Date().toISOString() })
+          }, 2000)
+        } else if (type === 'optimize_copy' && params.campaignId) {
+          console.log('Optimize copy for campaign:', params.campaignId)
+        } else if (type === 'refresh_campaign' && params.campaignId) {
+          try {
+            const campaign = await campaignAPI.getById(params.campaignId)
+            updateCampaign(params.campaignId, campaign)
+          } catch (err) {
+            console.error('Failed to refresh campaign:', err)
+          }
+        }
+
+        // Dismiss alert after execution
+        await agentAPI.dismissAlert(alert.id)
+      }
+
+      addMessage({
+        role: 'success',
+        content: `Successfully executed ${job.plan.length} action(s)`,
+        timestamp: new Date().toISOString()
+      })
+    } catch (err) {
+      addMessage({
+        role: 'assistant',
+        content: `Error executing job: ${err.message || 'Unknown error'}`,
+        timestamp: new Date().toISOString()
+      })
+      toast.error('Job execution failed')
+    } finally {
+      setProcessing(false)
+    }
+  }
+
+  // Execute queued job when approved
+  useEffect(() => {
+    if (queuedJob && !queuedJob.waitingForApproval) {
+      executeQueuedJob(queuedJob)
+      clearQueuedJob()
+    }
+  }, [queuedJob]) // eslint-disable-line react-hooks/exhaustive-deps
   
   const handleSendMessage = async (text) => {
     if (!text.trim() || processing) return
@@ -252,6 +328,20 @@ export const ChatSidebar = () => {
     }
   }
   
+  const getActionIcon = (actionType) => {
+    switch (actionType) {
+      case 'pause_campaign':
+      case 'resume_campaign':
+        return Zap
+      case 'update_budget':
+        return AlertTriangle
+      case 'optimize_copy':
+        return Bell
+      default:
+        return CheckCircle
+    }
+  }
+
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
@@ -262,8 +352,66 @@ export const ChatSidebar = () => {
         </p>
       </div>
       
+      {/* Queued Job Plan Review */}
+      {queuedJob && queuedJob.waitingForApproval && (
+        <div className="p-4 border-b border-neutral-200 bg-blue-50">
+          <div className="mb-3">
+            <h3 className="font-semibold text-neutral-900 mb-1">Job Plan Review</h3>
+            <p className="text-sm text-neutral-600">Review the plan before execution:</p>
+          </div>
+          
+          <div className="space-y-2 mb-4 max-h-64 overflow-y-auto">
+            {queuedJob.plan.map((item, index) => {
+              const Icon = getActionIcon(item.action)
+              return (
+                <div
+                  key={item.id}
+                  className="flex items-start gap-2 p-2 bg-white rounded border border-neutral-200"
+                >
+                  <div className="flex items-center justify-center w-6 h-6 rounded-full bg-brand-blue-100 text-brand-blue-600 text-xs font-semibold flex-shrink-0 mt-0.5">
+                    {index + 1}
+                  </div>
+                  <Icon className="w-4 h-4 text-neutral-600 flex-shrink-0 mt-1" />
+                  <div className="flex-1">
+                    <div className="text-sm font-medium text-neutral-900">
+                      {item.action.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                    </div>
+                    <div className="text-xs text-neutral-600 mt-0.5">
+                      {item.description}
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+          
+          <div className="flex gap-2">
+            <Button
+              onClick={() => {
+                approveQueuedJob()
+              }}
+              variant="primary"
+              size="sm"
+              className="flex-1"
+            >
+              Approve & Start
+            </Button>
+            <Button
+              onClick={() => {
+                clearQueuedJob()
+              }}
+              variant="secondary"
+              size="sm"
+              className="flex-1"
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+      
       {/* Quick Actions */}
-      {messages.length === 0 && (
+      {messages.length === 0 && !queuedJob && (
         <QuickActions onActionClick={handleSendMessage} />
       )}
       
@@ -274,7 +422,7 @@ export const ChatSidebar = () => {
       
       {/* Input Bar */}
       <div className="p-4 border-t border-neutral-200">
-        <InputBar onSend={handleSendMessage} disabled={processing} />
+        <InputBar onSend={handleSendMessage} disabled={processing || (queuedJob && queuedJob.waitingForApproval)} />
       </div>
     </div>
   )

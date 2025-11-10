@@ -2,7 +2,7 @@
 // Define mock API handlers here
 
 import { http, HttpResponse } from 'msw'
-import { MOCK_CAMPAIGNS } from './data'
+import { MOCK_CAMPAIGNS, MOCK_ALERTS } from './data'
 import { getActiveErrorScenario, ERROR_SCENARIOS } from './errorScenarios'
 
 // Base API URL
@@ -347,6 +347,65 @@ export const handlers = [
         { id: 2, copy: 'Optimized variant 2', score: 82 },
         { id: 3, copy: 'Optimized variant 3', score: 80 }
       ]
+    })
+  }),
+
+  // GET /api/agent/alerts - Get alerts
+  http.get(`${API_BASE}/agent/alerts`, async () => {
+    const errorScenario = getActiveErrorScenario()
+    
+    // Network error
+    if (errorScenario === ERROR_SCENARIOS.NETWORK_ERROR) {
+      return HttpResponse.error()
+    }
+    
+    // Unauthorized
+    if (errorScenario === ERROR_SCENARIOS.UNAUTHORIZED) {
+      return HttpResponse.json(
+        { error: true, code: 'AUTH_FAILED', message: 'Token expired' },
+        { status: 401 }
+      )
+    }
+    
+    // Slow response
+    if (errorScenario === ERROR_SCENARIOS.SLOW_RESPONSE) {
+      await delay(3000)
+    }
+    
+    return HttpResponse.json({
+      alerts: MOCK_ALERTS
+    })
+  }),
+
+  // POST /api/agent/execute-action - Execute alert action
+  http.post(`${API_BASE}/agent/execute-action`, async ({ request }) => {
+    const body = await request.json()
+    const { actionId, params } = body
+    
+    // Simulate action execution
+    await delay(500)
+    
+    return HttpResponse.json({
+      success: true,
+      message: 'Action executed successfully',
+      actionId,
+      params
+    })
+  }),
+
+  // DELETE /api/agent/alerts/:id - Dismiss alert
+  http.delete(`${API_BASE}/agent/alerts/:id`, ({ params }) => {
+    const alert = MOCK_ALERTS.find(a => a.id === params.id)
+    if (!alert) {
+      return HttpResponse.json(
+        { error: true, code: 'NOT_FOUND', message: 'Alert not found' },
+        { status: 404 }
+      )
+    }
+    
+    return HttpResponse.json({
+      success: true,
+      message: 'Alert dismissed'
     })
   })
 ]

@@ -3,8 +3,6 @@
 
 import { Logo } from '@/common/Logo'
 import { AccountSelector } from '@/common/AccountSelector'
-import { TabNavigation } from '@/common/TabNavigation'
-import { DateRangeSelector } from '@/common/DateRangeSelector'
 import { NotificationsBell } from '@/common/NotificationsBell'
 import { UserMenu } from '@/common/UserMenu'
 import { Search } from 'lucide-react'
@@ -29,15 +27,8 @@ export const TopBar = ({
         />
       </div>
       
-      {/* Center Section: Tab Navigation */}
-      <div className="flex-1 flex justify-center px-8">
-        <TabNavigation />
-      </div>
-      
-      {/* Right Section: Date Range + Actions */}
-      <div className="flex items-center gap-2 flex-shrink-0">
-        <DateRangeSelector />
-        
+      {/* Right Section: Actions */}
+      <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
         <button
           onClick={() => setShowSearchModal(true)}
           className="p-2 rounded-md hover:bg-neutral-100 transition-colors"

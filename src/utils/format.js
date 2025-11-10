@@ -56,3 +56,68 @@ export const formatROAS = (value) => {
   return `${value.toFixed(2)}x`
 }
 
+/**
+ * Format delta (percentage change)
+ * @param {number} current - Current value
+ * @param {number} previous - Previous value
+ * @returns {string} Formatted delta string (e.g., "+12.5%" or "-5.2%")
+ */
+export const formatDelta = (current, previous) => {
+  if (current === null || current === undefined || previous === null || previous === undefined) {
+    return 'N/A'
+  }
+  
+  if (isNaN(current) || isNaN(previous)) {
+    return 'N/A'
+  }
+  
+  if (previous === 0) {
+    return current > 0 ? '+∞%' : current < 0 ? '-∞%' : '0%'
+  }
+  
+  const delta = ((current - previous) / previous) * 100
+  const sign = delta >= 0 ? '+' : ''
+  return `${sign}${delta.toFixed(1)}%`
+}
+
+/**
+ * Get color class for delta value
+ * @param {number} delta - Delta percentage value
+ * @returns {string} Tailwind color class
+ */
+export const getDeltaColor = (delta) => {
+  if (delta === null || delta === undefined || isNaN(delta)) {
+    return 'text-neutral-500'
+  }
+  
+  if (delta > 0) {
+    return 'text-green-600'
+  } else if (delta < 0) {
+    return 'text-red-600'
+  } else {
+    return 'text-neutral-500'
+  }
+}
+
+/**
+ * Calculate delta percentage
+ * @param {number} current - Current value
+ * @param {number} previous - Previous value
+ * @returns {number} Delta percentage
+ */
+export const calculateDelta = (current, previous) => {
+  if (current === null || current === undefined || previous === null || previous === undefined) {
+    return null
+  }
+  
+  if (isNaN(current) || isNaN(previous)) {
+    return null
+  }
+  
+  if (previous === 0) {
+    return current > 0 ? Infinity : current < 0 ? -Infinity : 0
+  }
+  
+  return ((current - previous) / previous) * 100
+}
+

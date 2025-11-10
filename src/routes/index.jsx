@@ -15,6 +15,9 @@ import { CampaignDetailPage } from '@/manual/dashboard/CampaignDetailPage'
 import { ReportsPage } from '@/manual/reports/ReportsPage'
 import { CopyRefreshPage } from '@/manual/copy-refresh/CopyRefreshPage'
 import { AdFraudPage } from '@/manual/ad-fraud/AdFraudPage'
+import { RecommendationsPanel } from '@/manual/dashboard/RecommendationsPanel'
+import { WorkflowBuilder } from '@/manual/workflows/WorkflowBuilder'
+import { CustomPromptEditor } from '@/settings/CustomPromptEditor'
 
 export const router = createBrowserRouter([
   // Public routes
@@ -68,6 +71,23 @@ export const router = createBrowserRouter([
       {
         path: 'reports',
         element: <ReportsPage />
+      },
+      {
+        path: 'recommendations',
+        element: <RecommendationsPanel />
+      },
+      {
+        path: 'workflows',
+        element: <WorkflowBuilder />
+      },
+      {
+        path: 'settings',
+        children: [
+          {
+            path: 'custom-prompt',
+            element: <CustomPromptEditor />
+          }
+        ]
       }
     ]
   },

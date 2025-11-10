@@ -8,6 +8,9 @@ export const ENDPOINTS = {
   // Agent
   AGENT_EXECUTE: '/agent/execute',
   AGENT_LOGS: '/agent/logs',
+  AGENT_ALERTS: '/agent/alerts',
+  AGENT_EXECUTE_ACTION: '/agent/execute-action',
+  AGENT_ALERT_DISMISS: (id) => `/agent/alerts/${id}`,
   
   // Reports
   REPORTS_GENERATE: '/reports/generate',

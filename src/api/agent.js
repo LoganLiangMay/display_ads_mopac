@@ -24,6 +24,38 @@ export const agentAPI = {
     const queryString = new URLSearchParams(params).toString()
     const endpoint = `${ENDPOINTS.AGENT_LOGS}${queryString ? `?${queryString}` : ''}`
     return apiClient(endpoint)
+  },
+
+  /**
+   * Get alerts
+   * @returns {Promise} Alerts array
+   */
+  getAlerts: async () => {
+    return apiClient(ENDPOINTS.AGENT_ALERTS)
+  },
+
+  /**
+   * Execute alert action
+   * @param {string} actionId - Action ID
+   * @param {Object} params - Action parameters
+   * @returns {Promise} Execution result
+   */
+  executeAction: async (actionId, params) => {
+    return apiClient(ENDPOINTS.AGENT_EXECUTE_ACTION, {
+      method: 'POST',
+      body: { actionId, params }
+    })
+  },
+
+  /**
+   * Dismiss alert
+   * @param {string} alertId - Alert ID
+   * @returns {Promise} Success response
+   */
+  dismissAlert: async (alertId) => {
+    return apiClient(ENDPOINTS.AGENT_ALERT_DISMISS(alertId), {
+      method: 'DELETE'
+    })
   }
 }
 

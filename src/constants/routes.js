@@ -13,6 +13,10 @@ export const ROUTES = {
   COPY_REFRESH: '/copy-refresh',
   AD_FRAUD: '/ad-fraud',
   REPORTS: '/reports',
+  RECOMMENDATIONS: '/recommendations',
+  WORKFLOWS: '/workflows',
+  SETTINGS: '/settings',
+  CUSTOM_PROMPT: '/settings/custom-prompt',
   
   // Default redirects
   HOME: '/',

@@ -13,11 +13,24 @@ import { formatCurrency, formatNumber, formatPercentage, formatROAS } from '@/ut
 import { campaignAPI } from '@/api/campaigns'
 import { EditCampaignModal } from './EditCampaignModal'
 import { toast } from '@/common/Toast'
-import { Edit, Trash2, Eye } from 'lucide-react'
+import { Button } from '@/common/Button'
+import { Edit, Trash2, Eye, Pause, Play } from 'lucide-react'
 
 export const CampaignTable = ({ campaigns: propCampaigns }) => {
   const navigate = useNavigate()
-  const { campaigns: storeCampaigns, loading, error, updateSyncStatus, removeCampaign } = useCampaignStore()
+  const { 
+    campaigns: storeCampaigns, 
+    loading, 
+    error, 
+    updateSyncStatus, 
+    removeCampaign,
+    updateCampaign,
+    selectedCampaignIds,
+    selectCampaign,
+    deselectCampaign,
+    selectAll,
+    deselectAll
+  } = useCampaignStore()
   const [editModalOpen, setEditModalOpen] = useState(false)
   const [selectedCampaignId, setSelectedCampaignId] = useState(null)
   const [selectedRows, setSelectedRows] = useState(new Set())
@@ -94,9 +107,69 @@ export const CampaignTable = ({ campaigns: propCampaigns }) => {
   const handleViewDetails = (campaignId) => {
     navigate(`/campaigns/${campaignId}`)
   }
+
+  // Bulk actions
+  const handleBulkPause = async () => {
+    const selectedIds = Array.from(selectedRows)
+    try {
+      await Promise.all(
+        selectedIds.map(id => campaignAPI.update(id, { status: 'paused' }))
+      )
+      selectedIds.forEach(id => {
+        updateCampaign(id, { status: 'paused' })
+      })
+      toast.success(`${selectedIds.length} campaign(s) paused`)
+      setSelectedRows(new Set())
+      deselectAll()
+    } catch (err) {
+      toast.error('Failed to pause campaigns')
+      console.error('Failed to pause campaigns:', err)
+    }
+  }
+
+  const handleBulkResume = async () => {
+    const selectedIds = Array.from(selectedRows)
+    try {
+      await Promise.all(
+        selectedIds.map(id => campaignAPI.update(id, { status: 'active' }))
+      )
+      selectedIds.forEach(id => {
+        updateCampaign(id, { status: 'active' })
+      })
+      toast.success(`${selectedIds.length} campaign(s) resumed`)
+      setSelectedRows(new Set())
+      deselectAll()
+    } catch (err) {
+      toast.error('Failed to resume campaigns')
+      console.error('Failed to resume campaigns:', err)
+    }
+  }
+
+  const handleBulkDelete = async () => {
+    const selectedIds = Array.from(selectedRows)
+    if (!confirm(`Are you sure you want to delete ${selectedIds.length} campaign(s)?`)) {
+      return
+    }
+    
+    try {
+      await Promise.all(
+        selectedIds.map(id => campaignAPI.delete(id))
+      )
+      selectedIds.forEach(id => {
+        removeCampaign(id)
+      })
+      toast.success(`${selectedIds.length} campaign(s) deleted`)
+      setSelectedRows(new Set())
+      deselectAll()
+    } catch (err) {
+      toast.error('Failed to delete campaigns')
+      console.error('Failed to delete campaigns:', err)
+    }
+  }
   
   const isAllSelected = paginatedCampaigns.length > 0 && paginatedCampaigns.every(c => selectedRows.has(c.id))
   const isSomeSelected = paginatedCampaigns.some(c => selectedRows.has(c.id))
+  const hasSelection = selectedRows.size > 0
   
   const columns = useMemo(() => [
     {
@@ -205,6 +278,49 @@ export const CampaignTable = ({ campaigns: propCampaigns }) => {
   
   return (
     <>
+      {/* Bulk Actions Toolbar */}
+      {hasSelection && (
+        <div className="mb-4 p-4 bg-neutral-50 border border-neutral-200 rounded-lg flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <span className="text-sm font-medium text-neutral-700">
+              {selectedRows.size} {selectedRows.size === 1 ? 'campaign' : 'campaigns'} selected
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              onClick={handleBulkResume}
+              variant="secondary"
+              size="sm"
+              disabled={!hasSelection}
+              className="flex items-center gap-2"
+            >
+              <Play className="w-4 h-4" />
+              Resume
+            </Button>
+            <Button
+              onClick={handleBulkPause}
+              variant="secondary"
+              size="sm"
+              disabled={!hasSelection}
+              className="flex items-center gap-2"
+            >
+              <Pause className="w-4 h-4" />
+              Pause
+            </Button>
+            <Button
+              onClick={handleBulkDelete}
+              variant="secondary"
+              size="sm"
+              disabled={!hasSelection}
+              className="flex items-center gap-2 text-error-600 hover:text-error-700 hover:bg-error-50"
+            >
+              <Trash2 className="w-4 h-4" />
+              Delete
+            </Button>
+          </div>
+        </div>
+      )}
+      
       <div className="bg-white rounded-lg border border-neutral-200 overflow-hidden">
         <DataTable
           data={paginatedCampaigns}

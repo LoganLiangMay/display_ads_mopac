@@ -17,7 +17,8 @@ export const Badge = ({
   className = ''
 }) => {
   const variantClasses = {
-    primary: 'bg-primary-100 text-primary-700',
+    primary: 'bg-brand-blue-100 text-brand-blue-700',
+    secondary: 'bg-neutral-100 text-neutral-700',
     success: 'bg-success-100 text-success-700',
     error: 'bg-error-100 text-error-700',
     warning: 'bg-warning-100 text-warning-700',

@@ -11,6 +11,7 @@ export const useCampaignStore = create((set, get) => ({
   loading: false,
   error: null,
   lastSync: null,
+  selectedCampaignIds: [],
 
   // Actions
   setCampaigns: (campaigns) => set({ campaigns }),
@@ -72,11 +73,33 @@ export const useCampaignStore = create((set, get) => ({
   
   setLastSync: (timestamp) => set({ lastSync: timestamp }),
   
+  // Selection management
+  selectCampaign: (id) => {
+    const selectedIds = get().selectedCampaignIds
+    if (!selectedIds.includes(id)) {
+      set({ selectedCampaignIds: [...selectedIds, id] })
+    }
+  },
+  
+  deselectCampaign: (id) => {
+    const selectedIds = get().selectedCampaignIds.filter(selectedId => selectedId !== id)
+    set({ selectedCampaignIds: selectedIds })
+  },
+  
+  selectAll: (ids) => {
+    set({ selectedCampaignIds: ids })
+  },
+  
+  deselectAll: () => {
+    set({ selectedCampaignIds: [] })
+  },
+  
   // Reset store
   reset: () => set({
     campaigns: [],
     loading: false,
     error: null,
-    lastSync: null
+    lastSync: null,
+    selectedCampaignIds: []
   })
 }))

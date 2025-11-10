@@ -9,6 +9,7 @@ export const MOCK_CAMPAIGNS = [
     budget: { daily: 100, total: 3000 },
     status: 'active',
     spend: 2450.50,
+    spendLastWeek: 2100.00, // +16.7% increase
     impressions: 125000,
     clicks: 3125,
     conversions: 45,
@@ -43,6 +44,7 @@ export const MOCK_CAMPAIGNS = [
     budget: { daily: 150 },
     status: 'active',
     spend: 125.75,
+    spendLastWeek: 150.00, // -16.2% decrease
     impressions: 8500,
     clicks: 212,
     conversions: 8,
@@ -60,6 +62,7 @@ export const MOCK_CAMPAIGNS = [
     budget: { daily: 300 },
     status: 'active',
     spend: 890.25,
+    spendLastWeek: 850.00, // +4.7% increase
     impressions: 45000,
     clicks: 1125,
     conversions: 22,
@@ -111,6 +114,7 @@ export const MOCK_CAMPAIGNS = [
     budget: { daily: 5000 },
     status: 'active',
     spend: 123456.78,
+    spendLastWeek: 115000.00, // +7.4% increase
     impressions: 9876543,
     clicks: 234567,
     conversions: 4567,
@@ -213,6 +217,7 @@ export const MOCK_CAMPAIGNS = [
     budget: { total: 5000 },
     status: 'active',
     spend: 2345.67,
+    spendLastWeek: 2400.00, // -2.3% decrease
     impressions: 150000,
     clicks: 3750,
     conversions: 67,
@@ -222,6 +227,66 @@ export const MOCK_CAMPAIGNS = [
     createdAt: '2025-11-03T10:00:00Z',
     _syncStatus: 'synced',
     _lastSync: new Date().toISOString()
+  }
+]
+
+// Mock Alerts Data
+// Realistic alert scenarios for testing alert system
+export const MOCK_ALERTS = [
+  {
+    id: 'alert_1',
+    severity: 'warning',
+    message: 'Campaign "Summer Sale 2025" has low ROAS (2.8x). Consider optimizing targeting or pausing.',
+    action: {
+      type: 'pause_campaign',
+      params: { campaignId: 'campaign_1' },
+      label: 'Pause Campaign'
+    },
+    createdAt: new Date(Date.now() - 3600000).toISOString() // 1 hour ago
+  },
+  {
+    id: 'alert_2',
+    severity: 'error',
+    message: 'Budget threshold exceeded for campaign "Black Friday Sale". Daily spend limit reached.',
+    action: {
+      type: 'update_budget',
+      params: { campaignId: 'campaign_2', budget: { daily: 250 } },
+      label: 'Increase Budget'
+    },
+    createdAt: new Date(Date.now() - 1800000).toISOString() // 30 minutes ago
+  },
+  {
+    id: 'alert_3',
+    severity: 'error',
+    message: 'Sync failed for campaign "Year End Sale". Click to retry synchronization.',
+    action: {
+      type: 'retry_sync',
+      params: { campaignId: 'campaign_4' },
+      label: 'Retry Sync'
+    },
+    createdAt: new Date(Date.now() - 7200000).toISOString() // 2 hours ago
+  },
+  {
+    id: 'alert_4',
+    severity: 'info',
+    message: 'Optimization opportunity: Campaign "Cyber Monday" could benefit from copy refresh. CTR below average.',
+    action: {
+      type: 'optimize_copy',
+      params: { campaignId: 'campaign_3' },
+      label: 'Optimize Copy'
+    },
+    createdAt: new Date(Date.now() - 5400000).toISOString() // 1.5 hours ago
+  },
+  {
+    id: 'alert_5',
+    severity: 'warning',
+    message: 'Campaign "Old Campaign" has stale data (last synced 6 hours ago). Refresh to get latest metrics.',
+    action: {
+      type: 'refresh_campaign',
+      params: { campaignId: 'campaign_5' },
+      label: 'Refresh Data'
+    },
+    createdAt: new Date(Date.now() - 900000).toISOString() // 15 minutes ago
   }
 ]
 

@@ -3,11 +3,17 @@
 
 import { useEffect, useState, useMemo } from 'react'
 import { useCampaignStore } from '@/stores/useCampaignStore'
+import { useAlertStore } from '@/stores/useAlertStore'
+import { useAgentStore } from '@/stores/useAgentStore'
 import { campaignAPI } from '@/api/campaigns'
+import { agentAPI } from '@/api/agent'
 import { MetricsOverview } from './MetricsOverview'
 import { CampaignTable } from './CampaignTable'
+import { RecommendationsTable } from './RecommendationsTable'
 import { CreateCampaignModal } from './CreateCampaignModal'
 import { FilterPills } from '@/common/FilterPills'
+import { DateRangePicker } from '@/common/DateRangePicker'
+import { TabNavigation } from '@/common/TabNavigation'
 import { Spinner } from '@/common/Spinner'
 import { Alert } from '@/common/Alert'
 import { Button } from '@/common/Button'
@@ -20,7 +26,9 @@ const FILTER_OPTIONS = [
 ]
 
 export const DashboardPage = () => {
-  const { campaigns, loading, error, setCampaigns, setLoading, setError } = useCampaignStore()
+  const { campaigns, loading, error, setCampaigns, setLoading, setError, updateCampaign } = useCampaignStore()
+  const { alerts, loading: alertsLoading, setAlerts, dismissAlert, setLoading: setAlertsLoading, setError: setAlertsError } = useAlertStore()
+  const { setQueuedJob } = useAgentStore()
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   const [activeFilter, setActiveFilter] = useState(() => {
     // Get from URL params or localStorage, default to 'all' (matching Figma)
@@ -60,7 +68,21 @@ export const DashboardPage = () => {
   
   useEffect(() => {
     fetchCampaigns()
+    fetchAlerts()
   }, [])
+
+  const fetchAlerts = async () => {
+    try {
+      setAlertsLoading(true)
+      const response = await agentAPI.getAlerts()
+      setAlerts(response.alerts || [])
+    } catch (err) {
+      setAlertsError(err)
+      console.error('Failed to fetch alerts:', err)
+    } finally {
+      setAlertsLoading(false)
+    }
+  }
   
   const fetchCampaigns = async () => {
     try {
@@ -74,6 +96,23 @@ export const DashboardPage = () => {
     } finally {
       setLoading(false)
     }
+  }
+
+  const handleQueueJob = (selectedAlerts) => {
+    // Generate plan breakdown from selected alerts
+    const plan = selectedAlerts.map(alert => ({
+      id: alert.id,
+      action: alert.action?.type || 'unknown',
+      description: alert.message,
+      params: alert.action?.params || {}
+    }))
+
+    // Set queued job in agent store (will show in ChatSidebar)
+    setQueuedJob({
+      alerts: selectedAlerts,
+      plan,
+      waitingForApproval: true
+    })
   }
   
   // Loading state
@@ -106,37 +145,58 @@ export const DashboardPage = () => {
   
   return (
     <div className="p-8">
+      {/* Tab Navigation - Only visible on dashboard */}
+      <div className="mb-6">
+        <TabNavigation />
+      </div>
+
+      {/* Recommendations Section */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-neutral-900 mb-2">Dashboard</h1>
-        <p className="text-neutral-600">Manage your marketing campaigns</p>
-      </div>
-      
-      {/* Metrics Overview */}
-      <MetricsOverview />
-      
-      {/* Filter Pills */}
-      <div className="mt-6">
-        <FilterPills
-          options={FILTER_OPTIONS}
-          active={activeFilter}
-          onChange={setActiveFilter}
-        />
-      </div>
-      
-      {/* Campaigns Table */}
-      <div className="mt-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-semibold text-neutral-900">Campaigns</h2>
-          <div className="flex gap-2">
-            <Button onClick={fetchCampaigns} variant="secondary" size="sm">
-              Refresh
-            </Button>
-            <Button onClick={() => setIsCreateModalOpen(true)} variant="primary" size="sm">
-              Create Campaign
-            </Button>
-          </div>
+        <div className="mb-4">
+          <h2 className="text-2xl font-bold text-neutral-900 mb-1">Recommendations</h2>
+          <p className="text-neutral-600">Here are a list of your recommended changes</p>
         </div>
-        <CampaignTable campaigns={filteredCampaigns} />
+        <RecommendationsTable onQueueJob={handleQueueJob} />
+      </div>
+
+      {/* Dashboard Section */}
+      <div className="mb-8">
+        <div className="mb-4">
+          <h2 className="text-2xl font-bold text-neutral-900 mb-1">Dashboard</h2>
+        </div>
+        
+        {/* Metrics Overview */}
+        <MetricsOverview />
+        
+        {/* Filter Pills */}
+        <div className="mt-6">
+          <FilterPills
+            options={FILTER_OPTIONS}
+            active={activeFilter}
+            onChange={setActiveFilter}
+          />
+        </div>
+
+        {/* Date Range Picker - Moved closer to table */}
+        <div className="mt-4 flex justify-end">
+          <DateRangePicker />
+        </div>
+        
+        {/* Campaigns Table */}
+        <div className="mt-4">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-xl font-semibold text-neutral-900">Campaigns</h3>
+            <div className="flex gap-2">
+              <Button onClick={fetchCampaigns} variant="secondary" size="sm">
+                Refresh
+              </Button>
+              <Button onClick={() => setIsCreateModalOpen(true)} variant="primary" size="sm">
+                Create Campaign
+              </Button>
+            </div>
+          </div>
+          <CampaignTable campaigns={filteredCampaigns} />
+        </div>
       </div>
       
       {/* Create Campaign Modal */}
@@ -147,4 +207,3 @@ export const DashboardPage = () => {
     </div>
   )
 }
-

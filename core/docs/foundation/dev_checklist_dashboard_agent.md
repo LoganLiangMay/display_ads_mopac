@@ -22,8 +22,8 @@ This checklist translates the PRD into concrete, testable tasks organized by sup
 - Dependencies on Kiran's auth work are clearly marked (assumes auth exists)
 - Tasks are numbered sequentially (1, 2, 3...) for easy reference during development
 
-**Total Tasks:** 150 tasks across 10 supermodules (auth removed)  
-**Estimated Duration:** 5 days (Monday-Friday)  
+**Total Tasks:** 218 tasks across 16 supermodules (auth removed)  
+**Estimated Duration:** 5 days (Monday-Friday) for MVP, then ongoing UI enhancements  
 **Success Criteria:** All 6 user stories functional, zero crashes, ready for customer onboarding
 
 ### Parallel Work Streams
@@ -56,6 +56,10 @@ This checklist translates the PRD into concrete, testable tasks organized by sup
 9. **Ad Fraud Module** - Fraud detection UI (if in MVP)
 10. **Error Handling & Polish** - Error boundaries, loading states, UX refinements
 11. **Integration & Deployment** - Real API integration, testing, deployment
+12. **UI Redesign - Figma Implementation** - Visual polish and professional appearance
+13. **Priority 1 UI Tasks** - Alert system, date range picker, bulk actions, column features
+14. **Priority 2 UI Tasks** - Saved views, delta columns, infinite scroll, column chooser
+15. **Priority 3 UI Tasks** - Recommendations panel, workflow builder, custom prompt editor
 
 **Note:** Auth-related supermodule removed. Auth components (ProtectedRoute, useAuthStore, LoginPage, CognitoConfig) are provided by Kiran.
 
@@ -1365,6 +1369,243 @@ This checklist translates the PRD into concrete, testable tasks organized by sup
 
 ---
 
+## Supermodule 13: Priority 1 UI Tasks - Alert System & Table Enhancements
+
+**Owner:** Frontend Team (Matt)  
+**Can Start:** Immediately  
+**Parallel Work:** Yes - Can work on different components simultaneously  
+**Dependencies:** Tasks 20-24 (stores), Tasks 27-28 (API client), Tasks 57-58 (common components)  
+**Priority:** Priority 1 - Critical features for immediate implementation  
+**Note:** All components use shadcn/ui + Tailwind. Common components in `/src/common`, feature-specific in `/src/manual/[feature]`. All stores use Zustand with persist where appropriate.
+
+### Module 13.1: Alert System
+
+- [ ] **Task 191** **[Build]** Create AlertBanner component (`/src/common/AlertBanner.jsx`)
+  - **Acceptance:** Component renders with props: `alert`, `onDismiss`, `onExecute`. Three severity levels with color coding (error, warning, info). Action + dismiss buttons visible and functional.
+  - **Dependencies:** Task 46 (design tokens), Task 4 (Tailwind)
+  - **Testing:** Component renders, all severity levels display correctly, buttons work
+  - **Implementation Notes:** Use shadcn/ui Alert component pattern. Color coding: red (error), yellow (warning), blue (info). Action button executes alert action, dismiss button removes alert.
+
+- [ ] **Task 192** **[Build]** Add MOCK_ALERTS data (`/mocks/data.js`)
+  - **Acceptance:** 3-5 realistic alert scenarios included. Each alert includes action objects with `type` and `params` properties.
+  - **Dependencies:** Task 35 (mock data structure exists)
+  - **Testing:** Mock alerts can be imported, all have required fields
+  - **Implementation Notes:** Include scenarios like: low ROAS campaign, budget threshold exceeded, sync failure, optimization opportunity.
+
+- [ ] **Task 193** **[Build]** Create useAlertStore (`/src/stores/useAlertStore.js`)
+  - **Acceptance:** Store manages `alerts` array, `loading`, `error` state. Actions: `fetchAlerts()`, `dismissAlert(id)`, `executeAlert(id)`. Persists dismissed alerts to localStorage.
+  - **Dependencies:** Task 3 (Zustand installed)
+  - **Testing:** Store updates correctly, actions work, persistence functions
+  - **Implementation Notes:** Use Zustand with persist middleware. Store structure: `{ alerts: [], loading: false, error: null }`.
+
+- [ ] **Task 194** **[Build]** Add alert API endpoints (`/src/api/agent.js`)
+  - **Acceptance:** Functions implemented: `getAlerts()`, `executeAction(actionId, params)`, `dismissAlert(alertId)`. All return promises.
+  - **Dependencies:** Task 26 (base client), Task 28 (agent API exists)
+  - **Testing:** Functions exist, accept correct parameters, return promises
+  - **Implementation Notes:** Endpoints: `GET /api/agent/alerts`, `POST /api/agent/execute-action`, `DELETE /api/agent/alerts/:id`.
+
+- [ ] **Task 195** **[Build]** Add alert MSW handlers (`/mocks/handlers.js`)
+  - **Acceptance:** Handlers implemented: `GET /api/agent/alerts`, `POST /api/agent/execute-action`, `DELETE /api/agent/alerts/:id`. Return appropriate mock responses.
+  - **Dependencies:** Task 34 (MSW setup), Task 192 (MOCK_ALERTS data)
+  - **Testing:** Handlers return correct data, Network tab shows "mocked"
+  - **Implementation Notes:** GET returns MOCK_ALERTS array. POST executes action and returns success. DELETE removes alert and returns success.
+
+- [ ] **Task 196** **[Build]** Update DashboardPage to show alerts
+  - **Acceptance:** Dashboard fetches alerts on mount. AlertBanner components displayed at top of page. Execute and dismiss actions handled correctly.
+  - **Dependencies:** Task 60 (DashboardPage), Task 191 (AlertBanner), Task 193 (useAlertStore)
+  - **Testing:** Alerts fetch on mount, banners display, actions work
+  - **Implementation Notes:** Fetch alerts in `useEffect` on mount. Display alerts above metrics section. Handle execute action by calling agent API, updating campaign store if needed, then dismissing alert.
+
+### Module 13.2: Date Range Picker
+
+- [ ] **Task 197** **[Build]** Create DateRangePicker component (`/src/common/DateRangePicker.jsx`)
+  - **Acceptance:** Component shows presets: Today, Last 7 days, Last 30 days, Custom. Custom opens date picker. Position near grid level (not top nav).
+  - **Dependencies:** Task 46 (design tokens), Task 4 (Tailwind)
+  - **Testing:** Component renders, presets work, custom date picker opens
+  - **Implementation Notes:** Use shadcn/ui DatePicker pattern. Position below filter pills, above table. Integrate with useFilterStore for date range state.
+
+### Module 13.3: Bulk Actions & Row Selection
+
+- [ ] **Task 198** **[Build]** Add bulk actions toolbar to CampaignTable
+  - **Acceptance:** Toolbar shows Pause, Resume, Delete buttons. Buttons grayed out when no selection. Shows count when rows selected (e.g., "3 selected").
+  - **Dependencies:** Task 62 (CampaignTable), Task 199 (row selection)
+  - **Testing:** Toolbar renders, buttons disabled when no selection, count shows correctly
+  - **Implementation Notes:** Position toolbar above table, below filters. Buttons call bulk action functions from useCampaignStore.
+
+- [ ] **Task 199** **[Build]** Add row selection to CampaignTable
+  - **Acceptance:** Checkbox on each row. Select all checkbox in header. Selected IDs tracked in state.
+  - **Dependencies:** Task 62 (CampaignTable), Task 200 (selection state in store)
+  - **Testing:** Checkboxes render, selection works, select all works
+  - **Implementation Notes:** Use @tanstack/react-table selection feature. Visual feedback for selected rows.
+
+- [ ] **Task 200** **[Build]** Update useCampaignStore with selection state
+  - **Acceptance:** Store includes `selectedCampaignIds` array. Actions: `selectCampaign(id)`, `deselectCampaign(id)`, `selectAll(ids)`, `deselectAll()`.
+  - **Dependencies:** Task 20 (campaign store exists)
+  - **Testing:** Selection state updates correctly, actions work
+  - **Implementation Notes:** Add to existing store. Selection state doesn't need persistence.
+
+### Module 13.4: Column Features (Demo Day)
+
+- [ ] **Task 201** **[Build]** Create ColumnReorderWrapper for DataTable
+  - **Acceptance:** Drag and drop column headers works. Visual grab handle appears on hover. Column order persists to useUIStore.
+  - **Dependencies:** Task 57 (DataTable), Task 23 (useUIStore)
+  - **Testing:** Columns can be reordered, order persists, grab handle visible
+  - **Implementation Notes:** Use @dnd-kit/core for drag and drop. Save order to useUIStore with persistence.
+
+- [ ] **Task 202** **[Build]** Create ColumnFilterMenu component (`/src/common/ColumnFilterMenu.jsx`)
+  - **Acceptance:** Dropdown appears on column header hover. Type-specific inputs: number (min/max), string (search), enum (checkboxes). Apply/clear functionality works.
+  - **Dependencies:** Task 46 (design tokens), Task 4 (Tailwind)
+  - **Testing:** Menu opens on hover, inputs render correctly, apply/clear work
+  - **Implementation Notes:** Use shadcn/ui DropdownMenu pattern. Detect column type and show appropriate input. Apply updates filter state, clear resets.
+
+- [ ] **Task 203** **[Build]** Enhance DataTable empty and error states
+  - **Acceptance:** Better empty state messaging with actionable content. Error states show retry button and clear error message.
+  - **Dependencies:** Task 57 (DataTable)
+  - **Testing:** Empty state shows helpful message, error state shows retry
+  - **Implementation Notes:** Empty state: "No campaigns found. Create your first campaign to get started." Error state: Show error message + retry button.
+
+- [ ] **Task 204** **[Build]** Add filter icons to DataTable column headers
+  - **Acceptance:** Funnel icon shows on column header hover. Clicking icon opens ColumnFilterMenu.
+  - **Dependencies:** Task 57 (DataTable), Task 202 (ColumnFilterMenu)
+  - **Testing:** Icon appears on hover, click opens menu
+  - **Implementation Notes:** Use Lucide React Funnel icon. Position icon to the right of column header text.
+
+---
+
+## Supermodule 14: Priority 2 UI Tasks - Saved Views & Advanced Table Features
+
+**Owner:** Frontend Team (Matt)  
+**Can Start:** After Priority 1 tasks complete  
+**Parallel Work:** Yes - Can work on different components simultaneously  
+**Dependencies:** Tasks 191-204 (Priority 1 tasks), Tasks 20-24 (stores), Tasks 57-58 (common components)  
+**Priority:** Priority 2 - Enhanced features for Week 2  
+**Note:** All components use shadcn/ui + Tailwind. Responsive design: desktop-first, mobile breakpoints at 768px (tablet), 1024px (desktop).
+
+### Module 14.1: Saved Views
+
+- [ ] **Task 205** **[Build]** Create SavedViewsDropdown component (`/src/common/SavedViewsDropdown.jsx`)
+  - **Acceptance:** View selector dropdown shows saved views. "Save current view" button visible. Clicking save opens name/delete view modal.
+  - **Dependencies:** Task 46 (design tokens), Task 4 (Tailwind), Task 206 (saved views in store)
+  - **Testing:** Dropdown renders, views list, save button opens modal
+  - **Implementation Notes:** Use shadcn/ui DropdownMenu pattern. Modal for saving includes name input and delete option for existing views.
+
+- [ ] **Task 206** **[Build]** Update useUIStore with saved views
+  - **Acceptance:** Store includes `savedViews` array and `currentView` object. Actions: `saveView(name, config)`, `loadView(name)`, `deleteView(name)`. Persists to localStorage.
+  - **Dependencies:** Task 23 (useUIStore exists)
+  - **Testing:** Views save/load/delete correctly, persistence works
+  - **Implementation Notes:** View config includes: filters, column order, column visibility, sort order. Use Zustand persist middleware.
+
+### Module 14.2: Delta Columns
+
+- [ ] **Task 207** **[Build]** Create DeltaColumn component (`/src/common/DeltaColumn.jsx`)
+  - **Acceptance:** Component shows value + percentage change. Up/down arrows with color coding (green up, red down). Used in table cells.
+  - **Dependencies:** Task 46 (design tokens), Task 4 (Tailwind), Task 208 (formatDelta utility)
+  - **Testing:** Component renders value and delta, arrows show correctly, colors match
+  - **Implementation Notes:** Props: `current`, `previous`, `format` (currency, number, percentage). Arrow icons from Lucide React.
+
+- [ ] **Task 208** **[Build]** Add formatDelta utility functions (`/src/utils/format.js`)
+  - **Acceptance:** Functions implemented: `formatDelta(current, previous)` returns formatted delta string, `getDeltaColor(delta)` returns color class.
+  - **Dependencies:** Task 35 (format utilities may exist)
+  - **Testing:** Functions calculate correctly, handle edge cases (zero, negative, no previous)
+  - **Implementation Notes:** `formatDelta` calculates percentage change: `((current - previous) / previous) * 100`. `getDeltaColor` returns 'text-green-600' for positive, 'text-red-600' for negative.
+
+- [ ] **Task 209** **[Build]** Add spendLastWeek to MOCK_CAMPAIGNS for delta testing
+  - **Acceptance:** Mock campaigns include `spendLastWeek` field for week-over-week comparison.
+  - **Dependencies:** Task 35 (MOCK_CAMPAIGNS exists)
+  - **Testing:** Mock data includes spendLastWeek, can calculate deltas
+  - **Implementation Notes:** Add historical data for 3-5 campaigns to test delta display.
+
+### Module 14.3: Infinite Scroll Table
+
+- [ ] **Task 210** **[Build]** Replace pagination with InfiniteScrollTable
+  - **Acceptance:** Virtual scrolling implemented for 1000+ rows. Uses @tanstack/react-virtual. Loading indicator shows at bottom when loading more.
+  - **Dependencies:** Task 57 (DataTable), Task 3 (@tanstack/react-virtual installed)
+  - **Testing:** Table scrolls smoothly, loads more on scroll, loading indicator shows
+  - **Implementation Notes:** Replace Pagination component. Use `useVirtualizer` from @tanstack/react-virtual. Implement infinite scroll with intersection observer or scroll event.
+
+### Module 14.4: Column Chooser
+
+- [ ] **Task 211** **[Build]** Create ColumnChooserModal component (`/src/common/ColumnChooserModal.jsx`)
+  - **Acceptance:** Modal shows searchable column list. Show/hide checkboxes for each column. Drag to reorder columns. Reset to defaults button.
+  - **Dependencies:** Task 51 (Modal component), Task 46 (design tokens)
+  - **Testing:** Modal opens, columns list, checkboxes work, drag reorder works, reset works
+  - **Implementation Notes:** Use shadcn/ui Dialog pattern. Search filters column list. Drag and drop uses @dnd-kit/core. Save visibility and order to useUIStore.
+
+---
+
+## Supermodule 15: Priority 3 UI Tasks - Advanced Features
+
+**Owner:** Frontend Team (Matt)  
+**Can Start:** After Priority 2 tasks complete  
+**Parallel Work:** Yes - Can work on different components simultaneously  
+**Dependencies:** Tasks 205-211 (Priority 2 tasks), Tasks 20-24 (stores)  
+**Priority:** Priority 3 - Advanced features for Weeks 3-4  
+**Note:** All components use shadcn/ui + Tailwind. Accessibility: All interactive elements keyboard accessible, ARIA labels on buttons/inputs, color not sole indicator (use icons + text), focus states visible.
+
+### Module 15.1: Recommendations Panel
+
+- [ ] **Task 212** **[Build]** Create RecommendationsPanel component (`/src/manual/dashboard/RecommendationsPanel.jsx`)
+  - **Acceptance:** Separate view for all recommendations. Groups by type: alerts, opportunities, suggestions. Quick actions and dismiss/snooze functionality.
+  - **Dependencies:** Task 191 (AlertBanner), Task 193 (useAlertStore)
+  - **Testing:** Panel renders, recommendations grouped, actions work
+  - **Implementation Notes:** Create new route/page for recommendations. Use tabs or sections to group by type. Each recommendation shows action buttons and dismiss/snooze options.
+
+### Module 15.2: Workflow Builder
+
+- [ ] **Task 213** **[Build]** Create WorkflowBuilder component (`/src/manual/workflows/WorkflowBuilder.jsx`)
+  - **Acceptance:** Visual workflow editor renders. Can add steps: filter, action, notify. Can save and schedule workflows.
+  - **Dependencies:** Task 46 (design tokens), Task 4 (Tailwind)
+  - **Testing:** Editor renders, can add steps, save works, scheduling works
+  - **Implementation Notes:** Use visual node-based editor (consider react-flow or similar). Steps: filter (conditions), action (what to do), notify (who to notify). Save workflow config to backend/store.
+
+### Module 15.3: Custom Prompt Editor
+
+- [ ] **Task 214** **[Build]** Create CustomPromptEditor component (`/src/settings/CustomPromptEditor.jsx`)
+  - **Acceptance:** Textarea for custom rules. Preview functionality shows formatted output. Save functionality persists rules. Version history available.
+  - **Dependencies:** Task 50 (TextArea component), Task 46 (design tokens)
+  - **Testing:** Editor renders, preview works, save works, version history shows
+  - **Implementation Notes:** Create settings page/route. Textarea for editing custom prompt rules. Preview shows how rules will be applied. Save to backend/store. Version history shows previous versions with timestamps.
+
+---
+
+## Supermodule 16: Dashboard UI Updates - Recommendations Table & Navigation
+
+**Owner:** Frontend Team (Matt)  
+**Can Start:** Immediately  
+**Parallel Work:** No - Sequential updates  
+**Dependencies:** Tasks 191-196 (Alert system), Task 14 (AppLayout)  
+**Priority:** High - UI matching updated design
+
+### Module 16.1: Recommendations Table
+
+- [x] **Task 215** **[Build]** Create RecommendationsTable component (`/src/manual/dashboard/RecommendationsTable.jsx`)
+  - **Acceptance:** Table format with columns: Item, Status, Issue, Action. Checkboxes on each row. Sort by newest first (createdAt). Rows are clickable. Delete button on top toolbar. "Queue Job" button at bottom.
+  - **Dependencies:** Task 191 (AlertBanner), Task 193 (useAlertStore)
+  - **Testing:** Table renders, sorting works, checkboxes work, delete works, queue job works
+  - **Implementation Notes:** Replace AlertBanner list with table. Use DataTable component. Status badges: Warning (orange), Critical (red), Optimize (blue). Default sort by createdAt descending.
+
+- [x] **Task 216** **[Build]** Add job queue functionality to RecommendationsTable
+  - **Acceptance:** "Queue Job" button queues selected recommendations. Shows plan breakdown in agent sidebar. Waits for user review before starting.
+  - **Dependencies:** Task 215 (RecommendationsTable), Task 22 (useAgentStore)
+  - **Testing:** Queue job shows plan, user can review, execution waits for approval
+  - **Implementation Notes:** When queued, update useAgentStore with plan breakdown. Show in ChatSidebar. Add "Approve" and "Cancel" buttons.
+
+### Module 16.2: Navigation Updates
+
+- [x] **Task 217** **[Build]** Move top navigation tabs inside DashboardPage
+  - **Acceptance:** Tabs (Main, Campaigns, Ad Fraud, Reports, Log) visible only on dashboard/overview page. Removed from TopBar.
+  - **Dependencies:** Task 14 (AppLayout), Task 60 (DashboardPage)
+  - **Testing:** Tabs visible on dashboard, hidden on other pages
+  - **Implementation Notes:** Create TabNavigation component inside DashboardPage. Remove tabs from TopBar.
+
+- [x] **Task 218** **[Build]** Move DateRangePicker closer to table
+  - **Acceptance:** DateRangePicker positioned below filter pills, above CampaignTable. Not in top nav.
+  - **Dependencies:** Task 197 (DateRangePicker), Task 60 (DashboardPage)
+  - **Testing:** Date picker in correct position, works correctly
+  - **Implementation Notes:** Move DateRangePicker from TopBar to DashboardPage, position between FilterPills and CampaignTable.
+
+---
+
 ## References
 
 - **PRD:** `/docs/foundation/prd_dashboard_agent.md`
@@ -1386,8 +1627,8 @@ This checklist translates the PRD into concrete, testable tasks organized by sup
 
 ---
 
-**Document Version:** 1.1  
-**Last Updated:** December 2024  
+**Document Version:** 1.3  
+**Last Updated:** November 2024  
 **Status:** Ready for Execution  
-**Next Phase:** Complete MVP (Tasks 1-150), then begin UI Redesign (Tasks 151-190)
+**Next Phase:** Complete MVP (Tasks 1-150), then begin UI Redesign (Tasks 151-190), then Priority 1-3 UI Tasks (Tasks 191-214), then Dashboard UI Updates (Tasks 215-218)
 
