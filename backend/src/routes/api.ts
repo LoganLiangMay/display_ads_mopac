@@ -28,6 +28,8 @@ import {
 import { scoreBatchSemanticRelevance } from "../services/batch-scoring.service.js";
 import { getRelevantCandidates } from "../services/rag.service.js";
 import { parseFloatSafe } from "../utils/parsing.js";
+import { getDispatcherService } from "../services/dispatcher.service.js";
+import { config } from "../config.js";
 
 const router = Router();
 
@@ -77,20 +79,12 @@ router.get("/headlines", (req: Request, res: Response) => {
 /**
  * GET /api/assets
  * Returns assets with filtering, sorting, and pagination
+ * Story 2.2: Conditionally fetches from Google Ads via Dispatcher when USE_REAL_GOOGLE_ADS_DATA=true
  */
-router.get("/assets", (req: Request, res: Response) => {
+router.get("/assets", async (req: Request, res: Response) => {
   const startTime = Date.now();
 
   try {
-    // Check if data is loaded
-    if (!isAssetsDataLoaded()) {
-      console.error("[API] Assets data not loaded");
-      res.status(500).json({
-        error: "Failed to load assets data",
-      });
-      return;
-    }
-
     // Extract and parse query parameters
     const {
       page,
@@ -211,8 +205,38 @@ router.get("/assets", (req: Request, res: Response) => {
       roasMax: parseFloatSafe(roasMax as string),
     };
 
-    // Get all assets
-    let assets = getAssets();
+    // Get all assets - conditionally from Dispatcher or mock data
+    let assets: Asset[];
+
+    if (config.dispatcher.useRealData) {
+      // Story 2.2: Fetch real data from Google Ads via Dispatcher
+      console.log('🔄 Fetching real Google Ads data via Dispatcher...');
+      try {
+        const dispatcher = getDispatcherService();
+        assets = await dispatcher.fetchAssetPerformance();
+        console.log(`✅ Fetched ${assets.length} assets from Google Ads`);
+      } catch (error) {
+        console.error('❌ Error fetching from Dispatcher, falling back to mock data:', error);
+        // Fallback to mock data on error
+        if (!isAssetsDataLoaded()) {
+          res.status(500).json({
+            error: "Failed to load assets data from both Dispatcher and mock source",
+          });
+          return;
+        }
+        assets = getAssets();
+      }
+    } else {
+      // Use mock data
+      if (!isAssetsDataLoaded()) {
+        console.error("[API] Assets data not loaded");
+        res.status(500).json({
+          error: "Failed to load assets data",
+        });
+        return;
+      }
+      assets = getAssets();
+    }
 
     // Apply filters
     assets = applyFilters(assets, filters);
