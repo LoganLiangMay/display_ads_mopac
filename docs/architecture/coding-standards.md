@@ -10,6 +10,9 @@
 - **Mock Data Access**: Use MockDataStore functions only
 - **No Hardcoded URLs**: Use env vars for API URLs
 - **Async/Await**: Use async/await, not .then()/.catch()
+- **Git Commits**: AI agents should NEVER use `git commit`. Always stage changes with `git add` and let the human commit.
+- **Clean Code**: Remove unused code instead of commenting it out or hiding with underscore prefixes
+- **Tailwind CSS**: Always use canonical class names (e.g., `shrink-0` not `flex-shrink-0`, `min-w-32` not `min-w-[8rem]`)
 
 ## Naming Conventions
 
