@@ -7,6 +7,7 @@ import { useAgentStore } from '@/stores/useAgentStore'
 import { MessageList } from './MessageList'
 import { InputBar } from './InputBar'
 import { QuickActions } from './QuickActions'
+import { ReportThinkingIndicator } from './ReportThinkingIndicator'
 import { agentAPI } from '@/api/agent'
 import { campaignAPI } from '@/api/campaigns'
 import { useCampaignStore } from '@/stores/useCampaignStore'
@@ -32,17 +33,24 @@ export const ChatSidebar = () => {
     
     setProcessing(true)
     
-    // Add thinking indicator message
+    // Detect if this is a report request to use specialized thinking indicator
+    const isReportRequest = text.toLowerCase().includes('report') || 
+                            text.toLowerCase().includes('generate report') ||
+                            text.toLowerCase().includes('show report')
+    
+    // Add thinking indicator message (use report-specific for report requests)
     const thinkingMessageId = Date.now()
     addMessage({
-      role: 'thinking',
+      role: isReportRequest ? 'report_thinking' : 'thinking',
       id: thinkingMessageId,
       timestamp: new Date().toISOString()
     })
     
     try {
-      // Calculate minimum thinking duration (sum of all stages)
-      const minThinkingDuration = 6500 // ~6.5 seconds total
+      // Calculate minimum thinking duration
+      // Report requests: ~3.5 seconds (shorter, more focused)
+      // Campaign requests: ~6.5 seconds (longer, more stages)
+      const minThinkingDuration = isReportRequest ? 3500 : 6500
       
       // Race between thinking animation and API call
       const [response] = await Promise.all([

@@ -4,6 +4,7 @@
 import { useEffect, useRef } from 'react'
 import { ToolCallDisplay } from './ToolCallDisplay'
 import { ThinkingIndicator } from './ThinkingIndicator'
+import { ReportThinkingIndicator } from './ReportThinkingIndicator'
 import { CampaignCreationStatus } from './CampaignCreationStatus'
 import { SuccessAnimation } from './SuccessAnimation'
 import { User, Bot } from 'lucide-react'
@@ -43,6 +44,19 @@ export const MessageList = ({ messages, processing }) => {
               </div>
               <div className="max-w-[80%]">
                 {message.component || <ThinkingIndicator />}
+              </div>
+            </div>
+          )
+        }
+        
+        if (message.role === 'report_thinking') {
+          return (
+            <div key={index} className="flex gap-3 justify-start">
+              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center">
+                <Bot className="w-5 h-5 text-primary-600" />
+              </div>
+              <div className="max-w-[80%]">
+                {message.component || <ReportThinkingIndicator />}
               </div>
             </div>
           )
@@ -128,7 +142,8 @@ export const MessageList = ({ messages, processing }) => {
         )
       })}
       
-      {processing && (
+      {/* Only show generic processing indicator if there's no thinking message already */}
+      {processing && !messages.some(m => m.role === 'thinking' || m.role === 'report_thinking') && (
         <div className="flex gap-3 justify-start">
           <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center">
             <Bot className="w-5 h-5 text-primary-600" />
