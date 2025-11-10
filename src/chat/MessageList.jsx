@@ -3,6 +3,9 @@
 
 import { useEffect, useRef } from 'react'
 import { ToolCallDisplay } from './ToolCallDisplay'
+import { ThinkingIndicator } from './ThinkingIndicator'
+import { CampaignCreationStatus } from './CampaignCreationStatus'
+import { SuccessAnimation } from './SuccessAnimation'
 import { User, Bot } from 'lucide-react'
 
 export const MessageList = ({ messages, processing }) => {
@@ -30,54 +33,100 @@ export const MessageList = ({ messages, processing }) => {
   
   return (
     <div className="p-4 space-y-4">
-      {messages.map((message, index) => (
-        <div
-          key={index}
-          className={`flex gap-3 ${
-            message.role === 'user' ? 'justify-end' : 'justify-start'
-          }`}
-        >
-          {message.role === 'assistant' && (
-            <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center">
-              <Bot className="w-5 h-5 text-primary-600" />
+      {messages.map((message, index) => {
+        // Handle special message types
+        if (message.role === 'thinking') {
+          return (
+            <div key={index} className="flex gap-3 justify-start">
+              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center">
+                <Bot className="w-5 h-5 text-primary-600" />
+              </div>
+              <div className="max-w-[80%]">
+                {message.component || <ThinkingIndicator />}
+              </div>
             </div>
-          )}
-          
+          )
+        }
+        
+        if (message.role === 'campaign_status') {
+          return (
+            <div key={index} className="flex gap-3 justify-start">
+              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center">
+                <Bot className="w-5 h-5 text-primary-600" />
+              </div>
+              <div className="max-w-[80%]">
+                <CampaignCreationStatus 
+                  status={message.status} 
+                  campaignName={message.campaignName}
+                />
+              </div>
+            </div>
+          )
+        }
+        
+        if (message.role === 'success') {
+          return (
+            <div key={index} className="flex gap-3 justify-start">
+              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center">
+                <Bot className="w-5 h-5 text-primary-600" />
+              </div>
+              <div className="max-w-[80%]">
+                <SuccessAnimation message={message.content} />
+              </div>
+            </div>
+          )
+        }
+        
+        // Regular message
+        return (
           <div
-            className={`max-w-[80%] rounded-lg p-3 ${
-              message.role === 'user'
-                ? 'bg-primary-500 text-white'
-                : 'bg-neutral-100 text-neutral-900'
+            key={index}
+            className={`flex gap-3 ${
+              message.role === 'user' ? 'justify-end' : 'justify-start'
             }`}
           >
-            <div className="text-sm whitespace-pre-wrap">{message.content}</div>
-            
-            {message.tool_calls && message.tool_calls.length > 0 && (
-              <div className="mt-2 space-y-2">
-                {message.tool_calls.map((toolCall, idx) => (
-                  <ToolCallDisplay key={idx} toolCall={toolCall} />
-                ))}
+            {message.role === 'assistant' && (
+              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center">
+                <Bot className="w-5 h-5 text-primary-600" />
               </div>
             )}
             
-            {message.timestamp && (
-              <div
-                className={`text-xs mt-1 ${
-                  message.role === 'user' ? 'text-primary-100' : 'text-neutral-500'
-                }`}
-              >
-                {new Date(message.timestamp).toLocaleTimeString()}
+            <div
+              className={`max-w-[80%] rounded-lg p-3 ${
+                message.role === 'user'
+                  ? 'bg-primary-500 text-white'
+                  : 'bg-neutral-100 text-neutral-900'
+              }`}
+            >
+              <div className="text-sm whitespace-pre-wrap">{message.content}</div>
+              
+              {message.tool_calls && message.tool_calls.length > 0 && (
+                <div className="mt-2 space-y-2">
+                  {message.tool_calls.map((toolCall, idx) => (
+                    <ToolCallDisplay key={idx} toolCall={toolCall} />
+                  ))}
+                </div>
+              )}
+              
+              {message.timestamp && (
+                <div
+                  className={`text-xs mt-1 ${
+                    message.role === 'user' ? 'text-primary-100' : 'text-neutral-500'
+                  }`}
+                >
+                  {new Date(message.timestamp).toLocaleTimeString()}
+                </div>
+              )}
+            </div>
+            
+            {message.role === 'user' && (
+              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-neutral-200 flex items-center justify-center">
+                <User className="w-5 h-5 text-neutral-600" />
               </div>
             )}
           </div>
-          
-          {message.role === 'user' && (
-            <div className="flex-shrink-0 w-8 h-8 rounded-full bg-neutral-200 flex items-center justify-center">
-              <User className="w-5 h-5 text-neutral-600" />
-            </div>
-          )}
-        </div>
-      ))}
+        )
+      })}
       
       {processing && (
         <div className="flex gap-3 justify-start">

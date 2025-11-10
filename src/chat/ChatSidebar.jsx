@@ -16,7 +16,7 @@ import { toast } from '@/common/Toast'
 
 export const ChatSidebar = () => {
   const navigate = useNavigate()
-  const { messages, processing, addMessage, setProcessing, addRecentAction } = useAgentStore()
+  const { messages, processing, addMessage, updateMessages, setProcessing, addRecentAction } = useAgentStore()
   const { addCampaign, verifyCampaign } = useCampaignStore()
   const { setCurrentReport } = useReportsStore()
   
@@ -32,9 +32,26 @@ export const ChatSidebar = () => {
     
     setProcessing(true)
     
+    // Add thinking indicator message
+    const thinkingMessageId = Date.now()
+    addMessage({
+      role: 'thinking',
+      id: thinkingMessageId,
+      timestamp: new Date().toISOString()
+    })
+    
     try {
-      // Call agent API
-      const response = await agentAPI.execute(text)
+      // Calculate minimum thinking duration (sum of all stages)
+      const minThinkingDuration = 6500 // ~6.5 seconds total
+      
+      // Race between thinking animation and API call
+      const [response] = await Promise.all([
+        agentAPI.execute(text),
+        new Promise(resolve => setTimeout(resolve, minThinkingDuration))
+      ])
+      
+      // Remove thinking indicator
+      updateMessages(msgs => msgs.filter(m => m.id !== thinkingMessageId))
       
       // Add assistant message
       addMessage({
@@ -48,6 +65,16 @@ export const ChatSidebar = () => {
       if (response.tool_calls) {
         for (const toolCall of response.tool_calls) {
           if (toolCall.tool === 'create_campaign' && toolCall.result) {
+            const campaignName = toolCall.result.name
+            
+            // Show campaign creation status stages
+            addMessage({
+              role: 'campaign_status',
+              status: 'creating',
+              campaignName: campaignName,
+              timestamp: new Date().toISOString()
+            })
+            
             // Add campaign optimistically
             addCampaign({
               ...toolCall.result,
@@ -55,13 +82,70 @@ export const ChatSidebar = () => {
               _createdBy: 'agent'
             })
             
+            // Update status to verifying after 1 second
+            setTimeout(() => {
+              updateMessages(msgs => {
+                const statusMessageIndex = msgs.findIndex(
+                  m => m.role === 'campaign_status' && m.campaignName === campaignName
+                )
+                if (statusMessageIndex !== -1) {
+                  const updated = [...msgs]
+                  updated[statusMessageIndex] = {
+                    ...updated[statusMessageIndex],
+                    status: 'verifying'
+                  }
+                  return updated
+                }
+                return msgs
+              })
+            }, 1000)
+            
             // Verify after 10 seconds
             setTimeout(async () => {
               try {
                 const verified = await campaignAPI.getById(toolCall.result.id)
                 verifyCampaign(toolCall.result.id, verified)
+                
+                // Update status to complete
+                updateMessages(msgs => {
+                  const statusMessageIndex = msgs.findIndex(
+                    m => m.role === 'campaign_status' && m.campaignName === campaignName
+                  )
+                  if (statusMessageIndex !== -1) {
+                    const updated = [...msgs]
+                    updated[statusMessageIndex] = {
+                      ...updated[statusMessageIndex],
+                      status: 'complete'
+                    }
+                    return updated
+                  }
+                  return msgs
+                })
+                
+                // Add success celebration
+                addMessage({
+                  role: 'success',
+                  content: `Campaign "${campaignName}" created successfully!`,
+                  timestamp: new Date().toISOString()
+                })
               } catch (err) {
                 useCampaignStore.getState().updateSyncStatus(toolCall.result.id, 'sync_failed')
+                
+                // Update status to failed
+                updateMessages(msgs => {
+                  const statusMessageIndex = msgs.findIndex(
+                    m => m.role === 'campaign_status' && m.campaignName === campaignName
+                  )
+                  if (statusMessageIndex !== -1) {
+                    const updated = [...msgs]
+                    updated[statusMessageIndex] = {
+                      ...updated[statusMessageIndex],
+                      status: 'failed'
+                    }
+                    return updated
+                  }
+                  return msgs
+                })
               }
             }, 10000)
             
@@ -69,7 +153,7 @@ export const ChatSidebar = () => {
             addRecentAction({
               type: 'campaign_created',
               campaignId: toolCall.result.id,
-              campaignName: toolCall.result.name,
+              campaignName: campaignName,
               timestamp: new Date().toISOString()
             })
           } else if (toolCall.tool === 'generate_report' && toolCall.result) {
@@ -86,26 +170,51 @@ export const ChatSidebar = () => {
               endDate: toolCall.result.endDate,
               timestamp: new Date().toISOString()
             })
+            
+            // Add success celebration
+            addMessage({
+              role: 'success',
+              content: 'Report generated successfully!',
+              timestamp: new Date().toISOString()
+            })
+            
             // Navigate to Reports page to show the generated report
-            navigate(ROUTES.REPORTS)
-            toast.success('Report generated! Showing report now.')
+            setTimeout(() => {
+              navigate(ROUTES.REPORTS)
+            }, 2000) // Wait for animation to show
           } else if (toolCall.tool === 'optimize_copy' && toolCall.result) {
             // Handle copy optimization - navigate to Copy Refresh page
             addRecentAction({
               type: 'copy_optimized',
               timestamp: new Date().toISOString()
             })
-            navigate(ROUTES.COPY_REFRESH)
-            toast.success('Copy optimization completed! Showing Copy Refresh page.')
+            
+            // Add success celebration
+            addMessage({
+              role: 'success',
+              content: 'Copy optimization completed!',
+              timestamp: new Date().toISOString()
+            })
+            
+            setTimeout(() => {
+              navigate(ROUTES.COPY_REFRESH)
+            }, 2000) // Wait for animation to show
           }
         }
       }
       
       // Only show generic success if no specific action was taken
       if (!response.tool_calls || response.tool_calls.length === 0) {
-        toast.success('Agent executed successfully')
+        addMessage({
+          role: 'success',
+          content: 'Request completed successfully!',
+          timestamp: new Date().toISOString()
+        })
       }
     } catch (err) {
+      // Remove thinking indicator on error
+      updateMessages(msgs => msgs.filter(m => m.id !== thinkingMessageId))
+      
       addMessage({
         role: 'assistant',
         content: `I encountered an error: ${err.message || 'Unknown error'}. Please try again.`,

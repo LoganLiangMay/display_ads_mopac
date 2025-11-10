@@ -21,6 +21,12 @@ export const useAgentStore = create(
         set({ messages })
       },
 
+      updateMessages: (updater) => {
+        const currentMessages = get().messages
+        const updatedMessages = updater(currentMessages)
+        set({ messages: updatedMessages })
+      },
+
       setProcessing: (processing) => set({ processing }),
 
       addRecentAction: (action) => {
