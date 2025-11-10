@@ -1,10 +1,5 @@
 import OpenAI from 'openai';
-import dotenv from 'dotenv';
-import path from 'path';
 import { config } from '../config.js';
-
-// Load environment variables from project root
-dotenv.config({ path: path.join(__dirname, '../../..', '.env') });
 
 /**
  * Validates OpenAI API key format

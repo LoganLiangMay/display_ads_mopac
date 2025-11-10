@@ -3,6 +3,7 @@
  */
 
 import type { Variant, AdVariationRequest, AdVariationResponse } from '../types';
+import { handleFetchError } from '../lib/utils';
 
 // Type definitions for API responses
 export interface APIError {
@@ -40,10 +41,7 @@ export async function deleteAssets(assetIds: number[] | string[]): Promise<{
     });
 
     if (!response.ok) {
-      const errorData: APIError = await response.json().catch(() => ({
-        error: `HTTP ${response.status}: ${response.statusText}`,
-      }));
-      throw new Error(errorData.error || 'Failed to delete assets');
+      await handleFetchError(response, 'Failed to delete assets');
     }
 
     return await response.json();
@@ -84,10 +82,7 @@ export async function generateVariants(assetIds: number[]): Promise<Variant[]> {
     clearTimeout(timeoutId);
 
     if (!response.ok) {
-      const errorData: APIError = await response.json().catch(() => ({
-        error: `HTTP ${response.status}: ${response.statusText}`,
-      }));
-      throw new Error(errorData.error || 'Failed to generate variants');
+      await handleFetchError(response, 'Failed to generate variants');
     }
 
     // Response is { assetId: Variant[], assetId2: Variant[], ... }
@@ -157,7 +152,7 @@ export async function createAdVariation(
     });
 
     if (!response.ok) {
-      const errorData: APIError = await response.json().catch(() => ({
+      const errorData = await response.json().catch(() => ({
         error: `HTTP ${response.status}: ${response.statusText}`,
       }));
       return handleMockFallback(errorData.error || 'Unknown API error');

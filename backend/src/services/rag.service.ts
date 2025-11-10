@@ -20,8 +20,6 @@
  * Part of Epic 11: RAG Pipeline (Story 11.8)
  */
 
-import dotenv from 'dotenv';
-import path from 'path';
 import type { AggregatedAsset, OptimizationMetric } from '../../../types/models';
 import { generateEmbedding } from './embedding.service';
 import { queryRelevantAssets, AssetMetadata } from './pinecone.service';
@@ -29,9 +27,6 @@ import { getSuggestions } from './suggestions.service';
 import { getAdContext } from './ads.service';
 import { getAssets } from './assets.service';
 import { aggregateAssets } from '../utils/aggregate-assets';
-
-// Load environment variables from project root
-dotenv.config({ path: path.join(__dirname, '../../..', '.env') });
 
 /**
  * Configuration constants for RAG service

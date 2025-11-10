@@ -13,7 +13,9 @@
 import fs from 'fs';
 import path from 'path';
 import type { AdContext } from '../../../types/models.js';
+import { getDirname } from '../utils/dirname.js';
 
+const __dirname = getDirname(import.meta.url);
 const AD_CONTEXTS_PATH = path.join(__dirname, '../data/ad-contexts.json');
 
 let adContextsCache: AdContext[] | null = null;

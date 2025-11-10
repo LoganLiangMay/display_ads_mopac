@@ -16,6 +16,7 @@ import { getSuggestions } from '../services/suggestions.service';
 import { scoreSemanticRelevance, scoreSemanticRelevanceParallel } from '../services/semantic.service';
 import { scoreBatchSemanticRelevance } from '../services/batch-scoring.service';
 import { getRelevantCandidates } from '../services/rag.service';
+import { parseFloatSafe } from '../utils/parsing';
 
 const router = Router();
 
@@ -155,13 +156,6 @@ router.get('/assets', (req: Request, res: Response) => {
       });
       return;
     }
-
-    // Helper function to safely parse float (returns undefined if NaN)
-    const parseFloatSafe = (value: string | undefined): number | undefined => {
-      if (!value) return undefined;
-      const parsed = parseFloat(value);
-      return isNaN(parsed) ? undefined : parsed;
-    };
 
     // Build filters object with validated numeric values
     const filters: AssetFilters = {

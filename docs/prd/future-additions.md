@@ -260,6 +260,32 @@
 
 ---
 
+### 15. Interactive Headline Suggestion Carousel
+
+**Status**: Not in MVP scope
+**Reason**: UX enhancement for better headline suggestion exploration
+**Scope**:
+
+- Add interactive UI for "New Headlines Suggestions" section (desktop-only)
+- **UI Pattern (TBD):** Side arrows next to text OR dropdown selector
+- Allow users to browse multiple suggestion options (not just one)
+- Update metrics dynamically as user selects different suggestions
+- Show preview of how suggested headline would perform
+- Allow quick comparison between suggestion options
+
+**Complexity**: Medium
+**Estimated Effort**: 2-3 days
+
+**User Story**: "As a user viewing top-performing headlines, I want to see multiple new headline suggestions and preview their potential metrics, so I can choose the best option without generating new suggestions multiple times."
+
+**Technical Considerations**:
+- May require caching multiple LLM-generated variants
+- Metrics updates could use existing performance prediction logic
+- Should maintain state while user browses options
+- UI pattern decision (arrows vs dropdown) can be made during implementation
+
+---
+
 ## 🧪 Testing & Quality
 
 ### 15. Automated Testing

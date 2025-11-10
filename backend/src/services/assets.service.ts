@@ -9,6 +9,9 @@ import { Asset } from '../../../types/models';
 // Note: This creates a safe circular dependency with suggestions.service.ts
 // It's safe because: (1) ES modules handle this gracefully, (2) only runtime function calls cross services
 import { clearAggregatedCache } from './suggestions.service.js';
+import { getDirname } from '../utils/dirname.js';
+
+const __dirname = getDirname(import.meta.url);
 
 // Module-scoped cache for assets data
 let cachedAssets: Asset[] | null = null;

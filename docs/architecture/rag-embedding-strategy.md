@@ -1,7 +1,7 @@
 # RAG Embedding Strategy
 
-**Last Updated:** 2025-11-09
-**Status:** Draft
+**Last Updated:** 2025-11-09 (Updated with Daily Sync Strategy)
+**Status:** Approved
 **Owner:** Winston (System Architect)
 
 ---
@@ -32,8 +32,8 @@ This document describes the embedding strategy for the RAG (Retrieval-Augmented 
 
 **Related Stories:**
 - Story 1.9: Optimize Pinecone with Unique Headline Vectors
-- Story 5.0: Set Up Redis Cache Infrastructure
-- Story 5.0.2: Build Background Sync Worker (includes embedding logic)
+- Story 5.1: Set Up Redis Cache Infrastructure
+- Story 5.3: Build Background Sync Worker (includes embedding logic)
 
 ---
 
@@ -85,9 +85,10 @@ Copy Refresh needs to find semantically relevant replacement headlines for under
 - **Background sync** ⭐ SELECTED
   - ✅ Fast startup: <1 second
   - ✅ Non-blocking: Server available immediately
-  - ✅ Scheduled: Runs every 15 minutes (configurable)
+  - ✅ Scheduled: Runs daily (matches Google Ads data refresh frequency)
   - ✅ Resilient: Failures don't crash server
-  - ❌ Initial delay: First sync runs 30s-15min after startup
+  - ✅ Cost-effective: Daily sync reduces costs by 99% vs frequent updates
+  - ❌ Initial delay: First sync runs 30s after startup (optional)
 
 **Rationale:** User experience and deployment speed are critical. Background sync provides the best balance.
 
@@ -99,17 +100,19 @@ Copy Refresh needs to find semantically relevant replacement headlines for under
 
 **Alternatives Considered:**
 - **Full re-embedding** (re-embed all headlines every sync)
-  - ❌ High cost: $0.01 per sync × 96 syncs/day = $30/month
+  - ❌ High cost: $0.01 per sync × 96 syncs/day (15-min intervals) = $30/month
   - ❌ Wasteful: 96% of headlines unchanged between syncs
+  - ❌ Unnecessary: Google Ads data only refreshes daily
   - ✅ Simple logic
 
-- **Incremental embedding** ⭐ SELECTED
-  - ✅ Low cost: ~$0.0004 per sync × 96 syncs/day = $1.14/month (96% savings!)
+- **Incremental embedding with daily sync** ⭐ SELECTED
+  - ✅ Low cost: ~$0.0004 per sync × 1 sync/day = $0.30/month (99% savings!)
   - ✅ Fast sync: Only embed 200 new headlines vs 5,000
   - ✅ Metadata updates: Update metrics without re-embedding
+  - ✅ Matches data freshness: Google Ads updates asset data once daily
   - ❌ Complex logic: Track existing vs new headlines
 
-**Rationale:** Most Google Ads accounts add <5% new headlines per day. Incremental embedding dramatically reduces cost with minimal complexity.
+**Rationale:** Google Ads updates asset data **once daily**. Daily incremental sync matches data freshness requirements while reducing costs by 99% vs frequent full re-embedding.
 
 **Implementation:**
 1. Fetch existing vectors from Pinecone namespace
@@ -197,7 +200,7 @@ customer_9876543210
 └────────────────────────────────────────────────────────────────┘
 
 ┌────────────────────────────────────────────────────────────────┐
-│ BACKGROUND WORKER (Every 15 minutes)                           │
+│ BACKGROUND WORKER (Daily at 2am)                               │
 ├────────────────────────────────────────────────────────────────┤
 │                                                                │
 │  For each active Google Ads account:                          │
@@ -224,7 +227,7 @@ customer_9876543210
 │                                                                │
 │  7. Cache aggregated assets in Redis                          │
 │     ↓ Redis: assets:5533110357:aggregated                     │
-│     TTL: 15 minutes                                           │
+│     TTL: 24 hours (matches Google Ads daily refresh)          │
 │                                                                │
 │  ✅ Sync complete in ~10-20 seconds                           │
 │                                                                │
@@ -409,14 +412,16 @@ pinecone:{namespace}:vectors         → List of vector IDs (for incremental syn
 ```
 
 **TTL Strategy:**
-- Aggregated assets: 15 minutes (matches sync interval)
-- Vector list: 15 minutes
-- Metadata: 15 minutes
+- Aggregated assets: 24 hours (matches Google Ads daily data refresh)
+- Vector list: 24 hours
+- Metadata: 24 hours
 
 **Purpose:**
 - **Aggregated assets:** Used for filtering/sorting in RAG pipeline
 - **Vector list:** Used for incremental embedding (track existing vectors)
-- **Metadata:** Used for UI display ("Last refreshed: 5 min ago")
+- **Metadata:** Used for UI display ("Last refreshed: X hours ago")
+
+**Rationale:** Google Ads updates asset performance data once daily. Daily TTL ensures cache never expires between syncs while matching actual data freshness.
 
 ---
 
@@ -436,16 +441,16 @@ pinecone:{namespace}:vectors         → List of vector IDs (for incremental syn
 - Cost: 5,000 × $0.000002 = **$0.01**
 - Time: ~60 seconds
 
-**Subsequent Syncs (4% change rate):**
+**Daily Incremental Sync (4% change rate):**
 - New headlines: 200 (4% of 5,000)
 - Embed 200 headlines
 - Cost: 200 × $0.000002 = **$0.0004** (less than 1 cent!)
 - Time: ~10 seconds
 
-**Daily Cost (96 syncs @ 15-min intervals):**
-- Initial sync: $0.01 (one-time)
-- 95 incremental syncs: 95 × $0.0004 = $0.038
-- **Total: ~$0.048/day = $1.44/month**
+**Monthly Cost (1 sync/day):**
+- Initial sync: $0.01 (one-time, first month only)
+- 30 incremental syncs: 30 × $0.0004 = $0.012
+- **Total: ~$0.30/month** (99% savings vs 15-min full re-embedding at $30/month)
 
 ---
 
@@ -456,30 +461,37 @@ pinecone:{namespace}:vectors         → List of vector IDs (for incremental syn
 - Cost: 25,000 × $0.000002 = **$0.05**
 - Time: ~5 minutes
 
-**Subsequent Syncs (4% change rate):**
+**Daily Incremental Sync (4% change rate):**
 - New headlines: 1,000 (4% of 25,000)
 - Embed 1,000 headlines
 - Cost: 1,000 × $0.000002 = **$0.002**
 - Time: ~30 seconds
 
-**Daily Cost:**
-- Initial sync: $0.05 (one-time)
-- 95 incremental syncs: 95 × $0.002 = $0.19
-- **Total: ~$0.24/day = $7.20/month**
+**Monthly Cost (1 sync/day):**
+- Initial sync: $0.05 (one-time, first month only)
+- 30 incremental syncs: 30 × $0.002 = $0.06
+- **Total: ~$1.10/month** (99% savings vs 15-min full re-embedding at $150/month)
 
 ---
 
 ### Scenario 3: Full Re-Embedding (No Incremental) - For Comparison
 
 **100k Assets, 5k Unique Headlines:**
+
+**Option A: Full re-embedding every 15 minutes (96 syncs/day)**
 - Embed 5,000 headlines per sync
 - Cost: $0.01 per sync
 - Daily cost: 96 syncs × $0.01 = **$0.96/day = $28.80/month**
 
-**Savings with Incremental:**
-- Full re-embed: $28.80/month
-- Incremental: $1.44/month
-- **Savings: $27.36/month (95% reduction!)**
+**Option B: Daily incremental sync ⭐ SELECTED**
+- 1 sync/day with incremental embedding
+- Monthly cost: **$0.30/month**
+- **Savings: $28.50/month (99% reduction!)**
+
+**Why Daily Sync is Sufficient:**
+- Google Ads updates asset data **once daily**
+- No UX degradation (data freshness matches Google's schedule)
+- Massive cost savings with zero trade-offs
 
 ---
 
@@ -497,15 +509,15 @@ pinecone:{namespace}:vectors         → List of vector IDs (for incremental syn
 
 ---
 
-### Total Cost per Account
+### Total Cost per Account (Daily Sync Strategy)
 
 | Account Size | Embedding/Month | Pinecone/Month | Total/Month |
 |--------------|----------------|----------------|-------------|
-| 100k assets  | $1.44          | $0.35          | **$1.79**   |
-| 500k assets  | $7.20          | $1.75          | **$8.95**   |
-| 1M assets    | $14.40         | $3.50          | **$17.90**  |
+| 100k assets  | $0.30          | $0.35          | **$0.65**   |
+| 500k assets  | $1.10          | $1.75          | **$2.85**   |
+| 1M assets    | $2.20          | $3.50          | **$5.70**   |
 
-**Note:** Costs scale linearly with account size. Incremental embedding provides 95% cost savings vs. full re-embedding.
+**Note:** Costs scale linearly with account size. Daily incremental embedding provides 99% cost savings vs. 15-min full re-embedding ($28.80/month for 100k assets).
 
 ---
 
