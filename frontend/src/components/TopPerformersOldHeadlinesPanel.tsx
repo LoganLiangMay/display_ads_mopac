@@ -12,7 +12,7 @@ import { formatMetricValue } from "@/utils/formatMetrics";
 
 type SortDirection = "asc" | "desc";
 
-interface SelectedHeadlinesPanelProps {
+interface TopPerformersOldHeadlinesPanelProps {
   headlines: HeadlineData[];
   onBack: () => void;
   sortColumn?: keyof HeadlineData;
@@ -20,12 +20,12 @@ interface SelectedHeadlinesPanelProps {
   onSortChange?: (column: keyof HeadlineData, direction: SortDirection) => void;
 }
 
-export default function SelectedHeadlinesPanel({
+export default function TopPerformersOldHeadlinesPanel({
   headlines,
   sortColumn: externalSortColumn,
   sortDirection: externalSortDirection,
   onSortChange,
-}: SelectedHeadlinesPanelProps) {
+}: TopPerformersOldHeadlinesPanelProps) {
   // Sort state (internal if not controlled by parent)
   const [internalSortColumn, setInternalSortColumn] =
     useState<keyof HeadlineData>("impressions");

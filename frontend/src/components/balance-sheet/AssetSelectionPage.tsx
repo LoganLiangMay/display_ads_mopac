@@ -10,7 +10,7 @@ import type { OptimizationMetric, Asset } from "@/types";
 import { Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
-export function BalanceSheetView() {
+export function AssetSelectionPage() {
   const { state, actions } = useAppContext();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedAssetIds, setSelectedAssetIds] = useState<number[]>([]);

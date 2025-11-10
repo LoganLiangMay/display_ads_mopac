@@ -14,7 +14,7 @@ import { formatMetricValue } from "@/utils/formatMetrics";
 
 type SortDirection = "asc" | "desc";
 
-interface SuggestionsPanelProps {
+interface TopPerformersNewHeadlinesPanelProps {
   headlines: HeadlineData[];
   suggestionTextMap: Map<number, string>;
   suggestionMetricsMap: Map<number, SuggestionData['metrics']>;
@@ -28,7 +28,7 @@ interface SuggestionsPanelProps {
   selectedRows?: Set<number>;
 }
 
-export default function SuggestionsPanel({
+export default function TopPerformersNewHeadlinesPanel({
   headlines,
   suggestionTextMap,
   suggestionMetricsMap,
@@ -36,7 +36,7 @@ export default function SuggestionsPanel({
   sortDirection,
   onSelectRow,
   selectedRows: externalSelectedRows,
-}: SuggestionsPanelProps) {
+}: TopPerformersNewHeadlinesPanelProps) {
   // Selection state (internal if not controlled by parent)
   const [internalSelectedRows, setInternalSelectedRows] = useState<Set<number>>(
     new Set()

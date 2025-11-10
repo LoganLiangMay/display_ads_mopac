@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import HighPerformersHeadlinesPanel from "./HighPerformersHeadlinesPanel";
-import VariantsPanel from "./VariantsPanel";
+import AIVariantsOldHeadlinesPanel from "./AIVariantsOldHeadlinesPanel";
+import AIVariantsNewHeadlinesPanel from "./AIVariantsNewHeadlinesPanel";
 import type { HeadlineData } from "@/types";
 import { DateRangePicker, LoadingSpinner } from "@/components/shared";
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
@@ -12,22 +12,22 @@ import { ApplyChangesModal } from "@/components/approval/ApplyChangesModal";
 
 type SortDirection = "asc" | "desc";
 
-interface HighPerformersPanelProps {
+interface AIVariantsPageProps {
   selectedHeadlines: HeadlineData[];
   onBack: () => void;
   onGenerateVariants: (headlineId: number) => void;
   onCreateABTest: () => void;
 }
 
-export default function HighPerformersPanel({
+export default function AIVariantsPage({
   selectedHeadlines,
   onBack,
   onCreateABTest,
-}: HighPerformersPanelProps) {
+}: AIVariantsPageProps) {
   const { state, actions } = useAppContext();
 
-  // Track selection state for variants (originalAssetId -> variantId)
-  const [selectedVariants, setSelectedVariants] = useState<Map<number, number>>(
+  // Track selection state for variants (originalAssetId -> variantId UUID string)
+  const [selectedVariants, setSelectedVariants] = useState<Map<number, string>>(
     new Map()
   );
   const [isLoadingVariants, setIsLoadingVariants] = useState(false);
@@ -286,7 +286,7 @@ export default function HighPerformersPanel({
                 ref={leftPanelRef}
                 className="flex-1 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
               >
-                <HighPerformersHeadlinesPanel
+                <AIVariantsOldHeadlinesPanel
                   headlines={paginatedHeadlines}
                   onBack={onBack}
                   sortColumn={sortColumn}
@@ -319,7 +319,7 @@ export default function HighPerformersPanel({
                 ref={rightPanelRef}
                 className="flex-1 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
               >
-                <VariantsPanel
+                <AIVariantsNewHeadlinesPanel
                   headlines={paginatedHeadlines}
                   allHeadlines={sortedHeadlines}
                   variants={state.generatedVariants}

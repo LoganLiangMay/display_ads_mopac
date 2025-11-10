@@ -11,21 +11,21 @@ import {
 import { Radio } from "@/components/ui/radio";
 import type { HeadlineData, Variant } from "@/types";
 
-interface VariantsPanelProps {
+interface AIVariantsNewHeadlinesPanelProps {
   headlines: HeadlineData[]; // Currently visible (paginated) headlines
   allHeadlines?: HeadlineData[]; // All headlines (for select all functionality)
   variants: Variant[];
-  selectedVariants: Map<number, number>; // originalAssetId -> variantId
-  onSelectVariant: (selectedIds: Map<number, number>) => void;
+  selectedVariants: Map<number, string>; // originalAssetId -> variantId (UUID string)
+  onSelectVariant: (selectedIds: Map<number, string>) => void;
 }
 
-export default function VariantsPanel({
+export default function AIVariantsNewHeadlinesPanel({
   headlines,
   allHeadlines,
   variants,
   selectedVariants,
   onSelectVariant,
-}: VariantsPanelProps) {
+}: AIVariantsNewHeadlinesPanelProps) {
   // Group variants by original asset ID
   const variantsByAsset = useMemo(() => {
     const grouped: Record<number, Variant[]> = {};
@@ -38,15 +38,16 @@ export default function VariantsPanel({
     });
 
     // Sort variants within each group by ID to ensure consistent ordering
-    Object.keys(grouped).forEach((assetId) => {
-      grouped[Number(assetId)].sort((a, b) => a.id - b.id);
+    Object.keys(grouped).forEach((assetIdStr) => {
+      const assetId = Number(assetIdStr);
+      grouped[assetId].sort((a, b) => a.id.localeCompare(b.id));
     });
 
     return grouped;
   }, [variants]);
 
   // Selection handlers - only one variant per row (originalAssetId)
-  const handleSelectVariant = (variantId: number, originalAssetId: number) => {
+  const handleSelectVariant = (variantId: string, originalAssetId: number) => {
     console.log("handleSelectVariant called:", { variantId, originalAssetId });
     const newSelected = new Map(selectedVariants);
     const currentlySelected = newSelected.get(originalAssetId);

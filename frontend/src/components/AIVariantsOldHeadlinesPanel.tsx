@@ -11,7 +11,7 @@ import { formatMetricValue } from "@/utils/formatMetrics";
 
 type SortDirection = "asc" | "desc";
 
-interface HighPerformersHeadlinesPanelProps {
+interface AIVariantsOldHeadlinesPanelProps {
   headlines: HeadlineData[];
   onBack: () => void;
   sortColumn: keyof HeadlineData;
@@ -19,12 +19,12 @@ interface HighPerformersHeadlinesPanelProps {
   onSort: (column: keyof HeadlineData, direction: SortDirection) => void;
 }
 
-export default function HighPerformersHeadlinesPanel({
+export default function AIVariantsOldHeadlinesPanel({
   headlines,
   sortColumn,
   sortDirection,
   onSort,
-}: HighPerformersHeadlinesPanelProps) {
+}: AIVariantsOldHeadlinesPanelProps) {
   // Format helper function using unified formatting utility
   const formatValue = (
     value: HeadlineData[keyof HeadlineData],

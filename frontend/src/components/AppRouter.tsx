@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useAppContext } from "@/contexts/AppContext";
-import { BalanceSheetView } from "./balance-sheet/BalanceSheetView";
-import ReplacementPanel from "./ReplacementPanel";
-import HighPerformersPanel from "./HighPerformersPanel";
+import { AssetSelectionPage } from "./balance-sheet/AssetSelectionPage";
+import TopPerformersPage from "./TopPerformersPage";
+import AIVariantsPage from "./AIVariantsPage";
 import { AdVariationModal } from "./approval/AdVariationModal";
 import type { HeadlineData } from "@/types";
 
@@ -90,12 +90,12 @@ export default function AppRouter() {
 
   return (
     <>
-      {/* Step 1: Balance Sheet */}
-      {state.currentStep === 1 && <BalanceSheetView />}
+      {/* Step 1: Asset Selection */}
+      {state.currentStep === 1 && <AssetSelectionPage />}
 
-      {/* Step 2: Replacement Panel */}
+      {/* Step 2: Top Performers */}
       {state.currentStep === 2 && (
-        <ReplacementPanel
+        <TopPerformersPage
           selectedHeadlines={getSelectedHeadlines()}
           aggregatedSuggestions={getAggregatedSuggestions()}
           onBack={() => actions.prevStep()}
@@ -112,9 +112,9 @@ export default function AppRouter() {
         />
       )}
 
-      {/* Step 3: High Performers Panel (Epic 6) */}
+      {/* Step 3: AI Variants */}
       {state.currentStep === 3 && (
-        <HighPerformersPanel
+        <AIVariantsPage
           selectedHeadlines={getSelectedHeadlines()}
           onBack={() => actions.setCurrentStep(1)}
           onGenerateVariants={(headlineId) => {

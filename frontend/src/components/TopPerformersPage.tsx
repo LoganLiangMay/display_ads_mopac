@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import SelectedHeadlinesPanel from "./SelectedHeadlinesPanel";
-import SuggestionsPanel from "./SuggestionsPanel";
+import TopPerformersOldHeadlinesPanel from "./TopPerformersOldHeadlinesPanel";
+import TopPerformersNewHeadlinesPanel from "./TopPerformersNewHeadlinesPanel";
 import type { HeadlineData } from "@/types";
 import { DateRangePicker } from "@/components/shared";
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
@@ -10,7 +10,7 @@ import { AdVariationModal } from "@/components/approval/AdVariationModal";
 import { ApplyChangesModal } from "@/components/approval/ApplyChangesModal";
 import { toast } from "sonner";
 
-interface ReplacementPanelProps {
+interface TopPerformersPageProps {
   selectedHeadlines: HeadlineData[]; // Individual asset data for left panel
   aggregatedSuggestions: HeadlineData[]; // Aggregated data for right panel
   onBack: () => void;
@@ -20,7 +20,7 @@ interface ReplacementPanelProps {
   onDone: () => void;
 }
 
-export default function ReplacementPanel({
+export default function TopPerformersPage({
   selectedHeadlines,
   aggregatedSuggestions,
   onBack,
@@ -28,7 +28,7 @@ export default function ReplacementPanel({
   onCreateTest,
   onGenerateVariants,
   onDone,
-}: ReplacementPanelProps) {
+}: TopPerformersPageProps) {
   const { state } = useAppContext();
 
   // Story 9.3: Use suggestions from context so metric changes update UI
@@ -273,7 +273,7 @@ export default function ReplacementPanel({
                 ref={leftPanelRef}
                 className="flex-1 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
               >
-                <SelectedHeadlinesPanel
+                <TopPerformersOldHeadlinesPanel
                   headlines={paginatedHeadlines}
                   onBack={onBack}
                   sortColumn={sortColumn}
@@ -314,7 +314,7 @@ export default function ReplacementPanel({
                 ref={rightPanelRef}
                 className="flex-1 overflow-x-auto overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
               >
-                <SuggestionsPanel
+                <TopPerformersNewHeadlinesPanel
                   headlines={aggregatedSuggestions}
                   suggestionTextMap={suggestionTextMap}
                   suggestionMetricsMap={suggestionMetricsMap}

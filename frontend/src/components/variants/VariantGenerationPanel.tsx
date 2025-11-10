@@ -125,7 +125,7 @@ export function VariantGenerationPanel() {
   };
 
   // Helper function to get all variant IDs in a column
-  const getVariantIdsInColumn = (columnIndex: number): number[] => {
+  const getVariantIdsInColumn = (columnIndex: number): string[] => {
     return highPerformers
       .map((asset) => {
         const variants = variantsByAsset.get(asset.id) || [];
