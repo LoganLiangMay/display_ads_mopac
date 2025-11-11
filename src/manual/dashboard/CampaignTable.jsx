@@ -288,13 +288,19 @@ export const CampaignTable = React.memo(({ campaigns: propCampaigns }) => {
       accessorKey: 'name',
       header: 'Campaign Name',
       cell: ({ row }) => (
-        <div>
-          <div className="font-medium text-neutral-900">{row.original.name}</div>
+        <div className="min-w-0 max-w-[200px]">
+          <div 
+            className="font-medium text-neutral-900 truncate" 
+            title={row.original.name}
+          >
+            {row.original.name}
+          </div>
           {row.original._createdBy === 'agent' && (
-            <div className="text-xs text-neutral-500 mt-0.5">🤖 Created by Agent</div>
+            <div className="text-xs text-neutral-500 mt-0.5 truncate">🤖 Created by Agent</div>
           )}
         </div>
-      )
+      ),
+      size: 200
     },
     {
       accessorKey: 'status',
