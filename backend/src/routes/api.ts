@@ -15,7 +15,7 @@ import {
   generateVariants,
 } from "../services/openai.service.js";
 import { generateVariants as generateAssetVariants } from "../services/variants.service.js";
-import { getAssets, isAssetsDataLoaded } from "../services/assets.service.js";
+import { getAssets, isAssetsDataLoaded, getCacheMetadata } from "../services/assets.service.js";
 import { applyFilters, AssetFilters } from "../utils/filters.js";
 import { applySorting, SortableField, SortDirection } from "../utils/sorting.js";
 import { applyPagination } from "../utils/pagination.js";
@@ -36,12 +36,16 @@ const router = Router();
 
 /**
  * GET /api/health
- * Returns Redis connection health status
+ * Returns Redis connection health status with cache metadata
  */
-router.get("/health", (req: Request, res: Response) => {
+router.get("/health", async (req: Request, res: Response) => {
   try {
     const healthStatus = CacheService.getHealthStatus();
-    res.json(healthStatus);
+    const cacheMetadata = await getCacheMetadata();
+    res.json({
+      ...healthStatus,
+      cache: cacheMetadata,
+    });
   } catch (error) {
     console.error('[API] Health check error:', error);
     res.status(500).json({
@@ -238,24 +242,24 @@ router.get("/assets", async (req: Request, res: Response) => {
       } catch (error) {
         console.error('❌ Error fetching from Dispatcher, falling back to mock data:', error);
         // Fallback to mock data on error
-        if (!isAssetsDataLoaded()) {
+        if (!(await isAssetsDataLoaded())) {
           res.status(500).json({
             error: "Failed to load assets data from both Dispatcher and mock source",
           });
           return;
         }
-        assets = getAssets();
+        assets = await getAssets();
       }
     } else {
       // Use mock data
-      if (!isAssetsDataLoaded()) {
+      if (!(await isAssetsDataLoaded())) {
         console.error("[API] Assets data not loaded");
         res.status(500).json({
           error: "Failed to load assets data",
         });
         return;
       }
-      assets = getAssets();
+      assets = await getAssets();
     }
 
     // Apply filters
@@ -341,7 +345,7 @@ router.post("/suggestions", async (req: Request, res: Response) => {
       }
 
       // Get all assets to look up each asset's adId
-      const allAssets = getAssets();
+      const allAssets = await getAssets();
 
       // Get aggregated assets for accurate metrics
       const { aggregateAssets } = await import("../utils/aggregate-assets.js");
@@ -965,9 +969,9 @@ router.get("/ads/:adId", async (req: Request, res: Response) => {
  * GET /api/debug/asset-ids
  * Returns asset ID range for debugging
  */
-router.get("/debug/asset-ids", (req: Request, res: Response) => {
+router.get("/debug/asset-ids", async (req: Request, res: Response) => {
   try {
-    const assets = getAssets();
+    const assets = await getAssets();
     const ids = assets.map((a: Asset) => a.id);
     const minId = Math.min(...ids);
     const maxId = Math.max(...ids);

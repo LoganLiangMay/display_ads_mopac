@@ -10,13 +10,24 @@ import { Asset } from '../../../types/models.js';
 // It's safe because: (1) ES modules handle this gracefully, (2) only runtime function calls cross services
 import { clearAggregatedCache } from './suggestions.service.js';
 import { getDirname } from '../utils/dirname.js';
+import { cacheGet, cacheSet } from './cache.service.js';
+import { config } from '../config.js';
 
 const __dirname = getDirname(import.meta.url);
 
-// Module-scoped cache for assets data
-let cachedAssets: Asset[] | null = null;
-
 const DATA_FILE_PATH = path.join(__dirname, '../data/assets.json');
+const CACHE_KEY = 'assets:raw';
+const METADATA_CACHE_KEY = 'assets:metadata';
+
+/**
+ * Cache metadata interface
+ */
+interface CacheMetadata {
+  lastRefreshed: number;        // Unix timestamp (ms)
+  totalAssets: number;          // Count of raw assets
+  totalUniqueHeadlines: number; // Count of unique aggregated assets
+  nextRefresh: number;          // Unix timestamp (ms) - lastRefreshed + TTL
+}
 
 /**
  * Format a number with commas for thousands separator
@@ -68,11 +79,11 @@ function formatAsset(asset: Asset): Asset {
 }
 
 /**
- * Loads assets data from JSON file into memory
+ * Loads assets data from JSON file and stores in Redis cache
  * Should be called once during server startup
  * @throws Error if file not found, invalid JSON, or schema mismatch
  */
-export function loadAssets(): void {
+export async function loadAssets(): Promise<void> {
   const startTime = Date.now();
 
   try {
@@ -115,15 +126,25 @@ export function loadAssets(): void {
       }
     }
 
-    // Cache the data
-    cachedAssets = data;
+    // Store in Redis cache with TTL
+    await cacheSet(CACHE_KEY, data, config.redis.ttl);
 
     // Clear aggregated assets cache to ensure suggestions use fresh data
-    clearAggregatedCache();
+    await clearAggregatedCache();
+
+    // Update cache metadata (note: totalUniqueHeadlines will be updated when aggregated cache is generated)
+    const now = Date.now();
+    const metadata: CacheMetadata = {
+      lastRefreshed: now,
+      totalAssets: data.length,
+      totalUniqueHeadlines: 0, // Will be updated by suggestions service
+      nextRefresh: now + config.redis.ttl * 1000, // TTL is in seconds, convert to ms
+    };
+    await cacheSet(METADATA_CACHE_KEY, metadata, config.redis.ttl);
 
     // Calculate and log performance
     const loadTime = Date.now() - startTime;
-    const recordCount = cachedAssets.length;
+    const recordCount = data.length;
 
     console.log(`✅ Loaded ${recordCount} assets in ${loadTime}ms`);
 
@@ -133,9 +154,6 @@ export function loadAssets(): void {
     }
 
   } catch (error) {
-    // Clear cache on error
-    cachedAssets = null;
-
     if (error instanceof Error) {
       throw new Error(`Failed to load assets: ${error.message}`);
     }
@@ -144,30 +162,44 @@ export function loadAssets(): void {
 }
 
 /**
- * Returns all cached assets with raw numeric values
+ * Returns all cached assets with raw numeric values from Redis cache
  * Formatting should be done on the frontend at display time
  * @returns Array of all assets with raw numeric values
  * @throws Error if data not loaded
  */
-export function getAssets(): Asset[] {
+export async function getAssets(): Promise<Asset[]> {
+  const cachedAssets = await cacheGet(CACHE_KEY) as Asset[] | null;
+
   if (!cachedAssets) {
     throw new Error('Assets data not loaded. Call loadAssets() first.');
   }
+
   return cachedAssets;
 }
 
 /**
- * Returns count of loaded assets
+ * Returns count of loaded assets from Redis cache
  * @returns Number of assets loaded, or 0 if not loaded
  */
-export function getAssetsCount(): number {
+export async function getAssetsCount(): Promise<number> {
+  const cachedAssets = await cacheGet(CACHE_KEY) as Asset[] | null;
   return cachedAssets?.length || 0;
 }
 
 /**
- * Checks if assets data is loaded
+ * Checks if assets data is loaded in Redis cache
  * @returns true if data is loaded, false otherwise
  */
-export function isAssetsDataLoaded(): boolean {
+export async function isAssetsDataLoaded(): Promise<boolean> {
+  const cachedAssets = await cacheGet(CACHE_KEY) as Asset[] | null;
   return cachedAssets !== null;
+}
+
+/**
+ * Get cache metadata
+ * @returns Cache metadata object or null if not available
+ */
+export async function getCacheMetadata(): Promise<CacheMetadata | null> {
+  const metadata = await cacheGet(METADATA_CACHE_KEY) as CacheMetadata | null;
+  return metadata;
 }

@@ -4,20 +4,24 @@
 **Status:** Not Started
 **Priority:** P2 - MEDIUM
 **Created:** 2025-11-10
+**Updated:** 2025-11-11 (Restructured: Added Story 4.0 - OpenSearch Migration from Epic 8)
 **Target Phase:** Phase 4 (Lambda Deployment - AFTER Epic 2 & 3)
-**Story Points:** 13-15
-**Estimated Effort:** 16-24 hours (2-3 days)
+**Story Points:** 18-21 (increased from 13-15 to include OpenSearch migration)
+**Estimated Effort:** 24-32 hours (3-4 days, includes OpenSearch migration)
 **Prerequisites:**
 - Epic 2 (Google Ads Integration via Dispatcher) MUST be complete
 - Epic 3 (AI Quality & Production Readiness) MUST be complete
+- Epic 5 (Redis Caching Infrastructure) MUST be complete
 
 ---
 
 ## Epic Summary
 
-Deploy Copy Refresh service as multiple AWS Lambda functions with Function URLs to enable ASH Express server integration. This epic converts the existing Express.js backend into independently deployable Lambda functions that ASH Express can call via HTTPS, maintaining service ownership while enabling seamless integration with the ASH ecosystem.
+Migrate vector database from Pinecone to Amazon OpenSearch Serverless for production, then deploy Copy Refresh service as multiple AWS Lambda functions with Function URLs to enable ASH Express server integration. This epic first modernizes the vector infrastructure, then converts the existing Express.js backend into independently deployable Lambda functions that ASH Express can call via HTTPS, maintaining service ownership while enabling seamless integration with the ASH ecosystem.
 
-**Key Architecture Decision:** Multiple Lambda functions (no internal routing) called directly by ASH Express via Lambda Function URLs (no API Gateway).
+**Key Architecture Decisions:**
+1. **Story 4.0 (OpenSearch Migration):** Complete before Lambda deployment to avoid double-deployment
+2. **Multiple Lambda functions** (no internal routing) called directly by ASH Express via Lambda Function URLs (no API Gateway)
 
 ---
 
@@ -72,7 +76,7 @@ Lambda Function URLs (Our service boundary):
   ↓
 External Services:
   ├─ Dispatcher API (Google Ads read/write)
-  ├─ Pinecone (RAG vector search)
+  ├─ Amazon OpenSearch Serverless (RAG vector search) ← MIGRATED from Pinecone
   └─ OpenRouter (AI embeddings/completions)
 ```
 
@@ -193,6 +197,102 @@ export const handler = async (event) => {
 ---
 
 ## User Stories
+
+### Story 4.0: Migrate from Pinecone to Amazon OpenSearch Serverless
+
+**Priority:** P0 - CRITICAL (MUST complete before Lambda deployment)
+**Story Points:** 5
+**Effort:** 8-10 hours
+**Source:** Moved from Epic 8 to avoid double-deployment
+
+**As a** developer
+**I want** to migrate vector database from Pinecone to Amazon OpenSearch Serverless
+**So that** Lambda functions deploy with finalized vector infrastructure (avoiding re-deployment)
+
+**Acceptance Criteria:**
+- [ ] Create abstract vector service interface (`IVectorService`)
+- [ ] Refactor existing `pinecone.service.ts` to implement `IVectorService`
+- [ ] Implement `opensearch.service.ts` with Amazon OpenSearch Serverless + k-NN plugin
+- [ ] Add environment variable `VECTOR_DB_PROVIDER` (values: `pinecone` | `opensearch`)
+- [ ] Factory pattern for provider selection based on environment
+- [ ] Configure OpenSearch Serverless collection with k-NN (1536 dimensions)
+- [ ] Implement per-account index strategy (replace Pinecone namespaces)
+- [ ] Update secrets configuration for OpenSearch (use IAM roles if possible)
+- [ ] Migration script for existing Pinecone vectors (if needed)
+- [ ] All existing RAG pipeline tests pass with both providers
+- [ ] Query performance comparable to Pinecone (<500ms)
+- [ ] Update deployment documentation
+
+**Implementation Details:**
+
+**1. Vector Service Interface:**
+```typescript
+// backend/src/services/vector/IVectorService.ts
+export interface IVectorService {
+  initialize(customerId: string): Promise<void>;
+  upsert(vectors: Vector[]): Promise<void>;
+  batchUpsert(vectors: Vector[], batchSize?: number): Promise<void>;
+  query(vector: number[], topK: number, filter?: any): Promise<QueryResult[]>;
+  delete(ids: string[]): Promise<void>;
+  healthCheck(): Promise<{ status: string; details?: any }>;
+}
+```
+
+**2. Factory Pattern:**
+```typescript
+// backend/src/services/vector/VectorServiceFactory.ts
+export function getVectorService(): IVectorService {
+  const provider = process.env.VECTOR_DB_PROVIDER || 'pinecone';
+
+  if (provider === 'opensearch') {
+    return new OpenSearchService();
+  }
+  return new PineconeService();
+}
+```
+
+**3. OpenSearch Index Per Account:**
+```
+Index naming: copy-refresh-{customerId}
+Example: copy-refresh-5533110357
+
+Mapping:
+{
+  "mappings": {
+    "properties": {
+      "embedding": { "type": "knn_vector", "dimension": 1536 },
+      "text": { "type": "text" },
+      "metadata": { "type": "object" }
+    }
+  }
+}
+```
+
+**Files to Create:**
+- `backend/src/services/vector/IVectorService.ts` - Interface
+- `backend/src/services/vector/VectorServiceFactory.ts` - Factory
+- `backend/src/services/vector/opensearch.service.ts` - OpenSearch implementation
+- `backend/src/scripts/migrate-to-opensearch.ts` - Migration script
+
+**Files to Modify:**
+- `backend/src/services/pinecone.service.ts` → Move to `backend/src/services/vector/pinecone.service.ts` and implement IVectorService
+- `backend/src/services/rag.service.ts` - Use VectorServiceFactory
+- `backend/src/config.ts` - Add VECTOR_DB_PROVIDER configuration
+- `backend/.env` - Add VECTOR_DB_PROVIDER=opensearch
+
+**Testing:**
+1. Test Pinecone service with interface (no functional changes)
+2. Test OpenSearch service implements all interface methods
+3. Test factory switches providers based on environment variable
+4. Verify RAG pipeline works with both providers
+5. Performance test: Query latency <500ms
+6. Test per-account isolation (separate indexes)
+
+**Rollback Strategy:**
+- Set `VECTOR_DB_PROVIDER=pinecone` to revert
+- Keep both implementations for demo/dev flexibility
+
+---
 
 ### Story 4.1: Set Up Lambda Infrastructure
 

@@ -39,16 +39,19 @@ export async function initialize(): Promise<void> {
     redisClient = createClient({
       url: config.redis.url,
       socket: {
-        connectTimeout: 10000, // 10 second timeout for connection attempts
+        connectTimeout: 5000, // 5 second timeout for connection attempts
         reconnectStrategy: false, // Don't auto-reconnect, use fallback instead
       },
     });
 
-    // Handle connection errors
+    // Set up error handler BEFORE connecting to prevent unhandled errors
     redisClient.on('error', (err) => {
-      console.error('[CacheService] Redis connection error:', err.message);
-      lastError = err.message;
-      cacheStatus = 'fallback';
+      // Only log the first error, not every retry
+      if (!lastError) {
+        console.warn('[CacheService] Redis connection error:', err.message);
+        lastError = err.message;
+        cacheStatus = 'fallback';
+      }
     });
 
     redisClient.on('connect', () => {
@@ -62,8 +65,13 @@ export async function initialize(): Promise<void> {
       console.log('[CacheService] Redis client ready');
     });
 
-    // Connect to Redis
-    await redisClient.connect();
+    // Connect to Redis with timeout
+    await Promise.race([
+      redisClient.connect(),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Connection timeout')), 5000)
+      )
+    ]);
 
   } catch (err) {
     const errorMessage = err instanceof Error ? err.message : 'Unknown error';
@@ -71,7 +79,16 @@ export async function initialize(): Promise<void> {
     lastError = errorMessage;
     cacheMode = 'in-memory';
     cacheStatus = 'fallback';
-    redisClient = null;
+
+    // Clean up the failed client
+    if (redisClient) {
+      try {
+        await redisClient.disconnect();
+      } catch (disconnectErr) {
+        // Ignore disconnect errors
+      }
+      redisClient = null;
+    }
   }
 }
 

@@ -86,7 +86,7 @@ export async function getRelevantCandidates(
   try {
     // Step 0: Get aggregated assets for true cross-ad performance ranking
     console.log(`🔍 [RAG] Step 0: Computing aggregated metrics for anti-cherry-picking`);
-    const allAssets = getAssets();
+    const allAssets = await getAssets();
     const aggregatedAssets = aggregateAssets(allAssets);
     console.log(`✓ [RAG] Computed ${aggregatedAssets.length} aggregated assets`);
 

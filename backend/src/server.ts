@@ -36,6 +36,21 @@ async function startServer(): Promise<void> {
     // Validate environment before starting
     validateEnvironment();
 
+    // Initialize cache service (Redis or in-memory fallback) BEFORE loading data
+    console.log('🔄 Initializing cache service...');
+    try {
+      await CacheService.initialize();
+      const healthStatus = CacheService.getHealthStatus();
+      console.log('✅ Cache service initialized');
+      console.log(`   Mode: ${healthStatus.mode}, Status: ${healthStatus.status}`);
+      if (healthStatus.error) {
+        console.log(`   Note: ${healthStatus.error} (using in-memory fallback)`);
+      }
+    } catch (error) {
+      console.error('❌ Failed to initialize cache service:', error instanceof Error ? error.message : error);
+      process.exit(1);
+    }
+
     // Load headlines data before starting server
     try {
       const headlinesInfo = loadHeadlines();
@@ -51,26 +66,12 @@ async function startServer(): Promise<void> {
 
     // Load assets data before starting server
     try {
-      loadAssets();
-      const assetsCount = getAssetsCount();
+      await loadAssets();
+      const assetsCount = await getAssetsCount();
       console.log('✅ Assets data loaded successfully');
       console.log(`   Loaded ${assetsCount} assets`);
     } catch (error) {
       console.error('❌ Failed to load assets:', error instanceof Error ? error.message : error);
-      process.exit(1);
-    }
-
-    // Initialize cache service (Redis or in-memory fallback)
-    try {
-      await CacheService.initialize();
-      const healthStatus = CacheService.getHealthStatus();
-      console.log('✅ Cache service initialized');
-      console.log(`   Mode: ${healthStatus.mode}, Status: ${healthStatus.status}`);
-      if (healthStatus.error) {
-        console.log(`   Last error: ${healthStatus.error}`);
-      }
-    } catch (error) {
-      console.error('❌ Failed to initialize cache service:', error instanceof Error ? error.message : error);
       process.exit(1);
     }
 

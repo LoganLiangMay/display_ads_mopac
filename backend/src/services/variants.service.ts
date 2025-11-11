@@ -32,7 +32,7 @@ export async function generateVariants(
   }
 
   // Get all assets to validate asset IDs
-  const assets = getAssets();
+  const assets = await getAssets();
   const assetMap = new Map<number, Asset>();
   assets.forEach((a) => assetMap.set(a.id, a));
 

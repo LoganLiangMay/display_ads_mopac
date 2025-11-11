@@ -15,18 +15,24 @@
 
 ## Epic Summary
 
-Build AWS ElastiCache Redis caching infrastructure with background sync worker to handle 100,000+ Google Ads assets without performance bottlenecks. Implements incremental embedding strategy for Pinecone RAG pipeline and provides persistent, TTL-based caching layer to replace in-memory storage.
+Build AWS ElastiCache Redis caching infrastructure with background embedding worker to handle 100,000+ Google Ads assets without performance bottlenecks. Implements date-range-aware caching and incremental embedding strategy for Pinecone RAG pipeline.
 
 **Key Deliverables:**
 - AWS ElastiCache Redis integration (provisioned by infra team)
-- Background sync worker with Google Ads API pagination
-- Incremental embedding (only embed new/changed headlines)
-- Per-account Pinecone namespace support
+- Date-range-aware caching (cache key includes start/end dates)
+- On-demand asset fetching with 24-hour cache TTL (matches Google Ads daily refresh)
+- Daily background worker embeds headline TEXT only (no metrics)
+- Incremental embedding (only embed new headlines, 99% cost savings)
+- Per-account Pinecone namespaces for vector storage (MVP)
 - Server startup <1 second (no blocking operations)
+
+**Future Migration (Phase 4):**
+- Migrate from Pinecone to MongoDB Atlas (inside AWS VPC)
 
 **Prerequisites:**
 - AWS ElastiCache Redis cluster provisioned and accessible
-- `REDIS_URL` environment variable configured with ElastiCache endpoint
+- Pinecone API key and index configured
+- Environment variables configured: `REDIS_URL`, `PINECONE_API_KEY`
 
 ---
 
@@ -79,27 +85,37 @@ Server Startup (<1 second):
 - Schedule background worker (non-blocking)
 - ✅ Server ready immediately
 
-Background Worker (Daily at 2am):
-- Fetch 100k assets from Google Ads API (paginated)
-- Aggregate by unique headline (100k → 5k unique)
-- Check existing Pinecone vectors (incremental)
-- Embed ONLY new headlines (200 new vs 4,800 existing)
-- Upsert to Pinecone namespace (customer_123456)
-- Update metadata for unchanged vectors
-- Cache BOTH in ElastiCache Redis with 24-hour TTL:
-  - Raw assets (100k): For Balance Sheet table display
-  - Aggregated assets (5k): For RAG filtering/sorting
+User Loads Balance Sheet (On-Demand with Date Range):
+- User selects date range: Jan 1-31, 2024
+- Frontend: GET /api/assets?start=2024-01-01&end=2024-01-31
+- Backend checks Redis: assets:{customerId}:2024-01-01:2024-01-31:raw
+  - Cache HIT (within 24h) → Return cached assets (instant, <100ms)
+  - Cache MISS (new range or expired) → Fetch from Dispatcher, cache with 24h TTL, return (~2.9s)
+- Frontend displays Balance Sheet table with raw assets
 
-Balance Sheet Table:
-- Fetch raw assets (100k) from Redis cache
-- Sort by user-selected metric (ROAS, CTR, etc.)
-- Return paginated results (50 rows per page)
-- Response time: <350ms (includes sort of 100k assets)
+User Changes Date Range:
+- User selects new range: Feb 1-28, 2024
+- Backend checks Redis: assets:{customerId}:2024-02-01:2024-02-28:raw
+  - Cache MISS (different date range) → Fetch from Dispatcher, cache with 24h TTL
+- Old cache (Jan) remains until 24h TTL expires
 
-RAG Pipeline:
-- Query Pinecone namespace for customer
-- Filter/sort using Redis-cached aggregated data (5k unique)
-- Return 50 unique headlines (no deduplication needed)
+User Requests Suggestions (RAG Query):
+- Backend checks Redis: assets:{customerId}:2024-01-01:2024-01-31:aggregated
+  - Cache HIT → Use cached aggregated assets
+  - Cache MISS → Aggregate from raw cache, cache with 24h TTL
+- Query Pinecone namespace for semantic matches (TEXT only, no metrics)
+  - Namespace: customer_{customerId}
+  - Cosine similarity search
+- Filter/sort using Redis-cached aggregated data (fresh metrics from cache)
+- Return top 10 suggestions
+
+Background Worker (Daily at 2am - Embeddings Only):
+- For each customer, fetch aggregated headlines from default date range (last 30 days)
+- Extract unique headline TEXT only (ignore metrics)
+- Check existing vectors in Pinecone namespace (customer_{customerId})
+- Embed ONLY new headlines (200 new vs 4,800 existing) → Incremental embedding
+- Upsert new vectors to Pinecone namespace
+- ✅ NO caching of assets or metrics (caching happens on-demand)
 ```
 
 ### **Related Architecture Docs:**
@@ -138,26 +154,25 @@ RAG Pipeline:
 
 ---
 
-### Story 5.2: Migrate Assets Caching to Redis
+### Story 5.2: Migrate Assets Caching to Redis with Date Range Support
 
 **Priority:** P0
 **Story Points:** 2
 **Effort:** 1-2 hours dev + 30 min testing
 
 **As a** developer,
-**I want** both raw and aggregated assets stored in Redis with TTL,
-**So that** cache survives restarts, supports both granular display and RAG queries, and auto-invalidates daily.
+**I want** date-range-aware caching for raw and aggregated assets in Redis,
+**So that** users can query different date ranges with 24-hour cache per range, and cache invalidates daily.
 
 **Acceptance Criteria:**
-- [ ] Cache BOTH datasets in Redis:
-  - **Raw assets** (100k): For display in Balance Sheet table (show each asset instance)
-  - **Aggregated assets** (5k): For RAG filtering/sorting (unique headlines only)
-- [ ] Update `assets.service.ts` to use Redis cache for both datasets
-- [ ] Update `suggestions.service.ts` to use Redis aggregated cache for RAG queries
-- [ ] Set TTL to 24 hours (configurable via `REDIS_TTL`)
-- [ ] Migrate `cachedAssets` and `aggregatedAssetsCache` to Redis
+- [ ] Cache keys include date range: `assets:{customerId}:{startDate}:{endDate}:raw` and `:aggregated`
+- [ ] Update `assets.service.ts` to accept date range parameters (startDate, endDate)
+- [ ] Update `/api/assets` endpoint to accept query params: `?start=YYYY-MM-DD&end=YYYY-MM-DD`
+- [ ] Update `suggestions.service.ts` to use date-range-aware aggregated cache
+- [ ] Set TTL to 24 hours per date range (matches Google Ads daily refresh)
+- [ ] Different date ranges create separate cache entries
 - [ ] Preserve fallback to in-memory if Redis unavailable
-- [ ] Add cache metadata (lastRefreshed, totalAssets, totalUniqueHeadlines, nextRefresh)
+- [ ] Add cache metadata per date range (lastRefreshed, totalAssets, totalUniqueHeadlines)
 - [ ] Remove old module-scoped variables (`let cachedAssets: Asset[] | null`)
 
 **Files to Update:**
@@ -185,11 +200,14 @@ RAG Pipeline:
 
 **Acceptance Criteria:**
 - [ ] Create `backend/src/workers/sync-google-ads.ts`
-- [ ] Worker queries Google Ads API with pagination (10k per page)
-- [ ] Aggregate assets by unique headline (100k → 5k unique)
-- [ ] Check existing vectors in Pinecone namespace
-- [ ] Embed ONLY new/changed headlines (incremental)
+- [ ] Worker fetches ALL raw assets from Google Ads API via Dispatcher (using paginated `fetchAssetPerformance()` from Story 2.2)
+- [ ] Cache raw assets (100k) in Redis with 24h TTL (for Balance Sheet table)
+- [ ] Extract unique headlines from raw dataset (100k → 5k unique) AFTER fetching
+- [ ] Check existing vectors in Pinecone namespace (`customer_{customerId}`)
+- [ ] Embed ONLY new/changed headlines (incremental embedding strategy)
+- [ ] Upsert new vectors to Pinecone namespace
 - [ ] Update metadata for existing vectors without re-embedding
+- [ ] Cache aggregated assets (5k unique) in Redis with 24h TTL (for RAG queries)
 - [ ] Use per-account Pinecone namespaces (`customer_{customerId}`)
 - [ ] Track sync progress in Redis (`assets:sync:status`)
 - [ ] Use distributed lock to prevent concurrent syncs
@@ -198,6 +216,10 @@ RAG Pipeline:
 - [ ] Handle rate limits with exponential backoff
 - [ ] Graceful error handling (don't crash server)
 - [ ] Add optional manual sync trigger endpoint for testing/power users
+
+**Note on Vector Storage:**
+- Start with Pinecone namespaces for MVP (current infrastructure)
+- Future migration to OpenSearch planned (separate story/epic - TBD)
 
 **Key Functions:**
 ```typescript
@@ -208,12 +230,40 @@ export function scheduleBackgroundSync()
 async function syncAllAccounts()
 
 // Sync single account with incremental embedding
-async function syncAccountAssets(customerId: string)
+async function syncAccountAssets(customerId: string) {
+  // 1. Fetch ALL raw assets via Dispatcher (Story 2.2)
+  const rawAssets = await dispatcherService.fetchAssetPerformance();
+
+  // 2. Cache raw assets in Redis (for Balance Sheet)
+  await cacheService.set(`assets:${customerId}:raw`, rawAssets);
+
+  // 3. Extract unique headlines (aggregation)
+  const uniqueHeadlines = aggregateByHeadline(rawAssets);
+
+  // 4. Check existing Pinecone vectors
+  const existingVectors = await getExistingVectors(namespace);
+
+  // 5. Embed ONLY new headlines
+  const newHeadlines = findNewHeadlines(uniqueHeadlines, existingVectors);
+  const embeddings = await generateBatchEmbeddingsForHeadlines(newHeadlines);
+
+  // 6. Upsert to Pinecone
+  await upsertToPinecone(namespace, embeddings);
+
+  // 7. Update metadata for existing vectors
+  await updateVectorMetadata(namespace, uniqueHeadlines);
+
+  // 8. Cache aggregated assets in Redis (for RAG)
+  await cacheService.set(`assets:${customerId}:aggregated`, uniqueHeadlines);
+}
+
+// Aggregate raw assets by unique headline
+function aggregateByHeadline(assets: Asset[]): AggregatedAsset[]
 
 // Generate embeddings for new headlines only
 async function generateBatchEmbeddingsForHeadlines(headlines: string[])
 
-// Check which headlines already exist
+// Check which headlines already exist in Pinecone
 async function getExistingVectors(namespace: string)
 
 // Update metadata without re-embedding
@@ -361,78 +411,147 @@ REDIS_TTL=86400
 - If connection fails or `REDIS_URL` unset: Graceful fallback to in-memory cache
 - Log warnings for fallback mode to alert developers
 
-**Key Structure:**
+**Key Structure (Date-Range-Aware):**
 ```
-assets:{customerId}:raw              → Full raw dataset (100k assets, ~20MB)
-assets:{customerId}:aggregated       → Aggregated unique headlines (5k assets, ~2MB)
-assets:{customerId}:metadata         → Sync metadata
-assets:sync:status                   → Sync progress
-assets:sync:lock                     → Distributed lock
-pinecone:{namespace}:vectors         → Vector ID list
+assets:{customerId}:{startDate}:{endDate}:raw        → Raw assets for date range (100k assets, ~20MB)
+assets:{customerId}:{startDate}:{endDate}:aggregated → Aggregated assets for date range (5k, ~2MB)
+assets:sync:status                                    → Sync progress (embedding worker)
+assets:sync:lock                                      → Distributed lock (embedding worker)
+
+Examples:
+assets:5533110357:2024-01-01:2024-01-31:raw          → January raw assets
+assets:5533110357:2024-01-01:2024-01-31:aggregated  → January aggregated
+assets:5533110357:2024-02-01:2024-02-29:raw          → February raw assets
 ```
 
 **Purpose:**
-- **Raw assets**: Used for Balance Sheet table display (show each asset instance per ad)
-- **Aggregated assets**: Used for RAG filtering/sorting (unique headlines with cross-ad metrics)
-- Both caches refreshed daily, 24-hour TTL
+- **Raw assets**: Balance Sheet table display (per date range, fetched on-demand)
+- **Aggregated assets**: RAG filtering/sorting (per date range, aggregated from raw)
+- **24-hour TTL per date range** (matches Google Ads daily refresh)
+- **Date range change** = new cache key (old cache remains until TTL expires)
 
-**Storage Requirements:**
+**Storage Requirements (Per Customer Per Date Range):**
 
-| Dataset | Size per 100k Account | Notes |
-|---------|----------------------|-------|
-| Raw assets | ~20MB | All asset instances with per-ad metrics |
-| Aggregated assets | ~2MB | Unique headlines with cross-ad metrics |
-| Metadata + locks | <1MB | Sync status, timestamps |
-| **Total per account** | **~23MB** | |
+| Dataset | Size per 100k Account | TTL | Notes |
+|---------|----------------------|-----|-------|
+| Raw assets | ~20MB | 24 hours | Fetched on-demand per date range |
+| Aggregated assets | ~2MB | 24 hours | Aggregated from raw per date range |
+| Metadata + locks | <1MB | N/A | Shared across all date ranges |
+| **Total per date range** | **~22MB** | | |
+
+**Multi-Range Scenario:**
+- User queries 2-3 date ranges within 24h: ~66MB per customer (3 ranges × 22MB)
+- After 24h TTL: Caches expire, memory freed
 
 **ElastiCache Instance Sizing:**
 
-| Instance Type | Memory | Max Accounts | Cost/Month |
-|--------------|--------|--------------|------------|
-| cache.t4g.micro | 512 MB | ~22 accounts | ~$11 |
-| cache.t4g.small | 1.37 GB | ~59 accounts | ~$23 |
-| cache.t4g.medium | 3.09 GB | ~134 accounts | ~$46 |
+| Instance Type | Memory | Capacity (1 range/customer) | Capacity (2 ranges/customer) | Cost/Month |
+|--------------|--------|----------------------------|----------------------------|------------|
+| cache.t4g.micro | 512 MB | ~23 customers | ~11 customers | ~$11 |
+| cache.t4g.small | 1.37 GB | ~62 customers | ~31 customers | ~$23 |
+| cache.t4g.medium | 3.09 GB | ~140 customers | ~70 customers | ~$46 |
+| cache.t4g.large | 6.38 GB | **~290 customers** | **~145 customers** | **~$92** |
 
-**Recommendation:** Start with `cache.t4g.micro` for MVP (supports 22 accounts)
+**Recommendation:** Start with `cache.t4g.large` ($92/month) for 100+ customers with 2-3 active date ranges each
 
 ---
 
-### Background Sync Strategy
+### Background Sync Strategy (Embeddings Only)
+
+**Daily Worker Focus: Embed Headline TEXT Only**
+
+The background worker runs at 2am daily and focuses ONLY on embeddings:
+- Fetch aggregated headlines from default date range (last 30 days)
+- Extract headline TEXT only (ignore all metrics)
+- Check Pinecone for existing vectors (incremental check)
+- Embed ONLY new headlines (typically 4% change rate: 200 new of 5,000)
+- Upsert new vectors to Pinecone namespace
+- **NO caching of assets or metrics** (caching happens on-demand when users query)
+
+**Why Embeddings Only:**
+- Headline text is stable (rarely changes)
+- Metrics are dynamic (change daily) → always fetched fresh
+- Embedding is expensive ($0.0004 per incremental sync)
+- Caching metrics long-term wastes memory and returns stale data
 
 **Incremental Embedding Logic:**
 
 For most accounts, 96% of headlines are unchanged between syncs:
-- Existing headlines: Update metadata only (no re-embedding)
+- Existing headlines: Already vectorized in Pinecone (no action needed)
 - New headlines: Embed and upsert to Pinecone
-- Deleted headlines: Remove from Pinecone (future optimization)
+- Deleted headlines: Remain in Pinecone (future cleanup optimization)
 
-**Cost Savings (Daily Sync vs Full Re-embedding):**
+**Cost Savings (Daily Incremental vs Full Re-embedding):**
 - Full re-embedding (every 15 min): $0.01 per sync × 96 syncs/day = $28.80/month
 - Daily incremental sync: $0.0004 per sync × 1 sync/day = $0.012/month (~$0.30/month including initial sync)
 - **Savings: $28.50/month (99% reduction)**
 
 **Why Daily Sync is Sufficient:**
 - Google Ads updates asset data **once daily** (per Google Ads documentation)
-- Cache never expires during work hours (2am sync → 24hr TTL)
-- No performance degradation from stale data
+- Headlines rarely change (stable text over time)
+- Metrics change daily → fetched fresh on-demand, not pre-cached
 - Massive cost savings with no UX trade-offs
 
 ---
 
-### Pinecone Namespace Design
+### Pinecone Namespace Design (MVP)
 
-**Format:** `customer_{customerId}`
+**Namespace Per Customer:** `customer_{customerId}`
 
 **Benefits:**
 - Data isolation per customer
 - Single index (shared infrastructure cost)
 - Scalable (up to 100 namespaces per index)
+- Fast to implement (already integrated)
 
-**Example:**
+**Vector Metadata:**
 ```typescript
-const namespace = `customer_5533110357`;
-const index = pinecone.index(indexName).namespace(namespace);
+{
+  assetText: "Durable Dive Watches",
+  assetTextId: "1000000123"
+  // NO performance metrics - stored in Redis
+}
 ```
+
+**Query Example:**
+```typescript
+const namespace = `customer_${customerId}`;
+const index = pinecone.index(indexName).namespace(namespace);
+
+const results = await index.query({
+  vector: targetEmbedding,    // [0.123, -0.456, ...] (1536 dims)
+  topK: 50,
+  includeMetadata: true
+});
+```
+
+---
+
+### Future Migration: MongoDB Atlas (Phase 4)
+
+**Why migrate from Pinecone to MongoDB:**
+- Inside AWS VPC (secure, low latency)
+- No third-party vendor costs (~$70/month savings)
+- Native vector search with MongoDB 6.0+
+- Unified data platform (same as other data)
+
+**MongoDB Collection Design:**
+```typescript
+// Collection: headlines_{customerId}
+{
+  _id: ObjectId("..."),
+  assetText: "Durable Dive Watches",
+  assetTextId: "1000000123",
+  embedding: [0.123, -0.456, ...],  // 1536 dimensions
+  customerId: "5533110357",
+  createdAt: ISODate("2024-01-01"),
+  updatedAt: ISODate("2024-01-15")
+}
+
+// Vector index: headline_vector_index (cosine similarity)
+```
+
+**Migration will be handled in Phase 4/Epic 4** (separate story)
 
 ---
 
@@ -443,8 +562,9 @@ const index = pinecone.index(indexName).namespace(namespace);
 - ❌ Optimization metric selection modal (Epic 6)
 - ❌ Suggestion panels (Epic 6)
 - ❌ ElastiCache infrastructure provisioning (handled by infrastructure team)
-- ❌ Multi-region Pinecone replication
-- ❌ Vector compression
+- ❌ **MongoDB Atlas migration** (Phase 4/Epic 4 - migrate from Pinecone to MongoDB)
+- ❌ Multi-region replication
+- ❌ Vector compression or dimensionality reduction
 - ❌ Smart re-embedding based on metric deltas (future optimization)
 - ❌ TLS/SSL configuration (infrastructure team responsibility)
 
@@ -456,12 +576,14 @@ const index = pinecone.index(indexName).namespace(namespace);
 |------|------------|--------|------------|
 | ElastiCache not provisioned on time | MEDIUM | HIGH | Graceful fallback to in-memory cache for development |
 | ElastiCache unavailable (downtime) | LOW | MEDIUM | Graceful fallback to in-memory cache, logging, alerts |
+| Pinecone unavailable (downtime) | LOW | MEDIUM | Retry logic, fallback to degraded mode (no suggestions), alerts |
+| Pinecone rate limits | LOW | MEDIUM | Batch operations, exponential backoff |
 | Google Ads API rate limits | MEDIUM | HIGH | Token bucket rate limiter + backoff |
-| Pinecone embedding quota | LOW | HIGH | Incremental embedding (only new headlines) |
+| OpenAI embedding quota | LOW | HIGH | Incremental embedding (only new headlines) |
 | Background sync fails silently | MEDIUM | MEDIUM | Logging, monitoring, health checks |
 | Concurrent syncs (race condition) | LOW | MEDIUM | Distributed lock (Redis) |
 | Large accounts (500k+ assets) | LOW | MEDIUM | Pagination, batching, staggered sync |
-| Development without ElastiCache | HIGH | LOW | In-memory fallback for local development |
+| Development without ElastiCache | HIGH | LOW | In-memory cache fallback for local dev |
 
 ---
 

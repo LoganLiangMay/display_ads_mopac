@@ -1,8 +1,13 @@
 # Epic 8: Cleanup and Modernization - Brownfield Enhancement
 
+**Status:** PARTIALLY MIGRATED - Vector DB migration moved to Epic 4, Story 4.0
+**Updated:** 2025-11-11
+
 ## Epic Goal
 
-Modernize the vector database infrastructure by migrating from Pinecone to Amazon OpenSearch Serverless for production while maintaining Pinecone for demo/development environments, and add CSV export functionality to improve data portability and user workflows.
+~~Modernize the vector database infrastructure by migrating from Pinecone to Amazon OpenSearch Serverless for production while maintaining Pinecone for demo/development environments, and~~ Add CSV export functionality to improve data portability and user workflows.
+
+**NOTE:** Vector database migration (Stories 8.1 & 8.2) has been **moved to Epic 4 as Story 4.0** to avoid double-deployment. This epic now focuses solely on CSV export functionality.
 
 ## Epic Description
 
@@ -65,43 +70,15 @@ Modernize the vector database infrastructure by migrating from Pinecone to Amazo
 
 ## Stories
 
-### Story 8.1: Implement Abstract Vector Service Interface
-**Description:** Create abstraction layer for vector database operations to support multiple providers (Pinecone, Amazon OpenSearch Serverless). Refactor existing Pinecone service to implement new interface without changing behavior.
+### ~~Story 8.1: Implement Abstract Vector Service Interface~~
+**Status:** MOVED to Epic 4, Story 4.0
+**Reason:** To avoid deploying Lambda twice (once with Pinecone, again with OpenSearch)
 
-**Key tasks:**
-- Define IVectorService interface with methods: upsert, batchUpsert, query, delete, healthCheck
-- Create factory pattern for provider selection based on environment
-- Refactor pinecone.service.ts to implement IVectorService
-- Add unit tests for abstraction layer
-- Update secrets configuration for multi-provider support
+### ~~Story 8.2: Implement Amazon OpenSearch Serverless Vector Service~~
+**Status:** MOVED to Epic 4, Story 4.0
+**Reason:** To avoid deploying Lambda twice (once with Pinecone, again with OpenSearch)
 
-**Acceptance criteria:**
-- Interface supports all existing Pinecone operations
-- No functional changes to existing RAG pipeline
-- All existing tests pass
-- Code follows existing TypeScript patterns
-
-### Story 8.2: Implement Amazon OpenSearch Serverless Vector Service
-**Description:** Implement Amazon OpenSearch Serverless with k-NN vector search as alternative vector database provider, configure environment-based provider selection, and migrate production to OpenSearch.
-
-**Key tasks:**
-- Implement opensearch.service.ts using IVectorService interface
-- Configure Amazon OpenSearch Serverless collection with k-NN plugin (1536 dimensions)
-- Set up OpenSearch index per account (replace Pinecone namespaces)
-- Add environment variable for provider selection (VECTOR_DB_PROVIDER=opensearch)
-- Update secrets configuration for OpenSearch credentials (if needed, or use IAM roles)
-- Test namespace isolation via separate indexes and query performance
-- Create migration script for existing Pinecone data (if needed)
-- Update deployment documentation
-
-**Acceptance criteria:**
-- OpenSearch service passes same test suite as Pinecone
-- Environment variable correctly switches providers
-- Production using OpenSearch Serverless, demo/dev using Pinecone
-- Query performance comparable to Pinecone (< 500ms)
-- Cost optimization validated with serverless billing model
-
-### Story 8.3: Add CSV Export to Balance Sheet
+### Story 8.3: Add CSV Export to Balance Sheet (Now 8.1)
 **Description:** Add CSV export functionality to the balance sheet view, allowing users to export filtered or selected assets with all relevant data.
 
 **Key tasks:**
