@@ -1,14 +1,14 @@
-# Epic: Google Ads Integration via Dispatcher
+# Epic 2: Google Ads Integration via Dispatcher
 
-**Epic ID:** Refactor-2
+**Epic ID:** Epic 2
 **Status:** In Progress
 **Priority:** P0 - CRITICAL
 **Created:** 2025-11-09
-**Updated:** 2025-11-10 (Stories aligned with Google Ads API operations)
-**Target Phase:** Phase 2 (Google Ads API Integration)
-**Story Points:** 17 (2.1: ✅ 2, 2.2: 3, 2.3: 4, 2.4: 3, 2.5: 5)
-**Estimated Effort:** 10-13 hours dev + 3-4 hours testing
-**Target Completion:** Friday 2025-11-15 (extended for write operations)
+**Updated:** 2025-11-10 (Added Story 2.2.1 - Seed Test Data)
+**Target Phase:** Phase 2 (Google Ads API Integration - AFTER Epic 5)
+**Story Points:** 19 (2.1: ✅ 2, 2.2: 3, 2.2.1: 2, 2.3: 4, 2.4: 3, 2.5: 5)
+**Estimated Effort:** 12-15 hours dev + 3.5-4.5 hours testing
+**Target Completion:** TBD (blocked by Epic 5: Redis Caching)
 
 ---
 
@@ -391,6 +391,80 @@ Customer ID 5533110357 has mostly REMOVED campaigns with limited recent metrics.
 
 ---
 
+### Story 2.2.1: Seed Test Data in Google Ads Account
+
+**Priority:** P0
+**Story Points:** 2
+**Effort:** 1-2 hours dev + 30 min testing
+**Status:** Not Started
+
+**As a** developer
+**I want** to seed the Google Ads account (5533110357) with mock campaign/ad group/ad/headline data
+**So that** I can test the fetch and update workflows with predictable, controllable test data
+
+**Acceptance Criteria:**
+- [ ] Create script `backend/src/scripts/seed-google-ads-test-data.ts`
+- [ ] Use Dispatcher batch jobs to create:
+  - 1 test campaign (e.g., "CopyRefresh_Test_Campaign_{timestamp}")
+  - 2-3 test ad groups within the campaign
+  - 5-10 test RSAs (Responsive Search Ads) with varying headline counts (3-15 headlines each)
+  - Include variety: some ads with high impressions, some with low CTR, etc.
+- [ ] Script is idempotent (can be run multiple times without creating duplicates)
+- [ ] Document seed data structure in script comments
+- [ ] Add optional cleanup mode to remove test data (--cleanup flag)
+- [ ] Verify created data exists in Google Ads account via test script query
+
+**Why This Story?**
+Customer ID 5533110357 has mostly REMOVED campaigns with limited recent metrics. We need fresh, predictable test data to properly test Stories 2.2-2.5 (fetch, update, label, experiments). This story runs AFTER Story 2.2 so we can verify the `/api/assets` endpoint retrieves the seeded data.
+
+**Test Data Structure:**
+```typescript
+interface TestCampaign {
+  name: "CopyRefresh_Test_Campaign_{timestamp}"
+  budget: 1000000 // $10 in micros
+  status: "PAUSED" // Don't spend real money
+}
+
+interface TestAdGroup {
+  name: "Test_AdGroup_{scenario}" // e.g., HighPerformer, LowCTR
+}
+
+interface TestRSA {
+  headlines: AdTextAsset[] // 3-15 headlines
+  descriptions: AdTextAsset[] // 2-4 descriptions
+  finalUrls: ["https://example.com"]
+}
+```
+
+**Sample Test Headlines:**
+- High Performer: "Affordable Luxury Watches", "Premium Swiss Timepieces"
+- Low Performer: "Buy Watches Here", "Great Deals", "Shop Now"
+- Variety: "30-Day Money Back Guarantee", "Expert Watchmakers Since 1995"
+
+**Script Usage:**
+```bash
+# Create test data
+npx tsx src/scripts/seed-google-ads-test-data.ts --create
+
+# Dry run (validate without creating)
+npx tsx src/scripts/seed-google-ads-test-data.ts --dry-run
+
+# Cleanup test data
+npx tsx src/scripts/seed-google-ads-test-data.ts --cleanup
+```
+
+**Files to Create:**
+- `backend/src/scripts/seed-google-ads-test-data.ts`
+
+**Dependencies:**
+- Requires Story 2.1 completed (Dispatcher service)
+- Requires Story 2.2 completed (fetch endpoint - so we can verify data)
+
+**Testing After Seeding:**
+After running the seed script, use Story 2.2's `/api/assets` endpoint to verify the seeded data is retrievable. This validates both the seeding and the fetch workflow.
+
+---
+
 ### Story 2.3: Update Ad Headlines in Bulk
 
 **Priority:** P0
@@ -585,15 +659,30 @@ Customer ID 5533110357 has mostly REMOVED campaigns with limited recent metrics.
 ## Dependencies
 
 **Blocks:**
-- Epic Refactor-3: AI Quality Improvements (can't optimize prompts until we have real data flow)
+- Epic 3: AI Quality & Production Readiness (can't optimize prompts until we have real data flow)
+- Epic 4: Lambda Deployment (depends on Google Ads integration working)
 
 **Blocked By:**
-- Epic Refactor-1: Code Quality & Bug Fixes (should complete first for stable foundation)
+- Epic 1: Code Quality & Bug Fixes (MUST complete first for stable foundation)
+
+**Recommended Before (but not blocking):**
+- Epic 5: Redis Caching Infrastructure (OPTIONAL - Epic 2 can use in-memory cache, but Redis provides persistence, scale, and background sync)
+
+**Execution Order (Recommended):**
+1. **First**: Epic 1 (Code Quality) completes ← REQUIRED
+2. **Then**: Epic 2 (This epic) - Use in-memory cache for MVP ← Can start now
+3. **Later**: Epic 5 (Redis Caching) - Upgrade to Redis for production scale ← Optional enhancement
+
+**Execution Order (Alternative - Production Ready):**
+1. **First**: Epic 1 (Code Quality) completes
+2. **Then**: Epic 5 (Redis Caching) - Set up infrastructure
+3. **Then**: Epic 2 (This epic) - Use Redis cache from day 1
 
 **External Dependencies:**
 - ✅ Dispatcher API access (URL: http://pubgateway-dispatcher-alb-856277585.us-east-1.elb.amazonaws.com)
 - ✅ Google Ads customer account (Customer ID: 5533110357)
 - ⚠️ Active campaigns with recent data (current account has mostly REMOVED campaigns)
+- ❌ AWS ElastiCache Redis (Epic 5 dependency - must be provisioned)
 
 ---
 
@@ -759,6 +848,20 @@ Customer ID 5533110357 has mostly REMOVED campaigns with limited recent metrics.
 ---
 
 ## Change Log
+
+**2025-11-10 (3rd Update):** Renumbered Story 2.2.0 → 2.2.1 and moved AFTER Story 2.2
+- Story 2.2.1 now runs AFTER endpoint is built (Story 2.2)
+- Allows verification that `/api/assets` endpoint retrieves seeded data
+- Updated AC 6: "Verify created data exists via test script query" (not via 2.2 endpoint yet)
+- Story order: 2.1 ✅ → 2.2 (build endpoint) → 2.2.1 (seed + verify) → 2.3-2.5
+- Story points remain: 19 (2.1: ✅ 2, 2.2: 3, 2.2.1: 2, 2.3: 4, 2.4: 3, 2.5: 5)
+
+**2025-11-10 (2nd Update):** Added Story 2.2.0 - Seed Test Data in Google Ads Account
+- Initially inserted before 2.2, then moved to after 2.2 (renamed to 2.2.1)
+- Addresses issue of limited test data in Customer ID 5533110357
+- Story points updated: 17 → 19 (added 2 points for seed story)
+- Estimated effort updated: 10-13h → 12-15h dev
+- Story creates idempotent seed script with cleanup capability
 
 **2025-11-10:** Updated stories 2.2-2.5 to align with Google Ads API operations architecture
 - Story 2.2: Clarified use of paginated `search` endpoint, added detailed field requirements

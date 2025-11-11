@@ -4,7 +4,7 @@
 **Date:** 2025-11-10
 **Authors:** Winston (Architect), Matt (Developer)
 **Decision Type:** Architecture / Deployment
-**Related:** ADR-002 (Dispatcher-First Course Correction), Epic 4 (Lambda Deployment)
+**Related:** Epic 2 (Google Ads Integration), Epic 4 (Lambda Deployment)
 
 ---
 
@@ -323,10 +323,10 @@ JWT_SECRET=... (for validating tokens from ASH)
 ## Related Documentation
 
 - **Integration Plan:** `docs/architecture/integration-summary-plan.md`
+- **ADR-001:** Improvement-Focused Refactor
 - **Epic 2:** Google Ads Integration via Dispatcher
 - **Epic 3:** AI Quality & Production Readiness
-- **Epic 4:** Lambda Deployment (to be created)
-- **ADR-002:** Dispatcher-First Course Correction
+- **Epic 4:** Lambda Deployment
 
 ---
 

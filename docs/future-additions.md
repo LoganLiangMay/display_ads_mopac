@@ -314,7 +314,8 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 
 **Status:** Deferred | **Effort:** 1 day
 
-- Export balance sheet, filtered views, suggestions
+- Export balance sheet, filtered views, suggestions,
+- Do we include other headlines in the export so they can see what's blank/replace it? Tough to solve for this.
 
 ---
 

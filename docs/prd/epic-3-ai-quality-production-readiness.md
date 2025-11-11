@@ -1,14 +1,14 @@
-# Epic: AI Quality & Production Readiness
+# Epic 3: AI Quality & Production Readiness
 
-**Epic ID:** Refactor-3
+**Epic ID:** Epic 3
 **Status:** Not Started
 **Priority:** P1 - HIGH
 **Created:** 2025-11-10 (Combined from previous Epic 3 + Epic 4)
-**Updated:** 2025-11-10 (Added Story 3.7: OpenRouter Migration)
+**Updated:** 2025-11-10 (Added Story 3.7: OpenRouter Migration, standardized naming)
 **Target Phase:** Phase 3 (AI Quality + Testing Infrastructure + OpenRouter)
 **Story Points:** 20-21 (3.5: 5-6, 3.7: 3, 3.1: 5, 3.2: 2, 3.3: 3, 3.4: 2, 3.6: 1)
 **Estimated Effort:** 12.5-18 hours dev + 5.5-7.5 hours testing
-**Prerequisites:** Epic Refactor-2 (Google Ads Integration via Dispatcher) must be complete
+**Prerequisites:** Epic 2 (Google Ads Integration via Dispatcher) must be complete
 
 ---
 
@@ -936,10 +936,11 @@ This story implements Section 5 of `docs/architecture/integration-summary-plan.m
 - Epic 4: Lambda Deployment (can't deploy without tests and optimization)
 
 **Blocked By:**
-- Epic Refactor-2 (Google Ads Integration via Dispatcher) - must complete first
+- Epic 2 (Google Ads Integration via Dispatcher) - must complete first
 
 **Related:**
 - Epic 1: Code Quality & Bug Fixes (Phase 1)
+- Epic 5: Redis Caching Infrastructure (Phase 2)
 - ADR-001: Improvement-Focused Refactor
 
 ---
@@ -1097,9 +1098,9 @@ This story implements Section 5 of `docs/architecture/integration-summary-plan.m
 
 ## Related Documentation
 
-- **Epic Refactor-2:** Google Ads Integration via Dispatcher
+- **Epic 2:** Google Ads Integration via Dispatcher
 - **ADR-001:** Improvement-Focused Refactor
-- **ADR-002:** Dispatcher-First Course Correction
+- **ADR-003:** Lambda Service Boundary
 - **Vitest Docs:** https://vitest.dev/
 - **Jest Docs:** https://jestjs.io/
 - **React Testing Library:** https://testing-library.com/react

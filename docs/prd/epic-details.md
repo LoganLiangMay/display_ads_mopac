@@ -1,0 +1,155 @@
+# Epic Details
+
+## Epic 1: Code Quality & Bug Fixes
+
+**Full Documentation**: [Epic 1: Code Quality & Bug Fixes](./prd/epic-1-code-quality.md)
+
+**Epic Summary**:
+Fix critical bugs in the replacement suggestion engine, remove technical debt, and clean up unused code from v4 migration. This epic must be completed before Phase 2 (Google Ads API Integration) to ensure a stable foundation.
+
+**Key Stories** (9 total):
+1. Fix Suggestion Mapping Bug (P0 - CRITICAL)
+2. Audit and Remove Unused Components
+3. Create Centralized Configuration
+4. Replace Variant ID Counter with UUID
+5. Add Cache Invalidation
+6. Remove Hardcoded Metric Thresholds
+7. Code Refactor Audit and Cleanup
+8. Clarify and Standardize Naming Conventions
+9. Optimize Pinecone with Unique Headline Vectors
+
+**Success Metrics**:
+- ✅ Suggestion mapping returns SAME top suggestions for all selected assets
+- ✅ Zero unused components in codebase
+- ✅ All configuration centralized in `config.ts`
+- ✅ Zero global mutable state in services
+- ✅ All functions follow single responsibility principle
+
+---
+
+## Epic 2: Google Ads Integration via Dispatcher
+
+**Full Documentation**: [Epic 2: Google Ads Integration](./prd/epic-2-google-ads-integration.md)
+
+**Epic Summary**:
+Integrate Copy Refresh with Google Ads API via Dispatcher for real asset data, bi-directional sync, and production-ready write operations. Replace mock data with real Google Ads assets.
+
+**Key Stories** (8 total):
+1. Set Up Dispatcher Service Integration
+2. Fetch Real Asset Data from Google Ads
+3. Build Asset Approval Write Operations
+4. Build Label Management Operations
+5. Build Experiment Creation Operations
+6. Add Error Handling and Retry Logic
+7. Integration Testing with Google Ads Sandbox
+8. Performance Monitoring and Logging
+
+**Prerequisites**:
+- Epic 1 (Code Quality) must be complete
+
+**Recommended (but optional)**:
+- Epic 5 (Redis Caching) - provides persistence, scale, background sync (can use in-memory cache without it)
+
+**Success Metrics**:
+- ✅ Real asset data fetched from Google Ads API
+- ✅ Batch write operations working (assets, labels, experiments)
+- ✅ Error handling with exponential backoff
+- ✅ End-to-end integration tested
+
+---
+
+## Epic 3: AI Quality & Production Readiness
+
+**Full Documentation**: [Epic 3: AI Quality & Production Readiness](./prd/epic-3-ai-quality-production-readiness.md)
+
+**Epic Summary**:
+Optimize AI prompt engineering for better quality, lower cost, and faster response times, migrate to OpenRouter unified API gateway, AND establish automated testing framework for production readiness.
+
+**Key Stories** (7 total):
+1. Optimize Prompt Templates (30-50% cost reduction)
+2. Add Character Limit Pre-Enforcement
+3. Implement Structured Output (JSON reliability)
+4. Add Rate Limiting for External APIs
+5. Implement Unit Test Framework (Vitest + Jest) - P0 CRITICAL
+6. Add Integration Documentation
+7. Migrate to OpenRouter (unified API gateway) - P0 CRITICAL
+
+**Execution Order**:
+1. **First**: Story 3.5 (Test Framework) - establish testing before changes
+2. **Second**: Story 3.7 (OpenRouter Migration) - switch to final platform
+3. **Then**: Stories 3.1-3.4 (AI optimizations) - with test safety net
+4. **Finally**: Story 3.6 (Documentation)
+
+**Success Metrics**:
+- ✅ All AI calls migrated to OpenRouter
+- ✅ Prompts reduced by 30-50% in length
+- ✅ Test framework established (>50% coverage)
+- ✅ Zero JSON parsing failures
+- ✅ Cost reduced by 20-30%
+
+---
+
+## Epic 4: Lambda Deployment for ASH Integration
+
+**Full Documentation**: [Epic 4: Lambda Deployment](./prd/epic-4-lambda-deployment.md)
+
+**Epic Summary**:
+Deploy Copy Refresh service as multiple AWS Lambda functions with Function URLs to enable ASH Express server integration. Converts existing Express.js backend into independently deployable Lambda functions.
+
+**Key Stories** (5 total):
+1. Set Up Lambda Infrastructure
+2. Convert Express Routes to Lambda Handlers
+3. Deploy and Configure Lambda Functions
+4. ASH Express Integration Testing
+5. Production Deployment and Monitoring
+
+**Architecture**:
+```
+ASH Express Server → Lambda Function URLs:
+  ├─ copy-refresh-fetch-assets
+  ├─ copy-refresh-suggestions
+  ├─ copy-refresh-variants
+  ├─ copy-refresh-apply-changes
+  ├─ copy-refresh-labels
+  └─ copy-refresh-experiments
+```
+
+**Prerequisites**:
+- Epic 2 (Google Ads Integration) must be complete
+- Epic 3 (AI Quality & Testing) must be complete
+
+**Success Metrics**:
+- ✅ All 6 Lambda functions deployed
+- ✅ ASH Express successfully calls Lambda endpoints
+- ✅ Latency <2s fetch, <5s suggestions, <10s variants
+- ✅ Costs within budget (<$50/month)
+
+---
+
+## Epic 5: ElastiCache Redis Caching & Background Sync
+
+**Full Documentation**: [Epic 5: Redis Caching Infrastructure](./prd/epic-5-redis-caching-infrastructure.md)
+
+**Epic Summary**:
+Build AWS ElastiCache Redis caching infrastructure with background sync worker to handle 100,000+ Google Ads assets without performance bottlenecks. Implements incremental embedding strategy for Pinecone RAG pipeline.
+
+**Key Stories** (4 total):
+1. Set Up ElastiCache Redis Integration (P0 - blocks all others)
+2. Migrate Assets Caching to Redis
+3. Build Background Sync Worker with Incremental Embedding
+4. Add Redis-Based Rate Limiting (Optional)
+
+**Prerequisites**:
+- AWS ElastiCache provisioned by infrastructure team
+- `REDIS_URL` environment variable configured
+
+**Success Metrics**:
+- ✅ Server starts in <1 second (non-blocking)
+- ✅ ElastiCache Redis caching with 24-hour TTL
+- ✅ Background sync handles 100k assets in <2 minutes
+- ✅ Incremental embedding reduces costs by 99%
+- ✅ Per-account data isolation (Pinecone namespaces)
+
+**Note**: Epic 5 is recommended but OPTIONAL for Epic 2. Epic 2 can use in-memory cache if ElastiCache is not ready. Upgrade to Redis later for production scale.
+
+---

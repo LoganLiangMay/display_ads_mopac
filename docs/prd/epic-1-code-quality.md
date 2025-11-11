@@ -1,9 +1,10 @@
-# Epic: Code Quality & Bug Fixes
+# Epic 1: Code Quality & Bug Fixes
 
-**Epic ID:** Refactor-1
+**Epic ID:** Epic 1
 **Status:** Not Started
 **Priority:** P0 - CRITICAL
 **Created:** 2025-11-09
+**Updated:** 2025-11-10 (Standardized naming to Epic 1)
 **Target Phase:** Phase 1 (Code Quality & Cleanup)
 **Story Points:** 20
 **Estimated Effort:** 11-16 hours dev + 5.5 hours testing
@@ -589,7 +590,9 @@ Unique Vector Architecture:
 ## Dependencies
 
 **Blocks:**
-- Epic 2: Google Ads API Integration (Phase 2)
+- Epic 5: Redis Caching Infrastructure (Phase 2)
+- Epic 2: Google Ads Integration (Phase 2)
+- All subsequent epics depend on Epic 1 completion
 
 **Blocked By:**
 - None (can start immediately)

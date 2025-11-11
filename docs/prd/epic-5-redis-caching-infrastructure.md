@@ -1,10 +1,11 @@
 # Epic 5: ElastiCache Redis Caching & Background Sync Infrastructure
 
-**Epic ID:** Epic-5
+**Epic ID:** Epic 5
 **Status:** Not Started (Blocked - Awaiting ElastiCache Provisioning)
 **Priority:** P0 - CRITICAL (Blocks Epic 2: Google Ads Integration)
 **Created:** 2025-11-09
-**Target Phase:** Phase 2 (Infrastructure)
+**Updated:** 2025-11-10 (Fixed dependencies, standardized naming)
+**Target Phase:** Phase 2 (Infrastructure - BEFORE Epic 2)
 **Story Points:** 6
 **Estimated Effort:** 4-6 hours dev + 2 hours testing
 **Target Completion:** TBD
@@ -292,12 +293,25 @@ See `docs/architecture/rag-embedding-strategy.md` for full design details.
 
 ## Dependencies
 
-**Blocks:**
-- Epic 2, Story 2.2: Fetch Real Asset Data (needs background sync)
-- Epic 6: Replace Losers Logic (needs Redis-cached aggregated assets)
+**Enhances (but doesn't block):**
+- Epic 2: Google Ads Integration via Dispatcher (Epic 2 can work with in-memory cache, but Redis provides persistence, scale, and background sync)
+- Production deployment (Epic 4 Lambda) - Redis needed for 100k+ assets at scale
 
 **Blocked By:**
-- Infrastructure team ElastiCache provisioning (CRITICAL)
+- Infrastructure team ElastiCache provisioning (CRITICAL - Epic 5 cannot start without Redis)
+- Epic 1: Code Quality & Bug Fixes (should complete first)
+
+**Execution Order (MVP Path - In-Memory Cache):**
+1. **First**: Epic 1 (Code Quality) completes
+2. **Then**: Epic 2 (Google Ads Integration) - Use in-memory cache ← Can start now
+3. **Later**: Epic 5 (This epic) - Upgrade to Redis for production scale
+
+**Execution Order (Production Path - Redis First):**
+1. **First**: Epic 1 (Code Quality) completes
+2. **Then**: Epic 5 (This epic) - Set up Redis infrastructure
+3. **Then**: Epic 2 (Google Ads Integration) - Use Redis from day 1
+
+**Recommendation:** If ElastiCache is NOT provisioned yet, proceed with Epic 2 using in-memory cache (MVP path). Upgrade to Epic 5 later when infrastructure is ready.
 
 **External Dependencies:**
 - **AWS ElastiCache Redis** (provisioned by infrastructure team - REQUIRED)

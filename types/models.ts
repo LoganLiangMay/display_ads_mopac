@@ -176,5 +176,5 @@ export interface AssetMetadata {
   adsAffected?: number;          // Number of ads this headline appears in (optional)
 
   // Index signature for Pinecone RecordMetadata compatibility
-  [key: string]: string | number;
+  [key: string]: string | number | undefined;
 }
