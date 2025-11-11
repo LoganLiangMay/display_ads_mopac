@@ -75,6 +75,21 @@ const getCurrentAccountId = () => {
 }
 
 /**
+ * Request deduplication cache
+ * Prevents duplicate API calls by caching in-flight requests
+ */
+const requestCache = new Map()
+
+/**
+ * Generate request key for deduplication
+ */
+const getRequestKey = (endpoint, options = {}) => {
+  const method = options.method || 'GET'
+  const body = options.body ? (typeof options.body === 'string' ? options.body : JSON.stringify(options.body)) : ''
+  return `${method}:${endpoint}:${body}`
+}
+
+/**
  * Base API client function
  * Handles authentication, error parsing, and response transformation
  * 
@@ -84,6 +99,12 @@ const getCurrentAccountId = () => {
  * @throws {APIError} If request fails
  */
 export const apiClient = async (endpoint, options = {}) => {
+  // Check for duplicate request
+  const requestKey = getRequestKey(endpoint, options)
+  if (requestCache.has(requestKey)) {
+    return requestCache.get(requestKey)
+  }
+  
   const token = getAuthToken()
   const accountId = getCurrentAccountId()
   
@@ -115,8 +136,8 @@ export const apiClient = async (endpoint, options = {}) => {
       if (!response.ok) {
         let errorData
         try {
-        errorData = await response.json()
-      } catch {
+          errorData = await response.json()
+        } catch {
         // If response is not JSON, create error from status
         errorData = {
           code: `HTTP_${response.status}`,
