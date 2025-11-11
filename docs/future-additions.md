@@ -485,7 +485,42 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 
 ---
 
-## Redis Caching Strategy
+## Redis & Performance Enhancements
+
+### 24. Redis-Based Rate Limiting for Google Ads API
+
+**Status:** Deferred from Epic 5 | **Priority:** P2 (Nice to have) | **Effort:** 1 hour dev + 30 min testing
+
+**Reason Deferred:** Exponential backoff in Story 5.3 (Background Sync Worker) is sufficient for Google Ads API rate limiting. Redis-based token bucket algorithm adds complexity without clear MVP benefit.
+
+**As a** system,
+**I want** Redis-based rate limiting for Google Ads API,
+**So that** failed requests are queued and retried without hitting rate limits.
+
+**Acceptance Criteria:**
+- [ ] Create `backend/src/services/rate-limiter.service.ts`
+- [ ] Implement token bucket algorithm using Redis
+- [ ] Rate limit: 10 requests per second (configurable)
+- [ ] Queue failed requests with exponential backoff
+- [ ] Integrate with sync worker Google Ads API calls
+
+**Files to Create:**
+- `backend/src/services/rate-limiter.service.ts`
+
+**Files to Update:**
+- `backend/src/workers/sync-google-ads.ts` (add rate limiting)
+
+**Testing:**
+1. Make 20 requests in 1 second → verify only 10 succeed
+2. Wait 1 second → verify tokens refilled
+3. Verify failed requests queued and retried
+
+**When to Implement:**
+- User reports frequent Google Ads API rate limit errors
+- Background sync fails due to rate limiting
+- Need more sophisticated throttling than exponential backoff
+
+---
 
 ### Large Account Consideration
 

@@ -46,4 +46,10 @@ export const config = {
     url: process.env.REDIS_URL, // Optional - undefined triggers in-memory fallback
     ttl: parseInt(process.env.REDIS_TTL || '86400'), // 24 hours default (matches Google Ads daily refresh)
   },
+  sync: {
+    // Cron syntax: minute hour day-of-month month day-of-week
+    // Example: '0 2 * * *' = Every day at 2:00 AM
+    interval: process.env.SYNC_INTERVAL || '0 2 * * *',
+    onStartup: process.env.SYNC_ON_STARTUP === 'true', // If true, runs initial sync 30s after startup
+  },
 };

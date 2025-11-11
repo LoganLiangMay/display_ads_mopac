@@ -30,7 +30,8 @@ import { getRelevantCandidates } from "../services/rag.service.js";
 import { parseFloatSafe } from "../utils/parsing.js";
 import { getDispatcherService } from "../services/dispatcher.service.js";
 import { config } from "../config.js";
-import { CacheService } from "../services/cache.service.js";
+import { CacheService, getSyncStatusKey } from "../services/cache.service.js";
+import { syncAllAccounts } from "../workers/embedding-sync.js";
 
 const router = Router();
 
@@ -115,6 +116,8 @@ router.get("/assets", async (req: Request, res: Response) => {
       limit,
       sortBy,
       sortDirection,
+      start,
+      end,
       assetText,
       assetType,
       campaign,
@@ -138,6 +141,33 @@ router.get("/assets", async (req: Request, res: Response) => {
       roasMin,
       roasMax,
     } = req.query;
+
+    // Validate date range parameters (YYYY-MM-DD format)
+    const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+    let startDate: string | undefined;
+    let endDate: string | undefined;
+
+    if (start && typeof start === 'string') {
+      if (!dateRegex.test(start)) {
+        res.status(400).json({
+          error: 'Invalid start date format. Expected YYYY-MM-DD',
+          code: 'INVALID_START_DATE',
+        });
+        return;
+      }
+      startDate = start;
+    }
+
+    if (end && typeof end === 'string') {
+      if (!dateRegex.test(end)) {
+        res.status(400).json({
+          error: 'Invalid end date format. Expected YYYY-MM-DD',
+          code: 'INVALID_END_DATE',
+        });
+        return;
+      }
+      endDate = end;
+    }
 
     // Parse and validate numeric parameters
     const parsedPage = page ? parseInt(page as string, 10) : 1;
@@ -230,14 +260,16 @@ router.get("/assets", async (req: Request, res: Response) => {
     };
 
     // Get all assets - conditionally from Dispatcher or mock data
+    // Story 5.3: Support date-range caching
     let assets: Asset[];
 
     if (config.dispatcher.useRealData) {
       // Story 2.2: Fetch real data from Google Ads via Dispatcher
+      // Story 5.3: Pass date range for date-range-aware caching
       console.log('🔄 Fetching real Google Ads data via Dispatcher...');
       try {
         const dispatcher = getDispatcherService();
-        assets = await dispatcher.fetchAssetPerformance();
+        assets = await dispatcher.fetchAssetPerformance(startDate, endDate);
         console.log(`✅ Fetched ${assets.length} assets from Google Ads`);
       } catch (error) {
         console.error('❌ Error fetching from Dispatcher, falling back to mock data:', error);
@@ -248,7 +280,7 @@ router.get("/assets", async (req: Request, res: Response) => {
           });
           return;
         }
-        assets = await getAssets();
+        assets = await getAssets(config.dispatcher.customerId, startDate, endDate);
       }
     } else {
       // Use mock data
@@ -259,7 +291,7 @@ router.get("/assets", async (req: Request, res: Response) => {
         });
         return;
       }
-      assets = await getAssets();
+      assets = await getAssets(config.dispatcher.customerId, startDate, endDate);
     }
 
     // Apply filters
@@ -1177,6 +1209,65 @@ router.get("/google-ads/assets", async (req: Request, res: Response) => {
       error: userMessage,
       details: errorMessage,
       code: "GOOGLE_ADS_ERROR",
+    });
+  }
+});
+
+/**
+ * POST /api/sync/embeddings
+ * Story 5.3: Manual trigger for embedding sync
+ * Triggers immediate sync (non-blocking, returns 202 Accepted)
+ */
+router.post("/sync/embeddings", async (req: Request, res: Response) => {
+  try {
+    console.log('[API] Manual embedding sync triggered');
+
+    // Trigger sync asynchronously (non-blocking)
+    syncAllAccounts().catch(error => {
+      console.error('[API] Background sync failed:', error);
+    });
+
+    res.status(202).json({
+      message: 'Embedding sync started',
+      status: 'in-progress',
+    });
+  } catch (error) {
+    console.error('[API] Error triggering sync:', error);
+    res.status(500).json({
+      error: 'Failed to trigger embedding sync',
+      code: 'SYNC_ERROR',
+    });
+  }
+});
+
+/**
+ * GET /api/sync/status
+ * Story 5.3: Get sync status from Redis
+ * Returns current sync status, last sync time, next sync time, progress, and errors
+ */
+router.get("/sync/status", async (req: Request, res: Response) => {
+  try {
+    const statusKey = getSyncStatusKey();
+    const status = await CacheService.get(statusKey);
+
+    if (!status) {
+      res.json({
+        status: 'idle',
+        message: 'No sync has been performed yet',
+        lastSync: null,
+        nextSync: null,
+        progress: 0,
+        errors: [],
+      });
+      return;
+    }
+
+    res.json(status);
+  } catch (error) {
+    console.error('[API] Error fetching sync status:', error);
+    res.status(500).json({
+      error: 'Failed to fetch sync status',
+      code: 'STATUS_ERROR',
     });
   }
 });

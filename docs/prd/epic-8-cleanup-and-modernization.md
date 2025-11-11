@@ -5,9 +5,9 @@
 
 ## Epic Goal
 
-~~Modernize the vector database infrastructure by migrating from Pinecone to Amazon OpenSearch Serverless for production while maintaining Pinecone for demo/development environments, and~~ Add CSV export functionality to improve data portability and user workflows.
+~~Modernize the vector database infrastructure by migrating from Pinecone to Amazon OpenSearch Serverless for production while maintaining Pinecone for demo/development environments, and~~ Add CSV export functionality and enhanced date range filtering to improve data portability, analysis flexibility, and user workflows.
 
-**NOTE:** Vector database migration (Stories 8.1 & 8.2) has been **moved to Epic 4 as Story 4.0** to avoid double-deployment. This epic now focuses solely on CSV export functionality.
+**NOTE:** Vector database migration (Stories 8.1 & 8.2) has been **moved to Epic 4 as Story 4.0** to avoid double-deployment. This epic now focuses on CSV export functionality and date range picker enhancements.
 
 ## Epic Description
 
@@ -49,7 +49,14 @@
    - Include all relevant columns (asset text, metrics, campaign/ad group info)
    - Client-side CSV generation for immediate download
 
-3. **General Cleanup**
+3. **Enhanced Date Range Picker**
+   - Replace simple presets with business-aligned periods (MTD, QTD, YTD)
+   - Add custom date range selection with calendar picker
+   - Enforce Google Ads data availability constraint (no data before June 5, 2025)
+   - Connect date range selection to actual data filtering
+   - Add informational note about data availability
+
+4. **General Cleanup**
    - Remove deprecated code and unused dependencies
    - Update documentation to reflect infrastructure changes
    - Consolidate environment configuration
@@ -64,6 +71,9 @@
 - Production successfully using Amazon OpenSearch Serverless for vector operations
 - Demo/dev environments continue using Pinecone without issues
 - CSV export generates accurate, complete data files
+- Date range picker provides flexible filtering with business-aligned periods
+- June 5, 2025 data constraint enforced and communicated to users
+- Date range selection properly filters asset data via backend API
 - All existing RAG pipeline functionality preserved
 - Cost optimization achieved through OpenSearch Serverless (serverless billing model)
 - Zero downtime during migration
@@ -96,6 +106,74 @@
 - File downloads immediately with correct formatting
 - Excel/Google Sheets can open file without issues
 - Export works with 1000+ asset datasets
+
+### Story 8.2: Enhanced Date Range Picker with Complex Date Selections
+**Description:** Enhance the existing DateRangePicker component to support more flexible date range options including custom date ranges, business-aligned periods (MTD, QTD, YTD), and enforce Google Ads data availability constraints (no data before June 5, 2025).
+
+**Current System Context:**
+- Existing component: `frontend/src/components/shared/DateRangePicker.tsx`
+- Currently offers 4 simple presets: Last 7/30/90 Days, Last Year
+- Used in: AssetSelectionPage (Balance Sheet), VariantGenerationPanel
+- Currently **not connected** to actual data filtering (displays but doesn't filter)
+- Frontend calls `/api/assets?limit=2000` without date parameters
+- Backend supports date range via `start` and `end` query params (YYYY-MM-DD format)
+
+**Data Availability Constraint:**
+- Google Ads performance data only available from **June 5, 2025** onward
+- As of November 11, 2025: **159 days** of available data
+- Must prevent queries before June 5, 2025
+
+**Key tasks:**
+- Update DateRangePicker presets to respect June 5, 2025 minimum date:
+  - Keep: Last 7 Days, Last 30 Days, Last 90 Days
+  - **Replace "Last Year"** with **"All Available Data"** (June 5, 2025 to today)
+  - Add business period options: Month-to-Date (MTD), Quarter-to-Date (QTD), Year-to-Date (YTD), Last Month, Last Quarter
+  - Add "Custom Range" option with calendar picker
+- Implement custom date range picker using shadcn/ui Calendar component
+- Add validation: start date must be >= June 5, 2025, end date must be after start date
+- Display info note: **"Per Google: Full performance statistics is only available for dates on or after June 5, 2025."**
+- Connect date range selection to backend API:
+  - Pass `start` and `end` query params to `/api/assets` endpoint
+  - Update AppContext to support date range filtering
+  - Display selected custom range as "MM/DD/YY - MM/DD/YY" in button label
+- Add date calculation utilities for business periods (use date-fns library if not already present)
+
+**Acceptance criteria:**
+- DateRangePicker displays new preset options (MTD, QTD, YTD, Last Month, Last Quarter, All Available Data)
+- "All Available Data" preset replaces "Last Year"
+- Custom date range picker allows calendar-based selection
+- Start date validation enforces June 5, 2025 minimum (show error if earlier date selected)
+- End date must be after start date (validation error if not)
+- Info note about June 5, 2025 data availability displayed in picker UI
+- Selected date range actually filters asset data via backend API
+- Date range selection persists in URL state or AppContext
+- Business period calculations are accurate (MTD, QTD, YTD respect calendar boundaries)
+- UI follows existing Tailwind CSS and shadcn/ui patterns
+- No breaking changes to existing DateRangePicker usage
+
+**Technical Notes:**
+- Install shadcn/ui Calendar component if not present: `npx shadcn@latest add calendar`
+- Check if date-fns is in package.json, add if needed for business period calculations
+- Timezone handling: Use UTC dates or consistent timezone (verify with backend expectations)
+- AppContext update: Add date range state and pass to asset fetching logic
+- Backend already supports `start` and `end` params (validated in `api.ts:144-169`)
+
+**Definition of Done:**
+- All new preset options implemented and functional
+- Custom date range picker works with calendar selection
+- June 5, 2025 minimum date enforced with clear error messaging
+- Info note displayed in picker UI
+- Date range selection filters asset data via backend API
+- Date calculations tested for edge cases (month/quarter boundaries, leap year, DST)
+- No visual regression in Balance Sheet or Variant Generation views
+- Code follows existing React/TypeScript patterns
+
+**Risk Assessment:**
+- **Primary Risk:** Date calculation bugs (timezone issues, off-by-one errors, incorrect quarter boundaries)
+- **Mitigation:** Use date-fns library for calculations, write unit tests, test edge cases
+- **Secondary Risk:** Backend may not handle date ranges correctly for all queries
+- **Mitigation:** Test with backend API, verify caching behavior respects date ranges
+- **Rollback:** Revert DateRangePicker.tsx to previous version (component is self-contained)
 
 ## Compatibility Requirements
 
@@ -131,20 +209,33 @@
      - Show warning for large exports
      - Consider server-side generation if needed in future
 
+4. **Date Range Picker Complexity**
+   - **Risk:** Date calculation bugs (timezone issues, incorrect business period boundaries), users confused by June 5 constraint
+   - **Mitigation:**
+     - Use well-tested date-fns library for date calculations
+     - Display clear info note about June 5, 2025 minimum date
+     - Show validation errors when users select invalid dates
+     - Test edge cases (month/quarter boundaries, DST transitions, leap years)
+     - Backend already validates date format and range
+
 **Rollback Plan:**
 - Vector DB: Change `VECTOR_DB_PROVIDER` environment variable from `opensearch` to `pinecone`
 - CSV Export: Remove export button via feature flag if issues arise
+- Date Range Picker: Revert DateRangePicker.tsx to previous version (component is self-contained)
 - All changes are additive - no removal of existing Pinecone code
 
 ## Definition of Done
 
-- [x] All stories completed with acceptance criteria met
+- [ ] All stories completed with acceptance criteria met
 - [x] Existing RAG pipeline functionality verified through testing
 - [x] Production running on Amazon OpenSearch Serverless without issues
 - [x] Demo/dev environments using Pinecone successfully
-- [x] CSV export functional and tested with various dataset sizes
-- [x] Documentation updated (tech-stack.md, deployment-architecture.md)
-- [x] No regression in existing features (asset search, filtering, selection)
+- [ ] CSV export functional and tested with various dataset sizes
+- [ ] Date range picker enhanced with business periods and custom range selection
+- [ ] June 5, 2025 minimum date constraint enforced and documented
+- [ ] Date range selection properly filters backend data
+- [ ] Documentation updated (tech-stack.md, deployment-architecture.md)
+- [ ] No regression in existing features (asset search, filtering, selection)
 - [x] Cost optimization validated in AWS billing
 
 ## Dependencies

@@ -6,6 +6,8 @@ import { loadAssets, getAssetsCount } from './services/assets.service.js';
 import apiRoutes from './routes/api.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { CacheService } from './services/cache.service.js';
+import { scheduleEmbeddingSync } from './workers/embedding-sync.js';
+import { config } from './config.js';
 
 /**
  * Validates environment configuration before starting server
@@ -97,6 +99,15 @@ async function startServer(): Promise<void> {
     // Start server
     const server = app.listen(PORT, () => {
       console.log(`🚀 Server running on http://localhost:${PORT}`);
+
+      // Story 5.3: Schedule embedding sync worker (non-blocking)
+      try {
+        scheduleEmbeddingSync();
+        console.log(`📅 Embedding worker scheduled (cron: ${config.sync.interval})`);
+      } catch (error) {
+        console.error('⚠️  Failed to schedule embedding worker:', error);
+        // Don't crash server if worker scheduling fails
+      }
     });
 
     // Graceful shutdown handlers

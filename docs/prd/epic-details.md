@@ -133,11 +133,10 @@ ASH Express Server → Lambda Function URLs:
 **Epic Summary**:
 Build AWS ElastiCache Redis caching infrastructure with background sync worker to handle 100,000+ Google Ads assets without performance bottlenecks. Implements incremental embedding strategy for Pinecone RAG pipeline.
 
-**Key Stories** (4 total):
+**Key Stories** (3 total):
 1. Set Up ElastiCache Redis Integration (P0 - blocks all others)
-2. Migrate Assets Caching to Redis
+2. Migrate Assets Caching to Redis with Date Range Support
 3. Build Background Sync Worker with Incremental Embedding
-4. Add Redis-Based Rate Limiting (Optional)
 
 **Prerequisites**:
 - AWS ElastiCache provisioned by infrastructure team

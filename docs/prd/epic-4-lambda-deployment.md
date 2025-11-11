@@ -17,10 +17,10 @@
 
 ## Epic Summary
 
-Migrate vector database from Pinecone to Amazon OpenSearch Serverless for production, then deploy Copy Refresh service as multiple AWS Lambda functions with Function URLs to enable ASH Express server integration. This epic first modernizes the vector infrastructure, then converts the existing Express.js backend into independently deployable Lambda functions that ASH Express can call via HTTPS, maintaining service ownership while enabling seamless integration with the ASH ecosystem.
+Migrate vector database from Pinecone to MongoDB Atlas Vector Search for production, then deploy Copy Refresh service as multiple AWS Lambda functions with Function URLs to enable ASH Express server integration. This epic first modernizes the vector infrastructure, then converts the existing Express.js backend into independently deployable Lambda functions that ASH Express can call via HTTPS, maintaining service ownership while enabling seamless integration with the ASH ecosystem.
 
 **Key Architecture Decisions:**
-1. **Story 4.0 (OpenSearch Migration):** Complete before Lambda deployment to avoid double-deployment
+1. **Story 4.0 (MongoDB Atlas Migration):** Complete before Lambda deployment to avoid double-deployment
 2. **Multiple Lambda functions** (no internal routing) called directly by ASH Express via Lambda Function URLs (no API Gateway)
 
 ---
@@ -76,7 +76,7 @@ Lambda Function URLs (Our service boundary):
   ↓
 External Services:
   ├─ Dispatcher API (Google Ads read/write)
-  ├─ Amazon OpenSearch Serverless (RAG vector search) ← MIGRATED from Pinecone
+  ├─ MongoDB Atlas Vector Search (RAG vector search) ← MIGRATED from Pinecone
   └─ OpenRouter (AI embeddings/completions)
 ```
 
@@ -198,7 +198,7 @@ export const handler = async (event) => {
 
 ## User Stories
 
-### Story 4.0: Migrate from Pinecone to Amazon OpenSearch Serverless
+### Story 4.0: Migrate from Pinecone to MongoDB Atlas Vector Search
 
 **Priority:** P0 - CRITICAL (MUST complete before Lambda deployment)
 **Story Points:** 5
@@ -206,18 +206,18 @@ export const handler = async (event) => {
 **Source:** Moved from Epic 8 to avoid double-deployment
 
 **As a** developer
-**I want** to migrate vector database from Pinecone to Amazon OpenSearch Serverless
+**I want** to migrate vector database from Pinecone to MongoDB Atlas Vector Search
 **So that** Lambda functions deploy with finalized vector infrastructure (avoiding re-deployment)
 
 **Acceptance Criteria:**
 - [ ] Create abstract vector service interface (`IVectorService`)
 - [ ] Refactor existing `pinecone.service.ts` to implement `IVectorService`
-- [ ] Implement `opensearch.service.ts` with Amazon OpenSearch Serverless + k-NN plugin
-- [ ] Add environment variable `VECTOR_DB_PROVIDER` (values: `pinecone` | `opensearch`)
+- [ ] Implement `mongodb.service.ts` with MongoDB Atlas Vector Search
+- [ ] Add environment variable `VECTOR_DB_PROVIDER` (values: `pinecone` | `mongodb`)
 - [ ] Factory pattern for provider selection based on environment
-- [ ] Configure OpenSearch Serverless collection with k-NN (1536 dimensions)
-- [ ] Implement per-account index strategy (replace Pinecone namespaces)
-- [ ] Update secrets configuration for OpenSearch (use IAM roles if possible)
+- [ ] Configure MongoDB Atlas cluster with Vector Search index (1536 dimensions)
+- [ ] Implement per-account collection strategy (replace Pinecone namespaces)
+- [ ] Update secrets configuration for MongoDB Atlas connection string
 - [ ] Migration script for existing Pinecone vectors (if needed)
 - [ ] All existing RAG pipeline tests pass with both providers
 - [ ] Query performance comparable to Pinecone (<500ms)
@@ -244,26 +244,44 @@ export interface IVectorService {
 export function getVectorService(): IVectorService {
   const provider = process.env.VECTOR_DB_PROVIDER || 'pinecone';
 
-  if (provider === 'opensearch') {
-    return new OpenSearchService();
+  if (provider === 'mongodb') {
+    return new MongoDBService();
   }
   return new PineconeService();
 }
 ```
 
-**3. OpenSearch Index Per Account:**
+**3. MongoDB Collection Per Account:**
 ```
-Index naming: copy-refresh-{customerId}
-Example: copy-refresh-5533110357
+Database: copy-refresh
+Collection naming: customer_{customerId}
+Example: customer_5533110357
 
-Mapping:
+Vector Search Index Definition:
 {
-  "mappings": {
-    "properties": {
-      "embedding": { "type": "knn_vector", "dimension": 1536 },
-      "text": { "type": "text" },
-      "metadata": { "type": "object" }
-    }
+  "name": "vector_index",
+  "type": "vectorSearch",
+  "definition": {
+    "fields": [{
+      "type": "vector",
+      "path": "embedding",
+      "numDimensions": 1536,
+      "similarity": "cosine"
+    }, {
+      "type": "filter",
+      "path": "metadata"
+    }]
+  }
+}
+
+Document Schema:
+{
+  "_id": "headline_123456789_0",
+  "embedding": [...], // 1536-dimensional vector
+  "assetText": "Free Shipping Today",
+  "metadata": {
+    "assetTextId": "5533110357_Free Shipp",
+    "customerId": "5533110357"
   }
 }
 ```
@@ -271,26 +289,34 @@ Mapping:
 **Files to Create:**
 - `backend/src/services/vector/IVectorService.ts` - Interface
 - `backend/src/services/vector/VectorServiceFactory.ts` - Factory
-- `backend/src/services/vector/opensearch.service.ts` - OpenSearch implementation
-- `backend/src/scripts/migrate-to-opensearch.ts` - Migration script
+- `backend/src/services/vector/mongodb.service.ts` - MongoDB Atlas implementation
+- `backend/src/scripts/migrate-to-mongodb.ts` - Migration script
 
 **Files to Modify:**
 - `backend/src/services/pinecone.service.ts` → Move to `backend/src/services/vector/pinecone.service.ts` and implement IVectorService
 - `backend/src/services/rag.service.ts` - Use VectorServiceFactory
 - `backend/src/config.ts` - Add VECTOR_DB_PROVIDER configuration
-- `backend/.env` - Add VECTOR_DB_PROVIDER=opensearch
+- `backend/.env` - Add VECTOR_DB_PROVIDER=mongodb, MONGODB_CONNECTION_STRING
 
 **Testing:**
 1. Test Pinecone service with interface (no functional changes)
-2. Test OpenSearch service implements all interface methods
+2. Test MongoDB service implements all interface methods
 3. Test factory switches providers based on environment variable
 4. Verify RAG pipeline works with both providers
-5. Performance test: Query latency <500ms
-6. Test per-account isolation (separate indexes)
+5. Performance test: Query latency <500ms (MongoDB Atlas Vector Search is optimized for cosine similarity)
+6. Test per-account isolation (separate collections)
 
 **Rollback Strategy:**
 - Set `VECTOR_DB_PROVIDER=pinecone` to revert
 - Keep both implementations for demo/dev flexibility
+
+**MongoDB Atlas Setup:**
+1. Create M10+ cluster (required for Vector Search)
+2. Create database `copy-refresh`
+3. Create collection per customer: `customer_{customerId}`
+4. Create Vector Search index on `embedding` field
+5. Configure connection string with read/write access
+6. Store connection string in AWS Secrets Manager
 
 ---
 
@@ -658,7 +684,7 @@ app.get('/copy-refresh/assets', async (req: Request, res: Response) => {
 - AWS account access (Lambda, IAM, Secrets Manager, CloudWatch)
 - ASH team availability for Express integration (Story 4.4)
 - Dispatcher API accessible from AWS Lambda (verify network routing)
-- Pinecone accessible from AWS Lambda (public API, no VPC needed)
+- MongoDB Atlas accessible from AWS Lambda (public API, no VPC needed - use IP whitelist or VPC peering)
 - OpenRouter accessible from AWS Lambda (public API, no VPC needed)
 
 ---
@@ -841,6 +867,7 @@ export const handler = async (event) => {
 
 | Date | Version | Description | Author |
 |------|---------|-------------|--------|
+| 2025-11-11 | 1.1 | Updated Story 4.0: Changed from OpenSearch to MongoDB Atlas Vector Search | Dev Agent (James) |
 | 2025-11-10 | 1.0 | Initial Epic 4 created for Lambda deployment | John (PM) |
 
 ---

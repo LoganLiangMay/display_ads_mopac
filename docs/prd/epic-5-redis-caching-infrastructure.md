@@ -312,33 +312,13 @@ See `docs/architecture/rag-embedding-strategy.md` for full design details.
 
 ---
 
-### Story 5.4: Add Redis-Based Rate Limiting (Optional)
+### ~~Story 5.4: Add Redis-Based Rate Limiting~~ (DEFERRED)
 
-**Priority:** P2 (Nice to have)
-**Story Points:** 1
-**Effort:** 1 hour dev + 30 min testing
+**Status:** ⏸️ **MOVED TO FUTURE ADDITIONS** - Not needed for MVP
 
-**As a** system,
-**I want** Redis-based rate limiting for Google Ads API,
-**So that** failed requests are queued and retried without hitting rate limits.
+**Reason:** Exponential backoff in Story 5.3 is sufficient for Google Ads API rate limiting. Redis-based token bucket algorithm adds complexity without clear MVP benefit.
 
-**Acceptance Criteria:**
-- [ ] Create `backend/src/services/rate-limiter.service.ts`
-- [ ] Implement token bucket algorithm using Redis
-- [ ] Rate limit: 10 requests per second (configurable)
-- [ ] Queue failed requests with exponential backoff
-- [ ] Integrate with sync worker Google Ads API calls
-
-**Files to Create:**
-- `backend/src/services/rate-limiter.service.ts`
-
-**Files to Update:**
-- `backend/src/workers/sync-google-ads.ts` (add rate limiting)
-
-**Testing:**
-1. Make 20 requests in 1 second → verify only 10 succeed
-2. Wait 1 second → verify tokens refilled
-3. Verify failed requests queued and retried
+**See:** `docs/future-additions.md` for full story details.
 
 ---
 
@@ -558,6 +538,7 @@ const results = await index.query({
 ## Out of Scope (Epic 5)
 
 **NOT doing in this epic:**
+- ❌ **Redis-based rate limiting** (deferred to future-additions.md - exponential backoff in Story 5.3 is sufficient)
 - ❌ Replace Losers UI/API (moved to Epic 6)
 - ❌ Optimization metric selection modal (Epic 6)
 - ❌ Suggestion panels (Epic 6)

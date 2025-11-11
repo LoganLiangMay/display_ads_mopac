@@ -10,8 +10,9 @@ import { Asset } from '../../../types/models.js';
 // It's safe because: (1) ES modules handle this gracefully, (2) only runtime function calls cross services
 import { clearAggregatedCache } from './suggestions.service.js';
 import { getDirname } from '../utils/dirname.js';
-import { cacheGet, cacheSet } from './cache.service.js';
+import { cacheGet, cacheSet, getCacheKey } from './cache.service.js';
 import { config } from '../config.js';
+import { getDispatcherService } from './dispatcher.service.js';
 
 const __dirname = getDirname(import.meta.url);
 
@@ -163,18 +164,50 @@ export async function loadAssets(): Promise<void> {
 
 /**
  * Returns all cached assets with raw numeric values from Redis cache
- * Formatting should be done on the frontend at display time
+ * Story 5.3: Supports date-range-aware caching
+ *
+ * @param customerId - Google Ads customer ID
+ * @param startDate - Start date in YYYY-MM-DD format (optional)
+ * @param endDate - End date in YYYY-MM-DD format (optional)
  * @returns Array of all assets with raw numeric values
  * @throws Error if data not loaded
  */
-export async function getAssets(): Promise<Asset[]> {
-  const cachedAssets = await cacheGet(CACHE_KEY) as Asset[] | null;
+export async function getAssets(
+  customerId?: string,
+  startDate?: string,
+  endDate?: string
+): Promise<Asset[]> {
+  // If no date range specified, fall back to legacy behavior (mock data from file)
+  if (!startDate || !endDate || !customerId) {
+    const cachedAssets = await cacheGet(CACHE_KEY) as Asset[] | null;
 
-  if (!cachedAssets) {
-    throw new Error('Assets data not loaded. Call loadAssets() first.');
+    if (!cachedAssets) {
+      throw new Error('Assets data not loaded. Call loadAssets() first.');
+    }
+
+    return cachedAssets;
   }
 
-  return cachedAssets;
+  // Story 5.3: Date-range-aware caching
+  // Check cache for this specific date range
+  const cacheKey = getCacheKey(customerId, startDate, endDate, 'raw');
+  const cachedAssets = await cacheGet(cacheKey) as Asset[] | null;
+
+  if (cachedAssets) {
+    console.log(`✅ Cache HIT for assets (${cacheKey})`);
+    return cachedAssets;
+  }
+
+  // Cache MISS: Fetch from Dispatcher
+  console.log(`⚠️  Cache MISS for assets (${cacheKey}), fetching from Dispatcher...`);
+  const dispatcher = getDispatcherService();
+  const assets = await dispatcher.fetchAssetPerformance(startDate, endDate);
+
+  // Cache the result with 24h TTL
+  await cacheSet(cacheKey, assets, config.redis.ttl);
+  console.log(`✅ Cached assets (${cacheKey}) with TTL ${config.redis.ttl}s`);
+
+  return assets;
 }
 
 /**

@@ -182,7 +182,8 @@ export async function checkPineconeConnection(): Promise<PineconeHealthCheckResu
 export async function upsertAsset(
   id: string,
   embedding: number[],
-  metadata: AssetMetadata
+  metadata: AssetMetadata,
+  namespace?: string
 ): Promise<{ success: boolean }> {
   // Validate id
   if (!id || id.trim().length === 0) {
@@ -210,7 +211,10 @@ export async function upsertAsset(
     const indexName = getIndexName();
     const index = client.index(indexName);
 
-    await index.upsert([
+    // Story 5.3: Support namespace upserts (customer_{customerId})
+    const targetIndex = namespace ? index.namespace(namespace) : index;
+
+    await targetIndex.upsert([
       {
         id: id,
         values: embedding,
@@ -218,7 +222,7 @@ export async function upsertAsset(
       },
     ]);
 
-    console.log(`Upserted asset: ${id}`);
+    console.log(`Upserted asset: ${id}` + (namespace ? ` (namespace: ${namespace})` : ''));
     return { success: true };
   } catch (error: any) {
     console.error('Pinecone upsert error:', error);
@@ -240,7 +244,8 @@ export async function batchUpsertAssets(
     id: string;
     embedding: number[];
     metadata: AssetMetadata;
-  }>
+  }>,
+  namespace?: string
 ): Promise<{ success: boolean; upsertedCount: number }> {
   // Validate assets array
   if (!assets || !Array.isArray(assets)) {
@@ -255,6 +260,10 @@ export async function batchUpsertAssets(
     const client = await getPineconeClient();
     const indexName = getIndexName();
     const index = client.index(indexName);
+
+    // Story 5.3: Support namespace upserts (customer_{customerId})
+    const targetIndex = namespace ? index.namespace(namespace) : index;
+
     let totalUpserted = 0;
 
     // Pinecone supports up to 100 vectors per upsert
@@ -271,15 +280,16 @@ export async function batchUpsertAssets(
         metadata: asset.metadata,
       }));
 
-      await index.upsert(vectors);
+      await targetIndex.upsert(vectors);
       totalUpserted += vectors.length;
 
       console.log(
-        `Upserted batch ${Math.floor(i / BATCH_SIZE) + 1}: ${vectors.length} assets`
+        `Upserted batch ${Math.floor(i / BATCH_SIZE) + 1}: ${vectors.length} assets` +
+        (namespace ? ` (namespace: ${namespace})` : '')
       );
     }
 
-    console.log(`Total upserted: ${totalUpserted} assets`);
+    console.log(`Total upserted: ${totalUpserted} assets` + (namespace ? ` (namespace: ${namespace})` : ''));
     return { success: true, upsertedCount: totalUpserted };
   } catch (error: any) {
     console.error('Pinecone batch upsert error:', error);
@@ -300,7 +310,8 @@ export async function batchUpsertAssets(
 export async function queryRelevantAssets(
   embedding: number[],
   filters: Record<string, any> = {},
-  topK: number = 50
+  topK: number = 50,
+  namespace?: string
 ): Promise<Array<{ id: string; score: number; metadata: AssetMetadata }>> {
   // Validate embedding
   if (!embedding || !Array.isArray(embedding)) {
@@ -339,11 +350,17 @@ export async function queryRelevantAssets(
     }
 
     const startTime = Date.now();
-    const results = await index.query(queryRequest);
+
+    // Story 5.3: Support namespace queries (customer_{customerId})
+    const results = namespace
+      ? await index.namespace(namespace).query(queryRequest)
+      : await index.query(queryRequest);
+
     const latency = Date.now() - startTime;
 
     console.log(
-      `Query completed in ${latency}ms, returned ${results.matches?.length || 0} results`
+      `Query completed in ${latency}ms, returned ${results.matches?.length || 0} results` +
+      (namespace ? ` (namespace: ${namespace})` : '')
     );
 
     // Transform results to expected format

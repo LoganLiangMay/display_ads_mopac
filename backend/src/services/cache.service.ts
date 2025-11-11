@@ -226,6 +226,40 @@ export async function cleanup(): Promise<void> {
   }
 }
 
+/**
+ * Cache key builder utilities for date-range-aware caching
+ */
+
+/**
+ * Build cache key for assets with date range
+ * Format: assets:{customerId}:{startDate}:{endDate}:{type}
+ * Example: assets:5533110357:2024-01-01:2024-01-31:raw
+ */
+export function getCacheKey(
+  customerId: string,
+  startDate: string,
+  endDate: string,
+  type: 'raw' | 'aggregated'
+): string {
+  return `assets:${customerId}:${startDate}:${endDate}:${type}`;
+}
+
+/**
+ * Build cache key for sync status
+ * Format: assets:sync:status
+ */
+export function getSyncStatusKey(): string {
+  return 'assets:sync:status';
+}
+
+/**
+ * Build cache key for sync lock
+ * Format: assets:sync:lock
+ */
+export function getSyncLockKey(): string {
+  return 'assets:sync:lock';
+}
+
 // Export as service object
 export const CacheService = {
   initialize,
