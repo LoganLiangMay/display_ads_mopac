@@ -181,10 +181,12 @@ export class DispatcherService {
    * Create a batch job for bulk operations
    */
   async createBatchJob(accountId?: string): Promise<BatchJobResponse> {
+    const body = { accountId: accountId || this.customerId };
+    console.log('DEBUG: Creating batch job with body:', JSON.stringify(body, null, 2));
     return this.request<BatchJobResponse>(
       '/api/v2/dispatcher/google/batch-jobs',
       'POST',
-      { accountId: accountId || this.customerId }
+      body
     );
   }
 
@@ -195,6 +197,7 @@ export class DispatcherService {
     batchJobId: string,
     operations: BatchJobOperation[]
   ): Promise<void> {
+    console.log('DEBUG: Adding batch operations:', JSON.stringify({ operations }, null, 2));
     await this.request(
       `/api/v2/dispatcher/google/batch-jobs/${batchJobId}/operations`,
       'POST',

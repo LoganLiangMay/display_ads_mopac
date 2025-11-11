@@ -1,15 +1,15 @@
 # Epic 5: ElastiCache Redis Caching & Background Sync Infrastructure
 
 **Epic ID:** Epic 5
-**Status:** Not Started (Blocked - Awaiting ElastiCache Provisioning)
+**Status:** Ready to Start (ElastiCache Provisioned ✅)
 **Priority:** P0 - CRITICAL (Blocks Epic 2: Google Ads Integration)
 **Created:** 2025-11-09
-**Updated:** 2025-11-10 (Fixed dependencies, standardized naming)
+**Updated:** 2025-11-10 (AWS infrastructure provisioned, blocker removed)
 **Target Phase:** Phase 2 (Infrastructure - BEFORE Epic 2)
 **Story Points:** 6
 **Estimated Effort:** 4-6 hours dev + 2 hours testing
 **Target Completion:** TBD
-**Prerequisite:** AWS ElastiCache provisioned by infrastructure team
+**Prerequisite:** ✅ AWS ElastiCache provisioned and ready
 
 ---
 
@@ -124,9 +124,10 @@ RAG Pipeline:
 **Status:** ✅ Story doc created: `docs/stories/5.0.setup-redis-cache.md` (needs rename to 5.1)
 
 **Prerequisites:**
-- AWS ElastiCache Redis cluster provisioned by infrastructure team
-- ElastiCache endpoint accessible from application
-- Security group/VPC configuration completed
+- ✅ AWS ElastiCache Redis cluster provisioned
+- ✅ Configuration available in `env.allServicesAWS.env.md` (not tracked in git)
+- ✅ VPC, subnet, and security group configured
+- ✅ Redis endpoint accessible from application
 
 **Key Deliverables:**
 - `redis` npm package installed
@@ -331,12 +332,22 @@ See `docs/architecture/rag-embedding-strategy.md` for full design details.
 
 ### Redis Configuration
 
-**AWS ElastiCache (Provisioned by Infrastructure Team):**
+**AWS ElastiCache (Production Configuration):**
 ```bash
-# .env - Provided by infrastructure team
-REDIS_URL=redis://copy-refresh-prod.abc123.0001.use1.cache.amazonaws.com:6379
+# .env - Production configuration (see env.allServicesAWS.env.md for actual values)
+REDIS_URL=redis://<redis_endpoint>:6379
 REDIS_TTL=86400  # 24 hours (matches Google Ads daily refresh)
+AWS_REGION=us-east-1
+VPC_ID=<vpc_id>
+SUBNET_ID=<subnet_id>
+SECURITY_GROUP_ID=<app_security_group_id>
 ```
+
+**Note:** Actual values are stored in `env.allServicesAWS.env.md` (NOT tracked in git). Reference that file for:
+- `redis_endpoint`: ElastiCache cluster endpoint
+- `vpc_id`: VPC ID for networking
+- `private_subnets`: Subnet IDs for Lambda/service deployment
+- `app_security_group_id`: Security group allowing Redis access
 
 **Development/Testing (No Redis Available):**
 ```bash

@@ -358,7 +358,9 @@ DELETE /api/assets
 **External Dependencies:**
 - Pinecone API (RAG semantic search)
 - OpenAI API (embeddings for target asset)
-- Redis (aggregated assets cache)
+- Redis (aggregated assets cache) - Configuration in `env.allServicesAWS.env.md`
+  - Uses `redis_endpoint` from Epic 5 infrastructure
+  - Accesses aggregated assets cache with 24-hour TTL
 
 ---
 

@@ -206,15 +206,22 @@ export const handler = async (event) => {
 
 **Acceptance Criteria:**
 - [ ] AWS account and IAM roles configured for Lambda deployment
-- [ ] Lambda execution role created with permissions:
+- [ ] Lambda execution role configured (use existing `sam_service_role_arn` from env.allServicesAWS.env.md)
   - CloudWatch Logs (for logging)
   - Secrets Manager (for API keys: Pinecone, OpenRouter, Dispatcher)
-  - VPC access (if Dispatcher requires private network)
-- [ ] Secrets Manager secrets created:
-  - `copy-refresh/pinecone-api-key`
-  - `copy-refresh/openrouter-api-key`
-  - `copy-refresh/dispatcher-base-url`
-  - `copy-refresh/jwt-secret` (for validating ASH tokens)
+  - VPC access configured with `private_subnets` and `app_security_group_id`
+  - DynamoDB access to `copyrefresh_jobs` table
+  - S3 access to `copy-refresh` bucket
+- [ ] Secrets Manager secrets configured (see `/sam/dev/*` paths in env.allServicesAWS.env.md):
+  - `/sam/dev/pinecone/api-key`
+  - `/sam/dev/openrouter/api-key`
+  - `/sam/dev/dispatcher/google-ads` (if needed)
+- [ ] Lambda VPC configuration:
+  - VPC ID: Reference `vpc_id` from env file
+  - Subnets: Reference `private_subnets` from env file
+  - Security Group: Reference `app_security_group_id` from env file
+- [ ] DynamoDB table access: Reference `copyrefresh_jobs` from `dynamodb_tables` in env file
+- [ ] S3 bucket access: Reference `copy-refresh` from `s3_buckets` in env file
 - [ ] Lambda layers created for shared dependencies:
   - `copy-refresh-node-modules` (common packages)
   - `copy-refresh-services` (shared service code)
@@ -224,6 +231,8 @@ export const handler = async (event) => {
   - Error rate > 5%
   - Average duration > timeout threshold
   - Throttle count > 0
+
+**Note:** All AWS resource identifiers (VPC, subnets, IAM roles, etc.) are stored in `env.allServicesAWS.env.md` (NOT tracked in git)
 
 **Files to Create:**
 - `lambda/template.yaml` (AWS SAM template) OR `lambda/serverless.yml` (Serverless Framework)
@@ -349,6 +358,14 @@ export const handler = async (event) => {
   - `PINECONE_INDEX_NAME`
   - `JWT_SECRET`
   - `CUSTOMER_ID_OVERRIDE` (optional - for testing)
+- [ ] Set environment variables for each Lambda (reference env.allServicesAWS.env.md):
+  - `AWS_REGION`: us-east-1
+  - `REDIS_HOST`: Reference `redis_endpoint` from env file
+  - `DYNAMO_TABLE_COPY`: Reference `copyrefresh_jobs` from `dynamodb_tables`
+  - `S3_BUCKET_COPY`: Reference `copy-refresh` from `s3_buckets`
+  - `IAM_ROLE_ARN`: Reference `sam_service_role_arn` from env file
+  - `VPC_SUBNET_IDS`: Reference `private_subnets` from env file
+  - Secrets Manager paths for API keys (Pinecone, OpenRouter)
 - [ ] Configure Lambda memory/timeout based on testing:
   - fetch-assets: 512MB, 30s
   - suggestions: 1024MB, 60s (RAG pipeline needs more memory)
@@ -358,15 +375,7 @@ export const handler = async (event) => {
   - experiments: 512MB, 60s
 - [ ] Enable CloudWatch logging for all Lambdas
 - [ ] Configure Lambda reserved concurrency (if needed - start with default)
-- [ ] Document Lambda Function URLs for ASH team:
-  ```
-  fetch-assets: https://abc123.lambda-url.us-east-1.on.aws/
-  suggestions: https://def456.lambda-url.us-east-1.on.aws/
-  variants: https://ghi789.lambda-url.us-east-1.on.aws/
-  apply-changes: https://jkl012.lambda-url.us-east-1.on.aws/
-  labels: https://mno345.lambda-url.us-east-1.on.aws/
-  experiments: https://pqr678.lambda-url.us-east-1.on.aws/
-  ```
+- [ ] Document Lambda Function URLs for ASH team (store in env.allServicesAWS.env.md, NOT in git)
 
 **Deployment Command (AWS SAM):**
 ```bash

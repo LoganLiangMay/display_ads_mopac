@@ -16,7 +16,7 @@
 
 Connect Copy Refresh service (Express backend) to Google Ads data **via PubGateway Dispatcher API** to fetch real asset performance data, apply changes to assets, and track before/after performance. This epic replaces mock data with live Google Ads data using the dispatcher as a gateway.
 
-**Key Change:** We have **direct access** to the Dispatcher API at `http://pubgateway-dispatcher-alb-856277585.us-east-1.elb.amazonaws.com`, which eliminates the need for OAuth credential management and the `google-ads-api` npm package.
+**Key Change:** We have **direct access** to the Dispatcher API (see `env.allServicesAWS.env.md` for endpoint), which eliminates the need for OAuth credential management and the `google-ads-api` npm package.
 
 ---
 
@@ -55,10 +55,10 @@ React Frontend → Express Backend → Dispatcher API → Google Ads API
 ```
 
 ### **Dispatcher API Configuration:**
-- **Base URL:** `http://pubgateway-dispatcher-alb-856277585.us-east-1.elb.amazonaws.com`
+- **Base URL:** See `DISPATCHER_ENDPOINT` in `env.allServicesAWS.env.md` (NOT tracked in git)
 - **API Version:** 2.0.0 (OpenAPI spec available at `/api-docs.json`)
 - **Authentication:** None required (direct ALB access)
-- **Customer ID:** `5533110357` (configured in `.env`)
+- **Customer ID:** Configured in `.env` (test customer ID also in env.allServicesAWS.env.md)
 - **Key Endpoints:**
   - `/api/v2/dispatcher/health` - Health check
   - `/api/v2/dispatcher/google/search-stream` - GAQL queries (non-paginated)
@@ -228,11 +228,13 @@ export async function applyChanges(assetUpdates: AssetUpdate[]) {
 
 **Environment Variables:**
 ```bash
-# .env
-DISPATCHER_BASE_URL=http://pubgateway-dispatcher-alb-856277585.us-east-1.elb.amazonaws.com
-GOOGLE_ADS_CUSTOMER_ID=5533110357
+# .env - Reference env.allServicesAWS.env.md for actual values (NOT tracked in git)
+DISPATCHER_BASE_URL=<dispatcher_endpoint>
+GOOGLE_ADS_CUSTOMER_ID=<test_customer_id>
 USE_REAL_GOOGLE_ADS_DATA=false  # Toggle real vs mock data
 ```
+
+**Note:** Actual Dispatcher endpoint and customer ID are stored in `env.allServicesAWS.env.md`
 
 **Files Created:**
 - ✅ `backend/src/services/dispatcher.service.ts` (290 lines)
@@ -679,7 +681,7 @@ After running the seed script, use Story 2.2's `/api/assets` endpoint to verify 
 3. **Then**: Epic 2 (This epic) - Use Redis cache from day 1
 
 **External Dependencies:**
-- ✅ Dispatcher API access (URL: http://pubgateway-dispatcher-alb-856277585.us-east-1.elb.amazonaws.com)
+- ✅ Dispatcher API access (endpoint in env.allServicesAWS.env.md)
 - ✅ Google Ads customer account (Customer ID: 5533110357)
 - ⚠️ Active campaigns with recent data (current account has mostly REMOVED campaigns)
 - ❌ AWS ElastiCache Redis (Epic 5 dependency - must be provisioned)
@@ -689,7 +691,7 @@ After running the seed script, use Story 2.2's `/api/assets` endpoint to verify 
 ## Technical Notes
 
 ### **Dispatcher API:**
-- **Base URL:** `http://pubgateway-dispatcher-alb-856277585.us-east-1.elb.amazonaws.com`
+- **Base URL:** See `env.allServicesAWS.env.md` for Dispatcher endpoint (NOT tracked in git)
 - **API Docs:** `/api-docs/` (Swagger UI)
 - **OpenAPI Spec:** `/api-docs.json`
 - **Version:** 2.0.0
@@ -830,7 +832,7 @@ After running the seed script, use Story 2.2's `/api/assets` endpoint to verify 
 ## Related Documentation
 
 - **Dispatcher API:**
-  - Swagger UI: http://pubgateway-dispatcher-alb-856277585.us-east-1.elb.amazonaws.com/api-docs/
+  - Swagger UI: `<dispatcher_endpoint>/api-docs/` (see env.allServicesAWS.env.md)
   - OpenAPI Spec: `/api-docs.json`
 
 - **Google Ads GAQL:**

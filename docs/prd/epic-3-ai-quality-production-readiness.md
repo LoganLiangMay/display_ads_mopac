@@ -798,9 +798,14 @@ model: 'openai/text-embedding-3-small'
 # .env - Remove
 OPENAI_API_KEY=sk-...
 
-# .env - Add
+# .env - Add (for local development)
 OPENROUTER_API_KEY=sk-or-v1-...
 OPENROUTER_REFERER=https://copy-refresh.app  # Optional - for OpenRouter dashboard stats
+
+# .env - For AWS deployment (Lambda, ECS)
+# Use AWS Secrets Manager path (see env.allServicesAWS.env.md)
+# Path: /sam/dev/openrouter/api-key
+# Access via AWS SDK in production
 ```
 
 **4. Update Config File:**
@@ -820,9 +825,14 @@ export const config = {
 - `backend/src/services/openai.service.ts` - Update client init + model names
 - `backend/src/services/embedding.service.ts` - Update client init + model name
 - `backend/src/config.ts` - Replace openai config with openrouter config
-- `backend/.env` - Replace OPENAI_API_KEY with OPENROUTER_API_KEY
+- `backend/.env` - Replace OPENAI_API_KEY with OPENROUTER_API_KEY (local dev only)
 - `backend/.env.example` - Update example with OpenRouter key
 - `docs/integration-guide.md` - Update environment variables documentation
+
+**AWS Secrets Manager Integration (for production):**
+- Reference: `env.allServicesAWS.env.md` for Secrets Manager path: `/sam/dev/openrouter/api-key`
+- Lambda functions will retrieve API key from Secrets Manager at runtime
+- No hardcoded keys in environment variables for production deployments
 
 **Testing:**
 
