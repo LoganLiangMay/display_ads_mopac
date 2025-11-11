@@ -3755,6 +3755,479 @@ Friday: Integration + Bug Fixes
 
 ---
 
+## UI Customization Architecture
+
+### Philosophy: "Opinionated Defaults + Infinite Flexibility"
+
+**Key Insight:** Every performance marketer has their own workflow, and forcing them into a one-size-fits-all interface is why tools fail. The solution is to build a **platform**, not just an app.
+
+**Approach:** Start with opinionated defaults (works out of the box), then add customization layers (5 min, 30 min, unlimited) that let users save and share their customizations.
+
+### Customization Levels
+
+**Level 1: Out-of-the-Box (No Customization)**
+- Default dashboard works great for 80% of users
+- Standard metrics, standard layout
+- Beginner-friendly
+
+**Level 2: Light Customization (5 minutes)**
+- Rearrange widgets
+- Show/hide columns
+- Pin favorite views
+- Set default filters
+
+**Level 3: Power User (30 minutes)**
+- Create custom dashboards
+- Build custom metrics
+- Set up automated workflows
+- Create saved views
+
+**Level 4: Platform (Unlimited)**
+- Custom integrations via API
+- Scripting/automation
+- Embedded analytics
+- White-label deployment
+
+### Core Customization Features
+
+#### 1. Customizable Dashboards (Widget System)
+
+**Purpose:** Allow users to create multiple dashboards with different widget configurations for different workflows.
+
+**Components:**
+- `DashboardWidget` - Individual widget component
+- `DashboardEditor` - Edit mode for rearranging widgets
+- `WidgetLibrary` - Available widgets to add
+
+**Widget Types:**
+- Metrics Cards (choose which 4 metrics)
+- Campaign Table (choose columns, filters)
+- Charts (line, bar, pie - custom metrics)
+- Recent Activity Feed
+- AI Recommendations
+- Budget Pacing Tracker
+- Custom Metric Widget (define your own)
+- iFrame Embed (external tool)
+
+**User Flow:**
+1. Click "Edit Mode" button
+2. Drag widgets to rearrange
+3. Click "+ Add Widget" to add new
+4. Click gear icon on widget to configure
+5. Click "Save" to persist layout
+
+**Data Model:**
+```typescript
+interface DashboardWidget {
+  id: string
+  type: 'metrics' | 'table' | 'chart' | 'feed' | 'custom'
+  position: { x: number, y: number, w: number, h: number }
+  config: {
+    metrics?: string[] // For metrics widget
+    columns?: string[] // For table widget
+    chartType?: 'line' | 'bar' | 'pie' // For chart widget
+    filters?: Filter[] // For any widget
+  }
+}
+
+interface UserDashboard {
+  id: string
+  name: string
+  isDefault: boolean
+  widgets: DashboardWidget[]
+}
+```
+
+**Storage:** Store in `useUIStore` with persistence to localStorage, sync to backend API
+
+---
+
+#### 2. Custom Metrics Builder
+
+**Purpose:** Allow users to define their own calculated metrics (e.g., "Blended ROAS" across Google Ads + Meta Ads).
+
+**Components:**
+- `CustomMetricBuilder` - Form for creating metrics
+- `MetricFormulaEditor` - Code editor for formulas
+- `MetricPreview` - Live preview of calculated value
+
+**User Flow:**
+1. Click "Create Custom Metric"
+2. Enter metric name
+3. Write formula using available fields
+4. Preview calculation
+5. Save metric
+
+**Data Model:**
+```typescript
+interface CustomMetric {
+  id: string
+  name: string
+  formula: string // JavaScript expression
+  format: 'currency' | 'number' | 'percent' | 'multiplier'
+  decimals: number
+  color?: string // For conditional formatting
+  description?: string
+}
+```
+
+**Available Fields:**
+- `google_revenue`, `google_spend`
+- `meta_revenue`, `meta_spend`
+- `conversions`, `clicks`, `impressions`
+- Other campaign metrics
+
+**Storage:** Store in `useUIStore` with persistence, sync to backend API
+
+---
+
+#### 3. Saved Views / Workspaces
+
+**Purpose:** Allow users to save filter, column, and sort configurations for quick access to different campaign views.
+
+**Components:**
+- `SavedViewsDropdown` - View selector
+- `SaveViewModal` - Modal for saving current view
+- `ViewManager` - Manage all saved views
+
+**User Flow:**
+1. Apply filters, columns, sort
+2. Click "Save View"
+3. Enter name
+4. View appears in dropdown
+5. Click view name to load
+
+**Data Model:**
+```typescript
+interface SavedView {
+  id: string
+  name: string
+  filters: Filter[]
+  sortBy: { field: string, order: 'asc' | 'desc' }
+  columns: string[]
+  isDefault?: boolean
+  isPinned?: boolean
+}
+```
+
+**Storage:** Store in `useUIStore` with persistence, sync to backend API
+
+---
+
+#### 4. Workflow Automations (Visual Builder)
+
+**Purpose:** Allow users to create automated workflows (e.g., approval workflow for compliance).
+
+**Components:**
+- `WorkflowBuilder` - Visual workflow editor
+- `WorkflowStep` - Individual step component
+- `WorkflowTrigger` - Trigger configuration
+- `WorkflowAction` - Action configuration
+
+**User Flow:**
+1. Click "Create Workflow"
+2. Select trigger (e.g., "When campaign is created")
+3. Add conditions (e.g., "Budget > $1,000")
+4. Add actions (e.g., "Set status to Pending Review")
+5. Test workflow
+6. Save and activate
+
+**Data Model:**
+```typescript
+interface Workflow {
+  id: string
+  name: string
+  trigger: {
+    event: 'campaign_created' | 'budget_exceeded' | 'roas_below_threshold' | etc.
+    conditions: Condition[]
+  }
+  actions: Action[]
+  isActive: boolean
+}
+
+interface Action {
+  type: 'set_status' | 'send_email' | 'call_webhook' | 'pause_campaign' | etc.
+  config: Record<string, any>
+  delay?: number // Wait X seconds before executing
+}
+```
+
+**Storage:** Store in backend API, sync to `useUIStore`
+
+---
+
+#### 5. Template System
+
+**Purpose:** Allow users to create campaign templates for recurring workflows (e.g., seasonal sales).
+
+**Components:**
+- `TemplateLibrary` - List of templates
+- `TemplateEditor` - Edit template configuration
+- `CreateFromTemplate` - Wizard for using template
+
+**User Flow:**
+1. Create campaign manually
+2. Click "Save as Template"
+3. Enter template name
+4. Later: Click "Use Template"
+5. Apply transformations (replace text, multiply budgets)
+6. Create campaign
+
+**Data Model:**
+```typescript
+interface CampaignTemplate {
+  id: string
+  name: string
+  description?: string
+  campaignConfig: Partial<Campaign>
+  transformRules?: TransformRule[]
+  lastUsed?: Date
+}
+```
+
+**Storage:** Store in backend API, sync to `useUIStore`
+
+---
+
+#### 6. Custom Table Columns
+
+**Purpose:** Allow users to add calculated columns to tables (e.g., "Days Until Budget Runs Out").
+
+**Components:**
+- `ColumnChooserModal` - Manage visible columns
+- `CustomColumnBuilder` - Create custom columns
+- `ColumnFilterMenu` - Filter by column values
+
+**User Flow:**
+1. Click "Manage Columns"
+2. Click "+ Add Custom Column"
+3. Enter column name
+4. Write formula
+5. Save column
+6. Column appears in table
+
+**Data Model:**
+```typescript
+interface CustomColumn {
+  id: string
+  name: string
+  formula: string
+  format: 'currency' | 'number' | 'percent' | 'text'
+  decimals?: number
+}
+```
+
+**Storage:** Store in `useUIStore` with persistence, sync to backend API
+
+---
+
+#### 7. Command Palette (Power User Feature)
+
+**Purpose:** Keyboard-driven workflow for power users.
+
+**Components:**
+- `CommandPalette` - Modal with search
+- `CommandRegistry` - Available commands
+
+**User Flow:**
+1. Press `Cmd+K` (Mac) or `Ctrl+K` (Windows)
+2. Type command or search
+3. Select command
+4. Execute
+
+**Commands:**
+- `create campaign [name]`
+- `pause campaign [name]`
+- `show campaigns where roas < 2.5`
+- `generate report for last 7 days`
+- `duplicate campaign [name] as [new name]`
+
+**Storage:** Commands defined in code, user preferences in `useUIStore`
+
+---
+
+#### 8. AI Prompt Library (Agent Customization)
+
+**Purpose:** Allow users to save and reuse AI prompts for their specific workflows.
+
+**Components:**
+- `PromptLibrary` - List of saved prompts
+- `PromptEditor` - Edit prompt with variables
+- `PromptExecutor` - Execute prompt with variable substitution
+
+**User Flow:**
+1. Create prompt in chat
+2. Click "Save Prompt"
+3. Add variables (e.g., `SALE_NAME`)
+4. Later: Click prompt from library
+5. Fill variables
+6. Execute
+
+**Data Model:**
+```typescript
+interface SavedPrompt {
+  id: string
+  name: string
+  prompt: string
+  variables: string[] // Variable names like ["SALE_NAME", "BUDGET"]
+  description?: string
+}
+```
+
+**Storage:** Store in `useUIStore` with persistence, sync to backend API
+
+---
+
+### Technical Architecture
+
+#### Data Model
+
+```typescript
+interface UserPreferences {
+  // Dashboard customization
+  dashboards: UserDashboard[]
+  defaultDashboardId: string
+  
+  // Saved views
+  savedViews: SavedView[]
+  
+  // Custom metrics
+  customMetrics: CustomMetric[]
+  
+  // Workflows
+  workflows: Workflow[]
+  
+  // Templates
+  templates: CampaignTemplate[]
+  
+  // UI preferences
+  theme: 'light' | 'dark'
+  density: 'compact' | 'comfortable' | 'spacious'
+  defaultView: 'table' | 'cards' | 'kanban'
+  
+  // Column preferences per view
+  columnPreferences: Record<string, {
+    visible: string[]
+    order: string[]
+    widths: Record<string, number>
+  }>
+  
+  // Saved prompts
+  savedPrompts: SavedPrompt[]
+}
+```
+
+#### Storage Strategy
+
+**Frontend (localStorage):**
+- Cache preferences for instant load
+- Persist UI state (column widths, widget positions)
+- Store draft customizations
+
+**Backend (DynamoDB):**
+- Primary source of truth
+- Sync across devices
+- Version control for templates/workflows
+
+**Sync Pattern:**
+1. Load from localStorage on mount (instant)
+2. Fetch from backend in background
+3. Merge and resolve conflicts (local wins for UI preferences)
+4. Save changes to both localStorage and backend
+
+---
+
+### Implementation Priority
+
+#### Phase 1: Foundation (Week 1)
+1. ✅ Customizable table columns (show/hide)
+2. ✅ Saved views (filters + sorts)
+3. ✅ Dashboard widget rearrangement
+
+#### Phase 2: Power Features (Week 2-3)
+4. ⏳ Custom metrics builder
+5. ⏳ Template system
+6. ⏳ Workflow automations
+
+#### Phase 3: Advanced (Month 2)
+7. 🔮 Command palette
+8. 🔮 AI prompt library
+9. 🔮 Custom integrations
+
+---
+
+### Key Use Cases
+
+#### Use Case 1: Agency Weekly Client Reporting
+**User:** Mike (agency PM with 15 clients)
+
+**Needs:**
+- One-click report generation per client
+- Customizable report template (each client cares about different metrics)
+- Automated email sending (same time every week)
+- White-label branding per client
+- Comparison to client's goals (not just last period)
+
+**Solution:** Custom dashboards + saved views + workflow automations
+
+---
+
+#### Use Case 2: E-commerce Seasonal Campaign Launch
+**User:** Sarah (e-commerce marketer at D2C brand)
+
+**Needs:**
+- "Clone and Transform" workflow: duplicate campaign, apply bulk transformations
+- Template system for seasonal campaigns
+- Budget allocation formula based on historical ROAS
+- Automated rules that carry over from previous year
+- One-click audience refresh
+
+**Solution:** Template system + custom metrics + workflow automations
+
+---
+
+#### Use Case 3: Multi-Brand Campaign Manager
+**User:** David (manages 8 sub-brands for parent company)
+
+**Needs:**
+- Unified dashboard showing all brands
+- Custom budget allocation view (not standard metrics)
+- Cross-brand performance comparisons
+- Automated alerts for brand-specific thresholds (different per brand)
+- Single-pane-of-glass management
+
+**Solution:** Custom dashboards + custom metrics + workflow automations
+
+---
+
+#### Use Case 4: Compliance-Heavy Industry Marketer
+**User:** Jennifer (pharma/finance marketer with strict compliance)
+
+**Needs:**
+- Built-in approval workflow (submit → review → publish)
+- Audit trail of all copy changes
+- Compliance checklist per campaign
+- Auto-flag potentially non-compliant language
+- Integration with compliance tools (Veeva, etc.)
+
+**Solution:** Workflow automations + template system + custom integrations
+
+---
+
+#### Use Case 5: Performance Analyzer / Data Nerd
+**User:** Alex (data-driven marketer who lives in Excel)
+
+**Needs:**
+- Custom metric builder (define formulas, save as reusable metrics)
+- Multi-source data integration (Google Ads + GA4 + Shopify)
+- Real-time calculated fields
+- Custom dashboards with SQL-like filtering
+- Scheduled exports of custom reports
+
+**Solution:** Custom metrics + custom dashboards + saved views + workflow automations
+
+---
+
 ## Conclusion
 
 This PRD provides a complete blueprint for building Marketing Co-Pilot's frontend in 5 days. The architecture is designed for speed (MSW mocks enable autonomous development), resilience (optimistic updates with verification), and extensibility (modular structure for easy additions).

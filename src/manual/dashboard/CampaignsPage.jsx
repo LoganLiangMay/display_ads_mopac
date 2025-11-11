@@ -15,7 +15,11 @@ export const CampaignsPage = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   
   useEffect(() => {
-    fetchCampaigns()
+    // Small delay to ensure MSW is ready
+    const timer = setTimeout(() => {
+      fetchCampaigns()
+    }, 100)
+    return () => clearTimeout(timer)
   }, [])
   
   const fetchCampaigns = async () => {
@@ -73,14 +77,14 @@ export const CampaignsPage = () => {
   }
   
   return (
-    <div className="p-8">
-      <div className="mb-8">
-        <div className="flex items-center justify-between">
+    <div className="p-4 sm:p-6 lg:p-8">
+      <div className="mb-6 sm:mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-neutral-900 mb-2">Campaigns</h1>
-            <p className="text-neutral-600">Manage and monitor all your marketing campaigns</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-neutral-900 mb-2">Campaigns</h1>
+            <p className="text-sm sm:text-base text-neutral-600">Manage and monitor all your marketing campaigns</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
             <Button onClick={fetchCampaigns} variant="secondary" size="sm">
               Refresh
             </Button>

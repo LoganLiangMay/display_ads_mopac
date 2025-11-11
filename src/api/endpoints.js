@@ -25,6 +25,13 @@ export const ENDPOINTS = {
   // Logs
   LOGS: '/logs',
   LOGS_UNDO: (id) => `/logs/${id}/undo`,
-  LOGS_EXPORT: '/logs/export'
+  LOGS_EXPORT: '/logs/export',
+  
+  // Customization
+  CUSTOM_METRICS: '/customization/metrics',
+  TEMPLATES: '/customization/templates',
+  WORKFLOWS: '/customization/workflows',
+  PREFERENCES: '/customization/preferences',
+  PREFERENCES_SYNC: '/customization/preferences/sync'
 }
 

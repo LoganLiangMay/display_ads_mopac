@@ -1,25 +1,31 @@
 // Campaign Table Component
 // Displays campaigns in a sortable table with sync status indicators, checkboxes, status dots, action menus, and pagination
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCampaignStore } from '@/stores/useCampaignStore'
+import { useUIStore } from '@/stores/useUIStore'
 import { DataTable } from '@/common/DataTable'
 import { VirtualizedTable } from '@/common/VirtualizedTable'
 import { StateIndicator } from '@/common/StateIndicator'
 import { StatusDot } from '@/common/StatusDot'
 import { ActionMenu } from '@/common/ActionMenu'
 import { Pagination } from '@/common/Pagination'
+import { ColumnChooserModal } from '@/common/ColumnChooserModal'
+import { CustomColumnBuilder } from '@/common/CustomColumnBuilder'
 import { formatCurrency, formatNumber, formatPercentage, formatROAS } from '@/utils/format'
+import { calculateMetric } from '@/utils/metricCalculator'
 import { campaignAPI } from '@/api/campaigns'
 import { EditCampaignModal } from './EditCampaignModal'
 import { toast } from '@/common/Toast'
 import { Button } from '@/common/Button'
-import { Edit, Trash2, Eye, Pause, Play } from 'lucide-react'
+import { Edit, Trash2, Eye, Pause, Play, Settings, Plus } from 'lucide-react'
 
 export const CampaignTable = React.memo(({ campaigns: propCampaigns }) => {
   const navigate = useNavigate()
+  const TABLE_ID = 'campaigns-table'
+  
   const { 
     campaigns: storeCampaigns, 
     loading, 
@@ -36,14 +42,38 @@ export const CampaignTable = React.memo(({ campaigns: propCampaigns }) => {
     setCampaigns,
     setLoading
   } = useCampaignStore()
+  
+  const { 
+    getColumnVisibility, 
+    getColumnOrder,
+    columnOrders,
+    customMetrics,
+    getCustomColumns,
+    createColumn
+  } = useUIStore()
+  
   const [editModalOpen, setEditModalOpen] = useState(false)
+  const [columnChooserOpen, setColumnChooserOpen] = useState(false)
+  const [customColumnBuilderOpen, setCustomColumnBuilderOpen] = useState(false)
   const [selectedCampaignId, setSelectedCampaignId] = useState(null)
   const [selectedRows, setSelectedRows] = useState(new Set())
   const [currentPage, setCurrentPage] = useState(1)
   const [allCampaigns, setAllCampaigns] = useState([]) // Accumulated campaigns for virtual scrolling
+  const [visibleColumnIds, setVisibleColumnIds] = useState(() => {
+    const saved = getColumnVisibility(TABLE_ID)
+    return saved || null // null means show all
+  })
   
   // Use prop campaigns if provided (filtered), otherwise use store campaigns
   const campaigns = propCampaigns || storeCampaigns
+  
+  // Sync column visibility from store
+  useEffect(() => {
+    const savedVisibility = getColumnVisibility(TABLE_ID)
+    if (savedVisibility) {
+      setVisibleColumnIds(savedVisibility)
+    }
+  }, [getColumnVisibility])
   
   // Accumulate campaigns for virtual scrolling (when using pagination)
   useMemo(() => {
@@ -200,7 +230,8 @@ export const CampaignTable = React.memo(({ campaigns: propCampaigns }) => {
   const isSomeSelected = displayCampaigns.some(c => selectedRows.has(c.id))
   const hasSelection = selectedRows.size > 0
   
-  const columns = useMemo(() => [
+  // Get all column definitions
+  const allColumns = useMemo(() => [
     {
       id: 'select',
       header: () => (
@@ -302,8 +333,143 @@ export const CampaignTable = React.memo(({ campaigns: propCampaigns }) => {
       ),
       enableSorting: false,
       size: 50
+    },
+    // Add custom metric columns
+    ...customMetrics.map(metric => ({
+      id: `metric_${metric.id}`,
+      header: metric.name,
+      cell: ({ row }) => {
+        // Prepare data context for metric calculation
+        const dataContext = {
+          google_revenue: row.original.google_revenue || 0,
+          google_spend: row.original.google_spend || row.original.spend || 0,
+          meta_revenue: row.original.meta_revenue || 0,
+          meta_spend: row.original.meta_spend || 0,
+          conversions: row.original.conversions || 0,
+          clicks: row.original.clicks || 0,
+          impressions: row.original.impressions || 0,
+          roas: row.original.roas || 0,
+          spend: row.original.spend || 0
+        }
+        
+        const value = calculateMetric(metric, dataContext)
+        
+        if (value === null) {
+          return <span className="text-neutral-400">-</span>
+        }
+        
+        // Format based on metric format
+        if (metric.format === 'currency') {
+          return formatCurrency(value)
+        }
+        if (metric.format === 'percent') {
+          return formatPercentage(value)
+        }
+        if (metric.format === 'multiplier') {
+          return `${value.toFixed(metric.decimals)}x`
+        }
+        return value.toFixed(metric.decimals)
+      },
+      accessorFn: (row) => {
+        const dataContext = {
+          google_revenue: row.google_revenue || 0,
+          google_spend: row.google_spend || row.spend || 0,
+          meta_revenue: row.meta_revenue || 0,
+          meta_spend: row.meta_spend || 0,
+          conversions: row.conversions || 0,
+          clicks: row.clicks || 0,
+          impressions: row.impressions || 0,
+          roas: row.roas || 0,
+          spend: row.spend || 0
+        }
+        return calculateMetric(metric, dataContext) || 0
+      }
+    })),
+    // Add custom table columns
+    ...getCustomColumns(TABLE_ID).map(column => ({
+      id: `custom_${column.id}`,
+      header: column.name,
+      cell: ({ row }) => {
+        // Prepare data context for column calculation
+        const dataContext = {
+          spend: row.original.spend || 0,
+          conversions: row.original.conversions || 0,
+          clicks: row.original.clicks || 0,
+          impressions: row.original.impressions || 0,
+          roas: row.original.roas || 0,
+          budget: row.original.budget || 0
+        }
+        
+        const value = calculateMetric(column, dataContext)
+        
+        if (value === null) {
+          return <span className="text-neutral-400">-</span>
+        }
+        
+        // Format based on column format
+        if (column.format === 'currency') {
+          return formatCurrency(value)
+        }
+        if (column.format === 'percent') {
+          return formatPercentage(value)
+        }
+        if (column.format === 'text') {
+          return String(value)
+        }
+        return value.toFixed(column.decimals)
+      },
+      accessorFn: (row) => {
+        const dataContext = {
+          spend: row.spend || 0,
+          conversions: row.conversions || 0,
+          clicks: row.clicks || 0,
+          impressions: row.impressions || 0,
+          roas: row.roas || 0,
+          budget: row.budget || 0
+        }
+        return calculateMetric(column, dataContext) || 0
+      }
+    }))
+  ], [selectedRows, isAllSelected, isSomeSelected, customMetrics])
+  
+  // Filter columns based on visibility
+  const columns = useMemo(() => {
+    if (!visibleColumnIds) {
+      // Show all columns if no visibility preference
+      return allColumns
     }
-  ], [selectedRows, isAllSelected, isSomeSelected])
+    
+    // Filter columns based on visibility
+    return allColumns.filter(col => {
+      const columnId = col.id || col.accessorKey
+      // Always show select and actions columns
+      if (columnId === 'select' || columnId === 'actions') {
+        return true
+      }
+      return visibleColumnIds.includes(columnId)
+    })
+  }, [allColumns, visibleColumnIds])
+  
+  // Handle column visibility change
+  const handleColumnVisibilityChange = (newVisibleIds) => {
+    setVisibleColumnIds(newVisibleIds)
+  }
+  
+  // Handle column order change
+  const handleColumnOrderChange = (newOrder) => {
+    // Order is handled by ColumnChooserModal and stored in useUIStore
+    // We just need to re-render
+  }
+  
+  // Get default columns (all except select and actions)
+  const defaultColumns = useMemo(() => {
+    return allColumns
+      .filter(col => {
+        const columnId = col.id || col.accessorKey
+        return columnId !== 'select' && columnId !== 'actions'
+      })
+      .map(col => col.id || col.accessorKey)
+  }, [allColumns])
   
   return (
     <>
@@ -349,6 +515,30 @@ export const CampaignTable = React.memo(({ campaigns: propCampaigns }) => {
           </div>
         </div>
       )}
+      
+      {/* Column Management Buttons */}
+      <div className="mb-4 flex flex-col sm:flex-row justify-end gap-2">
+        <Button
+          onClick={() => setCustomColumnBuilderOpen(true)}
+          variant="secondary"
+          size="sm"
+          className="flex items-center justify-center gap-2"
+        >
+          <Plus className="w-4 h-4" />
+          <span className="hidden sm:inline">Add Custom Column</span>
+          <span className="sm:hidden">Add Column</span>
+        </Button>
+        <Button
+          onClick={() => setColumnChooserOpen(true)}
+          variant="secondary"
+          size="sm"
+          className="flex items-center justify-center gap-2"
+        >
+          <Settings className="w-4 h-4" />
+          <span className="hidden sm:inline">Manage Columns</span>
+          <span className="sm:hidden">Columns</span>
+        </Button>
+      </div>
       
       <div className="bg-white rounded-lg border border-neutral-200 overflow-hidden">
         {/* Use virtual scrolling for large datasets (>100 campaigns), regular table for small datasets */}
@@ -401,6 +591,28 @@ export const CampaignTable = React.memo(({ campaigns: propCampaigns }) => {
           </>
         )}
       </div>
+      
+      {/* Column Chooser Modal */}
+      <ColumnChooserModal
+        isOpen={columnChooserOpen}
+        onClose={() => setColumnChooserOpen(false)}
+        columns={allColumns}
+        visibleColumnIds={visibleColumnIds || allColumns.map(col => col.id || col.accessorKey)}
+        onColumnVisibilityChange={handleColumnVisibilityChange}
+        onColumnOrderChange={handleColumnOrderChange}
+        defaultColumns={defaultColumns}
+        tableId={TABLE_ID}
+      />
+
+      {/* Custom Column Builder Modal */}
+      <CustomColumnBuilder
+        isOpen={customColumnBuilderOpen}
+        onClose={() => setCustomColumnBuilderOpen(false)}
+        onSave={(column) => {
+          createColumn(TABLE_ID, column)
+          setCustomColumnBuilderOpen(false)
+        }}
+      />
       
       <EditCampaignModal
         isOpen={editModalOpen}

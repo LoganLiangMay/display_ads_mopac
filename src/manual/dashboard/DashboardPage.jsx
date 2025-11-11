@@ -5,18 +5,24 @@ import { useEffect, useState, useMemo } from 'react'
 import { useCampaignStore } from '@/stores/useCampaignStore'
 import { useAlertStore } from '@/stores/useAlertStore'
 import { useAgentStore } from '@/stores/useAgentStore'
+import { useUIStore } from '@/stores/useUIStore'
+import { useFilterStore } from '@/stores/useFilterStore'
 import { campaignAPI } from '@/api/campaigns'
 import { agentAPI } from '@/api/agent'
 import { MetricsOverview } from './MetricsOverview'
 import { CampaignTable } from './CampaignTable'
 import { RecommendationsTable } from './RecommendationsTable'
 import { CreateCampaignModal } from './CreateCampaignModal'
+import { DashboardEditor } from './DashboardEditor'
+import { DashboardWidget } from '@/common/DashboardWidget'
 import { FilterPills } from '@/common/FilterPills'
 import { DateRangePicker } from '@/common/DateRangePicker'
+import { SavedViewsDropdown } from '@/common/SavedViewsDropdown'
 import { TabNavigation } from '@/common/TabNavigation'
 import { Spinner } from '@/common/Spinner'
 import { Alert } from '@/common/Alert'
 import { Button } from '@/common/Button'
+import { Edit2, Save } from 'lucide-react'
 
 const FILTER_OPTIONS = [
   { id: 'all', label: 'All Campaigns' },
@@ -29,7 +35,149 @@ export const DashboardPage = () => {
   const { campaigns, loading, error, setCampaigns, setLoading, setError, updateCampaign } = useCampaignStore()
   const { alerts, loading: alertsLoading, setAlerts, dismissAlert, setLoading: setAlertsLoading, setError: setAlertsError } = useAlertStore()
   const { setQueuedJob } = useAgentStore()
+  const { 
+    currentView, 
+    loadView, 
+    getColumnVisibility,
+    defaultDashboardId,
+    dashboards,
+    dashboardWidgets,
+    getDashboardWidgets,
+    updateDashboardWidgets,
+    createDashboard
+  } = useUIStore()
+  const { dateRange, sortBy, setDateRange, setSortBy } = useFilterStore()
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
+  const [isEditingDashboard, setIsEditingDashboard] = useState(false)
+  
+  // Get current dashboard widgets
+  const currentDashboardId = defaultDashboardId || dashboards[0]?.id
+  const widgets = currentDashboardId ? getDashboardWidgets(currentDashboardId) : []
+  
+  // On mount, check if we should show default view
+  useEffect(() => {
+    // If widgets exist but match default pattern, they were likely auto-created
+    // Clear them to restore default view (one-time, on first load after this change)
+    const storedWidgets = currentDashboardId ? getDashboardWidgets(currentDashboardId) : []
+    const isDefaultPattern = storedWidgets.length === 2 && 
+      storedWidgets.some(w => w.type === 'metrics') && 
+      storedWidgets.some(w => w.type === 'table')
+    
+    // Check if we've already done this cleanup (to avoid clearing user's actual customizations)
+    const hasClearedDefaults = localStorage.getItem('dashboard_defaults_cleared')
+    
+    if (isDefaultPattern && !hasClearedDefaults && currentDashboardId && !isEditingDashboard) {
+      // Clear default widgets to restore default view
+      updateDashboardWidgets(currentDashboardId, [])
+      localStorage.setItem('dashboard_defaults_cleared', 'true')
+    }
+  }, []) // Only run on mount
+  
+  // Track if user has explicitly customized their dashboard
+  // Check if widgets match the default pattern (2 widgets: metrics and table)
+  const isDefaultWidgetSet = widgets.length === 2 && 
+    widgets.some(w => w.type === 'metrics') && 
+    widgets.some(w => w.type === 'table')
+  
+  // Only show custom widgets if:
+  // 1. User is currently editing (in customization mode), OR
+  // 2. User has saved widgets AND they're NOT the default set (customized)
+  // Default widget sets should NOT be shown - they should show the default view instead
+  const hasCustomizedDashboard = isEditingDashboard || (widgets.length > 0 && !isDefaultWidgetSet)
+  
+  // Handle widget changes
+  const handleWidgetsChange = (newWidgets) => {
+    if (currentDashboardId) {
+      updateDashboardWidgets(currentDashboardId, newWidgets)
+    }
+  }
+  
+  const handleAddWidget = (widgetType) => {
+    // Initialize dashboard if it doesn't exist
+    let dashboardId = currentDashboardId
+    if (!dashboardId) {
+      const newDash = createDashboard('My Dashboard', true)
+      dashboardId = newDash.id
+    }
+    
+    const currentWidgets = dashboardId ? getDashboardWidgets(dashboardId) : []
+    const newWidget = {
+      id: `widget_${Date.now()}`,
+      type: widgetType,
+      position: { x: 0, y: currentWidgets.length * 3, w: 4, h: 3 },
+      config: {}
+    }
+    updateDashboardWidgets(dashboardId, [...currentWidgets, newWidget])
+  }
+  
+  const handleStartCustomizing = () => {
+    // When user clicks "Customize Dashboard", initialize with default widgets if none exist
+    let dashboardId = currentDashboardId
+    if (!dashboardId) {
+      const newDash = createDashboard('My Dashboard', true)
+      dashboardId = newDash.id
+    }
+    
+    // Only create default widgets if none exist
+    const currentWidgets = dashboardId ? getDashboardWidgets(dashboardId) : []
+    if (currentWidgets.length === 0) {
+      updateDashboardWidgets(dashboardId, [
+        {
+          id: 'widget_metrics',
+          type: 'metrics',
+          position: { x: 0, y: 0, w: 12, h: 3 },
+          config: { metrics: ['spend', 'conversions', 'roas', 'impressions'] }
+        },
+        {
+          id: 'widget_table',
+          type: 'table',
+          position: { x: 0, y: 3, w: 12, h: 6 },
+          config: {}
+        }
+      ])
+    }
+    setIsEditingDashboard(true)
+  }
+  
+  const handleSaveLayout = () => {
+    // When saving, mark that user has customized (by ensuring widgets exist and are not default)
+    setIsEditingDashboard(false)
+    // Widgets are already saved via handleWidgetsChange
+  }
+  
+  const handleResetToDefault = () => {
+    // Clear widgets to return to default view
+    if (currentDashboardId) {
+      updateDashboardWidgets(currentDashboardId, [])
+    }
+    setIsEditingDashboard(false)
+  }
+  
+  const handleDeleteWidget = (widgetId) => {
+    handleWidgetsChange(widgets.filter(w => w.id !== widgetId))
+  }
+  
+  const handleWidgetConfigChange = (widgetId, newConfig) => {
+    handleWidgetsChange(widgets.map(w => 
+      w.id === widgetId ? { ...w, config: { ...w.config, ...newConfig } } : w
+    ))
+  }
+  
+  // Render widget content based on type
+  const renderWidgetContent = (widget) => {
+    switch (widget.type) {
+      case 'metrics':
+        return <MetricsOverview />
+      case 'table':
+        return <CampaignTable campaigns={filteredCampaigns} />
+      case 'chart':
+        return <div className="p-4 text-center text-neutral-500">Chart widget coming soon</div>
+      case 'feed':
+        return <div className="p-4 text-center text-neutral-500">Activity feed coming soon</div>
+      default:
+        return <div className="p-4 text-center text-neutral-500">Widget {widget.type}</div>
+    }
+  }
   const [activeFilter, setActiveFilter] = useState(() => {
     // Get from URL params or localStorage, default to 'all' (matching Figma)
     const params = new URLSearchParams(window.location.search)
@@ -115,6 +263,49 @@ export const DashboardPage = () => {
     })
   }
   
+  // Get current view config for saving
+  const getCurrentViewConfig = () => {
+    const columnVisibility = getColumnVisibility('campaigns-table')
+    return {
+      filters: [{ type: 'status', value: activeFilter }],
+      sortBy: sortBy || { field: 'name', order: 'asc' },
+      columns: columnVisibility || [],
+      dateRange: dateRange
+    }
+  }
+  
+  // Handle view change (load saved view)
+  const handleViewChange = (view) => {
+    if (!view) return
+    
+    // Apply filters
+    if (view.filters && view.filters.length > 0) {
+      const statusFilter = view.filters.find(f => f.type === 'status')
+      if (statusFilter) {
+        setActiveFilter(statusFilter.value)
+      }
+    }
+    
+    // Apply sort
+    if (view.sortBy) {
+      setSortBy(view.sortBy)
+    }
+    
+    // Apply date range
+    if (view.config?.dateRange) {
+      setDateRange(view.config.dateRange)
+    }
+    
+    // Column visibility is handled by CampaignTable via useUIStore
+  }
+  
+  // Load saved view on mount if currentView exists
+  useEffect(() => {
+    if (currentView) {
+      handleViewChange(currentView)
+    }
+  }, []) // Only run on mount
+  
   // Loading state
   if (loading && campaigns.length === 0) {
     return (
@@ -144,59 +335,128 @@ export const DashboardPage = () => {
   }
   
   return (
-    <div className="p-8">
+    <div className="p-4 sm:p-6 lg:p-8">
       {/* Tab Navigation - Only visible on dashboard */}
       <div className="mb-6">
         <TabNavigation />
       </div>
 
       {/* Recommendations Section */}
-      <div className="mb-8">
+      <div className="mb-6 sm:mb-8">
         <div className="mb-4">
-          <h2 className="text-2xl font-bold text-neutral-900 mb-1">Recommendations</h2>
-          <p className="text-neutral-600">Here are a list of your recommended changes</p>
+          <h2 className="text-xl sm:text-2xl font-bold text-neutral-900 mb-1">Recommendations</h2>
+          <p className="text-sm sm:text-base text-neutral-600">Here are a list of your recommended changes</p>
         </div>
         <RecommendationsTable onQueueJob={handleQueueJob} />
       </div>
 
       {/* Dashboard Section */}
-      <div className="mb-8">
-        <div className="mb-4">
+      <div className="mb-6 sm:mb-8">
+        <div className="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <h2 className="text-2xl font-bold text-neutral-900 mb-1">Dashboard</h2>
-        </div>
-        
-        {/* Metrics Overview */}
-        <MetricsOverview />
-        
-        {/* Filter Pills */}
-        <div className="mt-6">
-          <FilterPills
-            options={FILTER_OPTIONS}
-            active={activeFilter}
-            onChange={setActiveFilter}
-          />
-        </div>
-
-        {/* Date Range Picker - Moved closer to table */}
-        <div className="mt-4 flex justify-end">
-          <DateRangePicker />
-        </div>
-        
-        {/* Campaigns Table */}
-        <div className="mt-4">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-xl font-semibold text-neutral-900">Campaigns</h3>
-            <div className="flex gap-2">
-              <Button onClick={fetchCampaigns} variant="secondary" size="sm">
-                Refresh
+          <div className="flex gap-2">
+            {hasCustomizedDashboard && !isEditingDashboard && (
+              <Button
+                onClick={handleResetToDefault}
+                variant="secondary"
+                size="sm"
+                className="flex items-center gap-2"
+              >
+                Reset to Default
               </Button>
-              <Button onClick={() => setIsCreateModalOpen(true)} variant="primary" size="sm">
-                Create Campaign
-              </Button>
-            </div>
+            )}
+            <Button
+              onClick={() => {
+                if (isEditingDashboard) {
+                  handleSaveLayout()
+                } else {
+                  handleStartCustomizing()
+                }
+              }}
+              variant="secondary"
+              size="sm"
+              className="flex items-center gap-2"
+            >
+              {isEditingDashboard ? (
+                <>
+                  <Save className="w-4 h-4" />
+                  Save Layout
+                </>
+              ) : (
+                <>
+                  <Edit2 className="w-4 h-4" />
+                  Customize Dashboard
+                </>
+              )}
+            </Button>
           </div>
-          <CampaignTable campaigns={filteredCampaigns} />
         </div>
+        
+        {/* Show custom widgets only if user has customized AND is in edit mode */}
+        {hasCustomizedDashboard ? (
+          <DashboardEditor
+            isEditing={isEditingDashboard}
+            widgets={widgets}
+            onWidgetsChange={handleWidgetsChange}
+            onAddWidget={handleAddWidget}
+            onDeleteWidget={handleDeleteWidget}
+            onConfigChange={handleWidgetConfigChange}
+          >
+            {widgets.map(widget => (
+              <DashboardWidget
+                key={widget.id}
+                widgetId={widget.id}
+                id={widget.id}
+                type={widget.type}
+                config={widget.config}
+                onConfigChange={(id, config) => handleWidgetConfigChange(id, config)}
+                onDelete={handleDeleteWidget}
+                isEditing={isEditingDashboard}
+              >
+                {renderWidgetContent(widget)}
+              </DashboardWidget>
+            ))}
+          </DashboardEditor>
+        ) : (
+          <>
+            {/* Default Dashboard View - Always show this unless user customizes */}
+            <MetricsOverview />
+        
+            {/* Saved Views & Filter Pills */}
+            <div className="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <FilterPills
+                options={FILTER_OPTIONS}
+                active={activeFilter}
+                onChange={setActiveFilter}
+              />
+              <SavedViewsDropdown
+                onViewChange={handleViewChange}
+                getCurrentViewConfig={getCurrentViewConfig}
+              />
+            </div>
+
+            {/* Date Range Picker */}
+            <div className="mt-4 flex justify-end">
+              <DateRangePicker />
+            </div>
+            
+            {/* Campaigns Table */}
+            <div className="mt-4">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-xl font-semibold text-neutral-900">Campaigns</h3>
+                <div className="flex gap-2">
+                  <Button onClick={fetchCampaigns} variant="secondary" size="sm">
+                    Refresh
+                  </Button>
+                  <Button onClick={() => setIsCreateModalOpen(true)} variant="primary" size="sm">
+                    Create Campaign
+                  </Button>
+                </div>
+              </div>
+              <CampaignTable campaigns={filteredCampaigns} />
+            </div>
+          </>
+        )}
       </div>
       
       {/* Create Campaign Modal */}

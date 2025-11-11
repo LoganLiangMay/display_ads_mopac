@@ -1702,6 +1702,372 @@ This checklist translates the PRD into concrete, testable tasks organized by sup
 
 ---
 
+## Supermodule 19: UI Customization Features
+
+**Owner:** Frontend Team (Matt)  
+**Can Start:** After MVP completion (Week 2+)  
+**Parallel Work:** Yes - Can work on different customization features simultaneously  
+**Dependencies:** Tasks 60-110 (Core features complete), Tasks 191-204 (Priority 1 UI tasks)  
+**Priority:** High - Critical for power users and agency workflows  
+**Note:** This supermodule implements the UI Customization Architecture from the PRD. Features are prioritized by implementation phase.
+
+### Module 19.1: Phase 1 - Foundation (Quick Wins)
+
+#### Customizable Table Columns
+
+- [ ] **Task 246** **[Build]** Enhance ColumnChooserModal with show/hide functionality
+  - **Acceptance:** Modal shows all available columns with checkboxes. Can show/hide columns. Order persists.
+  - **Dependencies:** Task 211 (ColumnChooserModal exists)
+  - **Testing:** Columns can be shown/hidden, order persists, changes reflect in table
+  - **Estimate:** 3 hours
+  - **File:** `src/common/ColumnChooserModal.jsx`
+
+- [ ] **Task 247** **[Build]** Add column visibility state to useUIStore
+  - **Acceptance:** Store tracks visible columns per view. Persists to localStorage.
+  - **Dependencies:** Task 23 (useUIStore exists)
+  - **Testing:** Visibility state persists, updates correctly
+  - **Estimate:** 2 hours
+  - **File:** `src/stores/useUIStore.js`
+
+- [ ] **Task 248** **[Build]** Wire column visibility to CampaignTable
+  - **Acceptance:** Table respects visible columns from store. Updates when visibility changes.
+  - **Dependencies:** Task 247 (column visibility state), Task 62 (CampaignTable)
+  - **Testing:** Table shows/hides columns correctly, updates dynamically
+  - **Estimate:** 2 hours
+  - **File:** `src/manual/dashboard/CampaignTable.jsx`
+
+#### Saved Views
+
+- [ ] **Task 249** **[Build]** Enhance SavedViewsDropdown with save functionality
+  - **Acceptance:** Dropdown shows saved views. "Save current view" button opens modal. Can delete views.
+  - **Dependencies:** Task 205 (SavedViewsDropdown exists)
+  - **Testing:** Views save/load/delete correctly, modal works
+  - **Estimate:** 3 hours
+  - **File:** `src/common/SavedViewsDropdown.jsx`
+
+- [ ] **Task 250** **[Build]** Create SaveViewModal component
+  - **Acceptance:** Modal for saving current view. Includes name input, delete option for existing views.
+  - **Dependencies:** Task 51 (Modal component)
+  - **Testing:** Modal opens, saves view, deletes view
+  - **Estimate:** 2 hours
+  - **File:** `src/common/SaveViewModal.jsx`
+
+- [ ] **Task 251** **[Build]** Update useUIStore with saved views implementation
+  - **Acceptance:** Store includes `savedViews` array and `currentView`. Actions: `saveView(name, config)`, `loadView(name)`, `deleteView(name)`. Persists to localStorage.
+  - **Dependencies:** Task 206 (saved views structure exists)
+  - **Testing:** Views save/load/delete correctly, persistence works
+  - **Estimate:** 3 hours
+  - **File:** `src/stores/useUIStore.js`
+
+- [ ] **Task 252** **[Build]** Wire saved views to DashboardPage
+  - **Acceptance:** Loading saved view applies filters, columns, sort. Saving captures current state.
+  - **Dependencies:** Task 251 (saved views store), Task 60 (DashboardPage)
+  - **Testing:** Views load correctly, save captures state
+  - **Estimate:** 3 hours
+  - **File:** `src/manual/dashboard/DashboardPage.jsx`
+
+#### Dashboard Widget Rearrangement
+
+- [ ] **Task 253** **[Build]** Install and configure react-grid-layout
+  - **Acceptance:** react-grid-layout installed, basic grid works
+  - **Dependencies:** Task 3 (dependencies installed)
+  - **Testing:** Grid renders, can drag widgets
+  - **Estimate:** 1 hour
+  - **File:** `package.json`
+
+- [ ] **Task 254** **[Build]** Create DashboardEditor component
+  - **Acceptance:** Edit mode enables drag-and-drop. Shows "+ Add Widget" button. Save button persists layout.
+  - **Dependencies:** Task 253 (react-grid-layout), Task 60 (DashboardPage)
+  - **Testing:** Edit mode works, drag-and-drop works, save persists
+  - **Estimate:** 4 hours
+  - **File:** `src/manual/dashboard/DashboardEditor.jsx`
+
+- [ ] **Task 255** **[Build]** Create WidgetLibrary component
+  - **Acceptance:** Shows available widgets. Can add widget to dashboard.
+  - **Dependencies:** Task 254 (DashboardEditor)
+  - **Testing:** Widget library shows, can add widgets
+  - **Estimate:** 2 hours
+  - **File:** `src/manual/dashboard/WidgetLibrary.jsx`
+
+- [ ] **Task 256** **[Build]** Add dashboard widget state to useUIStore
+  - **Acceptance:** Store tracks dashboard widgets and positions. Persists to localStorage.
+  - **Dependencies:** Task 23 (useUIStore exists)
+  - **Testing:** Widget state persists, updates correctly
+  - **Estimate:** 2 hours
+  - **File:** `src/stores/useUIStore.js`
+
+- [ ] **Task 257** **[Build]** Create DashboardWidget component wrapper
+  - **Acceptance:** Wrapper component for all widget types. Handles configuration modal.
+  - **Dependencies:** Task 254 (DashboardEditor)
+  - **Testing:** Widget wrapper renders, config modal works
+  - **Estimate:** 3 hours
+  - **File:** `src/common/DashboardWidget.jsx`
+
+- [ ] **Task 258** **[Build]** Wire dashboard widgets to DashboardPage
+  - **Acceptance:** Dashboard renders widgets from store. Edit mode enables rearrangement.
+  - **Dependencies:** Task 256 (widget state), Task 254 (DashboardEditor), Task 60 (DashboardPage)
+  - **Testing:** Widgets render, edit mode works, layout persists
+  - **Estimate:** 3 hours
+  - **File:** `src/manual/dashboard/DashboardPage.jsx`
+
+### Module 19.2: Phase 2 - Power Features (Week 2-3)
+
+#### Custom Metrics Builder
+
+- [ ] **Task 259** **[Build]** Create CustomMetricBuilder component
+  - **Acceptance:** Form for creating custom metrics. Includes name, formula editor, format selector, preview.
+  - **Dependencies:** Task 50 (TextArea component), Task 46 (design tokens)
+  - **Testing:** Form renders, formula editor works, preview calculates
+  - **Estimate:** 4 hours
+  - **File:** `src/manual/customization/CustomMetricBuilder.jsx`
+
+- [ ] **Task 260** **[Build]** Create MetricFormulaEditor component
+  - **Acceptance:** Code editor for writing formulas. Shows available fields. Syntax highlighting.
+  - **Dependencies:** Task 259 (CustomMetricBuilder)
+  - **Testing:** Editor works, fields shown, syntax highlighting works
+  - **Estimate:** 3 hours
+  - **File:** `src/manual/customization/MetricFormulaEditor.jsx`
+
+- [ ] **Task 261** **[Build]** Create metric calculation engine
+  - **Acceptance:** Safely evaluates formulas with data context. Handles errors gracefully.
+  - **Dependencies:** Task 259 (CustomMetricBuilder)
+  - **Testing:** Formulas calculate correctly, errors handled
+  - **Estimate:** 4 hours
+  - **File:** `src/utils/metricCalculator.js`
+
+- [ ] **Task 262** **[Build]** Add custom metrics to useUIStore
+  - **Acceptance:** Store tracks custom metrics. Actions: `createMetric`, `updateMetric`, `deleteMetric`. Persists to localStorage.
+  - **Dependencies:** Task 23 (useUIStore exists)
+  - **Testing:** Metrics save/update/delete correctly, persistence works
+  - **Estimate:** 2 hours
+  - **File:** `src/stores/useUIStore.js`
+
+- [ ] **Task 263** **[Build]** Add custom metrics API endpoints
+  - **Acceptance:** API functions: `getCustomMetrics()`, `createMetric()`, `updateMetric()`, `deleteMetric()`.
+  - **Dependencies:** Task 26 (base client)
+  - **Testing:** API calls work, endpoints return correct data
+  - **Estimate:** 2 hours
+  - **File:** `src/api/customization.js`
+
+- [ ] **Task 264** **[Build]** Wire custom metrics to CampaignTable
+  - **Acceptance:** Custom metrics appear as columns in table. Calculated values display correctly.
+  - **Dependencies:** Task 262 (custom metrics store), Task 62 (CampaignTable)
+  - **Testing:** Custom metrics show in table, calculations correct
+  - **Estimate:** 3 hours
+  - **File:** `src/manual/dashboard/CampaignTable.jsx`
+
+#### Template System
+
+- [ ] **Task 265** **[Build]** Create TemplateLibrary component
+  - **Acceptance:** Shows list of templates. Can create, edit, delete templates. Shows last used date.
+  - **Dependencies:** Task 46 (design tokens)
+  - **Testing:** Library renders, CRUD operations work
+  - **Estimate:** 3 hours
+  - **File:** `src/manual/customization/TemplateLibrary.jsx`
+
+- [ ] **Task 266** **[Build]** Create TemplateEditor component
+  - **Acceptance:** Form for editing template. Includes name, description, campaign config, transform rules.
+  - **Dependencies:** Task 265 (TemplateLibrary)
+  - **Testing:** Editor works, saves template
+  - **Estimate:** 4 hours
+  - **File:** `src/manual/customization/TemplateEditor.jsx`
+
+- [ ] **Task 267** **[Build]** Create CreateFromTemplate wizard
+  - **Acceptance:** Wizard for creating campaign from template. Shows preview. Applies transformations.
+  - **Dependencies:** Task 265 (TemplateLibrary)
+  - **Testing:** Wizard works, transformations apply, campaign created
+  - **Estimate:** 5 hours
+  - **File:** `src/manual/customization/CreateFromTemplate.jsx`
+
+- [ ] **Task 268** **[Build]** Add templates to useUIStore
+  - **Acceptance:** Store tracks templates. Actions: `createTemplate`, `updateTemplate`, `deleteTemplate`, `useTemplate`.
+  - **Dependencies:** Task 23 (useUIStore exists)
+  - **Testing:** Templates save/update/delete correctly
+  - **Estimate:** 2 hours
+  - **File:** `src/stores/useUIStore.js`
+
+- [ ] **Task 269** **[Build]** Add templates API endpoints
+  - **Acceptance:** API functions: `getTemplates()`, `createTemplate()`, `updateTemplate()`, `deleteTemplate()`.
+  - **Dependencies:** Task 26 (base client)
+  - **Testing:** API calls work, endpoints return correct data
+  - **Estimate:** 2 hours
+  - **File:** `src/api/customization.js`
+
+- [ ] **Task 270** **[Build]** Implement transform rules engine
+  - **Acceptance:** Applies transformations (text replace, budget multiply, etc.) to template.
+  - **Dependencies:** Task 267 (CreateFromTemplate wizard)
+  - **Testing:** Transformations apply correctly
+  - **Estimate:** 4 hours
+  - **File:** `src/utils/templateTransformer.js`
+
+#### Workflow Automations
+
+- [ ] **Task 271** **[Build]** Create WorkflowBuilder component
+  - **Acceptance:** Visual workflow editor. Can add steps: filter, action, notify. Can save and schedule workflows.
+  - **Dependencies:** Task 46 (design tokens)
+  - **Testing:** Editor renders, can add steps, save works
+  - **Estimate:** 6 hours
+  - **File:** `src/manual/customization/WorkflowBuilder.jsx`
+
+- [ ] **Task 272** **[Build]** Create WorkflowStep component
+  - **Acceptance:** Individual step component. Shows step type, configuration, can edit/delete.
+  - **Dependencies:** Task 271 (WorkflowBuilder)
+  - **Testing:** Step renders, edit/delete works
+  - **Estimate:** 3 hours
+  - **File:** `src/manual/customization/WorkflowStep.jsx`
+
+- [ ] **Task 273** **[Build]** Create WorkflowTrigger component
+  - **Acceptance:** Trigger configuration UI. Shows available events, conditions.
+  - **Dependencies:** Task 271 (WorkflowBuilder)
+  - **Testing:** Trigger config works, events selectable
+  - **Estimate:** 3 hours
+  - **File:** `src/manual/customization/WorkflowTrigger.jsx`
+
+- [ ] **Task 274** **[Build]** Create WorkflowAction component
+  - **Acceptance:** Action configuration UI. Shows available actions, parameters.
+  - **Dependencies:** Task 271 (WorkflowBuilder)
+  - **Testing:** Action config works, actions selectable
+  - **Estimate:** 3 hours
+  - **File:** `src/manual/customization/WorkflowAction.jsx`
+
+- [ ] **Task 275** **[Build]** Add workflows to useUIStore
+  - **Acceptance:** Store tracks workflows. Actions: `createWorkflow`, `updateWorkflow`, `deleteWorkflow`, `activateWorkflow`.
+  - **Dependencies:** Task 23 (useUIStore exists)
+  - **Testing:** Workflows save/update/delete correctly
+  - **Estimate:** 2 hours
+  - **File:** `src/stores/useUIStore.js`
+
+- [ ] **Task 276** **[Build]** Add workflows API endpoints
+  - **Acceptance:** API functions: `getWorkflows()`, `createWorkflow()`, `updateWorkflow()`, `deleteWorkflow()`, `executeWorkflow()`.
+  - **Dependencies:** Task 26 (base client)
+  - **Testing:** API calls work, endpoints return correct data
+  - **Estimate:** 3 hours
+  - **File:** `src/api/customization.js`
+
+- [ ] **Task 277** **[Build]** Implement workflow execution engine
+  - **Acceptance:** Executes workflows when triggers fire. Handles conditions, actions, delays.
+  - **Dependencies:** Task 275 (workflows store)
+  - **Testing:** Workflows execute correctly, conditions work, actions execute
+  - **Estimate:** 5 hours
+  - **File:** `src/utils/workflowExecutor.js`
+
+### Module 19.3: Phase 3 - Advanced Features (Month 2)
+
+#### Command Palette
+
+- [ ] **Task 278** **[Build]** Create CommandPalette component
+  - **Acceptance:** Modal with search. Shows available commands. Keyboard navigation.
+  - **Dependencies:** Task 51 (Modal component)
+  - **Testing:** Palette opens with Cmd+K, search works, commands execute
+  - **Estimate:** 4 hours
+  - **File:** `src/common/CommandPalette.jsx`
+
+- [ ] **Task 279** **[Build]** Create CommandRegistry
+  - **Acceptance:** Registry of available commands. Includes command name, description, handler.
+  - **Dependencies:** Task 278 (CommandPalette)
+  - **Testing:** Commands register correctly, handlers execute
+  - **Estimate:** 3 hours
+  - **File:** `src/utils/commandRegistry.js`
+
+- [ ] **Task 280** **[Build]** Implement command parsing
+  - **Acceptance:** Parses command strings (e.g., "create campaign Summer Sale"). Extracts parameters.
+  - **Dependencies:** Task 279 (CommandRegistry)
+  - **Testing:** Commands parse correctly, parameters extracted
+  - **Estimate:** 3 hours
+  - **File:** `src/utils/commandParser.js`
+
+- [ ] **Task 281** **[Build]** Wire command palette to app
+  - **Acceptance:** Cmd+K opens palette globally. Commands execute correctly.
+  - **Dependencies:** Task 278 (CommandPalette)
+  - **Testing:** Palette opens globally, commands work
+  - **Estimate:** 2 hours
+  - **File:** `src/App.jsx`
+
+#### AI Prompt Library
+
+- [ ] **Task 282** **[Build]** Create PromptLibrary component
+  - **Acceptance:** Shows list of saved prompts. Can create, edit, delete prompts.
+  - **Dependencies:** Task 46 (design tokens)
+  - **Testing:** Library renders, CRUD operations work
+  - **Estimate:** 3 hours
+  - **File:** `src/manual/customization/PromptLibrary.jsx`
+
+- [ ] **Task 283** **[Build]** Create PromptEditor component
+  - **Acceptance:** Form for editing prompt. Includes name, prompt text, variables, description.
+  - **Dependencies:** Task 282 (PromptLibrary)
+  - **Testing:** Editor works, saves prompt
+  - **Estimate:** 3 hours
+  - **File:** `src/manual/customization/PromptEditor.jsx`
+
+- [ ] **Task 284** **[Build]** Create PromptExecutor component
+  - **Acceptance:** Executes prompt with variable substitution. Shows filled prompt before execution.
+  - **Dependencies:** Task 282 (PromptLibrary)
+  - **Testing:** Executor works, variables substituted, prompt executes
+  - **Estimate:** 3 hours
+  - **File:** `src/manual/customization/PromptExecutor.jsx`
+
+- [ ] **Task 285** **[Build]** Add saved prompts to useUIStore
+  - **Acceptance:** Store tracks saved prompts. Actions: `createPrompt`, `updatePrompt`, `deletePrompt`, `executePrompt`.
+  - **Dependencies:** Task 23 (useUIStore exists)
+  - **Testing:** Prompts save/update/delete correctly
+  - **Estimate:** 2 hours
+  - **File:** `src/stores/useUIStore.js`
+
+- [ ] **Task 286** **[Build]** Wire prompt library to ChatSidebar
+  - **Acceptance:** Prompts appear in chat sidebar. Can select and execute prompts.
+  - **Dependencies:** Task 285 (saved prompts store), Task 83 (ChatSidebar)
+  - **Testing:** Prompts show in sidebar, execution works
+  - **Estimate:** 3 hours
+  - **File:** `src/chat/ChatSidebar.jsx`
+
+### Module 19.4: Custom Table Columns (Enhanced)
+
+- [ ] **Task 287** **[Build]** Create CustomColumnBuilder component
+  - **Acceptance:** Form for creating custom columns. Includes name, formula, format, decimals.
+  - **Dependencies:** Task 211 (ColumnChooserModal)
+  - **Testing:** Builder works, saves column
+  - **Estimate:** 3 hours
+  - **File:** `src/common/CustomColumnBuilder.jsx`
+
+- [ ] **Task 288** **[Build]** Add custom columns to useUIStore
+  - **Acceptance:** Store tracks custom columns. Actions: `createColumn`, `updateColumn`, `deleteColumn`.
+  - **Dependencies:** Task 23 (useUIStore exists)
+  - **Testing:** Columns save/update/delete correctly
+  - **Estimate:** 2 hours
+  - **File:** `src/stores/useUIStore.js`
+
+- [ ] **Task 289** **[Build]** Wire custom columns to CampaignTable
+  - **Acceptance:** Custom columns appear in table. Calculated values display correctly.
+  - **Dependencies:** Task 288 (custom columns store), Task 62 (CampaignTable)
+  - **Testing:** Custom columns show in table, calculations correct
+  - **Estimate:** 3 hours
+  - **File:** `src/manual/dashboard/CampaignTable.jsx`
+
+### Module 19.5: Backend Integration & Sync
+
+- [ ] **Task 290** **[Build]** Create preferences API endpoints
+  - **Acceptance:** API functions: `getPreferences()`, `updatePreferences()`, `syncPreferences()`.
+  - **Dependencies:** Task 26 (base client)
+  - **Testing:** API calls work, endpoints return correct data
+  - **Estimate:** 3 hours
+  - **File:** `src/api/preferences.js`
+
+- [ ] **Task 291** **[Build]** Implement preferences sync logic
+  - **Acceptance:** Syncs preferences between localStorage and backend. Handles conflicts.
+  - **Dependencies:** Task 290 (preferences API)
+  - **Testing:** Sync works, conflicts resolved correctly
+  - **Estimate:** 4 hours
+  - **File:** `src/utils/preferencesSync.js`
+
+- [ ] **Task 292** **[Build]** Add MSW handlers for customization endpoints
+  - **Acceptance:** Mock handlers for all customization endpoints. Returns realistic data.
+  - **Dependencies:** Task 34 (MSW setup)
+  - **Testing:** Handlers work, return correct data
+  - **Estimate:** 3 hours
+  - **File:** `src/mocks/handlers.js`
+
+---
+
 ## References
 
 - **PRD:** `/docs/foundation/prd_dashboard_agent.md`

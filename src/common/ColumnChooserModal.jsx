@@ -1,7 +1,8 @@
 // ColumnChooserModal Component
 // Modal for choosing which columns to show/hide, reordering, and resetting
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
+import React from 'react'
 import { Search, GripVertical, X, RotateCcw } from 'lucide-react'
 import { Modal } from './Modal'
 import { Input } from './Input'
@@ -31,13 +32,38 @@ export const ColumnChooserModal = ({
   defaultColumns = [],
   tableId = 'default'
 }) => {
-  const { columnOrders, setColumnOrder } = useUIStore()
+  const { 
+    columnOrders, 
+    columnVisibility,
+    setColumnOrder, 
+    setColumnVisibility,
+    getColumnVisibility 
+  } = useUIStore()
   const [searchTerm, setSearchTerm] = useState('')
-  const [localVisibleIds, setLocalVisibleIds] = useState(visibleColumnIds)
+  
+  // Initialize visibility from store or props
+  const savedVisibility = getColumnVisibility(tableId)
+  const initialVisibleIds = savedVisibility || visibleColumnIds || columns.map(col => col.id || col.accessorKey)
+  const [localVisibleIds, setLocalVisibleIds] = useState(initialVisibleIds)
+  
+  // Initialize order from store or props
   const [localOrder, setLocalOrder] = useState(() => {
     const savedOrder = columnOrders?.[tableId]
     return savedOrder || columns.map(col => col.id || col.accessorKey)
   })
+  
+  // Update local state when modal opens or props change
+  React.useEffect(() => {
+    if (isOpen) {
+      const savedVis = getColumnVisibility(tableId)
+      const visIds = savedVis || visibleColumnIds || columns.map(col => col.id || col.accessorKey)
+      setLocalVisibleIds(visIds)
+      
+      const savedOrd = columnOrders?.[tableId]
+      const ord = savedOrd || columns.map(col => col.id || col.accessorKey)
+      setLocalOrder(ord)
+    }
+  }, [isOpen, tableId, visibleColumnIds, columns, columnOrders, getColumnVisibility])
   const [draggedIndex, setDraggedIndex] = useState(null)
   const [dragOverIndex, setDragOverIndex] = useState(null)
 
@@ -110,11 +136,18 @@ export const ColumnChooserModal = ({
     
     setLocalOrder(defaultOrder)
     setLocalVisibleIds(defaultVisible)
+    
+    // Also reset in store
+    setColumnOrder(tableId, defaultOrder)
+    setColumnVisibility(tableId, defaultVisible)
   }
 
   const handleApply = () => {
-    // Save column order
+    // Save column order to store
     setColumnOrder(tableId, localOrder)
+    
+    // Save column visibility to store
+    setColumnVisibility(tableId, localVisibleIds)
     
     // Notify parent components
     if (onColumnVisibilityChange) {
