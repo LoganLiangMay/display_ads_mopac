@@ -75,7 +75,7 @@ sam build && sam deploy --config-env prod
 ### Invoke Locally
 
 ```bash
-sam local invoke ReportsServiceFunction -e events/test-event.json
+sam local invoke ServiceFunction -e events/test-event.json
 ```
 
 ### Start Local API (if API Gateway is added)

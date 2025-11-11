@@ -1,34 +1,41 @@
 # Active Context
 
 ## Current Work Focus
-- **PRD Alignment**: Completed alignment of PRD with infrastructure documentation
-- **Task Updates**: Updated Taskmaster tasks to reflect PRD changes
-- **Infrastructure Integration**: Verified template.yaml alignment with template-service.yaml pattern
+- **Core Implementation Complete**: Tasks 1, 2, 3, and 5 are complete
+- **Lambda Function**: Fully functional with error handling, Secrets Manager integration, and Dispatcher client
+- **Single Query Implementation**: Hardcoded GAQL query for campaign performance implemented and integrated
+- **Ready for Deployment**: Code is ready for AWS deployment and integration testing
 
 ## Recent Changes
-- ✅ **PRD Updated**: Aligned reporting-service-prd.md with infrastructure docs
-  - Updated Infrastructure Integration section to reference template-service.yaml as source of truth
-  - Clarified CloudFormation export patterns (`Meridian{Resource}-{Environment}`)
-  - Added notes about hardcoding ports (5432, 6379) if exports unavailable
-  - Clarified Phase 2 DynamoDB tables are service-specific (not in shared infrastructure)
-  - Updated Lambda Configuration section to reference template-service.yaml
-  - Updated Development Roadmap with explicit deployment commands
+- ✅ **Task 1 Complete**: Lambda function setup and configuration
+  - Template.yaml configured with VPC, IAM, environment variables
+  - Local testing setup with Docker
+  - Deployment scripts and documentation created
 
-- ✅ **Tasks Updated**: Updated Taskmaster tasks
-  - Task 1.2: Added deployment command format and infrastructure export verification
-  - Task 1.4: Added new subtask for verifying infrastructure stack exports
+- ✅ **Task 2 Complete**: AWS Secrets Manager integration
+  - Created `secretsManager.js` module with OAuth token retrieval
+  - Secret caching in Lambda execution context
+  - Comprehensive error handling for AWS Secrets Manager errors
+  - Integrated into `get_report` action handler
 
-- ✅ **Template Alignment**: Verified template.yaml matches template-service.yaml pattern
-  - All environment variables use !ImportValue pattern
-  - VPC configuration uses imported security groups and subnets
-  - IAM permissions match template-service.yaml structure
+- ✅ **Task 3 Complete**: Error handling and logging infrastructure
+  - Created `errorHandler.js` module with structured error responses
+  - 8 error types following Google Ads API patterns
+  - Structured JSON logging with CloudWatch format
+  - Request duration tracking and context logging
+
+- ✅ **Task 5 Complete**: Single hardcoded GAQL query implementation
+  - Created `templates.js` module with campaign performance query
+  - Created `dispatcherClient.js` with HTTP client and circuit breaker
+  - Created `responseNormalizer.js` for Google Ads API response conversion
+  - Full integration flow: template → OAuth → Dispatcher → normalize → response
 
 ## Next Steps
-1. **Deployment**: Deploy Lambda function using SAM CLI with verified infrastructure exports
-2. **Secrets Manager**: Integrate AWS Secrets Manager for Google OAuth tokens
-3. **Error Handling**: Implement basic error handling and logging infrastructure
-4. **Hardcoded Query**: Implement single hardcoded GAQL query for campaign performance
-5. **Dispatcher Integration**: Test Orchestrator → Reports Service → Dispatcher flow
+1. **Deploy to AWS**: Deploy Lambda function to dev environment for integration testing
+2. **Create OAuth Secrets**: Set up test OAuth tokens in AWS Secrets Manager (Task 2.1)
+3. **Test Dispatcher Integration**: Test end-to-end flow with deployed Dispatcher service (Task 6)
+4. **Implement 9 Templates**: Add remaining 8 templates to complete Phase 1 (Task 7)
+5. **List Templates Handler**: Implement `list_templates` action handler (Task 8)
 
 ## Active Decisions and Considerations
 - ✅ **Infrastructure Pattern**: Following Meridian split deployment pattern
@@ -46,6 +53,22 @@
   - Returns: `{ success: true, result: {...} }` or `{ success: false, error: "..." }`
   - Actions: `list_templates`, `get_report`, `validate_report` (optional)
 
+- ✅ **AWS SDK Version**: Using AWS SDK v2 (`aws-sdk: ^2.1467.0`) per infra-docs
+  - This is a deliberate architectural decision for Meridian services
+  - TEAM_README.md and LAMBDA_CODE_GUIDE.md specify v2 as standard
+  - v3 only used for specific services like Bedrock (`@aws-sdk/client-bedrock-runtime`)
+
+- ✅ **Error Handling Patterns**: Structured error responses following Google Ads API patterns
+  - Error types: QUERY_ERROR, AUTHENTICATION_ERROR, RESOURCE_NOT_FOUND, RATE_LIMIT_ERROR, TIMEOUT_ERROR, NETWORK_ERROR
+  - Error format: `{ success: false, error: { code, message, hint, offending_fields } }`
+  - Structured logging with request context (customer_id, template_id, request_id)
+
+- ✅ **Dispatcher Integration**: HTTP client best practices
+  - Use `axios` with 25s timeout (for 30s Lambda timeout)
+  - Retry logic with exponential backoff for transient errors
+  - Circuit breaker pattern for repeated failures
+  - Map HTTP status codes to error types (400→QUERY_ERROR, 401→AUTHENTICATION_ERROR, 429→RATE_LIMIT_ERROR)
+
 - ⏳ **Phase 2 Planning**: DynamoDB tables will be service-specific
   - `meridian-template-catalog`: Created in service template.yaml
   - `meridian-report-cache`: Created in service template.yaml (optional)
@@ -54,5 +77,7 @@
 ## Current Questions
 - ✅ Resolved: Infrastructure export pattern and template alignment
 - ✅ Resolved: Service-specific vs shared infrastructure resources
+- ✅ Resolved: AWS SDK version (v2 confirmed correct per infra-docs)
+- ✅ Resolved: Task dependency ordering (Task 5 now depends on Task 3)
 - ⏳ Pending: Infrastructure stack deployment status and export availability
 - ⏳ Pending: Dispatcher service deployment and URL availability

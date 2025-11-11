@@ -38,9 +38,32 @@ API Gateway (Cognito Auth)
   { action: "get_report", data: {...}, user: {...}, mode: "direct" }
   ```
 - **Template Pattern**: Hardcoded templates in Phase 1, DynamoDB catalog in Phase 2
+  - Implemented: `templates.js` module with template lookup functions
+  - Current: Single template (campaign_performance) with GAQL query
 - **Import Pattern**: All infrastructure values imported via `!ImportValue` in CloudFormation
-- **Error Response Pattern**: Structured errors with `{ success: false, error: {...} }`
+- **Error Response Pattern**: Structured errors following Google Ads API patterns
+  ```javascript
+  {
+    success: false,
+    error: {
+      code: "QUERY_ERROR" | "AUTHENTICATION_ERROR" | "RESOURCE_NOT_FOUND" | "RATE_LIMIT_ERROR" | "TIMEOUT_ERROR" | "NETWORK_ERROR",
+      message: "Human-readable error message",
+      hint: "Actionable guidance for resolving the error",
+      offending_fields: ["field1", "field2"]
+    }
+  }
+  ```
+  - Implemented: `errorHandler.js` module with specialized error handlers
 - **Response Envelope Pattern**: `{ success: true, result: { columns, rows, page_info } }`
+  - Implemented: `responseNormalizer.js` converts Google Ads API responses
+- **HTTP Client Pattern**: Use `axios` with timeout (25s), circuit breaker for failures
+  - Implemented: `dispatcherClient.js` with circuit breaker pattern
+- **Logging Pattern**: Structured JSON logs with request context (customer_id, template_id, request_id)
+  - Implemented: Structured JSON logging throughout with request duration tracking
+- **AWS SDK Pattern**: Use AWS SDK v2 (`aws-sdk: ^2.1467.0`) per Meridian architecture standards
+  - Implemented: All AWS service calls use SDK v2
+- **Secret Caching Pattern**: Cache secrets in Lambda execution context to reduce API calls
+  - Implemented: `secretsManager.js` caches OAuth tokens within execution context
 
 ## Component Relationships
 - **Reports Service Lambda** ← Invoked by → **Orchestrator Lambda**

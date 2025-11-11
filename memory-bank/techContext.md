@@ -50,8 +50,14 @@
 }
 ```
 
+**Note on AWS SDK Version**: 
+- Using AWS SDK v2 (`aws-sdk: ^2.1467.0`) per Meridian architecture standards
+- This is a deliberate architectural decision specified in infra-docs (TEAM_README.md, LAMBDA_CODE_GUIDE.md)
+- AWS SDK v3 is only used for specific services like Bedrock (`@aws-sdk/client-bedrock-runtime`)
+- All AWS service integrations (Secrets Manager, DynamoDB, etc.) use v2 patterns
+
 **Future Dependencies** (Phase 2):
-- DynamoDB client for template catalog
+- DynamoDB client for template catalog (using AWS SDK v2)
 - Query builder library for GAQL generation
 
 ## Development Tools

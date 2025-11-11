@@ -1,0 +1,1 @@
+{"action":"get_report","data":{"customer_id":"1234567890","template_id":"campaign_performance"},"user":{"sub":"test-user-123","email":"test@example.com"},"mode":"direct"}

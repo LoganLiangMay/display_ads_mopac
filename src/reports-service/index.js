@@ -1,4 +1,17 @@
 const AWS = require('aws-sdk');
+const { getOAuthToken } = require('./secretsManager');
+const {
+  ERROR_TYPES,
+  createErrorResponse,
+  logError,
+  handleAWSError,
+  handleValidationError,
+  handleNetworkError,
+  handleUnexpectedError
+} = require('./errorHandler');
+const { getQueryForTemplate, getColumnsForTemplate, templateExists } = require('./templates');
+const { executeQuery } = require('./dispatcherClient');
+const { normalizeResponse } = require('./responseNormalizer');
 
 /**
  * AWS Lambda handler for Marketing Copilot Reporting Service
@@ -21,14 +34,21 @@ const AWS = require('aws-sdk');
  * @returns {Promise<Object>} Service response object
  */
 exports.handler = async (event, context) => {
+  const requestId = context.requestId || context.awsRequestId || 'unknown';
+  const startTime = Date.now();
+
   try {
-    console.log('Reporting Service invoked', {
-      requestId: context.requestId,
+    // Structured logging for request start
+    console.log(JSON.stringify({
+      level: 'INFO',
+      timestamp: new Date().toISOString(),
+      requestId,
       action: event.action,
       environment: process.env.ENVIRONMENT,
       dispatcherUrl: process.env.DISPATCHER_URL ? 'configured' : 'missing',
-      user: event.user?.sub || 'unknown'
-    });
+      user: event.user?.sub || 'unknown',
+      message: 'Reporting Service invoked'
+    }));
 
     // Log environment variables (without sensitive values)
     console.log('Environment configuration:', {
@@ -55,14 +75,125 @@ exports.handler = async (event, context) => {
     }
 
     if (action === 'get_report') {
-      // TODO: Implement get_report action (Task 9)
-      return {
-        success: true,
-        result: {
-          message: 'get_report action - to be implemented',
-          received: data
+      try {
+        // Validate required fields
+        const customerId = data.customer_id;
+        const templateId = data.template_id;
+
+        if (!customerId) {
+          return handleValidationError(
+            'customer_id',
+            'is required',
+            'Provide a valid Google Ads customer ID in the data object'
+          );
         }
-      };
+
+        if (!templateId) {
+          return handleValidationError(
+            'template_id',
+            'is required',
+            'Provide a valid template ID in the data object'
+          );
+        }
+
+        // Validate template exists
+        if (!templateExists(templateId)) {
+          return createErrorResponse(
+            ERROR_TYPES.RESOURCE_NOT_FOUND,
+            `Template '${templateId}' not found`,
+            `Available templates: campaign_performance, campaign_basic`,
+            ['template_id']
+          );
+        }
+
+        // Get GAQL query for template
+        const gaqlQuery = getQueryForTemplate(templateId);
+        const columns = getColumnsForTemplate(templateId);
+
+        logError('Executing GAQL query', 'INFO', {
+          requestId,
+          customerId,
+          templateId,
+          queryLength: gaqlQuery.length
+        });
+
+        // Retrieve OAuth token from Secrets Manager
+        let oauthToken;
+        try {
+          oauthToken = await getOAuthToken(customerId);
+        } catch (error) {
+          // Handle AWS Secrets Manager errors
+          return handleAWSError(error, 'getOAuthToken', {
+            requestId,
+            customerId,
+            templateId
+          });
+        }
+
+        // Execute query via Dispatcher service
+        const dispatcherUrl = process.env.DISPATCHER_URL;
+        if (!dispatcherUrl) {
+          return createErrorResponse(
+            ERROR_TYPES.INTERNAL_ERROR,
+            'Dispatcher URL not configured',
+            'Verify DISPATCHER_URL environment variable is set',
+            null,
+            { requestId }
+          );
+        }
+
+        let googleAdsResponse;
+        try {
+          googleAdsResponse = await executeQuery(
+            dispatcherUrl,
+            customerId,
+            gaqlQuery,
+            oauthToken,
+            { requestId, customerId, templateId }
+          );
+        } catch (error) {
+          // Handle Dispatcher service errors
+          if (error.code) {
+            // Error already has a code from dispatcherClient
+            return createErrorResponse(
+              error.code,
+              error.message,
+              error.hint || 'Check Dispatcher service status and configuration',
+              null,
+              { requestId, customerId, templateId }
+            );
+          }
+          // Network or unexpected error
+          return handleNetworkError(error, 'executeQuery', {
+            requestId,
+            customerId,
+            templateId
+          });
+        }
+
+        // Normalize response to Meridian service contract format
+        const normalizedResponse = normalizeResponse(googleAdsResponse, columns);
+
+        logError('Query executed successfully', 'INFO', {
+          requestId,
+          customerId,
+          templateId,
+          rowCount: normalizedResponse.rows.length
+        });
+
+        return {
+          success: true,
+          result: normalizedResponse
+        };
+      } catch (error) {
+        // Handle unexpected errors in get_report action
+        return handleUnexpectedError(error, {
+          requestId,
+          action: 'get_report',
+          customerId: data.customer_id,
+          templateId: data.template_id
+        });
+      }
     }
 
     if (action === 'validate_report') {
@@ -77,19 +208,42 @@ exports.handler = async (event, context) => {
     }
 
     // Unknown action
-    return {
-      success: false,
-      error: 'Unknown action',
-      message: `Action '${action}' is not supported. Supported actions: list_templates, get_report, validate_report`
-    };
+    logError(
+      `Unknown action: ${action}`,
+      'WARN',
+      { requestId, action }
+    );
+
+    return createErrorResponse(
+      ERROR_TYPES.VALIDATION_ERROR,
+      `Action '${action}' is not supported`,
+      `Supported actions: list_templates, get_report, validate_report`,
+      ['action']
+    );
   } catch (error) {
-    console.error('Error in reporting service:', error);
+    // Top-level error handler - catch any unexpected errors
+    const duration = Date.now() - startTime;
     
-    return {
-      success: false,
-      error: 'Internal server error',
-      message: error.message
-    };
+    logError(error, 'ERROR', {
+      requestId,
+      duration,
+      errorType: 'TOP_LEVEL_ERROR'
+    });
+
+    return handleUnexpectedError(error, {
+      requestId,
+      duration
+    });
+  } finally {
+    // Log request completion
+    const duration = Date.now() - startTime;
+    console.log(JSON.stringify({
+      level: 'INFO',
+      timestamp: new Date().toISOString(),
+      requestId,
+      duration,
+      message: 'Request completed'
+    }));
   }
 };
 
