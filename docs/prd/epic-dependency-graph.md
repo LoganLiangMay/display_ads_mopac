@@ -9,9 +9,17 @@ Epic 1 (Code Quality) ← REQUIRED FIRST
     │       │       ↓
     │       └──→ Epic 4 (Lambda Deployment)
     │
-    └──→ Epic 5 (Redis Caching) ← OPTIONAL enhancement for Epic 2
-            ↓ (upgrade path)
-         Epic 2 (with Redis)
+    ├──→ Epic 5 (Redis Caching) ← OPTIONAL enhancement for Epic 2
+    │       ↓ (upgrade path)
+    │    Epic 2 (with Redis)
+    │       ↓
+    │    Epic 6 (AI Optimization - Replace Losers)
+    │       ↓
+    │    Epic 7 (Suggestion Quality & Trust)
+    │
+    └──→ Epic 8 (Cleanup & Modernization) ← INDEPENDENT (can run anytime)
+            - Pinecone → AWS Bedrock migration
+            - CSV export functionality
 ```
 
 **Execution Order (MVP Path - Fast)**:
@@ -20,11 +28,20 @@ Epic 1 (Code Quality) ← REQUIRED FIRST
 3. Phase 3: Epic 3 (AI Quality & Testing)
 4. Phase 4: Epic 4 (Lambda Deployment)
 5. **Later**: Epic 5 (Redis) - upgrade to production scale
+6. **Later**: Epic 6 (AI Optimization) + Epic 7 (Trust Features)
+7. **Anytime**: Epic 8 (Cleanup & Modernization)
 
 **Execution Order (Production Path - Redis First)**:
 1. Phase 1: Epic 1 (Code Quality)
 2. Phase 2: Epic 5 (Redis) → Epic 2 (Google Ads with Redis)
-3. Phase 3: Epic 3 (AI Quality & Testing)
+3. Phase 3: Epic 3 (AWS Secrets Migration) ✅ + Epic 8 (Cleanup)
 4. Phase 4: Epic 4 (Lambda Deployment)
+5. Phase 5: Epic 6 (AI Optimization) → Epic 7 (Trust Features)
+
+**Epic 8 Notes**:
+- **Independent**: No blockers, can be executed at any time
+- **Recommended timing**: During Phase 3 (infrastructure cleanup phase)
+- **Minimal risk**: Additive changes only, easy rollback via environment variables
+- **Cost benefit**: ~$5-10/month savings through Bedrock migration
 
 ---

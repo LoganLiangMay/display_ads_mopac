@@ -30,8 +30,28 @@ import { getRelevantCandidates } from "../services/rag.service.js";
 import { parseFloatSafe } from "../utils/parsing.js";
 import { getDispatcherService } from "../services/dispatcher.service.js";
 import { config } from "../config.js";
+import { CacheService } from "../services/cache.service.js";
 
 const router = Router();
+
+/**
+ * GET /api/health
+ * Returns Redis connection health status
+ */
+router.get("/health", (req: Request, res: Response) => {
+  try {
+    const healthStatus = CacheService.getHealthStatus();
+    res.json(healthStatus);
+  } catch (error) {
+    console.error('[API] Health check error:', error);
+    res.status(500).json({
+      status: 'error',
+      mode: 'unknown',
+      error: 'Health check failed',
+      timestamp: Date.now(),
+    });
+  }
+});
 
 /**
  * GET /api/headlines

@@ -5,6 +5,7 @@ import { loadHeadlines, getHeadlinesCount } from './services/headlines.service.j
 import { loadAssets, getAssetsCount } from './services/assets.service.js';
 import apiRoutes from './routes/api.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { CacheService } from './services/cache.service.js';
 
 /**
  * Validates environment configuration before starting server
@@ -59,6 +60,20 @@ async function startServer(): Promise<void> {
       process.exit(1);
     }
 
+    // Initialize cache service (Redis or in-memory fallback)
+    try {
+      await CacheService.initialize();
+      const healthStatus = CacheService.getHealthStatus();
+      console.log('✅ Cache service initialized');
+      console.log(`   Mode: ${healthStatus.mode}, Status: ${healthStatus.status}`);
+      if (healthStatus.error) {
+        console.log(`   Last error: ${healthStatus.error}`);
+      }
+    } catch (error) {
+      console.error('❌ Failed to initialize cache service:', error instanceof Error ? error.message : error);
+      process.exit(1);
+    }
+
     // Initialize Express app
     const app: Express = express();
     const PORT = process.env.PORT || 3001;
@@ -79,9 +94,34 @@ async function startServer(): Promise<void> {
     app.use(errorHandler);
 
     // Start server
-    app.listen(PORT, () => {
+    const server = app.listen(PORT, () => {
       console.log(`🚀 Server running on http://localhost:${PORT}`);
     });
+
+    // Graceful shutdown handlers
+    const gracefulShutdown = async (signal: string) => {
+      console.log(`\n${signal} received. Shutting down gracefully...`);
+
+      // Stop accepting new connections
+      server.close(async () => {
+        console.log('HTTP server closed');
+
+        // Cleanup cache connections
+        await CacheService.cleanup();
+
+        console.log('✅ Graceful shutdown complete');
+        process.exit(0);
+      });
+
+      // Force shutdown after 10 seconds
+      setTimeout(() => {
+        console.error('⚠️  Forced shutdown after timeout');
+        process.exit(1);
+      }, 10000);
+    };
+
+    process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+    process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 
   } catch (error) {
     console.error('❌ Server startup failed:', error);

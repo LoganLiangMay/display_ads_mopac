@@ -42,4 +42,8 @@ export const config = {
     customerId: process.env.GOOGLE_ADS_CUSTOMER_ID || '',
     useRealData: process.env.USE_REAL_GOOGLE_ADS_DATA === 'true',
   },
+  redis: {
+    url: process.env.REDIS_URL, // Optional - undefined triggers in-memory fallback
+    ttl: parseInt(process.env.REDIS_TTL || '86400'), // 24 hours default (matches Google Ads daily refresh)
+  },
 };

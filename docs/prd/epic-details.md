@@ -153,3 +153,82 @@ Build AWS ElastiCache Redis caching infrastructure with background sync worker t
 **Note**: Epic 5 is recommended but OPTIONAL for Epic 2. Epic 2 can use in-memory cache if ElastiCache is not ready. Upgrade to Redis later for production scale.
 
 ---
+
+## Epic 6: AI Optimization - Replace "Losers" with Better Alternatives
+
+**Full Documentation**: [Epic 6: AI Optimization](./prd/epic-6-ai-optimization-replace-losers.md)
+
+**Epic Summary**:
+Enhance the AI replacement suggestion system to intelligently identify and replace underperforming assets with higher-performing alternatives from the same account, using semantic search and performance-based filtering.
+
+**Key Stories** (4 total):
+1. Implement Semantic Search with Performance Filters
+2. Add Hybrid Ranking Algorithm (Relevance + Performance)
+3. Build Deduplication and Variant Prevention
+4. Add Explain Feature for Transparency
+
+**Prerequisites**:
+- Epic 5 (Redis Caching) must be complete - provides cached asset performance data
+
+**Success Metrics**:
+- ✅ Replacement suggestions use real performance data (CTR, ROAS)
+- ✅ No duplicate or near-duplicate suggestions
+- ✅ Users understand why suggestions were made
+- ✅ Semantic similarity + performance ranking working
+
+---
+
+## Epic 7: Suggestion Quality & Trust Features
+
+**Full Documentation**: [Epic 7: Suggestion Quality & Trust](./prd/epic-7-suggestion-quality-trust.md)
+
+**Epic Summary**:
+Build user trust through transparency, validation, and quality controls in the AI suggestion system. Add features that help users understand, validate, and control AI-generated recommendations.
+
+**Key Stories** (5 total):
+1. Add Confidence Scores and Transparency
+2. Implement Character Limit Validation
+3. Add User Feedback Loop
+4. Build Suggestion Comparison View
+5. Add Performance Prediction Indicators
+
+**Prerequisites**:
+- Epic 6 (AI Optimization) must be complete
+
+**Success Metrics**:
+- ✅ All suggestions display confidence scores
+- ✅ Character limit violations prevented
+- ✅ User feedback collected and stored
+- ✅ Side-by-side comparison view functional
+- ✅ Performance predictions visible
+
+---
+
+## Epic 8: Cleanup and Modernization
+
+**Full Documentation**: [Epic 8: Cleanup and Modernization](./prd/epic-8-cleanup-and-modernization.md)
+
+**Epic Summary**:
+Modernize the vector database infrastructure by migrating from Pinecone to AWS Bedrock for production while maintaining Pinecone for demo/development environments, and add CSV export functionality to improve data portability and user workflows.
+
+**Key Stories** (3 total):
+1. Implement Abstract Vector Service Interface
+2. Implement AWS Bedrock Vector Service
+3. Add CSV Export to Balance Sheet
+
+**Prerequisites**:
+- None (can run independently)
+
+**Related Epics**:
+- Epic 3: AWS Secrets Migration (provides Secrets Manager foundation)
+- Epic 4: Lambda Deployment (will use new Bedrock integration)
+- Epic 5: Redis Caching (caching layer works with both providers)
+
+**Success Metrics**:
+- ✅ Production using AWS Bedrock without issues
+- ✅ Demo/dev environments using Pinecone successfully
+- ✅ CSV export functional for large datasets
+- ✅ Cost savings validated (~$5-10/month reduction)
+- ✅ Zero downtime during migration
+
+---

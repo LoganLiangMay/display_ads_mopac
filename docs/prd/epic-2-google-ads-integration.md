@@ -6,7 +6,7 @@
 **Created:** 2025-11-09
 **Updated:** 2025-11-10 (Added Story 2.2.1 - Seed Test Data)
 **Target Phase:** Phase 2 (Google Ads API Integration - AFTER Epic 5)
-**Story Points:** 19 (2.1: ✅ 2, 2.2: 3, 2.2.1: 2, 2.3: 4, 2.4: 3, 2.5: 5)
+**Story Points:** 19 (2.1: ✅ 2, 2.2: ⏸️ 3, 2.2.1: 2, 2.3: 4, 2.4: 3, 2.5: 5)
 **Estimated Effort:** 12-15 hours dev + 3.5-4.5 hours testing
 **Target Completion:** TBD (blocked by Epic 5: Redis Caching)
 
@@ -262,25 +262,23 @@ USE_REAL_GOOGLE_ADS_DATA=false  # Toggle real vs mock data
 **Priority:** P0
 **Story Points:** 3
 **Effort:** 2-3 hours dev + 1 hour testing
-**Status:** Not Started
+**Status:** ⏸️ Paused - Needs Update to Use `customer_asset` Resource
 
 **Google Ads API Operation:** READ - Asset Performance Data
 **Dispatcher Endpoint:** `POST /api/v2/dispatcher/google/search` (paginated)
-**Resource:** `ad_group_ad_asset_view`
+**Resource:** `customer_asset` (account-level aggregation - UPDATED from `ad_group_ad_asset_view`)
 
 **As a** user
 **I want** to see real asset performance data from my Google Ads account
 **So that** I can analyze and optimize my campaigns with actual metrics
 
 **Acceptance Criteria:**
-- [ ] Implement GAQL query for `ad_group_ad_asset_view` with required fields:
-  - `asset.id`, `asset.text_asset.text`, `ad_group_ad_asset_view.field_type`
-  - `ad_group.id`, `ad_group.name`, `campaign.id`, `campaign.name`
+- [ ] Implement GAQL query for `customer_asset` with required fields:
+  - `asset.id`, `asset.text_asset.text`, `asset.type`
   - `metrics.impressions`, `metrics.clicks`, `metrics.ctr`, `metrics.conversions`
   - `metrics.cost_micros`, `metrics.conversions_value`
-  - `ad_group_ad.ad.id`, `ad_group_ad_asset_view.pinned_field`
 - [ ] Use **paginated `search` endpoint** (not searchStream) with pageSize: 1000
-- [ ] Implement pagination handling for 50k-100k assets
+- [ ] Implement pagination handling for 10k-30k asset IDs (already aggregated by Google per asset ID)
 - [ ] Map dispatcher response (camelCase) to existing `Asset` interface
 - [ ] Update `GET /api/assets` endpoint in `backend/src/routes/api.ts`:
   - Check `USE_REAL_GOOGLE_ADS_DATA` env var
@@ -290,10 +288,12 @@ USE_REAL_GOOGLE_ADS_DATA=false  # Toggle real vs mock data
 - [ ] Handle edge cases: no recent metrics, empty campaigns, API errors
 
 **Technical Notes:**
-- Dispatcher returns camelCase (e.g., `adGroup`, `costMicros`)
+- **Using `customer_asset` provides account-level aggregation** (metrics already summed across all campaigns/ad groups per asset ID)
+- **Expected volume: 10k-30k rows** (vs 100k+ with `ad_group_ad_asset_view`) - **3-10x fewer rows!**
+- **Performance improvement: 2-3s fetch time** (vs 8-15s with granular view)
+- Dispatcher returns camelCase (e.g., `costMicros`)
 - Convert `cost_micros` to dollars: `cost = costMicros / 1,000,000`
 - Convert `ctr` to percentage: `ctr_percent = ctr * 100`
-- Expected volume: 50k-100k assets per account
 
 **WRITE Operations (Future Stories):**
 - [ ] Apply headline changes via Dispatcher batch jobs (Story 2.3)
@@ -306,27 +306,25 @@ USE_REAL_GOOGLE_ADS_DATA=false  # Toggle real vs mock data
 async fetchAssetPerformance(startDate?: string, endDate?: string): Promise<Asset[]> {
   const query = `
     SELECT
-      ad_group_ad_asset_view.field_type,
-      ad_group_ad_asset_view.performance_label,
       asset.id,
       asset.text_asset.text,
-      ad_group.name,
-      campaign.name,
+      asset.type,
       metrics.impressions,
       metrics.clicks,
       metrics.ctr,
       metrics.conversions,
       metrics.cost_micros,
       metrics.conversions_value
-    FROM ad_group_ad_asset_view
+    FROM customer_asset
     WHERE
-      ad_group_ad_asset_view.field_type IN ('HEADLINE', 'DESCRIPTION')
-    LIMIT 1000
+      asset.type IN ('TEXT')
+      AND segments.date DURING LAST_30_DAYS
   `;
 
-  const response = await this.searchStream(this.customerId, query);
+  const response = await this.search(this.customerId, query, { pageSize: 1000 });
 
   // Transform to Asset format (handling camelCase responses)
+  // Note: Google already aggregated metrics per asset ID across all campaigns/ad groups
   return this.transformToAssets(response.results);
 }
 
