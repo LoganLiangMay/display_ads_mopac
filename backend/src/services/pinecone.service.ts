@@ -1,5 +1,6 @@
 import { Pinecone } from '@pinecone-database/pinecone';
 import type { AssetMetadata } from '../../../types/models.js';
+import { getSecret } from './secrets.service.js';
 
 /**
  * Validates Pinecone configuration
@@ -45,27 +46,55 @@ export function validatePineconeConfig(
   return true;
 }
 
+// Cached Pinecone client instance
+let pineconeClient: Pinecone | null = null;
+let cachedIndexName: string | null = null;
+
 /**
- * Initialize and validate Pinecone client
+ * Get or initialize Pinecone client.
+ * Uses lazy initialization to fetch API key and environment from AWS Secrets Manager.
+ * @returns Promise with configured Pinecone client
  * @throws Error if API key or index name is missing/invalid
  */
-function initializePinecone(): Pinecone {
-  const apiKey = process.env.PINECONE_API_KEY;
+export async function getPineconeClient(): Promise<Pinecone> {
+  // Return cached client if already initialized
+  if (pineconeClient) {
+    return pineconeClient;
+  }
+
+  // Fetch credentials from AWS Secrets Manager (or .env in local dev)
+  const apiKey = await getSecret('/sam/dev/pinecone/api-key');
+  const environment = await getSecret('/sam/dev/pinecone/environment');
+
+  // Get index name from environment variable (not a secret)
   const indexName = process.env.PINECONE_INDEX_NAME;
 
   if (!validatePineconeConfig(apiKey, indexName)) {
     throw new Error(
       'Invalid or missing Pinecone configuration. ' +
-      'Please ensure PINECONE_API_KEY and PINECONE_INDEX_NAME are set in your .env file'
+      'Please ensure Pinecone secrets are configured in AWS Secrets Manager or .env file'
     );
   }
 
-  return new Pinecone({ apiKey: apiKey! });
+  // Initialize Pinecone client
+  pineconeClient = new Pinecone({ apiKey });
+  cachedIndexName = indexName!;
+
+  return pineconeClient;
 }
 
-// Export configured Pinecone client instance
-export const pinecone = initializePinecone();
-export const indexName: string = process.env.PINECONE_INDEX_NAME || '';
+/**
+ * Get the Pinecone index name.
+ * @returns The index name
+ * @throws Error if index name is not configured
+ */
+export function getIndexName(): string {
+  const indexName = process.env.PINECONE_INDEX_NAME;
+  if (!indexName) {
+    throw new Error('PINECONE_INDEX_NAME is not set in environment variables');
+  }
+  return indexName;
+}
 
 // Re-export AssetMetadata for convenience
 export { AssetMetadata };
@@ -90,7 +119,9 @@ export interface PineconeHealthCheckResult {
  */
 export async function checkPineconeConnection(): Promise<PineconeHealthCheckResult> {
   try {
-    const index = pinecone.index(indexName);
+    const client = await getPineconeClient();
+    const indexName = getIndexName();
+    const index = client.index(indexName);
     const stats = await index.describeIndexStats();
 
     return {
@@ -175,7 +206,9 @@ export async function upsertAsset(
   }
 
   try {
-    const index = pinecone.index(indexName);
+    const client = await getPineconeClient();
+    const indexName = getIndexName();
+    const index = client.index(indexName);
 
     await index.upsert([
       {
@@ -219,7 +252,9 @@ export async function batchUpsertAssets(
   }
 
   try {
-    const index = pinecone.index(indexName);
+    const client = await getPineconeClient();
+    const indexName = getIndexName();
+    const index = client.index(indexName);
     let totalUpserted = 0;
 
     // Pinecone supports up to 100 vectors per upsert
@@ -288,7 +323,9 @@ export async function queryRelevantAssets(
   }
 
   try {
-    const index = pinecone.index(indexName);
+    const client = await getPineconeClient();
+    const indexName = getIndexName();
+    const index = client.index(indexName);
 
     const queryRequest: any = {
       vector: embedding,
@@ -340,7 +377,9 @@ export async function deleteAsset(
   }
 
   try {
-    const index = pinecone.index(indexName);
+    const client = await getPineconeClient();
+    const indexName = getIndexName();
+    const index = client.index(indexName);
 
     await index.deleteOne(id);
 

@@ -14,8 +14,8 @@ import { dirname } from 'path';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// Load environment variables from project root
-dotenv.config({ path: path.join(__dirname, '../..', '.env') });
+// Load environment variables from backend/.env (Epic 3+: split env files for Lambda deployment)
+dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
 /**
  * Application configuration object
@@ -24,7 +24,7 @@ dotenv.config({ path: path.join(__dirname, '../..', '.env') });
 export const config = {
   openai: {
     apiKey: process.env.OPENAI_API_KEY!,
-    model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+    model: process.env.OPENAI_MODEL || 'openai/gpt-4o-mini', // OpenRouter requires 'openai/' prefix
     temperature: parseFloat(process.env.OPENAI_TEMP || '0'),
     maxTokens: parseInt(process.env.OPENAI_MAX_TOKENS || '150'),
   },

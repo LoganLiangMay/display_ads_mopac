@@ -1,5 +1,6 @@
 import OpenAI from 'openai';
 import { config } from '../config.js';
+import { getSecret } from './secrets.service.js';
 
 /**
  * Validates OpenAI API key format
@@ -31,25 +32,43 @@ export function validateApiKey(apiKey: string | undefined): boolean {
   return true;
 }
 
+// Cached OpenAI client instance
+let openaiClient: OpenAI | null = null;
+
 /**
- * Initialize and validate OpenAI client
+ * Get or initialize OpenAI client with OpenRouter configuration.
+ * Uses lazy initialization to fetch API key from AWS Secrets Manager.
+ * @returns Promise with configured OpenAI client
  * @throws Error if API key is missing or invalid
  */
-function initializeOpenAI(): OpenAI {
-  if (!validateApiKey(config.openai.apiKey)) {
+export async function getOpenAIClient(): Promise<OpenAI> {
+  // Return cached client if already initialized
+  if (openaiClient) {
+    return openaiClient;
+  }
+
+  // Fetch API key from AWS Secrets Manager (or .env in local dev)
+  const apiKey = await getSecret('/sam/dev/openrouter/api-key');
+
+  if (!validateApiKey(apiKey)) {
     throw new Error(
-      'Invalid or missing OpenAI API key. ' +
-      'Please ensure OPENAI_API_KEY is set in your .env file and starts with "sk-"'
+      'Invalid or missing OpenRouter API key. ' +
+      'Please ensure the secret is correctly configured in AWS Secrets Manager or OPENROUTER_API_KEY is set in .env'
     );
   }
 
-  return new OpenAI({
-    apiKey: config.openai.apiKey,
+  // Initialize OpenAI client with OpenRouter configuration
+  openaiClient = new OpenAI({
+    apiKey,
+    baseURL: 'https://openrouter.ai/api/v1',
+    defaultHeaders: {
+      'HTTP-Referer': process.env.OPENROUTER_REFERER || 'https://copy-refresh.app',
+      'X-Title': 'Copy Refresh - Asset Optimization'
+    }
   });
-}
 
-// Export configured OpenAI client instance
-export const openai = initializeOpenAI();
+  return openaiClient;
+}
 
 /**
  * Generate an improved headline suggestion using OpenAI
@@ -74,7 +93,8 @@ export async function generateSuggestion(
   const startTime = Date.now();
 
   try {
-    const response = await openai.chat.completions.create({
+    const client = await getOpenAIClient();
+    const response = await client.chat.completions.create({
       model: config.openai.model,
       temperature: config.openai.temperature,
       max_tokens: config.openai.maxTokens,
@@ -246,7 +266,8 @@ export async function generateVariants(
   // Try up to 2 times (initial attempt + 1 retry)
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
-      const response = await openai.chat.completions.create({
+      const client = await getOpenAIClient();
+      const response = await client.chat.completions.create({
         model: config.openai.model,
         temperature: 0, // Higher for more variety
         max_tokens: 150, // More tokens for 5 headlines
@@ -365,7 +386,8 @@ export async function* generateBrainstormStream(
   ];
 
   try {
-    const stream = await openai.chat.completions.create({
+    const client = await getOpenAIClient();
+    const stream = await client.chat.completions.create({
       model: config.openai.model,
       temperature: 0.7,
       max_tokens: 300,
@@ -429,7 +451,8 @@ async function generateSingleVariant(
       break;
   }
 
-  const response = await openai.chat.completions.create({
+  const client = await getOpenAIClient();
+  const response = await client.chat.completions.create({
     model: config.openai.model,
     temperature: 0,
     max_tokens: 50,
@@ -467,7 +490,8 @@ export async function generateAssetVariants(assetText: string): Promise<string[]
   const prompt = THREE_MARGINAL_TWEAKS_PROMPT(assetText);
 
   try {
-    const response = await openai.chat.completions.create({
+    const client = await getOpenAIClient();
+    const response = await client.chat.completions.create({
       model: config.openai.model,
       temperature: 0.7, // Higher temperature for variation
       max_tokens: 150,
