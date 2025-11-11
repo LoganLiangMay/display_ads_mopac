@@ -1,0 +1,187 @@
+# =============================================================================
+# Node.js / npm
+# =============================================================================
+# Dependencies - NEVER commit these, they're installed via npm install
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# Package manager lock files - DECISION: Usually commit package-lock.json
+# Uncomment if you want to ignore lock files (not recommended for production)
+# package-lock.json
+# yarn.lock
+# pnpm-lock.yaml
+
+# =============================================================================
+# AWS SAM (Serverless Application Model)
+# =============================================================================
+# SAM build artifacts - Generated during `sam build`, should NOT be committed
+.aws-sam/
+samconfig.toml.bak
+
+# SAM local testing
+.aws-sam-local/
+
+# =============================================================================
+# Environment Variables & Secrets
+# =============================================================================
+# Environment files with secrets - NEVER commit these
+.env
+.env.local
+.env.*.local
+.env.production
+.env.staging
+.env.development
+
+# Keep .env.example files - These are templates and SHOULD be committed
+# .env.example is explicitly NOT ignored
+
+# AWS credentials - NEVER commit these
+.aws/
+aws-credentials
+credentials
+*.pem
+*.key
+
+# =============================================================================
+# IDE & Editor Files
+# =============================================================================
+# Cursor IDE
+.cursor/
+.cursorrules
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# IntelliJ / WebStorm
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim
+*.swp
+*.swo
+*~
+.vim/
+
+# Emacs
+*~
+\#*\#
+/.emacs.desktop
+/.emacs.desktop.lock
+*.elc
+
+# =============================================================================
+# OS Files
+# =============================================================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+.directory
+.Trash-*
+
+# =============================================================================
+# Build Artifacts & Compiled Files
+# =============================================================================
+# Compiled JavaScript (if using TypeScript or build step)
+dist/
+build/
+*.tsbuildinfo
+
+# Coverage reports
+coverage/
+*.lcov
+.nyc_output/
+
+# =============================================================================
+# Logs
+# =============================================================================
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+dev-debug.log
+lerna-debug.log*
+.pnpm-debug.log*
+
+# =============================================================================
+# Testing
+# =============================================================================
+# Test output
+test-results/
+playwright-report/
+test-results.xml
+
+# =============================================================================
+# Temporary Files
+# =============================================================================
+*.tmp
+*.temp
+*.swp
+*.swo
+.cache/
+.temp/
+
+# =============================================================================
+# AWS Specific
+# =============================================================================
+# AWS CLI
+.aws/cli/
+
+# CloudFormation
+*.template.bak
+cloudformation-output.json
+
+# Lambda deployment packages (if created manually)
+*.zip
+!template.yaml
+
+# =============================================================================
+# Taskmaster (Project Management)
+# =============================================================================
+# Taskmaster generated reports - These can be regenerated, so optional to ignore
+# Uncomment if you don't want to commit generated reports
+# .taskmaster/reports/*.json
+
+# Taskmaster state - Usually should be committed for team sync
+# .taskmaster/state.json is explicitly NOT ignored
+
+# =============================================================================
+# Project Specific
+# =============================================================================
+# Local test events with sensitive data
+events/test-event-*.json
+!events/test-event.json
+
+# Deployment scripts with credentials
+scripts/*.sh.bak
+
+# Response files from AWS CLI
+response.json
+*.response.json

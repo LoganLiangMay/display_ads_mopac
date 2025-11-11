@@ -1,0 +1,14 @@
+{
+  "httpMethod": "GET",
+  "path": "/health",
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "requestContext": {
+    "requestId": "test-request-id",
+    "stage": "dev"
+  },
+  "body": null,
+  "isBase64Encoded": false
+}
+

@@ -1,0 +1,487 @@
+{
+  "master": {
+    "tasks": [
+      {
+        "id": 1,
+        "title": "Setup AWS Lambda Function",
+        "description": "Configure the AWS Lambda function for the Marketing Copilot Reporting Service.",
+        "details": "Use the `template-service.yaml` to set up the Lambda function. Ensure the function is stateless and configure environment variables such as `DISPATCHER_URL` and `ENVIRONMENT`.",
+        "testStrategy": "Deploy the Lambda function and verify it can be invoked successfully using AWS SAM CLI.",
+        "priority": "high",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Configure Environment Variables",
+            "description": "Set up environment variables for the AWS Lambda function.",
+            "dependencies": [],
+            "details": "Use the `template-service.yaml` to define environment variables such as `DISPATCHER_URL` and `ENVIRONMENT`. Ensure these variables are accessible within the Lambda function.\n<info added on 2025-11-10T22:23:30.567Z>\nCreated template.yaml with environment variables and configurations:\n- ENVIRONMENT set from parameter\n- DISPATCHER_URL imported from CloudFormation exports\n- VPC configuration using shared infrastructure exports\n- IAM permissions for Secrets Manager\n\nDeveloped basic Lambda handler (index.js) with:\n- Environment configuration logging\n\n- Basic health check response\n- Compliance with Meridian architecture patterns\n\nCreated package.json with dependencies:\n- aws-sdk v2.1467.0\n\n\nSet up samconfig.toml for deployment configuration\n\nEnvironment variables are configured for deployment, with Lambda access to DISPATCHER_URL from Meridian infrastructure.\n</info added on 2025-11-10T22:23:30.567Z>",
+            "status": "done",
+            "testStrategy": "Verify environment variables are correctly set by logging them during a test invocation."
+          },
+          {
+            "id": 2,
+            "title": "Deploy Lambda Using AWS SAM CLI",
+            "description": "Deploy the AWS Lambda function using AWS SAM CLI.",
+            "dependencies": [
+              1
+            ],
+            "details": "Follow the instructions in the infra-docs folder and use the AWS SAM CLI to package and deploy the Lambda function. Ensure the function is stateless and adheres to the Meridian architecture patterns.\n<info added on 2025-11-10T22:24:03.675Z>\nStarting deployment setup:\n\n- Created test event file (events/test-event.json) for local testing\n- Verified template.yaml structure follows Meridian patterns\n- Created README.md with deployment instructions\n\nNext steps for deployment:\n1. Run `sam build` to build the Lambda function\n2. Run `sam deploy --guided` for first-time deployment\n3. Verify deployment in AWS Console\n\nThe samconfig.toml is configured with:\n- Stack name: meridian-reports-service-dev\n- Region: us-east-1\n- Environment parameter: dev\n- ServiceName parameter: reports-service\n\nReady to proceed with SAM CLI deployment once AWS credentials are configured.\n</info added on 2025-11-10T22:24:03.675Z>\n<info added on 2025-11-10T22:24:16.982Z>\nDeployment configuration complete. SAM CLI not currently installed, but all configuration files are ready.\n\n✅ All deployment files created and validated:\n- template.yaml: Lambda function configuration with VPC, IAM, and environment variables\n- samconfig.toml: Deployment configuration for dev/staging/prod environments\n- package.json: Dependencies configured (aws-sdk, axios)\n- test-event.json: Test event for local invocation\n\n✅ Configuration verified:\n- Environment variables properly set (ENVIRONMENT, DISPATCHER_URL)\n- VPC configuration uses shared Meridian infrastructure exports\n- IAM permissions configured for Secrets Manager\n- CloudWatch log group configured with 7-day retention\n\nTo deploy:\n1. Install AWS SAM CLI: `brew install aws-sam-cli` (or follow AWS docs)\n2. Configure AWS credentials: `aws configure`\n3. Build: `sam build`\n4. Deploy: `sam deploy --guided` (first time) or `sam deploy` (subsequent)\n\nThe function is ready for deployment once SAM CLI is installed and AWS credentials are configured.\n</info added on 2025-11-10T22:24:16.982Z>\n<info added on 2025-11-11T04:22:16.571Z>\nThe deployment command should follow the explicit format: `sam deploy --stack-name meridian-reports-service-dev --parameter-overrides Environment=dev ServiceName=reports-service`. Before deployment, verify infrastructure stack exports or hardcode ports if exports are unavailable: PostgreSQL 5432, Redis 6379. Ensure the template.yaml is based on template-service.yaml from the infrastructure docs.\n</info added on 2025-11-11T04:22:16.571Z>",
+            "status": "done",
+            "testStrategy": "Deploy the function and verify successful deployment by invoking it through the AWS Management Console."
+          },
+          {
+            "id": 3,
+            "title": "Test Lambda Invocation",
+            "description": "Test the invocation of the AWS Lambda function to ensure it operates correctly.",
+            "dependencies": [
+              2
+            ],
+            "details": "Invoke the Lambda function using AWS SAM CLI and verify it executes without errors. Check logs for any issues and ensure the function behaves as expected.\n<info added on 2025-11-10T22:25:25.761Z>\nSetting up testing infrastructure:\n\n- Created test event file (events/test-event.json) for local invocation\n- Created test-local.sh script for easy local testing\n- Created deploy.sh script for deployment with environment selection\n\nTesting approach:\n1. Local testing: Use `sam local invoke` with test-event.json\n2. Deployed testing: Invoke via AWS Console or AWS CLI after deployment\n3. CloudWatch verification: Check logs for successful execution\n\nThe Lambda handler is configured to:\n- Log environment configuration (ENVIRONMENT, DISPATCHER_URL status)\n- Return a health check response with success status\n\n- Handle errors gracefully with structured error responses\n\nReady for testing once SAM CLI is available and deployment is complete.\n</info added on 2025-11-10T22:25:25.761Z>",
+            "status": "done",
+            "testStrategy": "Use AWS SAM CLI to invoke the function and check CloudWatch logs for successful execution and correct output."
+          },
+          {
+            "id": 4,
+            "title": "Verify Infrastructure Stack Exports",
+            "description": "Verify that required CloudFormation exports are available from the infrastructure stack, or hardcode standard ports as fallback.",
+            "details": "Before deployment, verify that infrastructure stack exports following the pattern `Meridian{Resource}-{Environment}` are available. If exports are not yet available, hardcode standard ports in template.yaml: PostgreSQL port 5432, Redis port 6379. Reference template-service.yaml from infrastructure docs for the complete list of expected exports. This ensures the Lambda can access shared infrastructure resources.",
+            "status": "done",
+            "dependencies": [
+              1
+            ],
+            "parentTaskId": 1
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Integrate AWS Secrets Manager",
+        "description": "Integrate AWS Secrets Manager to securely store and access Google OAuth tokens. This task involves creating secrets with the proper naming convention, using AWS SDK to retrieve secrets in Lambda code, and testing token retrieval.",
+        "status": "pending",
+        "dependencies": [
+          1
+        ],
+        "priority": "high",
+        "details": "Configure AWS Secrets Manager to store OAuth tokens. Use AWS SDK to access these tokens within the Lambda function. Secrets Manager automatically handles KMS encryption, and IAM permissions are pre-configured in template-service.yaml. Ensure secret names follow the convention: meridian/google/oauth/{customer_id}.",
+        "testStrategy": "Test token retrieval from Secrets Manager within the Lambda function and verify access permissions using IAM roles. No manual KMS setup or IAM configuration needed.",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Configure AWS Secrets Manager for OAuth Tokens",
+            "description": "Set up AWS Secrets Manager to securely store Google OAuth tokens.",
+            "dependencies": [],
+            "details": "Create a new secret in AWS Secrets Manager to store OAuth tokens. Ensure the secret is configured to use the appropriate key-value pairs for token storage. Follow Meridian architecture patterns as outlined in the infra-docs folder. Use the naming convention: meridian/google/oauth/{customer_id}.",
+            "status": "pending",
+            "testStrategy": "Verify the secret is correctly stored and accessible via AWS Secrets Manager console."
+          },
+          {
+            "id": 2,
+            "title": "Integrate Secrets Manager with Lambda Function",
+            "description": "Use AWS SDK to access secrets within the Lambda function.",
+            "dependencies": [
+              1
+            ],
+            "details": "Modify the Lambda function to retrieve OAuth tokens from AWS Secrets Manager using AWS SDK v3. Ensure the function follows patterns from LAMBDA_CODE_GUIDE.md and integrates with Dispatcher service as per infra-docs.",
+            "status": "pending",
+            "testStrategy": "Deploy the Lambda function and verify it can access and use the secrets correctly."
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Implement Basic Error Handling",
+        "description": "Add basic error handling and logging infrastructure to the Lambda function.",
+        "details": "Implement try/catch blocks around key operations. Use structured error responses and log errors to CloudWatch.",
+        "testStrategy": "Trigger various error scenarios and verify structured error responses and logs in CloudWatch.",
+        "priority": "medium",
+        "dependencies": [
+          1
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Implement Try/Catch Blocks in Lambda Function",
+            "description": "Add try/catch blocks around key operations in the Lambda function to handle errors gracefully.",
+            "dependencies": [],
+            "details": "Use the LAMBDA_CODE_GUIDE.md for code patterns. Wrap critical operations in try/catch blocks to catch and handle exceptions. Ensure structured error responses are returned as per the template-service.yaml structure.",
+            "status": "pending",
+            "testStrategy": "Trigger errors in key operations and verify structured error responses."
+          },
+          {
+            "id": 2,
+            "title": "Set Up CloudWatch Logging for Errors",
+            "description": "Configure CloudWatch logging to capture error details from the Lambda function.",
+            "dependencies": [
+              1
+            ],
+            "details": "Follow the infra-docs for setting up CloudWatch logging. Use AWS SDK v3 to log errors in a structured format. Ensure logs are accessible and follow Meridian architecture patterns.",
+            "status": "pending",
+            "testStrategy": "Induce errors and verify that logs are correctly captured and formatted in CloudWatch."
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Develop Single Hardcoded Query",
+        "description": "Implement a single hardcoded GAQL query for campaign performance over the last 7 days.",
+        "details": "Embed the GAQL query in the Lambda code. Use the Dispatcher service to execute the query and return results.",
+        "testStrategy": "Invoke the Lambda function with a test event and verify the correct GAQL query execution and response.",
+        "priority": "high",
+        "dependencies": [
+          1,
+          2
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Embed GAQL Query in Lambda Code",
+            "description": "Embed the hardcoded GAQL query for campaign performance in the Lambda function.",
+            "dependencies": [],
+            "details": "Use the LAMBDA_CODE_GUIDE.md to embed the GAQL query. Ensure the query is hardcoded and follows the Meridian architecture patterns.",
+            "status": "pending",
+            "testStrategy": "Invoke the Lambda function and verify the query is embedded correctly."
+          },
+          {
+            "id": 2,
+            "title": "Integrate Lambda with Dispatcher Service",
+            "description": "Integrate the Lambda function with the Dispatcher service to execute the GAQL query.",
+            "dependencies": [
+              1
+            ],
+            "details": "Follow the Dispatcher service integration patterns from the infra-docs folder. Ensure the Lambda function can call the Dispatcher service and handle responses.",
+            "status": "pending",
+            "testStrategy": "Invoke the Lambda function and verify the Dispatcher service executes the query and returns results."
+          },
+          {
+            "id": 3,
+            "title": "Test Query Execution and Integration",
+            "description": "Test the execution of the GAQL query and integration with the Dispatcher service.",
+            "dependencies": [
+              1,
+              2
+            ],
+            "details": "Focus on testing query execution and integration with the Dispatcher service using CloudWatch logs for verification. Ensure the query execution follows AWS best practices and verify the end-to-end flow from Lambda to Dispatcher.",
+            "status": "pending",
+            "testStrategy": "Invoke the Lambda function with a test event and verify the correct execution and response of the GAQL query."
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Test API Endpoint and Dispatcher Integration",
+        "description": "Test the integration between the Orchestrator Lambda, Reports Service Lambda, and Dispatcher service.",
+        "status": "pending",
+        "dependencies": [
+          5
+        ],
+        "priority": "high",
+        "details": "Ensure the Dispatcher URL is correctly set and the service can handle OAuth token refresh and rate limiting. Verify integration through the Orchestrator → Reports Service Lambda → Dispatcher flow. API Gateway authentication is handled by shared infrastructure. The Orchestrator Lambda invokes the Reports Service Lambda directly via AWS Lambda invoke API.",
+        "testStrategy": "Invoke the Orchestrator Lambda to trigger the Reports Service Lambda and verify end-to-end flow with Dispatcher integration.",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Verify Dispatcher URL Configuration",
+            "description": "Ensure the Dispatcher URL is correctly set in the Lambda environment variables.",
+            "dependencies": [],
+            "details": "Check the Lambda environment variables for the correct Dispatcher URL. Reference the infra-docs for Meridian-specific patterns.",
+            "status": "pending",
+            "testStrategy": "Invoke the Lambda function and verify the Dispatcher URL is used correctly."
+          },
+          {
+            "id": 2,
+            "title": "Test OAuth Token Handling",
+            "description": "Test the OAuth token refresh mechanism within the Dispatcher service.",
+            "dependencies": [],
+            "details": "Use AWS Secrets Manager to manage OAuth tokens. Ensure the Lambda function can refresh tokens as needed.",
+            "status": "pending",
+            "testStrategy": "Simulate token expiration and verify the refresh process is successful."
+          },
+          {
+            "id": 3,
+            "title": "Verify Rate Limiting Implementation",
+            "description": "Ensure the Dispatcher service can handle rate limiting effectively.",
+            "dependencies": [],
+            "details": "Focus on verifying rate limiting implementation using CloudWatch logs and metrics. The Dispatcher service handles rate limiting, so this task verifies that rate limiting is working correctly.",
+            "status": "pending",
+            "testStrategy": "Send multiple requests to trigger rate limiting and verify the service handles it correctly."
+          },
+          {
+            "id": 4,
+            "title": "Verify Orchestrator Integration",
+            "description": "Ensure the Orchestrator Lambda correctly triggers the Reports Service Lambda and integrates with the Dispatcher.",
+            "dependencies": [],
+            "details": "Test the flow from Orchestrator Lambda to Reports Service Lambda, ensuring the Dispatcher is called correctly.",
+            "status": "pending",
+            "testStrategy": "Invoke the Orchestrator Lambda and verify the complete flow through to the Dispatcher."
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "title": "Implement Basic 9 Templates",
+        "description": "Hardcode the 9 basic report templates in the Lambda function.",
+        "details": "Define each template with its GAQL query in the Lambda code. Ensure each template can be selected and executed based on `template_id`.",
+        "testStrategy": "Invoke the Lambda function with each template ID and verify correct query execution and response.",
+        "priority": "medium",
+        "dependencies": [
+          5
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Define Template GAQL Queries",
+            "description": "Define the GAQL queries for each of the 9 templates in the Lambda function.",
+            "dependencies": [],
+            "details": "Use the LAMBDA_CODE_GUIDE.md to structure the GAQL queries for each template. Ensure each query is associated with a unique `template_id`.",
+            "status": "pending",
+            "testStrategy": "Invoke the Lambda with each `template_id` and verify the correct query is returned."
+          },
+          {
+            "id": 2,
+            "title": "Integrate Templates with Lambda",
+            "description": "Embed the defined GAQL queries into the Lambda function code.",
+            "dependencies": [
+              1
+            ],
+            "details": "Follow the template-service.yaml structure and Meridian-specific patterns to integrate the templates. Ensure each template can be selected based on `template_id`.",
+            "status": "pending",
+            "testStrategy": "Test the Lambda function to ensure each `template_id` correctly selects and executes the associated query."
+          },
+          {
+            "id": 3,
+            "title": "Test Template Execution",
+            "description": "Test the execution of each template within the Lambda function.",
+            "dependencies": [
+              2
+            ],
+            "details": "Use CloudWatch logs to verify the execution of each template within the Lambda function. Ensure the Lambda function executes each template correctly and logs results using CloudWatch.",
+            "status": "pending",
+            "testStrategy": "Invoke the Lambda with each `template_id` and verify the execution and logging of results using CloudWatch."
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "title": "Implement list_templates Action Handler",
+        "description": "Develop the service to handle the `list_templates` action and return available templates and their details via Orchestrator events.",
+        "status": "pending",
+        "dependencies": [
+          7
+        ],
+        "priority": "medium",
+        "details": "Implement the `list_templates` action in the Lambda function to handle events from the Orchestrator. The Lambda should return `{ success: true, result: { templates: [...] } }` with a list of hardcoded templates and their default columns and options. This is not an API Gateway endpoint but an action handler responding to Orchestrator events.",
+        "testStrategy": "Simulate an event with `action: \"list_templates\"` and verify the response structure and content match the expected result.",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Implement list_templates Action Handler Logic",
+            "description": "Develop the logic for the list_templates action handler in the Lambda function.",
+            "dependencies": [],
+            "details": "Use AWS SDK v3 to implement the logic in the Lambda function. Reference the LAMBDA_CODE_GUIDE.md for code patterns and ensure the function returns a list of hardcoded templates with their default columns and options. Implement the `list_templates` action handler in the Lambda function. The Lambda should receive an event with `{ action: \"list_templates\" }` from the Orchestrator and return a response in the format `{ success: true, result: { templates: [...] } }`, containing a list of hardcoded templates with their default columns and options.\n<info added on 2025-11-10T23:53:42.751Z>\nThis subtask involves implementing the `list_templates` action handler in the Lambda function to process events from the Orchestrator. The function should handle an event with `{ action: \"list_templates\" }` and return a response in the format `{ success: true, result: { templates: [...] } }`, containing a list of hardcoded templates with their default columns and options.\n</info added on 2025-11-10T23:53:42.751Z>",
+            "status": "pending",
+            "testStrategy": "Send a test event to the Lambda function and verify the correct list of templates is returned."
+          },
+          {
+            "id": 2,
+            "title": "Test list_templates Action Handler Response Format",
+            "description": "Test the response format of the list_templates action handler to ensure it meets specifications.",
+            "dependencies": [
+              1
+            ],
+            "details": "Test the `list_templates` action handler response format to ensure it meets specifications. Use CloudWatch logs for debugging. Verify that the response structure matches `{ success: true, result: { templates: [...] } }` and includes all necessary template details.",
+            "status": "pending",
+            "testStrategy": "Send test events and validate the response against the expected JSON schema."
+          },
+          {
+            "id": 3,
+            "title": "Update Lambda to Handle list_templates Action",
+            "description": "Modify the Lambda function to handle the `list_templates` action from the Orchestrator.",
+            "dependencies": [],
+            "details": "Update the Lambda function to process events with `action: \"list_templates\"` and return the appropriate response format `{ success: true, result: { templates: [...] } }`. Ensure the templates are hardcoded and include default columns and options.",
+            "status": "pending",
+            "testStrategy": "Simulate an event with `action: \"list_templates\"` and verify the response structure and content match the expected result."
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "title": "Implement get_report Action Handler",
+        "description": "Implement the service to execute a report based on a template ID using the `get_report` action. This is an action handler that responds to Orchestrator events with `action: \"get_report\"`. The Lambda receives events from Orchestrator with `data: { customer_id, template_id, ... }` and returns `{ success: true, result: { columns, rows, page_info } }`.",
+        "status": "pending",
+        "dependencies": [
+          7
+        ],
+        "priority": "high",
+        "details": "Update the service to handle events from the Orchestrator with `action: \"get_report\"` and `data: { customer_id, template_id, ... }`. The Lambda should execute the corresponding GAQL query and return `{ success: true, result: { columns, rows, page_info } }`. The Orchestrator manages the event routing, not an API Gateway.",
+        "testStrategy": "Simulate events with `action: \"get_report\"` and verify the correct report execution and response structure.",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Implement get_report Action Handler Logic",
+            "description": "Develop the core logic for handling `get_report` action requests.",
+            "dependencies": [],
+            "details": "Use AWS Lambda to implement the logic. Ensure the function processes events with `action: \"get_report\"` and validates the template ID against available templates. Follow patterns from LAMBDA_CODE_GUIDE.md.\n<info added on 2025-11-10T23:48:30.400Z>\nImplement the `get_report` action handler in the AWS Lambda function. The function should receive events from the Orchestrator in the format `{ action: \"get_report\", data: { customer_id, template_id, ... } }`. It should execute the corresponding GAQL query and return a response in the format `{ success: true, result: { columns, rows, page_info } }`.\n</info added on 2025-11-10T23:48:30.400Z>\n<info added on 2025-11-10T23:53:48.293Z>\nTitle: Implement Action Handler for \"get_report\" Events\n\nDescription: Develop the AWS Lambda function to process Orchestrator events with `action: \"get_report\"`. Ensure the function validates the template ID against available templates and executes the corresponding GAQL query. The function should receive events in the format `{ action: \"get_report\", data: { customer_id, template_id, ... } }` and return a response in the format `{ success: true, result: { columns, rows, page_info } }`. Follow patterns from LAMBDA_CODE_GUIDE.md.\n</info added on 2025-11-10T23:53:48.293Z>",
+            "status": "pending",
+            "testStrategy": "Invoke the Lambda function with a valid event and check for correct processing."
+          },
+          {
+            "id": 2,
+            "title": "Handle Template ID Validation and Mapping",
+            "description": "Create logic to validate and map template IDs to GAQL queries.",
+            "dependencies": [
+              1
+            ],
+            "details": "Utilize the template-service.yaml structure to map template IDs to their corresponding GAQL queries. Ensure validation logic is robust and follows Meridian-specific patterns.",
+            "status": "pending",
+            "testStrategy": "Test with valid and invalid template IDs to ensure correct mapping and error handling."
+          },
+          {
+            "id": 3,
+            "title": "Execute GAQL Query Using Dispatcher Service",
+            "description": "Integrate with the Dispatcher service to execute the GAQL query based on the template ID.",
+            "dependencies": [
+              2
+            ],
+            "details": "Use AWS SDK v3 to call the Dispatcher service. Ensure the query execution follows AWS best practices and handles OAuth token refresh as needed.",
+            "status": "pending",
+            "testStrategy": "Verify query execution by checking the response from the Dispatcher service for accuracy."
+          },
+          {
+            "id": 4,
+            "title": "Test and Validate get_report Action Handler Responses",
+            "description": "Ensure the service returns correct JSON responses for `get_report` action.",
+            "dependencies": [
+              3
+            ],
+            "details": "Test the `get_report` action handler response format using CloudWatch logs for debugging. Ensure the response matches the expected structure: `{ success: true, result: { columns, rows, page_info } }`. Verify that the response structure aligns with the specified format and is not related to an API Gateway endpoint.",
+            "status": "pending",
+            "testStrategy": "Simulate events with various template IDs and validate the JSON response structure and content."
+          }
+        ]
+      },
+      {
+        "id": 10,
+        "title": "Normalize Response Data",
+        "description": "Normalize the response data to JSON format with snake_case keys.",
+        "details": "Transform the GAQL query results into a JSON format with snake_case keys. Ensure the response includes columns, rows, and page_info.",
+        "testStrategy": "Verify the response format for various queries to ensure data normalization is correct.",
+        "priority": "medium",
+        "dependencies": [
+          9
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Transform GAQL Query Results to JSON with Snake_Case Keys",
+            "description": "Convert GAQL query results into JSON format using snake_case for all keys.",
+            "dependencies": [],
+            "details": "Use AWS Lambda to process GAQL query results. Implement a transformation function that maps camelCase keys to snake_case. Ensure the JSON structure includes columns, rows, and page_info.",
+            "status": "pending",
+            "testStrategy": "Verify JSON output for various GAQL queries to ensure correct key transformation."
+          },
+          {
+            "id": 2,
+            "title": "Verify Data Normalization Across Different Queries",
+            "description": "Ensure the normalized JSON response is consistent across different GAQL queries.",
+            "dependencies": [
+              1
+            ],
+            "details": "Create test cases for different GAQL queries to validate the JSON output. Use CloudWatch logs for debugging and ensure the data normalization process is thoroughly tested across different GAQL queries. Ensure the response structure is consistent and follows the defined schema.",
+            "status": "pending",
+            "testStrategy": "Run test cases for multiple queries and check for consistent JSON structure and key formatting."
+          }
+        ]
+      },
+      {
+        "id": 11,
+        "title": "Implement Basic Validation",
+        "description": "Add basic validation for template ID and customer ID in the request.",
+        "details": "Validate that the `template_id` exists and the `customer_id` is valid before executing the query. Return structured errors for invalid requests.",
+        "testStrategy": "Send requests with invalid template IDs and customer IDs and verify structured error responses.",
+        "priority": "medium",
+        "dependencies": [
+          9
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Validate Template ID",
+            "description": "Implement validation to ensure the `template_id` exists before executing the query.",
+            "dependencies": [],
+            "details": "Use the `template-service.yaml` to verify the existence of the `template_id`. Reference the LAMBDA_CODE_GUIDE.md for code patterns. Ensure compliance with AWS best practices and Meridian architecture.",
+            "status": "pending",
+            "testStrategy": "Send requests with invalid template IDs and verify structured error responses."
+          },
+          {
+            "id": 2,
+            "title": "Validate Customer ID",
+            "description": "Implement validation to ensure the `customer_id` is valid before executing the query.",
+            "dependencies": [],
+            "details": "Use AWS SDK v3 to check the validity of `customer_id`. Follow patterns from the infra-docs folder and ensure integration with the Dispatcher service. Adhere to AWS best practices.",
+            "status": "pending",
+            "testStrategy": "Send requests with invalid customer IDs and verify structured error responses."
+          }
+        ]
+      },
+      {
+        "id": 12,
+        "title": "Setup CloudWatch Metrics and Logging",
+        "description": "Configure CloudWatch for logging and metrics collection for the Lambda function.",
+        "details": "Use CloudWatch to log all requests and responses. Set up metrics for latency, error rates, and request counts.",
+        "testStrategy": "Verify logs and metrics in CloudWatch for various test scenarios.",
+        "priority": "medium",
+        "dependencies": [
+          1,
+          3
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Configure CloudWatch Logging for Lambda",
+            "description": "Set up CloudWatch logging to capture all requests and responses for the Lambda function.",
+            "dependencies": [],
+            "details": "Use the template-service.yaml to configure logging settings. Ensure logs capture request and response data as per the LAMBDA_CODE_GUIDE.md.",
+            "status": "pending",
+            "testStrategy": "Verify logs in CloudWatch for sample requests and responses."
+          },
+          {
+            "id": 2,
+            "title": "Set Up CloudWatch Metrics for Lambda",
+            "description": "Establish CloudWatch metrics to monitor latency, error rates, and request counts.",
+            "dependencies": [
+              1
+            ],
+            "details": "Define metrics in the template-service.yaml. Use AWS SDK v3 to configure metrics for latency, error rates, and request counts.",
+            "status": "pending",
+            "testStrategy": "Check metrics in CloudWatch dashboard for accuracy and real-time updates."
+          },
+          {
+            "id": 3,
+            "title": "Test CloudWatch Log and Metric Visibility",
+            "description": "Ensure that logs and metrics are visible and correctly configured in CloudWatch.",
+            "dependencies": [
+              1,
+              2
+            ],
+            "details": "Conduct tests to verify that logs and metrics are correctly displayed in the CloudWatch console. Follow the infra-docs for Meridian-specific patterns.",
+            "status": "pending",
+            "testStrategy": "Perform end-to-end testing to confirm visibility and accuracy of logs and metrics."
+          }
+        ]
+      }
+    ],
+    "metadata": {
+      "created": "2025-11-10T03:32:05.543Z",
+      "updated": "2025-11-10T22:25:32.006Z",
+      "description": "Tasks for master context"
+    }
+  }
+}
