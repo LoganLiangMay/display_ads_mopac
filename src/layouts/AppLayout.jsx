@@ -18,7 +18,6 @@ import { updateAccountIdCache } from '@/api/client'
 export const AppLayout = () => {
   const location = useLocation()
   const [isAnimating, setIsAnimating] = useState(false)
-  const [mounted, setMounted] = useState(false)
   const { currentAccountId, setCurrentAccount } = useAccountStore()
   const { setCampaigns } = useCampaignStore()
   const { setAlerts: setAlertStoreAlerts } = useAlertStore()
@@ -29,7 +28,7 @@ export const AppLayout = () => {
     email: 'john.doe@example.com'
   }
 
-  // Refetch data when account changes
+  // Fetch data on mount and when account changes
   useEffect(() => {
     const refetchData = async () => {
       try {
@@ -53,27 +52,19 @@ export const AppLayout = () => {
       }
     }
     
-    if (mounted) {
-      refetchData()
-    }
-  }, [currentAccountId, mounted])
+    // Fetch on mount and when account changes
+    refetchData()
+  }, [currentAccountId])
   
-  // Track when component mounts
+  // Trigger animation on route change
   useEffect(() => {
-    setMounted(true)
-  }, [])
-  
-  // Trigger animation on route change (but not on initial mount)
-  useEffect(() => {
-    if (!mounted) return
-    
     setIsAnimating(true)
     const timer = setTimeout(() => {
       setIsAnimating(false)
     }, 200)
     
     return () => clearTimeout(timer)
-  }, [location.pathname, mounted])
+  }, [location.pathname])
   
   return (
     <div className="flex flex-col h-screen bg-neutral-50">
@@ -99,7 +90,7 @@ export const AppLayout = () => {
           <div
             key={location.pathname}
             className={`transition-all duration-200 ease-out ${
-              isAnimating && mounted
+              isAnimating
                 ? 'opacity-0 translate-y-1'
                 : 'opacity-100 translate-y-0'
             }`}

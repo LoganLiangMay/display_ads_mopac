@@ -214,10 +214,8 @@ export const DashboardPage = () => {
     }
   }, [campaigns, activeFilter])
   
-  useEffect(() => {
-    fetchCampaigns()
-    fetchAlerts()
-  }, [])
+  // Note: Data fetching is handled by AppLayout when account changes
+  // DashboardPage does not fetch data to avoid duplicate API calls
 
   const fetchAlerts = async () => {
     try {
