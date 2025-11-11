@@ -20,7 +20,7 @@ function escapeCsvValue(value: string | number | null): string {
 }
 
 /**
- * Generates CSV header row with all 18 Asset columns (excludes assetTextId and costPerConversion).
+ * Generates CSV header row with all 19 Asset columns (excludes assetTextId per PRD).
  */
 function generateCsvHeader(): string {
   const headers = [
@@ -33,15 +33,16 @@ function generateCsvHeader(): string {
     'Pin Position',
     'Impressions',
     'Clicks',
-    'Conversions',
     'CTR',
+    'Conversions',
     'CVR',
-    'CPC',
-    'CPA',
-    'Rev/Conv',
     'Cost',
     'Revenue',
     'ROAS',
+    'CPC',
+    'CPA',
+    'Cost/Conv',
+    'Rev/Conv',
   ];
 
   return headers.map(escapeCsvValue).join(',');
@@ -49,6 +50,7 @@ function generateCsvHeader(): string {
 
 /**
  * Converts an Asset to a CSV row with values in specified column order.
+ * Order follows PRD Epic 9 specification (19 columns, excludes assetTextId).
  */
 function assetToCsvRow(asset: Asset): string {
   const values = [
@@ -61,15 +63,16 @@ function assetToCsvRow(asset: Asset): string {
     asset.pinPosition,
     asset.impressions,
     asset.clicks,
-    asset.conversions,
     asset.ctr,
+    asset.conversions,
     asset.cvr,
-    asset.cpc,
-    asset.cpa,
-    asset.revenuePerConversion,
     asset.cost,
     asset.revenue,
     asset.roas,
+    asset.cpc,
+    asset.cpa,
+    asset.costPerConversion,
+    asset.revenuePerConversion,
   ];
 
   return values.map(escapeCsvValue).join(',');
@@ -120,7 +123,7 @@ export function generateMetadataRows(
     `# Selected Assets: ${selectedCount} rows`,
     `# Total Filtered Assets: ${totalFiltered} rows`,
     `# Active Filters: ${filterSummary}`,
-    `# Columns: 18`,
+    `# Columns: 19`,
   ];
 }
 
