@@ -9,7 +9,7 @@ import { getDispatcherService } from '../services/dispatcher.service.js';
 import { config } from '../config.js';
 
 const CAMPAIGN_NAME = 'CopyRefresh_Test_MATT';
-const AD_GROUP_COUNT = 45;
+const AD_GROUP_COUNT = 3; // Start with 3 for testing
 
 async function createAdGroups() {
   console.log('🧪 Creating Ad Groups\n');
@@ -44,11 +44,12 @@ async function createAdGroups() {
         operationType: 'CREATE',
         resourceType: 'ADGROUP',
         data: {
+          accountId: customerId,
+          campaignId: campaignId,
           name: `Test_AdGroup_${adGroupNumber}`,
-          campaign: `customers/${customerId}/campaigns/${campaignId}`,
           status: 'ENABLED',
-          type: 'SEARCH_STANDARD',
-          cpc_bid_micros: 1000000, // $1 default bid
+          biddingStrategy: 'MANUAL_CPC',
+          defaultBid: 1.0, // $1 default bid
         },
       });
     }

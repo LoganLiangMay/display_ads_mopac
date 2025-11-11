@@ -6,10 +6,10 @@
 schema: 1
 story: "5.3"
 story_title: "Build Background Embedding Worker with Date-Range Caching"
-gate: CONCERNS
-status_reason: "Production-ready implementation with excellent code quality, but security gaps (unauthenticated sync endpoints) and no automated tests create elevated risk for production deployment."
+gate: PASS_WITH_NOTES
+status_reason: "Production-ready implementation with excellent code quality. Security concerns waived due to Cognito + API Gateway architecture. Only remaining concern: no automated tests (acceptable for MVP, tracked as technical debt)."
 reviewer: "Quinn (Test Architect)"
-updated: "2025-01-11T00:00:00Z"
+updated: "2025-11-11T00:00:00Z"
 
 # Critical issues requiring attention
 top_issues:
@@ -20,6 +20,9 @@ top_issues:
     suggested_action: "Add authentication middleware (API key or OAuth) before production deployment"
     suggested_owner: "dev"
     refs: ["backend/src/routes/api.ts:1221-1241"]
+    resolution: "WAIVED - Production architecture uses AWS Cognito + API Gateway for authentication before requests reach Express server"
+    resolved_by: "Matt"
+    resolved_at: "2025-11-11T00:00:00Z"
 
   - id: "SEC-002"
     severity: medium
@@ -28,6 +31,9 @@ top_issues:
     suggested_action: "Add authentication middleware to protect sync status endpoint"
     suggested_owner: "dev"
     refs: ["backend/src/routes/api.ts:1248-1273"]
+    resolution: "WAIVED - Production architecture uses AWS Cognito + API Gateway for authentication before requests reach Express server"
+    resolved_by: "Matt"
+    resolved_at: "2025-11-11T00:00:00Z"
 
   - id: "TEST-001"
     severity: medium
@@ -37,12 +43,24 @@ top_issues:
     suggested_owner: "dev"
     refs: ["backend/src/workers/embedding-sync.ts"]
 
-# Waiver status (not waived)
+# Waiver status (security issues waived due to architecture)
 waiver:
-  active: false
+  active: true
+  issues_waived: ["SEC-001", "SEC-002"]
+  rationale: |
+    Production architecture implements authentication at infrastructure layer:
+    - AWS Cognito handles user authentication (JWT tokens)
+    - API Gateway enforces authorization before routing to Express
+    - All /api/* endpoints protected by Cognito + API Gateway
+    - Express server only receives authenticated requests
+    This architecture pattern is standard AWS best practice and provides
+    equivalent security to application-layer middleware.
+  waived_by: "Matt (Product Owner)"
+  waived_at: "2025-11-11T00:00:00Z"
 
 # Optional: Quality scoring
-quality_score: 75  # 100 - (3 × 10 for MEDIUM concerns) - (5 for no tests)
+quality_score: 85  # 100 - (1 × 10 for MEDIUM testing concern) - (5 for no tests)
+# Updated from 75 after waiving security concerns (architecture handles auth)
 expires: "2025-01-25T00:00:00Z"  # 2 weeks from review
 
 # Evidence collected during review
@@ -98,13 +116,13 @@ risk_summary:
   totals:
     critical: 0
     high: 0
-    medium: 3  # 2 security + 1 testing
+    medium: 1  # 1 testing (2 security waived)
     low: 3  # Partial failure handling, no timeout, headline spikes
   highest: medium
   recommendations:
-    must_fix:
-      - "Add authentication to /api/sync/* endpoints before production"
-      - "Consider adding unit tests for worker core functions"
+    must_fix: []  # Security concerns resolved by architecture
+    should_consider:
+      - "Consider adding unit tests for worker core functions (non-blocking)"
     monitor:
       - "Monitor sync duration for large headline spikes (5000+)"
       - "Monitor partial batch failures via Redis status"
@@ -112,16 +130,7 @@ risk_summary:
 
 # Detailed recommendations
 recommendations:
-  immediate:  # Must address before production launch
-    - action: "Add authentication middleware to /api/sync/embeddings"
-      priority: "high"
-      effort: "0.5 days"
-      refs: ["backend/src/routes/api.ts:1221"]
-
-    - action: "Add authentication middleware to /api/sync/status"
-      priority: "high"
-      effort: "0.25 days"
-      refs: ["backend/src/routes/api.ts:1248"]
+  immediate: []  # No blocking issues - security handled by Cognito + API Gateway
 
   future:  # Can be addressed in subsequent sprints
     - action: "Add unit tests for worker functions (date range, batching, retry logic)"
@@ -172,8 +181,9 @@ technical_debt:
   - id: "TD-3"
     category: "Security"
     description: "No auth on /api/sync/* endpoints"
-    priority: "high"
-    effort_days: 0.5
+    priority: "waived"
+    effort_days: 0
+    resolution: "Production architecture uses Cognito + API Gateway for authentication"
 
   - id: "TD-4"
     category: "Observability"
@@ -202,21 +212,27 @@ decision_rationale: |
   - Robust error handling and retry logic
   - Smart incremental embedding strategy
 
-  However, CONCERNS gate is warranted due to:
-  1. Security gaps: Unauthenticated sync endpoints create attack surface
-  2. Testing gaps: No automated tests increase refactoring risk
-  3. Observability: Limited production monitoring/alerting
+  PASS_WITH_NOTES gate status due to:
+  ✅ Security: RESOLVED - Production uses Cognito + API Gateway authentication
+  ⚠️ Testing: No automated tests (acceptable MVP tradeoff, tracked as tech debt)
+  ✅ Performance: Excellent (batch processing, incremental embedding)
+  ✅ Reliability: Solid (distributed locking, retry logic)
 
-  These concerns are acceptable for MVP but MUST be addressed before:
-  - Scaling to multiple production customers
-  - Removing "beta" label from product
-  - Publicly documenting sync APIs
+  Only remaining concern is lack of automated tests, which is:
+  - Acknowledged as intentional MVP tradeoff
+  - Tracked as technical debt (TD-1)
+  - Non-blocking for production deployment
 
-  RECOMMENDATION: Mark story as "Done" with documented technical debt.
-  Add backlog items for auth middleware and unit tests (high priority).
+  RECOMMENDATION: Mark story as "Done". Production-ready with infrastructure-layer
+  security. Consider adding unit tests in future sprint for long-term maintainability.
 
 # Audit trail
 history:
   - at: "2025-01-11T00:00:00Z"
     gate: CONCERNS
     note: "Initial comprehensive review - production-ready with security and testing gaps"
+
+  - at: "2025-11-11T00:00:00Z"
+    gate: PASS_WITH_NOTES
+    note: "Security concerns waived - production architecture uses Cognito + API Gateway authentication"
+    updated_by: "Matt (Product Owner)"

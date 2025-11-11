@@ -203,31 +203,93 @@ Build user trust through transparency, validation, and quality controls in the A
 
 ---
 
-## Epic 8: Cleanup and Modernization
+## Epic 8: Date Range Picker Enhancement
 
-**Full Documentation**: [Epic 8: Cleanup and Modernization](./prd/epic-8-cleanup-and-modernization.md)
+**Full Documentation**: [Epic 8: Date Range Picker Enhancement](./prd/epic-8-date-range-picker.md)
 
 **Epic Summary**:
-Modernize the vector database infrastructure by migrating from Pinecone to AWS Bedrock for production while maintaining Pinecone for demo/development environments, and add CSV export functionality to improve data portability and user workflows.
+Rebuild the date range picker with Google Ads-style dual-panel UI (presets + calendar) to provide flexible date selection, enforce June 5, 2025 minimum date constraint, and improve user experience for date-based filtering.
 
-**Key Stories** (3 total):
-1. Implement Abstract Vector Service Interface
-2. Implement AWS Bedrock Vector Service
-3. Add CSV Export to Balance Sheet
+**Key Stories** (1 story):
+1. Enhanced Date Range Picker with Google Ads-Style UI (Story 8.1) - **P0: Build during waiting period**
 
 **Prerequisites**:
 - None (can run independently)
 
+**Priority**: P0 (waiting period task)
+
+**Effort**: 6-8 hours
+
 **Related Epics**:
-- Epic 3: AWS Secrets Migration (provides Secrets Manager foundation)
-- Epic 4: Lambda Deployment (will use new Bedrock integration)
-- Epic 5: Redis Caching (caching layer works with both providers)
+- Epic 9: Raw Data CSV Export (complements date filtering - better dates → better exports)
+- Epic 4: Lambda Deployment (vector DB migration moved there)
 
 **Success Metrics**:
-- ✅ Production using AWS Bedrock without issues
-- ✅ Demo/dev environments using Pinecone successfully
-- ✅ CSV export functional for large datasets
-- ✅ Cost savings validated (~$5-10/month reduction)
-- ✅ Zero downtime during migration
+- ✅ Google Ads-style dual-panel UI (presets + calendar)
+- ✅ June 5, 2025 minimum date constraint enforced
+- ✅ Date range selection filters backend data correctly
+- ✅ All preset options functional (Today, Yesterday, Last 7/14/30 days, This/Last month, All available)
+- ✅ Custom calendar date selection with visual range highlighting
+- ✅ Improved UX for date range selection
+
+---
+
+## Epic 9: Raw Data CSV Export
+
+**Full Documentation**: [Epic 9: Raw Data CSV Export](./prd/epic-9-raw-csv-export.md)
+
+**Epic Summary**:
+Enable users to export headline analysis data to CSV format for offline analysis, reporting, and data sharing. Provides immediate value regardless of API write functionality and serves as critical backup capability.
+
+**Key Stories** (4 total):
+1. Basic CSV Export (P0)
+2. Export with Performance Metrics (P0)
+3. Export Status Feedback (P1)
+4. Export Column Selection (P2 - Optional)
+
+**Prerequisites**:
+- None (can run independently)
+
+**Priority**: P0 - High Priority (Build Now)
+
+**Success Metrics**:
+- ✅ Export completes in <2 seconds for 1,000+ rows
+- ✅ CSV compatible with Excel, Google Sheets
+- ✅ All table columns included
+- ✅ Respects filters and search
+- ✅ >80% of users successfully export on first attempt
+
+---
+
+## Epic 10: Google Ads Editor Upload Export
+
+**Full Documentation**: [Epic 10: Google Ads Editor Upload Export](./prd/epic-10-google-ads-editor-export.md)
+
+**Epic Summary**:
+Enable users to export headline replacements and removals in Google Ads Editor-compatible CSV format for manual upload when API write functionality is unavailable. Serves as insurance policy and complete fallback workflow.
+
+**Key Stories** (5 total):
+1. Replace Headlines - Export for Upload (P0)
+2. Remove Headlines - Export for Upload (P1)
+3. API Response to CSV Column Mapping (P0 - prerequisite)
+4. Export Validation & Error Handling (P1)
+5. Export with Instructions Document (P1)
+
+**Prerequisites**:
+- Epic 2 (Google Ads Integration) - for API read access
+
+**Priority**: P2 - Contingency (Build Only If Write Endpoints Blocked >2 weeks)
+
+**Trigger Conditions**:
+- Write endpoints remain blocked >2 weeks, OR
+- API access permanently read-only, OR
+- Compliance requires manual approval workflow
+
+**Success Metrics**:
+- ✅ CSV successfully imports into Google Ads Editor
+- ✅ Headlines update correctly after upload
+- ✅ Labels append (do not overwrite existing)
+- ✅ >90% of exports upload successfully first try
+- ✅ Complete replacement workflow via export/upload
 
 ---
