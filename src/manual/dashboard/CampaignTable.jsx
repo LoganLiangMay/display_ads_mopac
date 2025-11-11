@@ -18,9 +18,11 @@ import { formatCurrency, formatNumber, formatPercentage, formatROAS } from '@/ut
 import { calculateMetric } from '@/utils/metricCalculator'
 import { campaignAPI } from '@/api/campaigns'
 import { EditCampaignModal } from './EditCampaignModal'
+import { BulkEditModal } from '@/manual/campaign-builder/BulkEditModal'
 import { toast } from '@/common/Toast'
 import { Button } from '@/common/Button'
-import { Edit, Trash2, Eye, Pause, Play, Settings, Plus } from 'lucide-react'
+import { Edit, Trash2, Eye, Pause, Play, Settings, Plus, Copy } from 'lucide-react'
+import { ROUTES } from '@/constants/routes'
 
 export const CampaignTable = React.memo(({ campaigns: propCampaigns }) => {
   const navigate = useNavigate()
@@ -53,6 +55,7 @@ export const CampaignTable = React.memo(({ campaigns: propCampaigns }) => {
   } = useUIStore()
   
   const [editModalOpen, setEditModalOpen] = useState(false)
+  const [bulkEditModalOpen, setBulkEditModalOpen] = useState(false)
   const [columnChooserOpen, setColumnChooserOpen] = useState(false)
   const [customColumnBuilderOpen, setCustomColumnBuilderOpen] = useState(false)
   const [selectedCampaignId, setSelectedCampaignId] = useState(null)
@@ -224,6 +227,25 @@ export const CampaignTable = React.memo(({ campaigns: propCampaigns }) => {
       toast.error('Failed to delete campaigns')
       console.error('Failed to delete campaigns:', err)
     }
+  }
+  
+  const handleBulkCreate = () => {
+    const selectedCampaigns = campaigns.filter(c => selectedRows.has(c.id))
+    if (selectedCampaigns.length === 0) {
+      toast.error('Please select campaigns to duplicate')
+      return
+    }
+    // Store selected campaigns in sessionStorage for BulkCreateWizard
+    sessionStorage.setItem('bulkCreateCampaigns', JSON.stringify(selectedCampaigns))
+    navigate(ROUTES.CAMPAIGN_BUILDER)
+  }
+  
+  const handleBulkEdit = () => {
+    if (selectedRows.size === 0) {
+      toast.error('Please select campaigns to edit')
+      return
+    }
+    setBulkEditModalOpen(true)
   }
   
   const isAllSelected = displayCampaigns.length > 0 && displayCampaigns.every(c => selectedRows.has(c.id))
@@ -483,6 +505,26 @@ export const CampaignTable = React.memo(({ campaigns: propCampaigns }) => {
           </div>
           <div className="flex items-center gap-2">
             <Button
+              onClick={handleBulkCreate}
+              variant="secondary"
+              size="sm"
+              disabled={!hasSelection}
+              className="flex items-center gap-2"
+            >
+              <Copy className="w-4 h-4" />
+              Duplicate
+            </Button>
+            <Button
+              onClick={handleBulkEdit}
+              variant="secondary"
+              size="sm"
+              disabled={!hasSelection}
+              className="flex items-center gap-2"
+            >
+              <Edit className="w-4 h-4" />
+              Edit
+            </Button>
+            <Button
               onClick={handleBulkResume}
               variant="secondary"
               size="sm"
@@ -621,6 +663,16 @@ export const CampaignTable = React.memo(({ campaigns: propCampaigns }) => {
           setSelectedCampaignId(null)
         }}
         campaignId={selectedCampaignId}
+      />
+      
+      <BulkEditModal
+        isOpen={bulkEditModalOpen}
+        onClose={() => {
+          setBulkEditModalOpen(false)
+          setSelectedRows(new Set())
+          deselectAll()
+        }}
+        selectedCampaignIds={Array.from(selectedRows)}
       />
     </>
   )

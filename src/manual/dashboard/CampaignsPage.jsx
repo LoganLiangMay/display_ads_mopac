@@ -1,18 +1,19 @@
 // Campaigns Page
 // Displays all campaigns in a table with filtering and management options
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useCampaignStore } from '@/stores/useCampaignStore'
 import { campaignAPI } from '@/api/campaigns'
 import { CampaignTable } from './CampaignTable'
-import { CreateCampaignModal } from './CreateCampaignModal'
 import { Spinner } from '@/common/Spinner'
 import { Alert } from '@/common/Alert'
 import { Button } from '@/common/Button'
+import { ROUTES } from '@/constants/routes'
 
 export const CampaignsPage = () => {
+  const navigate = useNavigate()
   const { campaigns, loading, error, setCampaigns, setLoading, setError } = useCampaignStore()
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   
   useEffect(() => {
     // Small delay to ensure MSW is ready
@@ -88,7 +89,7 @@ export const CampaignsPage = () => {
             <Button onClick={fetchCampaigns} variant="secondary" size="sm">
               Refresh
             </Button>
-            <Button onClick={() => setIsCreateModalOpen(true)} variant="primary" size="sm">
+            <Button onClick={() => navigate(ROUTES.CAMPAIGN_BUILDER)} variant="primary" size="sm">
               Create Campaign
             </Button>
           </div>
@@ -97,12 +98,6 @@ export const CampaignsPage = () => {
       
       {/* Campaigns Table */}
       <CampaignTable />
-      
-      {/* Create Campaign Modal */}
-      <CreateCampaignModal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-      />
     </div>
   )
 }

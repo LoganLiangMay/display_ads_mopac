@@ -57,6 +57,43 @@ export const campaignAPI = {
     return apiClient(ENDPOINTS.CAMPAIGN_BY_ID(id), {
       method: 'DELETE'
     })
+  },
+
+  /**
+   * Bulk create campaigns
+   * @param {Array} campaigns - Array of campaign data objects
+   * @returns {Promise} Created campaigns array
+   */
+  bulkCreate: async (campaigns) => {
+    return apiClient(ENDPOINTS.CAMPAIGNS_BULK, {
+      method: 'POST',
+      body: { campaigns }
+    })
+  },
+
+  /**
+   * Bulk update campaigns
+   * @param {Array} campaignIds - Array of campaign IDs
+   * @param {Object} updates - Updates to apply to all campaigns
+   * @returns {Promise} Updated campaigns array
+   */
+  bulkUpdate: async (campaignIds, updates) => {
+    return apiClient(ENDPOINTS.CAMPAIGNS_BULK, {
+      method: 'PATCH',
+      body: { campaignIds, updates }
+    })
+  },
+
+  /**
+   * Bulk delete campaigns
+   * @param {Array} campaignIds - Array of campaign IDs to delete
+   * @returns {Promise} Success response
+   */
+  bulkDelete: async (campaignIds) => {
+    return apiClient(ENDPOINTS.CAMPAIGNS_BULK, {
+      method: 'DELETE',
+      body: { campaignIds }
+    })
   }
 }
 

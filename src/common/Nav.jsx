@@ -1,12 +1,10 @@
 // Navigation Component
 // Redesigned sidebar with proper icons, sections, and + Create button
 
-import { Button } from '@/common/Button'
 import { ROUTES } from '@/constants/routes'
-import { CreateCampaignModal } from '@/manual/dashboard/CreateCampaignModal'
 import { BarChart3, LayoutGrid, Megaphone, Plus, Settings, Shield, Wrench } from 'lucide-react'
-import { useState } from 'react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
+import { Button } from './Button'
 
 // Navigation sections matching Figma design
 const NAV_SECTIONS = [
@@ -70,13 +68,13 @@ const NAV_SECTIONS = [
 ]
 
 export const Nav = () => {
-    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
+    const navigate = useNavigate()
 
     return (
         <nav className="space-y-6" aria-label="Main navigation">
             {/* + Create Button */}
             <Button
-                onClick={() => setIsCreateModalOpen(true)}
+                onClick={() => navigate(ROUTES.CAMPAIGN_BUILDER)}
                 variant="primary"
                 size="md"
                 className="w-full"
@@ -123,12 +121,6 @@ export const Nav = () => {
                     </div>
                 </div>
             ))}
-
-            {/* Create Campaign Modal */}
-            <CreateCampaignModal
-                isOpen={isCreateModalOpen}
-                onClose={() => setIsCreateModalOpen(false)}
-            />
         </nav>
     )
 }

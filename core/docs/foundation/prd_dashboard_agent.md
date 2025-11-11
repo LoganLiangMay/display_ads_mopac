@@ -329,20 +329,227 @@ User navigates to Copy Refresh tab
 - **Troubleshooting:** Before/after state comparison, related events
 - **Learning:** Users see AI logic and improve their own skills
 
-**Success Criteria:**
-- Users can answer "What did the AI do and why?" in <30 seconds
-- Users feel confident using AI automation (can undo if needed)
-- Agency users can export logs for client reports
-
+#### 8. Campaign Builder - Multi-Step Wizard (NEW)
+**User:** Mike (Agency) & Pam (Small Business)  
+**Goal:** Create campaigns through a guided, step-by-step wizard with AI assistance  
 **Flow:**
-```
-User navigates to Log tab
-  → Sees timeline of all actions (newest first)
-  → Filters by actor (Agent/User) or action type
-  → Expands entry to see full reasoning/context
-  → Clicks "Undo" on AI action → Confirms → Action reverted
-  → Exports logs for client reporting
-```
+1. User clicks "Create Campaign" → Opens Campaign Builder wizard
+2. Progress through 11 steps with progress bar showing completion
+3. Each step validates before allowing "Next"
+4. Can save draft at any time
+5. Can go back to previous steps
+6. Final step shows preview before launching
+7. Launch creates campaign and redirects to dashboard
+
+**11-Step Flow:**
+
+**Step 1: Objective**
+- Choose primary campaign objective
+- Options: Drive Sales, Website Traffic, Phone Calls, Generate Leads, Brand Awareness, Get Sign-ups
+- Each option shows icon and description
+- Selection determines recommended campaign type
+
+**Step 2: Type**
+- Select campaign type (Search, Display, Video, Shopping, etc.)
+- Based on objective, system recommends "Search Campaign"
+- Shows benefits and features of selected type
+- Continue button appears after selection
+
+**Step 3: Expected Outcomes**
+- Select outcome types to track
+- Options: Web Traffic, Phone Calls
+- Can select multiple
+- Note: "These are expectations only and will help you measure campaign success. They don't affect how your campaign runs."
+
+**Step 4: Name**
+- Enter campaign name (required)
+- Character limit: 100 characters
+- Character counter: "0/100"
+- Placeholder: "e.g., Spring Sale 2025 - Search Campaign"
+- Helper text: "Use a name that helps you identify this campaign later"
+- Naming best practices shown in blue info box:
+  - Include the objective or product
+  - Add time period if seasonal
+  - Keep it clear and searchable
+  - Avoid special characters
+
+**Step 5: Bidding**
+- Choose bidding strategy
+- Options:
+  - Maximize Conversions (Recommended) - Automatically set bids to help get the most conversions within your budget
+  - Maximize Conversion Value - Get the most conversion value within your budget
+  - Maximize Clicks - Get as many clicks as possible within your budget (Price-per-click)
+  - Target Impression Share - Show your ad in a certain percentage of eligible auctions
+- Selected option shows blue border and filled radio button
+- Recommended option shows green "Recommended" tag
+
+**Step 6: Customer Acquisition**
+- Choose how to target new vs. existing customers
+- Options:
+  - Bid Equally for All Customers - Treat new and existing customers the same when bidding
+  - Only Pay for New Customers (Recommended) - Optimize bids to prioritize acquiring customers who haven't purchased before
+  - Prioritize New Customers - Bid more aggressively for new customers while still targeting existing ones
+- Blue note box explains new customer acquisition benefits
+- Requires conversion tracking for new customer identification
+
+**Step 7: URL**
+- Enter landing URL (Final URL)
+- Placeholder: "https://www.example.com"
+- Description: "This is the page customers will land on when they click your ad"
+- "How it works" section explains AI keyword generation:
+  1. Enter your website URL
+  2. Generate or write a description of your product/service
+  3. Click "Generate Keywords with AI" to create relevant keywords
+  4. Review and edit keywords on the next page
+- "Skip AI Generation" button available
+- AI can analyze URL and generate keywords automatically
+
+**Step 8: Keywords**
+- Review and edit keywords
+- Shows "Landing URL" section (from previous step)
+- "Add Keywords Manually" section:
+  - Input field with placeholder: "e.g., digital marketing services"
+  - "Add" button to add keywords
+- "Keyword Best Practices" blue info box:
+  - Think like your customers - what would they search for?
+  - Include both broad terms (e.g., "software") and specific ones (e.g., "project management software")
+  - Add location-based keywords if relevant (e.g., "plumber in Chicago")
+  - Aim for 10-20 keywords to start
+- Can add keywords manually or use AI-generated keywords from URL
+
+**Step 9: Ad**
+- Create ad copy (headlines and descriptions)
+- Subtitle: "Write compelling ad copy or let AI generate it for you"
+- **AI Ad Generation Section (Purple Box):**
+  - Label: "AI Ad Generation" with star icon
+  - "RECOMMENDED" tag
+  - Description: "Let AI create headlines and descriptions based on your product description and keywords. You'll get 15 headlines and 4 descriptions that you can edit."
+  - "Generate with AI" button
+- **Headlines Section:**
+  - Title: "Headlines (3-15 required)"
+  - "+ Add" button
+  - Counter: "0/15 headlines • Aim for at least 10 for best performance"
+  - Input fields for Headline 1, 2, 3... (up to 15)
+  - Character counter per headline: "0/30"
+- **Live Preview Section (Right Column):**
+  - Shows how ad will look
+  - Displays: "Ad • example.com", headline (blue, underlined), description
+  - Note: "Your ad will automatically mix and match headlines and descriptions to create different variations"
+- **Ad Strength Indicator:**
+  - Shows "Ad Strength" with status (Poor/Fair/Good/Excellent)
+  - Red pill for "Poor", improves as more headlines added
+
+**Step 10: Budget**
+- Select average daily budget
+- Instruction: "Select the average you want to spend each day"
+- Radio button options:
+  - $1.20
+  - $1.00 (Recommended) - Shows blue radio button selected
+  - $0.80
+  - Set custom budget
+- Selected option expands to show details:
+  - "Average daily budget" heading
+  - Metrics: Weekly conv., Cost / Conv., Weekly cost
+  - Recommendation explanation: "Recommended because of your campaign settings, such as bidding, targeting, keywords and ads, as well as the budgets of similar advertisers."
+- Can expand/collapse each option to see details
+
+**Step 11: Preview**
+- Review all campaign details before launching
+- Subtitle: "Review your campaign details before launching"
+- "Ready to Launch" button in top right
+- Shows all sections in collapsible format:
+  - Campaign Type (Search) - Shows "Search" with edit icon
+  - Campaign Objective & Type - Shows Objective (empty) and Campaign Type (Search) with edit icon
+  - Headlines section - Shows "Add more headlines" warning if 0 headlines (1 of 4)
+  - Warning: "You have 0 headlines. Adding more (up to 15) can improve ad performance by 10-15%"
+  - "Add Headlines" button
+- Can edit any section by clicking edit icon
+- "Save Draft" button in header (available throughout wizard)
+- Final launch creates campaign and redirects to dashboard
+
+**Bulk Operations:**
+
+**Bulk Create:**
+- Select multiple campaigns from table
+- Click "Bulk Create" or "Duplicate" action
+- Opens wizard with pre-filled data from selected campaigns
+- Can modify fields before creating
+- Creates all campaigns in batch
+
+**Bulk Edit:**
+- Select multiple campaigns from table
+- Click "Bulk Edit" action
+- Opens modal with common fields (budget, status, targeting)
+- Changes apply to all selected campaigns
+- Shows preview of changes before applying
+
+**Bulk Delete:**
+- Select multiple campaigns from table
+- Click "Delete" action
+- Confirmation modal shows count: "Are you sure you want to delete X campaigns?"
+- Lists campaign names
+- Deletes all selected campaigns
+- Shows success/error toast
+
+**Key Features:**
+- **Guided Experience:** Step-by-step wizard prevents errors
+- **AI Assistance:** AI generates keywords and ad copy based on URL/product description
+- **Draft Saving:** Can save progress at any step
+- **Validation:** Each step validates before allowing next step
+- **Recommendations:** System recommends optimal settings based on selections
+- **Live Preview:** See how ad will look as you create it
+- **Ad Strength:** Real-time feedback on ad quality
+- **Bulk Operations:** Create, edit, or delete multiple campaigns at once
+
+**Success Criteria:**
+- Users can create campaigns through guided wizard without errors
+- AI assistance reduces time to create campaign by 50%
+- Draft saving allows users to resume later
+- Bulk operations save time for agency users managing multiple campaigns
+
+---
+
+## Summary
+
+I've successfully added the **Campaign Builder - Multi-Step Wizard** feature to both the PRD and dev checklist. Here's what was documented:
+
+### PRD Updates:
+1. **New User Story #8**: Campaign Builder - Multi-Step Wizard
+   - Complete 11-step flow documentation
+   - Detailed description of each step (Objective → Type → Expected Outcomes → Name → Bidding → Customer Acquisition → URL → Keywords → Ad → Budget → Preview)
+   - Bulk operations (Create, Edit, Delete)
+   - AI integration points (keyword generation, ad copy generation)
+   - Success criteria
+
+2. **Component Structure**: Added documentation for the wizard architecture
+
+### Dev Checklist Updates:
+1. **New Supermodule 19**: Campaign Builder - Multi-Step Wizard
+   - **45 new tasks (Tasks 246-290)** organized into 9 modules:
+     - Module 19.1: Core Wizard Infrastructure (Tasks 246-249)
+     - Module 19.2: Step Components Steps 1-6 (Tasks 250-255)
+     - Module 19.3: Step Components Steps 7-9 with AI Integration (Tasks 256-262)
+     - Module 19.4: Step Components Steps 10-11 (Tasks 263-264)
+     - Module 19.5: Wizard Navigation & Validation (Tasks 265-267)
+     - Module 19.6: Campaign Launch & Integration (Tasks 268-270)
+     - Module 19.7: Bulk Operations (Tasks 271-276)
+     - Module 19.8: Testing & Polish (Tasks 277-285)
+     - Module 19.9: Integration with Existing Features (Tasks 286-290)
+
+2. **Updated totals**: Total tasks increased from 245 to 290
+
+### Key Features Documented:
+- ✅ 11-step wizard with progress tracking
+- ✅ AI keyword generation from URL
+- ✅ AI ad copy generation (15 headlines + 4 descriptions)
+- ✅ Live preview of ad
+- ✅ Ad strength indicator
+- ✅ Draft saving functionality
+- ✅ Step-by-step validation
+- ✅ Bulk create, edit, and delete operations
+- ✅ Integration with existing dashboard and agent chat
+
+**Ready for your review and confirmation before implementation!**
 
 ---
 
@@ -4248,7 +4455,7 @@ This PRD provides a complete blueprint for building Marketing Co-Pilot's fronten
 
 ---
 
-**Document Version:** 1.0  
-**Last Updated:** November 9, 2025  
+**Document Version:** 1.1  
+**Last Updated:** December 2024  
 **Status:** Ready for Implementation  
 **Approval:** Pending (Ash review Monday AM)

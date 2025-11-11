@@ -4,6 +4,7 @@ export const ENDPOINTS = {
   // Campaigns
   CAMPAIGNS: '/campaigns',
   CAMPAIGN_BY_ID: (id) => `/campaigns/${id}`,
+  CAMPAIGNS_BULK: '/campaigns/bulk',
   
   // Agent
   AGENT_EXECUTE: '/agent/execute',

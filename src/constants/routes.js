@@ -18,6 +18,7 @@ export const ROUTES = {
   SETTINGS: '/settings',
   CUSTOM_PROMPT: '/settings/custom-prompt',
   LOGS: '/logs',
+  CAMPAIGN_BUILDER: '/campaign-builder',
   
   // Default redirects
   HOME: '/',

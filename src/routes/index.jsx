@@ -21,6 +21,7 @@ const RecommendationsPanel = lazy(() => import('@/manual/dashboard/Recommendatio
 const WorkflowBuilder = lazy(() => import('@/manual/workflows/WorkflowBuilder').then(m => ({ default: m.WorkflowBuilder })))
 const CustomPromptEditor = lazy(() => import('@/settings/CustomPromptEditor').then(m => ({ default: m.CustomPromptEditor })))
 const LogsPage = lazy(() => import('@/manual/logs/LogsPage').then(m => ({ default: m.LogsPage })))
+const CampaignBuilder = lazy(() => import('@/manual/campaign-builder/CampaignBuilder').then(m => ({ default: m.CampaignBuilder })))
 
 // Loading fallback component
 const LoadingFallback = () => (
@@ -140,6 +141,14 @@ export const router = createBrowserRouter([
         element: (
           <Suspense fallback={<LoadingFallback />}>
             <LogsPage />
+          </Suspense>
+        )
+      },
+      {
+        path: 'campaign-builder',
+        element: (
+          <Suspense fallback={<LoadingFallback />}>
+            <CampaignBuilder />
           </Suspense>
         )
       }

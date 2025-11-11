@@ -179,6 +179,61 @@ export const handlers = [
     return HttpResponse.json({ success: true, message: 'Campaign deleted' })
   }),
 
+  // POST /api/campaigns/bulk - Bulk create campaigns
+  http.post(`${API_BASE}/campaigns/bulk`, async ({ request }) => {
+    const body = await request.json()
+    const { campaigns } = body
+    const accountId = request.headers.get('X-Account-Id') || '1'
+    
+    const createdCampaigns = campaigns.map((campaign, index) => ({
+      id: `campaign_${Date.now()}_${index}`,
+      ...campaign,
+      accountId,
+      createdAt: new Date().toISOString(),
+      _syncStatus: 'optimistic',
+      spend: 0,
+      impressions: 0,
+      clicks: 0,
+      conversions: 0,
+      ctr: 0,
+      cpc: 0,
+      roas: 0
+    }))
+    
+    dynamicCampaigns.push(...createdCampaigns)
+    return HttpResponse.json({ campaigns: createdCampaigns }, { status: 201 })
+  }),
+
+  // PATCH /api/campaigns/bulk - Bulk update campaigns
+  http.patch(`${API_BASE}/campaigns/bulk`, async ({ request }) => {
+    const body = await request.json()
+    const { campaignIds, updates } = body
+    
+    const allCampaigns = [...MOCK_CAMPAIGNS, ...dynamicCampaigns]
+    const updatedCampaigns = campaignIds.map(id => {
+      const campaign = allCampaigns.find(c => c.id === id)
+      if (!campaign) return null
+      return { ...campaign, ...updates }
+    }).filter(Boolean)
+    
+    return HttpResponse.json({ campaigns: updatedCampaigns })
+  }),
+
+  // DELETE /api/campaigns/bulk - Bulk delete campaigns
+  http.delete(`${API_BASE}/campaigns/bulk`, async ({ request }) => {
+    const body = await request.json()
+    const { campaignIds } = body
+    
+    // Remove from dynamic campaigns
+    dynamicCampaigns = dynamicCampaigns.filter(c => !campaignIds.includes(c.id))
+    
+    return HttpResponse.json({ 
+      success: true, 
+      message: `${campaignIds.length} campaign(s) deleted`,
+      deletedIds: campaignIds
+    })
+  }),
+
   // POST /api/agent/execute - Agent execution
   http.post(`${API_BASE}/agent/execute`, async ({ request }) => {
     try {
