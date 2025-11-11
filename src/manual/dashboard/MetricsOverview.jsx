@@ -2,12 +2,13 @@
 // Shows aggregate metrics with comparison indicators
 
 import { useMemo } from 'react'
+import React from 'react'
 import { useCampaignStore } from '@/stores/useCampaignStore'
 import { MetricCard } from '@/common/MetricCard'
 import { formatCurrency, formatNumber, formatROAS } from '@/utils/format'
 import { calculateMetricsWithComparison } from '@/utils/metrics'
 
-export const MetricsOverview = () => {
+export const MetricsOverview = React.memo(() => {
   const campaigns = useCampaignStore((state) => state.campaigns)
   
   const metrics = useMemo(() => {
@@ -49,5 +50,5 @@ export const MetricsOverview = () => {
       />
     </div>
   )
-}
+})
 

@@ -2,6 +2,7 @@
 // Table format for displaying recommendations with checkboxes and actions
 
 import { useState, useMemo } from 'react'
+import React from 'react'
 import { useAlertStore } from '@/stores/useAlertStore'
 import { agentAPI } from '@/api/agent'
 import { Badge } from '@/common/Badge'
@@ -46,7 +47,7 @@ const getItemType = (alert) => {
 /**
  * RecommendationsTable Component
  */
-export const RecommendationsTable = ({ onQueueJob }) => {
+export const RecommendationsTable = React.memo(({ onQueueJob }) => {
   const { alerts, dismissAlert } = useAlertStore()
   const [selectedIds, setSelectedIds] = useState(new Set())
   const [isDeleting, setIsDeleting] = useState(false)
@@ -245,5 +246,5 @@ export const RecommendationsTable = ({ onQueueJob }) => {
       </div>
     </div>
   )
-}
+})
 

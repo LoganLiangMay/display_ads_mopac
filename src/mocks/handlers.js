@@ -44,15 +44,35 @@ export const handlers = [
     const allCampaigns = [...MOCK_CAMPAIGNS, ...dynamicCampaigns]
     
     // Filter by account ID
-    const filteredCampaigns = allCampaigns.filter(c => c.accountId === accountId)
+    let filteredCampaigns = allCampaigns.filter(c => c.accountId === accountId)
+    
+    // Get pagination params
+    const url = new URL(request.url)
+    const page = parseInt(url.searchParams.get('page') || '1', 10)
+    const limit = parseInt(url.searchParams.get('limit') || '50', 10)
+    
+    // Sort by creation date (newest first)
+    filteredCampaigns.sort((a, b) => {
+      const aTime = new Date(a.createdAt || 0).getTime()
+      const bTime = new Date(b.createdAt || 0).getTime()
+      return bTime - aTime
+    })
+    
+    // Paginate
+    const total = filteredCampaigns.length
+    const totalPages = Math.ceil(total / limit)
+    const start = (page - 1) * limit
+    const end = start + limit
+    const paginatedCampaigns = filteredCampaigns.slice(start, end)
     
     return HttpResponse.json({
-      campaigns: filteredCampaigns,
+      campaigns: paginatedCampaigns,
       pagination: {
-        page: 1,
-        limit: 50,
-        total: filteredCampaigns.length,
-        hasMore: false
+        page,
+        limit,
+        total,
+        totalPages,
+        hasMore: page < totalPages
       }
     })
   }),

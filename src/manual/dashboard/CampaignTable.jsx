@@ -2,9 +2,11 @@
 // Displays campaigns in a sortable table with sync status indicators, checkboxes, status dots, action menus, and pagination
 
 import { useMemo, useState } from 'react'
+import React from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCampaignStore } from '@/stores/useCampaignStore'
 import { DataTable } from '@/common/DataTable'
+import { VirtualizedTable } from '@/common/VirtualizedTable'
 import { StateIndicator } from '@/common/StateIndicator'
 import { StatusDot } from '@/common/StatusDot'
 import { ActionMenu } from '@/common/ActionMenu'
@@ -16,7 +18,7 @@ import { toast } from '@/common/Toast'
 import { Button } from '@/common/Button'
 import { Edit, Trash2, Eye, Pause, Play } from 'lucide-react'
 
-export const CampaignTable = ({ campaigns: propCampaigns }) => {
+export const CampaignTable = React.memo(({ campaigns: propCampaigns }) => {
   const navigate = useNavigate()
   const { 
     campaigns: storeCampaigns, 
@@ -29,30 +31,57 @@ export const CampaignTable = ({ campaigns: propCampaigns }) => {
     selectCampaign,
     deselectCampaign,
     selectAll,
-    deselectAll
+    deselectAll,
+    pagination,
+    setCampaigns,
+    setLoading
   } = useCampaignStore()
   const [editModalOpen, setEditModalOpen] = useState(false)
   const [selectedCampaignId, setSelectedCampaignId] = useState(null)
   const [selectedRows, setSelectedRows] = useState(new Set())
   const [currentPage, setCurrentPage] = useState(1)
-  const itemsPerPage = 5
+  const [allCampaigns, setAllCampaigns] = useState([]) // Accumulated campaigns for virtual scrolling
   
   // Use prop campaigns if provided (filtered), otherwise use store campaigns
   const campaigns = propCampaigns || storeCampaigns
   
-  // Paginate campaigns
-  const paginatedCampaigns = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage
-    const end = start + itemsPerPage
-    return campaigns.slice(start, end)
-  }, [campaigns, currentPage, itemsPerPage])
+  // Accumulate campaigns for virtual scrolling (when using pagination)
+  useMemo(() => {
+    if (campaigns.length > 0) {
+      setAllCampaigns(prev => {
+        // Merge new campaigns, avoiding duplicates
+        const existingIds = new Set(prev.map(c => c.id))
+        const newCampaigns = campaigns.filter(c => !existingIds.has(c.id))
+        return [...prev, ...newCampaigns]
+      })
+    }
+  }, [campaigns])
   
-  const totalPages = Math.ceil(campaigns.length / itemsPerPage)
+  // Load more campaigns when scrolling
+  const handleLoadMore = async () => {
+    if (loading || !pagination.hasMore) return
+    
+    setLoading(true)
+    try {
+      const nextPage = currentPage + 1
+      const response = await campaignAPI.getAll({ page: nextPage, limit: 50 })
+      const newCampaigns = response.campaigns || []
+      setCampaigns([...campaigns, ...newCampaigns], response.pagination)
+      setCurrentPage(nextPage)
+    } catch (err) {
+      console.error('Failed to load more campaigns:', err)
+    } finally {
+      setLoading(false)
+    }
+  }
+  
+  // Use accumulated campaigns for virtual scrolling, or current campaigns for small datasets
+  const displayCampaigns = allCampaigns.length > campaigns.length ? allCampaigns : campaigns
   
   // Handle select all checkbox
   const handleSelectAll = (checked) => {
     if (checked) {
-      setSelectedRows(new Set(paginatedCampaigns.map(c => c.id)))
+      setSelectedRows(new Set(displayCampaigns.map(c => c.id)))
     } else {
       setSelectedRows(new Set())
     }
@@ -167,8 +196,8 @@ export const CampaignTable = ({ campaigns: propCampaigns }) => {
     }
   }
   
-  const isAllSelected = paginatedCampaigns.length > 0 && paginatedCampaigns.every(c => selectedRows.has(c.id))
-  const isSomeSelected = paginatedCampaigns.some(c => selectedRows.has(c.id))
+  const isAllSelected = displayCampaigns.length > 0 && displayCampaigns.every(c => selectedRows.has(c.id))
+  const isSomeSelected = displayCampaigns.some(c => selectedRows.has(c.id))
   const hasSelection = selectedRows.size > 0
   
   const columns = useMemo(() => [
@@ -322,22 +351,54 @@ export const CampaignTable = ({ campaigns: propCampaigns }) => {
       )}
       
       <div className="bg-white rounded-lg border border-neutral-200 overflow-hidden">
-        <DataTable
-          data={paginatedCampaigns}
-          columns={columns}
-          loading={loading}
-          error={error}
-          onRowClick={handleRowClick}
-        />
-        
-        {campaigns.length > itemsPerPage && (
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            totalItems={campaigns.length}
-            itemsPerPage={itemsPerPage}
-            onPageChange={setCurrentPage}
+        {/* Use virtual scrolling for large datasets (>100 campaigns), regular table for small datasets */}
+        {displayCampaigns.length > 100 ? (
+            <VirtualizedTable
+            data={displayCampaigns}
+            columns={columns}
+            estimateSize={60}
+            overscan={5}
+            onLoadMore={handleLoadMore}
+            hasMore={pagination?.hasMore || false}
+            loading={loading}
+            error={error}
+            onRowClick={handleRowClick}
+            onRetry={() => {
+              campaignAPI.getAll({ page: 1, limit: 50 }).then(response => {
+                setCampaigns(response.campaigns || [], response.pagination)
+              })
+            }}
+            onCreate={() => {}}
           />
+        ) : (
+          <>
+            <DataTable
+              data={displayCampaigns}
+              columns={columns}
+              loading={loading}
+              error={error}
+              onRowClick={handleRowClick}
+            />
+            
+            {/* Pagination for small datasets */}
+            {pagination && pagination.totalPages > 1 && (
+              <div className="mt-4 flex justify-center">
+                <Pagination
+                  currentPage={currentPage}
+                  totalPages={pagination.totalPages}
+                  totalItems={pagination.total}
+                  itemsPerPage={pagination.limit}
+                  onPageChange={(page) => {
+                    setCurrentPage(page)
+                    // Load page data
+                    campaignAPI.getAll({ page, limit: pagination.limit }).then(response => {
+                      setCampaigns(response.campaigns || [], response.pagination)
+                    })
+                  }}
+                />
+              </div>
+            )}
+          </>
         )}
       </div>
       
@@ -351,5 +412,8 @@ export const CampaignTable = ({ campaigns: propCampaigns }) => {
       />
     </>
   )
-}
+}, (prevProps, nextProps) => {
+  // Custom comparison: only re-render if campaigns array reference changes
+  return prevProps.campaigns === nextProps.campaigns
+})
 

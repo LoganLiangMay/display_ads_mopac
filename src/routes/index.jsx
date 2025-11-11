@@ -1,24 +1,33 @@
 // Route Definitions
 import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { Suspense, lazy } from 'react'
 import { ProtectedRoute } from '@/auth/ProtectedRoute'
 import { AppLayout } from '@/layouts/AppLayout'
 import { AuthLayout } from '@/layouts/AuthLayout'
 import { ROUTES } from '@/constants/routes'
+import { Spinner } from '@/common/Spinner'
 
 // Public routes - Placeholder for Kiran's LoginPage
 const LoginPage = () => <div className="p-8">Login Page (Kiran's work - placeholder)</div>
 
-// Protected routes
-import { DashboardPage } from '@/manual/dashboard/DashboardPage'
-import { CampaignsPage } from '@/manual/dashboard/CampaignsPage'
-import { CampaignDetailPage } from '@/manual/dashboard/CampaignDetailPage'
-import { ReportsPage } from '@/manual/reports/ReportsPage'
-import { CopyRefreshPage } from '@/manual/copy-refresh/CopyRefreshPage'
-import { AdFraudPage } from '@/manual/ad-fraud/AdFraudPage'
-import { RecommendationsPanel } from '@/manual/dashboard/RecommendationsPanel'
-import { WorkflowBuilder } from '@/manual/workflows/WorkflowBuilder'
-import { CustomPromptEditor } from '@/settings/CustomPromptEditor'
-import { LogsPage } from '@/manual/logs/LogsPage'
+// Lazy load routes for code splitting
+const DashboardPage = lazy(() => import('@/manual/dashboard/DashboardPage').then(m => ({ default: m.DashboardPage })))
+const CampaignsPage = lazy(() => import('@/manual/dashboard/CampaignsPage').then(m => ({ default: m.CampaignsPage })))
+const CampaignDetailPage = lazy(() => import('@/manual/dashboard/CampaignDetailPage').then(m => ({ default: m.CampaignDetailPage })))
+const ReportsPage = lazy(() => import('@/manual/reports/ReportsPage').then(m => ({ default: m.ReportsPage })))
+const CopyRefreshPage = lazy(() => import('@/manual/copy-refresh/CopyRefreshPage').then(m => ({ default: m.CopyRefreshPage })))
+const AdFraudPage = lazy(() => import('@/manual/ad-fraud/AdFraudPage').then(m => ({ default: m.AdFraudPage })))
+const RecommendationsPanel = lazy(() => import('@/manual/dashboard/RecommendationsPanel').then(m => ({ default: m.RecommendationsPanel })))
+const WorkflowBuilder = lazy(() => import('@/manual/workflows/WorkflowBuilder').then(m => ({ default: m.WorkflowBuilder })))
+const CustomPromptEditor = lazy(() => import('@/settings/CustomPromptEditor').then(m => ({ default: m.CustomPromptEditor })))
+const LogsPage = lazy(() => import('@/manual/logs/LogsPage').then(m => ({ default: m.LogsPage })))
+
+// Loading fallback component
+const LoadingFallback = () => (
+  <div className="flex items-center justify-center h-full">
+    <Spinner size="lg" />
+  </div>
+)
 
 export const router = createBrowserRouter([
   // Public routes
@@ -46,53 +55,93 @@ export const router = createBrowserRouter([
       },
       {
         path: 'dashboard',
-        element: <DashboardPage />
+        element: (
+          <Suspense fallback={<LoadingFallback />}>
+            <DashboardPage />
+          </Suspense>
+        )
       },
       {
         path: 'campaigns',
         children: [
           {
             index: true,
-            element: <CampaignsPage />
+            element: (
+              <Suspense fallback={<LoadingFallback />}>
+                <CampaignsPage />
+              </Suspense>
+            )
           },
           {
             path: ':id',
-            element: <CampaignDetailPage />
+            element: (
+              <Suspense fallback={<LoadingFallback />}>
+                <CampaignDetailPage />
+              </Suspense>
+            )
           }
         ]
       },
       {
         path: 'copy-refresh',
-        element: <CopyRefreshPage />
+        element: (
+          <Suspense fallback={<LoadingFallback />}>
+            <CopyRefreshPage />
+          </Suspense>
+        )
       },
       {
         path: 'ad-fraud',
-        element: <AdFraudPage />
+        element: (
+          <Suspense fallback={<LoadingFallback />}>
+            <AdFraudPage />
+          </Suspense>
+        )
       },
       {
         path: 'reports',
-        element: <ReportsPage />
+        element: (
+          <Suspense fallback={<LoadingFallback />}>
+            <ReportsPage />
+          </Suspense>
+        )
       },
       {
         path: 'recommendations',
-        element: <RecommendationsPanel />
+        element: (
+          <Suspense fallback={<LoadingFallback />}>
+            <RecommendationsPanel />
+          </Suspense>
+        )
       },
       {
         path: 'workflows',
-        element: <WorkflowBuilder />
+        element: (
+          <Suspense fallback={<LoadingFallback />}>
+            <WorkflowBuilder />
+          </Suspense>
+        )
       },
       {
         path: 'settings',
         children: [
           {
             path: 'custom-prompt',
-            element: <CustomPromptEditor />
+            element: (
+              <Suspense fallback={<LoadingFallback />}>
+                <CustomPromptEditor />
+              </Suspense>
+            )
           }
         ]
       },
       {
         path: 'logs',
-        element: <LogsPage />
+        element: (
+          <Suspense fallback={<LoadingFallback />}>
+            <LogsPage />
+          </Suspense>
+        )
       }
     ]
   },

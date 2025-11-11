@@ -13,6 +13,7 @@ import { useCampaignStore } from '@/stores/useCampaignStore'
 import { useAlertStore } from '@/stores/useAlertStore'
 import { campaignAPI } from '@/api/campaigns'
 import { agentAPI } from '@/api/agent'
+import { updateAccountIdCache } from '@/api/client'
 
 export const AppLayout = () => {
   const location = useLocation()
@@ -32,15 +33,20 @@ export const AppLayout = () => {
   useEffect(() => {
     const refetchData = async () => {
       try {
+        // Update account ID cache
+        updateAccountIdCache(currentAccountId)
+        
         // Clear current data
         setCampaigns([])
         setAlertStoreAlerts([])
         
-        // Fetch new data for the selected account
-        const campaignsResponse = await campaignAPI.getAll()
-        setCampaigns(campaignsResponse.campaigns || [])
+        // Batch API calls - fetch in parallel for better performance
+        const [campaignsResponse, alertsResponse] = await Promise.all([
+          campaignAPI.getAll({ page: 1, limit: 50 }),
+          agentAPI.getAlerts()
+        ])
         
-        const alertsResponse = await agentAPI.getAlerts()
+        setCampaigns(campaignsResponse.campaigns || [], campaignsResponse.pagination)
         setAlertStoreAlerts(alertsResponse.alerts || [])
       } catch (err) {
         console.error('Failed to refetch data on account change:', err)

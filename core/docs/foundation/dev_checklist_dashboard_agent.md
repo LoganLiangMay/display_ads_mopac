@@ -22,7 +22,7 @@ This checklist translates the PRD into concrete, testable tasks organized by sup
 - Dependencies on Kiran's auth work are clearly marked (assumes auth exists)
 - Tasks are numbered sequentially (1, 2, 3...) for easy reference during development
 
-**Total Tasks:** 231 tasks across 17 supermodules (auth removed)  
+**Total Tasks:** 245 tasks across 18 supermodules (auth removed)  
 **Estimated Duration:** 5 days (Monday-Friday) for MVP, then ongoing UI enhancements  
 **Success Criteria:** All 6 user stories functional, zero crashes, ready for customer onboarding
 
@@ -1726,5 +1726,111 @@ This checklist translates the PRD into concrete, testable tasks organized by sup
 **Document Version:** 1.3  
 **Last Updated:** November 2024  
 **Status:** Ready for Execution  
-**Next Phase:** Complete MVP (Tasks 1-150), then begin UI Redesign (Tasks 151-190), then Priority 1-3 UI Tasks (Tasks 191-214), then Dashboard UI Updates (Tasks 215-218), then Activity Logs Feature (Tasks 219-231)
+**Next Phase:** Complete MVP (Tasks 1-150), then begin UI Redesign (Tasks 151-190), then Priority 1-3 UI Tasks (Tasks 191-214), then Dashboard UI Updates (Tasks 215-218), then Activity Logs Feature (Tasks 219-231), then Performance Optimizations (Tasks 232-245)
+
+---
+
+## Supermodule 18: Performance Optimizations
+
+**Owner:** Frontend Team (Matt)  
+**Can Start:** Immediately  
+**Parallel Work:** Yes - Can work in parallel with other features  
+**Dependencies:** Tasks 60-110 (Core features complete)  
+**Priority:** Critical - Required for scalability (1000+ campaigns)
+
+### Module 18.1: Critical Performance Fixes
+
+- [x] **Task 232** **[Build]** Implement server-side pagination for campaigns
+  - **Acceptance:** Campaigns API supports pagination (page, limit, cursor). CampaignTable uses paginated API. Loads 50 items at a time.
+  - **Dependencies:** Task 60 (CampaignTable), Task 8 (API client)
+  - **Testing:** Test with 1000+ campaigns, verify pagination works, verify performance
+  - **Implementation Notes:** Update `campaignAPI.getAll()` to accept pagination params. Update CampaignTable to use paginated API. Add "Load More" button or infinite scroll.
+
+- [x] **Task 233** **[Build]** Implement virtual scrolling for CampaignTable
+  - **Acceptance:** Uses `@tanstack/react-virtual` or similar. Only renders visible rows. Smooth scrolling with 1000+ campaigns.
+  - **Dependencies:** Task 232 (Server-side pagination), Task 48 (DataTable)
+  - **Testing:** Test with 1000+ campaigns, verify smooth scrolling, verify DOM node count
+  - **Implementation Notes:** Install `@tanstack/react-virtual`. Wrap DataTable rows with virtual scrolling. Calculate row heights.
+
+- [x] **Task 234** **[Build]** Add request debouncing for filters
+  - **Acceptance:** Filter changes debounced 200ms. Search input debounced 300ms. No API spam on rapid changes.
+  - **Dependencies:** Task 221 (LogFilters), Task 60 (DashboardPage)
+  - **Testing:** Rapid filter changes, verify debouncing works, verify API call count
+  - **Implementation Notes:** Create `useDebounce` hook. Apply to filter state changes. Apply to search input.
+
+- [ ] **Task 235** **[Build]** Implement server-side filtering for logs
+  - **Acceptance:** Logs API supports filter params. Filtering done server-side for >500 items. Client-side for <500 items.
+  - **Dependencies:** Task 223 (Logs API), Task 219 (LogsPage)
+  - **Testing:** Test with 1000+ logs, verify server-side filtering, verify performance
+  - **Implementation Notes:** Update `logsAPI.getAll()` to accept filter params. Update LogsPage to use server-side filtering when needed.
+
+### Module 18.2: High Priority Optimizations
+
+- [x] **Task 236** **[Build]** Add React.memo to expensive components
+  - **Acceptance:** CampaignTable, LogEntry, RecommendationsTable, MetricsOverview memoized. Re-renders minimized.
+  - **Dependencies:** Tasks 48-58 (All components)
+  - **Testing:** Verify re-renders reduced, verify performance improved
+  - **Implementation Notes:** Wrap components with `React.memo`. Add proper prop comparison functions where needed.
+
+- [x] **Task 237** **[Build]** Implement request deduplication
+  - **Acceptance:** Duplicate API calls prevented. In-flight requests cached. Request keys used to identify duplicates.
+  - **Dependencies:** Task 8 (API client)
+  - **Testing:** Trigger duplicate requests, verify deduplication works, verify API call count
+  - **Implementation Notes:** Create request cache in API client. Track in-flight requests. Return same promise for duplicate requests.
+
+- [x] **Task 238** **[Build]** Cache account ID (don't read localStorage every time)
+  - **Acceptance:** Account ID cached in memory. Only reads localStorage on mount or account change. No blocking reads.
+  - **Dependencies:** Task 8 (API client), Task 14 (AppLayout)
+  - **Testing:** Verify localStorage reads reduced, verify performance improved
+  - **Implementation Notes:** Cache account ID in module-level variable. Update cache on account change. Use cache in `getCurrentAccountId()`.
+
+- [x] **Task 239** **[Build]** Implement code splitting for routes
+  - **Acceptance:** Routes lazy-loaded with `React.lazy()`. Initial bundle size reduced. Faster initial load.
+  - **Dependencies:** Task 13 (All routes)
+  - **Testing:** Verify bundle size reduced, verify lazy loading works, verify initial load faster
+  - **Implementation Notes:** Convert route imports to `React.lazy()`. Add Suspense boundaries. Test loading states.
+
+### Module 18.3: Additional Optimizations
+
+- [ ] **Task 240** **[Build]** Optimize filter operations (use Web Workers if needed)
+  - **Acceptance:** Complex filters run efficiently. No blocking main thread. Filter response < 50ms for 5K items.
+  - **Dependencies:** Task 234 (Debouncing), Task 235 (Server-side filtering)
+  - **Testing:** Test filter performance with 5K items, verify no blocking, verify response time
+  - **Implementation Notes:** Consider Web Workers for heavy filtering. Or optimize filter algorithms. Use server-side filtering when possible.
+
+- [x] **Task 241** **[Build]** Add request batching for account switches
+  - **Acceptance:** Account switch triggers batched refetch. Multiple API calls batched into single request or parallel requests.
+  - **Dependencies:** Task 14 (AppLayout), Task 8 (API client)
+  - **Testing:** Switch accounts, verify batching works, verify performance improved
+  - **Implementation Notes:** Batch campaigns and alerts fetch. Use Promise.all for parallel requests. Optimize account switch flow.
+
+- [ ] **Task 242** **[Build]** Implement incremental metrics updates
+  - **Acceptance:** Metrics update incrementally. No full recalculation on every campaign change. Performance improved.
+  - **Dependencies:** Task 60 (DashboardPage), Task 48 (MetricsOverview)
+  - **Testing:** Verify incremental updates work, verify performance improved, verify accuracy
+  - **Implementation Notes:** Update metrics incrementally when campaigns change. Only recalculate affected metrics.
+
+- [ ] **Task 243** **[Build]** Add performance monitoring
+  - **Acceptance:** Web Vitals tracked. API response times tracked. Memory usage tracked. Performance dashboard or logs.
+  - **Dependencies:** All performance tasks
+  - **Testing:** Verify monitoring works, verify metrics collected, verify dashboard/logs show data
+  - **Implementation Notes:** Add Web Vitals library. Track API response times. Track memory usage. Log or display metrics.
+
+### Module 18.4: Testing & Validation
+
+- [ ] **Task 244** **[Validate]** Load testing with large datasets
+  - **Acceptance:** Tested with 100, 500, 1000, 5000 campaigns. Performance metrics measured. All targets met.
+  - **Dependencies:** Tasks 232-243 (All performance optimizations)
+  - **Testing:** Load test with various dataset sizes, measure performance, verify targets met
+  - **Implementation Notes:** Create test datasets. Measure render time, memory usage, API calls. Document results.
+
+- [ ] **Task 245** **[Validate]** Performance audit and optimization review
+  - **Acceptance:** Performance audit completed. All critical issues resolved. Performance targets met. Documentation updated.
+  - **Dependencies:** Task 244 (Load testing)
+  - **Testing:** Complete performance audit, verify all targets met, update documentation
+  - **Implementation Notes:** Run Lighthouse audit. Check Web Vitals. Review performance evaluation document. Update with results.
+
+---
+
+## References
 

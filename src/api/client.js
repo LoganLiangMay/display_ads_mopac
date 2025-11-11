@@ -29,20 +29,49 @@ const getAuthToken = () => {
 }
 
 /**
- * Get current account ID from store
+ * Cache account ID in memory to avoid localStorage reads on every API call
  */
-const getCurrentAccountId = () => {
+let cachedAccountId = null
+let cacheInitialized = false
+
+/**
+ * Initialize account ID cache from localStorage
+ */
+const initializeAccountIdCache = () => {
+  if (cacheInitialized) return cachedAccountId || '1'
+  
   try {
-    // Import dynamically to avoid circular dependencies
     const accountStore = localStorage.getItem('account-store')
     if (accountStore) {
       const parsed = JSON.parse(accountStore)
-      return parsed.state?.currentAccountId || '1'
+      cachedAccountId = parsed.state?.currentAccountId || '1'
+    } else {
+      cachedAccountId = '1'
     }
   } catch {
-    // Fallback to default
+    cachedAccountId = '1'
   }
-  return '1'
+  
+  cacheInitialized = true
+  return cachedAccountId
+}
+
+/**
+ * Update account ID cache (called when account changes)
+ */
+export const updateAccountIdCache = (accountId) => {
+  cachedAccountId = accountId || '1'
+  cacheInitialized = true
+}
+
+/**
+ * Get current account ID from cache (reads localStorage only on first call)
+ */
+const getCurrentAccountId = () => {
+  if (!cacheInitialized) {
+    return initializeAccountIdCache()
+  }
+  return cachedAccountId || '1'
 }
 
 /**
@@ -77,13 +106,15 @@ export const apiClient = async (endpoint, options = {}) => {
     }
   }
   
-  try {
-    const response = await fetch(`${API_BASE}${endpoint}`, config)
-    
-    // Parse error response
-    if (!response.ok) {
-      let errorData
-      try {
+  // Create request promise
+  const requestPromise = (async () => {
+    try {
+      const response = await fetch(`${API_BASE}${endpoint}`, config)
+      
+      // Parse error response
+      if (!response.ok) {
+        let errorData
+        try {
         errorData = await response.json()
       } catch {
         // If response is not JSON, create error from status
@@ -164,5 +195,19 @@ export const apiClient = async (endpoint, options = {}) => {
       null
     )
   }
+  })()
+  
+  // Cache the promise
+  requestCache.set(requestKey, requestPromise)
+  
+  // Clean up cache after request completes (success or failure)
+  requestPromise.finally(() => {
+    // Small delay to allow duplicate requests to use cached promise
+    setTimeout(() => {
+      requestCache.delete(requestKey)
+    }, 100)
+  })
+  
+  return requestPromise
 }
 

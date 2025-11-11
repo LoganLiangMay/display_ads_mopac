@@ -12,9 +12,19 @@ export const useCampaignStore = create((set, get) => ({
   error: null,
   lastSync: null,
   selectedCampaignIds: [],
+  pagination: {
+    page: 1,
+    limit: 50,
+    total: 0,
+    totalPages: 0,
+    hasMore: false
+  },
 
   // Actions
-  setCampaigns: (campaigns) => set({ campaigns }),
+  setCampaigns: (campaigns, pagination = null) => set({ 
+    campaigns,
+    ...(pagination && { pagination })
+  }),
   
   setLoading: (loading) => set({ loading }),
   
@@ -100,6 +110,13 @@ export const useCampaignStore = create((set, get) => ({
     loading: false,
     error: null,
     lastSync: null,
-    selectedCampaignIds: []
+    selectedCampaignIds: [],
+    pagination: {
+      page: 1,
+      limit: 50,
+      total: 0,
+      totalPages: 0,
+      hasMore: false
+    }
   })
 }))

@@ -84,12 +84,12 @@ export const DashboardPage = () => {
     }
   }
   
-  const fetchCampaigns = async () => {
+  const fetchCampaigns = async (page = 1, limit = 50) => {
     try {
       setLoading(true)
       setError(null)
-      const response = await campaignAPI.getAll()
-      setCampaigns(response.campaigns || [])
+      const response = await campaignAPI.getAll({ page, limit })
+      setCampaigns(response.campaigns || [], response.pagination)
     } catch (err) {
       setError(err)
       console.error('Failed to fetch campaigns:', err)
