@@ -31,7 +31,7 @@
 
 ---
 
-### Production Pinecone Instance Migration
+### Production Pinecone Instance Migration (OR AWS EQUIVALENT)
 
 **Status:** Deferred | **Priority:** High (Before Production Launch) | **Effort:** 1-2 hours
 
@@ -39,6 +39,7 @@
 **Future:** Company-owned production Pinecone instance (paid tier with higher capacity)
 
 **Current Setup:**
+
 - Index: `copy-cleaner`
 - Dimensions: 1536 (OpenAI text-embedding-3-small)
 - Environment: `us-east1-gcp`
@@ -47,12 +48,14 @@
 **Migration Path:**
 
 1. **Create Production Pinecone Index:**
+
    - Choose Serverless or Pod-based (higher capacity/performance)
    - Same specs: 1536 dimensions, cosine metric
    - Recommend: `us-east-1` region (co-located with Lambda)
    - Name: `copy-cleaner-prod` or keep `copy-cleaner`
 
 2. **Update AWS Secrets Manager** (no code changes needed):
+
    ```bash
    # Update API key
    aws secretsmanager update-secret \
@@ -66,6 +69,7 @@
    ```
 
 3. **Migrate/Re-index Data:**
+
    - Option A: Export vectors from dev instance, import to prod
    - Option B: Re-generate embeddings from source data (cleanest)
    - Option C: Start fresh (if testing phase data not critical)
