@@ -1,0 +1,28 @@
+{
+  "assets": [
+    {
+      "id": "hl_0789",
+      "text": "Understated Elegance",
+      "metrics": {
+        "ctr": 2.03,
+        "conversions": 1
+      }
+    },
+    {
+      "id": "hl_0164",
+      "text": "Get The Look Now",
+      "metrics": {
+        "ctr": 3.26,
+        "conversions": 3
+      }
+    },
+    {
+      "id": "hl_1402",
+      "text": "Free Shipping On All Orders",
+      "metrics": {
+        "ctr": 4.2,
+        "conversions": 125
+      }
+    }
+  ]
+}
