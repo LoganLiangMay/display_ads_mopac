@@ -88,7 +88,9 @@ type Action =
   | { type: "SET_SELECTED_ASSET_IDS"; payload: number[] }
   | { type: "SET_BULK_SUGGESTIONS"; payload: Record<number, import("../types").SuggestionData> }
   // Story 8.1 - Date Range actions
-  | { type: "SET_DATE_RANGE"; payload: import("../types").DateRangeState };
+  | { type: "SET_DATE_RANGE"; payload: import("../types").DateRangeState }
+  // Asset loading
+  | { type: "SET_LOADING_ASSETS"; payload: boolean };
 
 // Initial state
 const initialState: AppState = {
@@ -103,6 +105,7 @@ const initialState: AppState = {
   selectedHeadlines: [],
   assets: [],
   aggregatedAssets: {},
+  loadingAssets: false,
   // Filters
   activeFilters: [],
   expandedCategories: [],
@@ -340,6 +343,12 @@ function appReducer(state: AppState, action: Action): AppState {
         dateRange: action.payload,
       };
 
+    case "SET_LOADING_ASSETS":
+      return {
+        ...state,
+        loadingAssets: action.payload,
+      };
+
     default:
       return state;
   }
@@ -427,13 +436,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Load assets data from backend API on mount and when date range changes
   useEffect(() => {
     async function loadAssetsData() {
+      // Set loading state
+      dispatch({ type: "SET_LOADING_ASSETS", payload: true });
+
       try {
         // Format dates for API (YYYY-MM-DD)
         const startDate = formatDateForAPI(state.dateRange.startDate);
         const endDate = formatDateForAPI(state.dateRange.endDate);
 
         const params = new URLSearchParams({
-          limit: '2000',
           start: startDate,
           end: endDate,
         });
@@ -469,6 +480,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         );
       } catch (error) {
         console.error("❌ Failed to load assets from backend:", error);
+      } finally {
+        // Clear loading state
+        dispatch({ type: "SET_LOADING_ASSETS", payload: false });
       }
     }
 

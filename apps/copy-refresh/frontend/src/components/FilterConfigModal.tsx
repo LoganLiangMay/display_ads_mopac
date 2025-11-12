@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Dialog, DialogContent } from './ui/dialog';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
+import { AVAILABLE_DIMENSIONS } from '@/lib/constants';
 
 interface FilterConfigModalProps {
   isOpen: boolean;
@@ -12,7 +13,8 @@ interface FilterConfigModalProps {
   initialValue?: string;
 }
 
-const OPERATORS = ['<', '≤', '>', '≥', '='];
+const NUMERIC_OPERATORS = ['<', '≤', '>', '≥', '='];
+const TEXT_OPERATORS = ['contains', 'does not contain', 'equals', 'does not equal'];
 
 const METRIC_ABBREVIATIONS: Record<string, string> = {
   Impressions: 'Impr.',
@@ -43,34 +45,39 @@ export default function FilterConfigModal({
   onClose,
   metric,
   onApply,
-  initialOperator = '>',
+  initialOperator,
   initialValue = '',
 }: FilterConfigModalProps) {
-  const [operator, setOperator] = useState(initialOperator);
+  // Check if this is a dimension (text-based) or metric (numeric)
+  const isDimension = AVAILABLE_DIMENSIONS.includes(metric as any);
+  const defaultOperator = isDimension ? 'contains' : '>';
+
+  const [operator, setOperator] = useState(initialOperator ?? defaultOperator);
   const [value, setValue] = useState(initialValue);
 
   // Update state when initial values change (for editing existing filters)
   useEffect(() => {
-    setOperator(initialOperator);
+    setOperator(initialOperator ?? defaultOperator);
     setValue(initialValue);
-  }, [initialOperator, initialValue, isOpen]);
+  }, [initialOperator, initialValue, isOpen, defaultOperator]);
 
   const unit = METRIC_UNITS[metric] || '';
   const abbreviatedMetric = METRIC_ABBREVIATIONS[metric] || metric;
+  const operators = isDimension ? TEXT_OPERATORS : NUMERIC_OPERATORS;
 
   const handleApply = () => {
     if (value.trim()) {
       onApply(operator, value);
       setValue('');
-      setOperator('>');
+      setOperator(defaultOperator);
     }
   };
 
   const handleCancel = useCallback(() => {
     setValue('');
-    setOperator('>');
+    setOperator(defaultOperator);
     onClose();
-  }, [onClose]);
+  }, [onClose, defaultOperator]);
 
   // Handle ESC key
   useEffect(() => {
@@ -110,9 +117,9 @@ export default function FilterConfigModal({
             <select
               value={operator}
               onChange={(e) => setOperator(e.target.value)}
-              className="h-9 w-[60px] rounded border border-[#dadce0] px-2 text-sm bg-white focus:outline-none focus:border-[#1a73e8] focus:ring-1 focus:ring-[#1a73e8]"
+              className={`h-9 ${isDimension ? 'w-[140px]' : 'w-[60px]'} rounded border border-[#dadce0] px-2 text-sm bg-white focus:outline-none focus:border-[#1a73e8] focus:ring-1 focus:ring-[#1a73e8]`}
             >
-              {OPERATORS.map((op) => (
+              {operators.map((op) => (
                 <option key={op} value={op}>
                   {op}
                 </option>
@@ -123,15 +130,15 @@ export default function FilterConfigModal({
                 type="text"
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
-                placeholder="Value"
-                className="h-9 border-[#dadce0] text-sm pr-8 focus:border-[#1a73e8] focus:ring-1 focus:ring-[#1a73e8]"
+                placeholder={isDimension ? "Enter text..." : "Value"}
+                className={`h-9 border-[#dadce0] text-sm focus:border-[#1a73e8] focus:ring-1 focus:ring-[#1a73e8] ${unit ? 'pr-8' : 'pr-3'}`}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && value.trim()) {
                     handleApply();
                   }
                 }}
               />
-              {unit && (
+              {!isDimension && unit && (
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-[#5f6368]">
                   {unit}
                 </span>

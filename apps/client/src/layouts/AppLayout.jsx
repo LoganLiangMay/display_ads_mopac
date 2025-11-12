@@ -48,7 +48,15 @@ export const AppLayout = () => {
         setCampaigns(campaignsResponse.campaigns || [], campaignsResponse.pagination)
         setAlertStoreAlerts(alertsResponse.alerts || [])
       } catch (err) {
-        console.error('Failed to refetch data on account change:', err)
+        // Only log errors if MSW is enabled (during development/testing)
+        // During integration, APIs may not be set up yet, so these errors are expected
+        const useMocks = import.meta.env.VITE_USE_MOCKS === 'true'
+        if (useMocks) {
+          console.error('Failed to refetch data on account change:', err)
+        } else {
+          // Quietly fail during integration - APIs are still being set up
+          console.debug('API endpoints not available yet (integration in progress):', err.message)
+        }
       }
     }
     
@@ -86,17 +94,16 @@ export const AppLayout = () => {
         </aside>
         
         {/* Main Content Area with Transition */}
-        <main className="flex-1 overflow-auto">
+        <main className="flex-1 overflow-hidden">
           <div
             key={location.pathname}
-            className={`transition-all duration-200 ease-out ${
+            className={`h-full transition-all duration-200 ease-out ${
               isAnimating
                 ? 'opacity-0 translate-y-1'
                 : 'opacity-100 translate-y-0'
             }`}
-            style={{ 
-              transitionDuration: '200ms',
-              minHeight: '100%'
+            style={{
+              transitionDuration: '200ms'
             }}
           >
             <Outlet />

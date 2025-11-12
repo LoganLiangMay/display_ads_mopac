@@ -13,7 +13,7 @@ import { X, Loader2 } from "lucide-react";
 interface ApplyChangesModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onApply: (label: string) => Promise<void>;
+  onApply: (label?: string) => Promise<void>;
   selectedCount: number;
   itemType: "headlines" | "variants";
 }
@@ -52,8 +52,9 @@ export function ApplyChangesModal({
   const validateLabel = (value: string): string => {
     const trimmed = value.trim();
 
+    // Label is optional - skip validation if empty
     if (trimmed.length === 0) {
-      return "Label name is required";
+      return "";
     }
 
     if (trimmed.length > 50) {
@@ -102,7 +103,8 @@ export function ApplyChangesModal({
 
     setLoading(true);
     try {
-      await onApply(label.trim());
+      // Pass undefined if label is empty (optional)
+      await onApply(label.trim() || undefined);
       // Parent component handles closing modal and navigation
     } catch (err) {
       // Error handling is done in parent component via toast
@@ -119,7 +121,7 @@ export function ApplyChangesModal({
     }
   };
 
-  const isFormValid = label.trim().length > 0 && !error;
+  const isFormValid = !error; // Label is optional
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -172,7 +174,7 @@ export function ApplyChangesModal({
                     htmlFor="label-input"
                     className="text-sm font-medium text-neutral-dark block"
                   >
-                    Label name <span className="text-red-500">*</span>
+                    Label name <span className="text-neutral-medium">(Optional)</span>
                   </label>
                   <Input
                     id="label-input"
@@ -189,7 +191,7 @@ export function ApplyChangesModal({
                         ? "border-red-500 bg-red-50 focus-visible:ring-red-500"
                         : "border-gray-300 focus-visible:border-brand focus-visible:ring-brand/20"
                     }`}
-                    aria-required="true"
+                    aria-required="false"
                     aria-invalid={!!error}
                     aria-describedby={error ? "label-error" : "label-helper"}
                     maxLength={50}
@@ -236,7 +238,7 @@ export function ApplyChangesModal({
                   type="button"
                   onClick={handleSubmit}
                   disabled={!isFormValid || loading}
-                  className="h-9 min-w-[130px] font-display text-sm font-medium bg-brand hover:bg-brand-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
+                  className="h-9 min-w-[130px] font-display text-sm font-medium bg-brand hover:bg-brand-600 text-white disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
                 >
                   {loading ? "Applying..." : "Apply Changes"}
                 </Button>

@@ -1,13 +1,25 @@
 [server]
-# App Runner compatibility settings
-enableXsrfProtection = true
+# Allow iframe embedding
+enableXsrfProtection = false
 enableCORS = true
-maxUploadSize = 200
-maxMessageSize = 200
+enableWebsocketCompression = true
+
+# Server configuration
 port = 8501
 address = "0.0.0.0"
-headless = true
 
 [browser]
+# Don't automatically open browser when running locally
 gatherUsageStats = false
 
+[theme]
+# Match unified client theme (optional)
+primaryColor = "#3b82f6"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f3f4f6"
+textColor = "#1f2937"
+# Provide valid colors for sidebar widgets to avoid warnings
+[theme.sidebar]
+widgetBackgroundColor = "#ffffff"
+widgetBorderColor = "#e5e7eb"
+skeletonBackgroundColor = "#f3f4f6"

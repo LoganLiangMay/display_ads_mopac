@@ -9,6 +9,7 @@ import { useAppContext } from "@/contexts/AppContext";
 import { AdVariationModal } from "@/components/approval/AdVariationModal";
 import { ApplyChangesModal } from "@/components/approval/ApplyChangesModal";
 import { toast } from "sonner";
+import { applyChanges } from "@/api/client";
 
 interface TopPerformersPageProps {
   selectedHeadlines: HeadlineData[]; // Individual asset data for left panel
@@ -116,7 +117,7 @@ export default function TopPerformersPage({
     setShowApplyModal(true);
   };
 
-  const handleApplyChanges = async (label: string) => {
+  const handleApplyChanges = async (label?: string) => {
     const count = selectedRows.size;
 
     console.log("Applying changes with label:", label, {
@@ -124,25 +125,75 @@ export default function TopPerformersPage({
       selectedIds: Array.from(selectedRows),
     });
 
-    // TODO: Implement actual API call to apply changes with label
-    // Simulate API call with delay to show loading screen
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    try {
+      // Build updates array from selected rows
+      const updates = Array.from(selectedRows).map((assetId) => {
+        const asset = selectedHeadlines.find((h) => h.id === assetId);
+        const suggestion = suggestions[assetId];
 
-    // Clear selections after successful apply
-    setSelectedRows(new Set());
+        if (!asset || !suggestion) {
+          throw new Error(`Missing data for asset ${assetId}`);
+        }
 
-    // Close modal
-    setShowApplyModal(false);
+        // Extract adGroupId from adGroup field (format varies)
+        // For now, we'll need to get this from the asset data
+        // This might need adjustment based on your data structure
+        const adGroupId = asset.adGroup; // May need parsing if format is different
 
-    // Navigate back to home page
-    onBack();
-
-    // Show success toast on home page after a brief delay
-    setTimeout(() => {
-      toast.success("Changes applied", {
-        description: `Applied ${count} replacements with label "${label}"`,
+        return {
+          adId: asset.adId.toString(),
+          adGroupId: adGroupId.toString(),
+          oldText: asset.text,
+          newText: suggestion.text,
+        };
       });
-    }, 100);
+
+      console.log("Calling applyChanges API with updates:", updates);
+
+      // Call API to apply changes
+      const result = await applyChanges(updates, label);
+
+      console.log("Apply changes result:", result);
+
+      // Clear selections after successful apply
+      setSelectedRows(new Set());
+
+      // Close modal
+      setShowApplyModal(false);
+
+      // Navigate back to home page
+      onBack();
+
+      // Show success toast on home page after a brief delay
+      setTimeout(() => {
+        if (result.errors && result.errors.length > 0) {
+          // Partial success
+          toast.success("Partial success", {
+            description: `Updated ${result.updatedCount} of ${count} ad${count !== 1 ? "s" : ""}${label ? ` with label "${label}"` : ""}`,
+          });
+
+          // Show errors
+          toast.error("Some updates failed", {
+            description: `${result.errors.length} ad${result.errors.length !== 1 ? "s" : ""} could not be updated`,
+            duration: 6000,
+          });
+        } else {
+          // Full success
+          toast.success("Changes applied", {
+            description: `Updated ${result.updatedCount} ad${result.updatedCount !== 1 ? "s" : ""}${label ? ` with label "${label}"` : ""}`,
+          });
+        }
+      }, 100);
+    } catch (error) {
+      console.error("Error applying changes:", error);
+
+      // Keep modal open on error
+      setShowApplyModal(false);
+
+      toast.error("Failed to apply changes", {
+        description: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
   };
 
   const handleStartABTest = () => {
@@ -195,8 +246,8 @@ export default function TopPerformersPage({
   }, []);
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden">
-      <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden mx-auto">
+    <div className="flex flex-col h-full w-full overflow-hidden">
+      <div className="flex flex-col h-full w-full overflow-hidden">
         {/* Header */}
         <div className="px-6 py-4 shrink-0 border-b bg-brand-50 border-brand-200">
           <div className="flex justify-between items-start">
@@ -256,7 +307,7 @@ export default function TopPerformersPage({
           <div className="flex-1 flex gap-2 min-h-0">
             {/* Left Panel - Current Headlines */}
             <div
-              className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm"
+              className="flex-1 flex flex-col min-h-0 overflow-hidden"
               style={{ borderTop: "3px solid #3a5cf3" }}
             >
               {/* Header */}
@@ -297,7 +348,7 @@ export default function TopPerformersPage({
 
             {/* Right Panel - Suggested Replacements */}
             <div
-              className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm"
+              className="flex-1 flex flex-col min-h-0 overflow-hidden"
               style={{ borderTop: "3px solid #3a5cf3" }}
             >
               {/* Header */}

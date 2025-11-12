@@ -10,11 +10,18 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, Trash2, ChevronLeft, ChevronRight, X, Download } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  Download,
+} from "lucide-react";
 import FilterChip from "../FilterChip";
 import FilterConfigModal from "../FilterConfigModal";
 import type { Asset, Filter } from "@/types";
-import { AVAILABLE_METRICS } from "@/lib/constants";
+import { ALL_FILTERABLE_FIELDS, AVAILABLE_DIMENSIONS } from "@/lib/constants";
 import { formatMetricValue } from "@/utils/formatMetrics";
 import { generateCSV, downloadCSV, generateFilename } from "@/utils/csvExport";
 
@@ -227,6 +234,9 @@ export function BalanceSheetTable({
   const handleApplyFilter = (operator: string, value: string) => {
     if (!selectedMetric) return;
 
+    // Check if this is a dimension (text-based) or metric (numeric)
+    const isDimension = AVAILABLE_DIMENSIONS.includes(selectedMetric as any);
+
     const unit = ["Efficiency", "CTR", "CVR", "ROAS"].includes(selectedMetric)
       ? "%"
       : ["CPC", "CPA", "Revenue", "Cost"].includes(selectedMetric)
@@ -234,11 +244,20 @@ export function BalanceSheetTable({
       : undefined;
 
     // Parse the filter value
-    // For ROAS: users input as percentage (e.g., "300%"), but data is stored as decimal (e.g., 3.0)
-    // So we need to convert: 300% -> 3.0
-    const parsedValue = parseFloat(value.replace('%', '')) || 0;
-    const filterValue =
-      selectedMetric === "ROAS" ? parsedValue / 100 : parsedValue;
+    let filterValue: string | number;
+
+    if (isDimension) {
+      // For dimensions (Campaign, Ad Group, Ad ID): keep as string
+      // Strip commas from numeric dimensions like Ad ID
+      filterValue =
+        selectedMetric === "Ad ID" ? value.replace(/,/g, "") : value;
+    } else {
+      // For metrics: parse as number
+      // For ROAS: users input as percentage (e.g., "300%"), but data is stored as decimal (e.g., 3.0)
+      // So we need to convert: 300% -> 3.0
+      const parsedValue = parseFloat(value.replace("%", "")) || 0;
+      filterValue = selectedMetric === "ROAS" ? parsedValue / 100 : parsedValue;
+    }
 
     if (editingFilter) {
       // Update existing filter
@@ -329,43 +348,148 @@ export function BalanceSheetTable({
   const columns: Array<{
     key: keyof Asset;
     label: string;
+    labelCompact?: string;
+    width: string;
+    widthCompact?: string;
     align?: "left" | "right" | "center";
   }> = [
-    { key: "assetText", label: "Asset Text", align: "left" },
-    { key: "pinPosition", label: "Pin", align: "center" },
-    { key: "campaign", label: "Campaign", align: "left" },
-    { key: "adGroup", label: "Ad Group", align: "left" },
-    { key: "adId", label: "Ad ID", align: "left" },
-    { key: "impressions", label: "Impressions", align: "right" },
-    { key: "clicks", label: "Clicks", align: "right" },
-    { key: "conversions", label: "Conversions", align: "right" },
-    { key: "ctr", label: "CTR", align: "right" },
-    { key: "cvr", label: "CVR", align: "right" },
-    { key: "cpc", label: "CPC", align: "right" },
-    { key: "cpa", label: "CPA", align: "right" },
-    { key: "revenuePerConversion", label: "Rev/Conv", align: "right" },
-    { key: "revenue", label: "Revenue", align: "right" },
-    { key: "cost", label: "Cost", align: "right" },
-    { key: "roas", label: "ROAS", align: "right" },
+    {
+      key: "assetText",
+      label: "Asset Text",
+      width: "300px",
+      widthCompact: "200px",
+      align: "left",
+    },
+    {
+      key: "pinPosition",
+      label: "Pin",
+      width: "120px",
+      widthCompact: "60px",
+      align: "center",
+    },
+    {
+      key: "campaign",
+      label: "Campaign",
+      labelCompact: "Camp.",
+      width: "120px",
+      widthCompact: "80px",
+      align: "left",
+    },
+    {
+      key: "adGroup",
+      label: "Ad Group",
+      labelCompact: "Ad Grp",
+      width: "120px",
+      widthCompact: "80px",
+      align: "left",
+    },
+    {
+      key: "adId",
+      label: "Ad ID",
+      width: "120px",
+      widthCompact: "80px",
+      align: "left",
+    },
+    {
+      key: "impressions",
+      label: "Impressions",
+      labelCompact: "Impr.",
+      width: "120px",
+      widthCompact: "65px",
+      align: "right",
+    },
+    {
+      key: "clicks",
+      label: "Clicks",
+      labelCompact: "Clk",
+      width: "120px",
+      widthCompact: "60px",
+      align: "right",
+    },
+    {
+      key: "conversions",
+      label: "Conversions",
+      labelCompact: "Conv.",
+      width: "120px",
+      widthCompact: "65px",
+      align: "right",
+    },
+    {
+      key: "ctr",
+      label: "CTR",
+      width: "120px",
+      widthCompact: "60px",
+      align: "right",
+    },
+    {
+      key: "cvr",
+      label: "CVR",
+      width: "120px",
+      widthCompact: "60px",
+      align: "right",
+    },
+    {
+      key: "cpc",
+      label: "CPC",
+      width: "120px",
+      widthCompact: "60px",
+      align: "right",
+    },
+    {
+      key: "cpa",
+      label: "CPA",
+      width: "120px",
+      widthCompact: "60px",
+      align: "right",
+    },
+    {
+      key: "revenuePerConversion",
+      label: "Rev/Conv",
+      labelCompact: "R/C",
+      width: "120px",
+      widthCompact: "60px",
+      align: "right",
+    },
+    {
+      key: "revenue",
+      label: "Revenue",
+      labelCompact: "Rev",
+      width: "120px",
+      widthCompact: "65px",
+      align: "right",
+    },
+    {
+      key: "cost",
+      label: "Cost",
+      width: "120px",
+      widthCompact: "60px",
+      align: "right",
+    },
+    {
+      key: "roas",
+      label: "ROAS",
+      width: "120px",
+      widthCompact: "60px",
+      align: "right",
+    },
   ];
 
   const totalPages = Math.ceil(sortedAssets.length / itemsPerPage);
 
   return (
-    <div className="w-full h-full flex flex-col">
+    <div className="h-full flex flex-col min-w-0 overflow-hidden">
       {/* Selected count display with action buttons - always visible */}
-      <div className="mb-2 flex justify-between items-center shrink-0">
-        <div className="text-sm text-neutral-medium">
-          {getSelectedCount()}/{sortedAssets.length}{" "}
-          headlines selected
+      <div className="mb-2 flex justify-between items-center gap-4 shrink-0 min-w-0">
+        <div className="text-sm text-neutral-medium shrink-0 whitespace-nowrap">
+          {getSelectedCount()}/{sortedAssets.length} headlines selected
         </div>
 
         {/* Action buttons */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 flex-wrap justify-end min-w-0">
           <button
             disabled={getSelectedCount() === 0}
             onClick={() => onRemoveHeadlines?.(Array.from(selectedAssetIds))}
-            className="font-display border-2 border-red-500 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:border-gray-300 disabled:text-gray-400 disabled:hover:bg-transparent text-base px-6 py-3 rounded-md transition-colors flex items-center gap-2"
+            className="font-display border-2 border-red-500 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:border-gray-300 disabled:text-gray-400 disabled:hover:bg-transparent text-base px-6 py-3 rounded-md transition-colors flex items-center gap-2 whitespace-nowrap"
           >
             <Trash2 className="h-4 w-4" />
             Remove Headlines
@@ -373,7 +497,7 @@ export function BalanceSheetTable({
           <button
             disabled={getSelectedCount() === 0}
             onClick={handleExportCSV}
-            className="font-display border-2 border-green-500 text-green-600 hover:bg-green-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:border-gray-300 disabled:text-gray-400 disabled:hover:bg-transparent text-base px-6 py-3 rounded-md transition-colors flex items-center gap-2"
+            className="font-display border-2 border-green-500 text-green-600 hover:bg-green-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:border-gray-300 disabled:text-gray-400 disabled:hover:bg-transparent text-base px-6 py-3 rounded-md transition-colors flex items-center gap-2 whitespace-nowrap"
           >
             <Download className="h-4 w-4" />
             Export CSV
@@ -383,7 +507,7 @@ export function BalanceSheetTable({
             onClick={() =>
               onMarkAsUnderPerformers?.(Array.from(selectedAssetIds))
             }
-            className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white text-base px-6 py-3 rounded-md transition-colors"
+            className="font-display bg-brand hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white text-base px-6 py-3 rounded-md transition-colors whitespace-nowrap"
           >
             Replace with Top Performers
           </button>
@@ -392,7 +516,7 @@ export function BalanceSheetTable({
             onClick={() =>
               onIterateOverperformers?.(Array.from(selectedAssetIds))
             }
-            className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white text-base px-6 py-3 rounded-md transition-colors"
+            className="font-display bg-brand hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white text-base px-6 py-3 rounded-md transition-colors whitespace-nowrap"
           >
             Create AI Variants
           </button>
@@ -400,11 +524,11 @@ export function BalanceSheetTable({
       </div>
 
       {/* Table */}
-      <div className="w-full border border-gray-200 rounded-lg flex flex-col flex-1 min-h-0">
+      <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
         {/* Filter Bar - Integrated into table */}
-        <div className="bg-white px-4 py-3 border-b border-[#dadce0] shrink-0">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 flex-wrap">
+        <div className="bg-white px-4 py-3 border-b border-[#dadce0] shrink-0 min-w-0">
+          <div className="flex items-center justify-between gap-4 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap min-w-0">
               <div className="relative">
                 <Button
                   variant="outline"
@@ -422,14 +546,14 @@ export function BalanceSheetTable({
                       className="fixed inset-0 z-40"
                       onClick={() => setIsDropdownOpen(false)}
                     />
-                    <div className="absolute top-full left-0 mt-1 w-[160px] bg-white border border-[#dadce0] rounded-md shadow-lg py-1 z-50">
-                      {AVAILABLE_METRICS.map((metric) => (
+                    <div className="absolute top-full left-0 mt-1 w-[180px] bg-white border border-[#dadce0] rounded-md shadow-lg py-1 z-50 max-h-[400px] overflow-y-auto">
+                      {ALL_FILTERABLE_FIELDS.map((field) => (
                         <button
-                          key={metric}
-                          onClick={() => handleMetricSelect(metric)}
+                          key={field}
+                          onClick={() => handleMetricSelect(field)}
                           className="w-full text-left px-4 py-2 text-sm text-[#202124] hover:bg-[#f8f9fa] transition-colors"
                         >
-                          {metric}
+                          {field}
                         </button>
                       ))}
                     </div>
@@ -458,8 +582,10 @@ export function BalanceSheetTable({
           </div>
         </div>
 
-        <div className="flex-1 overflow-auto relative [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400">
-          <Table className="w-full border-collapse">
+        <div
+          className="flex-1 overflow-auto relative min-w-0 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
+        >
+          <Table className="border-collapse min-w-max">
             <TableHeader>
               {/* Header row with column names */}
               <TableRow className="sticky top-0 bg-white z-30 after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-gray-200 after:z-10">
@@ -483,70 +609,74 @@ export function BalanceSheetTable({
                     />
                   </div>
                 </TableHead>
-                {columns.map((column, index) => (
-                  <TableHead
-                    key={String(column.key)}
-                    className={`whitespace-nowrap px-4 py-3 text-sm font-semibold text-neutral-dark ${
-                      column.align === "right"
-                        ? "text-right"
-                        : column.align === "center"
-                        ? "text-center"
-                        : "text-left"
-                    } ${
-                      index === 0
-                        ? "sticky left-[60px] bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
-                        : "bg-white border-r border-gray-300"
-                    } ${index !== 0 ? "cursor-pointer hover:bg-gray-50" : ""}`}
-                    style={
-                      index === 0
-                        ? { minWidth: "300px", width: "300px" }
-                        : { minWidth: "120px" }
-                    }
-                    onClick={
-                      index !== 0 ? () => handleSort(column.key) : undefined
-                    }
-                  >
-                    {index === 0 ? (
-                      <div className="flex items-center gap-3">
-                        <span className="font-medium">{column.label}</span>
-                        <div className="relative flex-1">
-                          <Input
-                            placeholder="Search"
-                            value={filters[column.key] || ""}
-                            onChange={(e) =>
-                              handleFilterChange(column.key, e.target.value)
-                            }
-                            className="h-7 text-xs bg-white pr-7 border-gray-300"
-                            onClick={(e) => e.stopPropagation()}
-                          />
-                          {filters[column.key] && (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleFilterChange(column.key, "");
-                              }}
-                              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                              aria-label="Clear search"
-                            >
-                              <X className="h-3.5 w-3.5" />
-                            </button>
-                          )}
+                {columns.map((column, index) => {
+                  return (
+                    <TableHead
+                      key={String(column.key)}
+                      className={`whitespace-nowrap px-4 py-3 text-sm font-semibold text-neutral-dark ${
+                        column.align === "right"
+                          ? "text-right"
+                          : column.align === "center"
+                          ? "text-center"
+                          : "text-left"
+                      } ${
+                        index === 0
+                          ? "sticky left-[60px] bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
+                          : "bg-white border-r border-gray-300"
+                      } ${
+                        index !== 0 ? "cursor-pointer hover:bg-gray-50" : ""
+                      }`}
+                      style={
+                        index === 0
+                          ? { minWidth: "300px", width: "300px" }
+                          : { minWidth: "120px" }
+                      }
+                      onClick={
+                        index !== 0 ? () => handleSort(column.key) : undefined
+                      }
+                    >
+                      {index === 0 ? (
+                        <div className="flex items-center gap-3">
+                          <span className="font-medium">{column.label}</span>
+                          <div className="relative flex-1">
+                            <Input
+                              placeholder="Search"
+                              value={filters[column.key] || ""}
+                              onChange={(e) =>
+                                handleFilterChange(column.key, e.target.value)
+                              }
+                              className="h-7 text-xs bg-white pr-7 border-gray-300"
+                              onClick={(e) => e.stopPropagation()}
+                            />
+                            {filters[column.key] && (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleFilterChange(column.key, "");
+                                }}
+                                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                                aria-label="Clear search"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    ) : (
-                      <div
-                        className="flex items-center justify-between"
-                        onClick={() => handleSort(column.key)}
-                      >
-                        <span>{column.label}</span>
-                        <SortIcon
-                          active={sortColumn === column.key}
-                          direction={sortDirection}
-                        />
-                      </div>
-                    )}
-                  </TableHead>
-                ))}
+                      ) : (
+                        <div
+                          className="flex items-center justify-between"
+                          onClick={() => handleSort(column.key)}
+                        >
+                          <span>{column.label}</span>
+                          <SortIcon
+                            active={sortColumn === column.key}
+                            direction={sortDirection}
+                          />
+                        </div>
+                      )}
+                    </TableHead>
+                  );
+                })}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -603,7 +733,7 @@ export function BalanceSheetTable({
                           colIndex === 0
                             ? `sticky left-[60px] z-10 ${
                                 index % 2 === 0 ? "bg-brand-50" : "bg-white"
-                              } group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`
+                              } group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10`
                             : `${
                                 index % 2 === 0 ? "bg-brand-50" : "bg-white"
                               } group-hover:bg-brand-100 border-r border-gray-300`
@@ -669,11 +799,12 @@ export function BalanceSheetTable({
           onApply={handleApplyFilter}
           initialOperator={editingFilter?.operator}
           initialValue={
-            editingFilter &&
-            selectedMetric === "ROAS" &&
-            typeof editingFilter.value === "number"
-              ? (editingFilter.value * 100).toString()
-              : editingFilter?.value?.toString()
+            editingFilter
+              ? selectedMetric === "ROAS" &&
+                typeof editingFilter.value === "number"
+                ? (editingFilter.value * 100).toString()
+                : editingFilter.value?.toString() || ""
+              : ""
           }
         />
       )}

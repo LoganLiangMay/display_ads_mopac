@@ -1,0 +1,23 @@
+{
+  "name": "unified-repo",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "apps/*/backend",
+    "apps/*/frontend"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspaces",
+    "dev:unified": "concurrently \"npm run dev:client\" \"npm run dev:copy-refresh-backend\"",
+    "dev:client": "cd apps/client && npm run dev",
+    "dev:copy-refresh-backend": "cd apps/copy-refresh/backend && npm run dev",
+    "build": "npm run build --workspaces",
+    "test": "npm run test --workspaces"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "tsx": "^4.20.6"
+  }
+}

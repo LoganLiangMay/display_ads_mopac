@@ -4,6 +4,7 @@
 
 import type { Variant, AdVariationRequest, AdVariationResponse } from '../types';
 import { handleFetchError } from '../lib/utils';
+import { getApiUrl } from '../config';
 
 // Type definitions for API responses
 export interface APIError {
@@ -22,22 +23,25 @@ export async function fetchPerformanceReport(): Promise<unknown> {
 
 /**
  * Delete selected assets/headlines
- * @param assetIds - Array of asset IDs to delete
+ * @param assetTexts - Array of asset texts to delete
+ * @param label - Optional label to apply to modified ads
  * @returns Promise with deletion response
  * @throws Error if request fails
  */
-export async function deleteAssets(assetIds: number[] | string[]): Promise<{
+export async function deleteAssets(assetTexts: string[], label?: string): Promise<{
   success: boolean;
   deletedCount: number;
   message: string;
+  appliedLabel?: string;
+  errors?: Array<{ adId: string; error: string }>;
 }> {
   try {
-    const response = await fetch('/api/assets', {
+    const response = await fetch(getApiUrl('/api/assets'), {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ assetIds }),
+      body: JSON.stringify({ assetTexts, label }),
     });
 
     if (!response.ok) {
@@ -55,12 +59,60 @@ export async function deleteAssets(assetIds: number[] | string[]): Promise<{
 }
 
 /**
+ * Apply headline changes (replacements) to ads
+ * @param updates - Array of updates to apply
+ * @param label - Optional label to apply to modified ads
+ * @returns Promise with update response
+ * @throws Error if request fails
+ */
+export async function applyChanges(updates: Array<{
+  adId: string;
+  adGroupId: string;
+  oldText: string;
+  newText: string;
+}>, label?: string): Promise<{
+  success: boolean;
+  updatedCount: number;
+  message: string;
+  appliedLabel?: string;
+  errors?: Array<{ adId: string; error: string }>;
+}> {
+  try {
+    const response = await fetch(getApiUrl('/api/changes'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ updates, label }),
+    });
+
+    if (!response.ok) {
+      await handleFetchError(response, 'Failed to apply changes');
+    }
+
+    return await response.json();
+
+  } catch (error) {
+    if (error instanceof Error) {
+      throw error;
+    }
+    throw new Error('Unable to apply changes. Please try again.');
+  }
+}
+
+/**
  * Generate variants for selected high-performing assets
  * @param assetIds - Array of asset IDs to generate variants for
+ * @param startDate - Start date in YYYY-MM-DD format (optional, for real data support)
+ * @param endDate - End date in YYYY-MM-DD format (optional, for real data support)
  * @returns Promise with flat array of Variant objects
  * @throws Error if request fails
  */
-export async function generateVariants(assetIds: number[]): Promise<Variant[]> {
+export async function generateVariants(
+  assetIds: number[],
+  startDate?: string,
+  endDate?: string
+): Promise<Variant[]> {
   const controller = new AbortController();
   // Extended timeout for large batches: ~2 seconds per asset (conservative estimate)
   // For 2000 assets, this allows up to ~67 minutes
@@ -70,12 +122,12 @@ export async function generateVariants(assetIds: number[]): Promise<Variant[]> {
   console.log(`🔄 Generating variants for ${assetIds.length} assets (timeout: ${Math.round(timeoutMs / 1000)}s)`);
 
   try {
-    const response = await fetch('/api/generate-variants', {
+    const response = await fetch(getApiUrl('/api/generate-variants'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ assetIds, count: 3 }),
+      body: JSON.stringify({ assetIds, count: 3, startDate, endDate }),
       signal: controller.signal,
     });
 
@@ -143,7 +195,7 @@ export async function createAdVariation(
   };
 
   try {
-    const response = await fetch('/api/variations', {
+    const response = await fetch(getApiUrl('/api/variations'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

@@ -89,7 +89,7 @@ export default function AppRouter() {
   };
 
   return (
-    <>
+    <div className="h-full w-full min-w-0 min-h-0 max-w-full max-h-full overflow-hidden">
       {/* Step 1: Asset Selection */}
       {state.currentStep === 1 && <AssetSelectionPage />}
 
@@ -135,6 +135,6 @@ export default function AppRouter() {
           console.log('Ad variation created successfully');
         }}
       /> */}
-    </>
+    </div>
   );
 }

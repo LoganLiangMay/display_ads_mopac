@@ -1,9 +1,25 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ['./index.html', './src/**/*.{js,jsx}'],
+  content: [
+    './index.html',
+    './src/**/*.{js,jsx}',
+    // Scan copy-refresh components for Tailwind classes
+    '../copy-refresh/frontend/src/**/*.{js,jsx,ts,tsx}',
+  ],
   theme: {
     extend: {
       colors: {
+        // Copy Refresh brand colors (for copy-refresh module)
+        brand: {
+          50: "#f0f6fe",
+          100: "#e3ecfd",
+          200: "#c7d9fb",
+          DEFAULT: "#3a5cf3",
+          500: "#3a5cf3",
+          600: "#426ff3",
+          700: "#2a4de0",
+          800: "#1e3bb8",
+        },
         // Brand colors (matching Figma)
         'brand-blue': {
           DEFAULT: '#4F46E5',

@@ -221,6 +221,7 @@ export interface AppState {
   // Assets
   assets: Asset[];
   aggregatedAssets: Record<number, AggregatedAsset>; // assetTextId -> aggregated metrics
+  loadingAssets: boolean; // Loading state for asset fetching
 
   // Filters (Story 3.5.5)
   activeFilters: Filter[];

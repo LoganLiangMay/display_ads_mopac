@@ -6,9 +6,10 @@ import { DateRangePicker, LoadingSpinner } from "@/components/shared";
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAppContext } from "@/contexts/AppContext";
-import { generateVariants } from "@/api/client";
+import { generateVariants, applyChanges } from "@/api/client";
 import { toast } from "sonner";
 import { ApplyChangesModal } from "@/components/approval/ApplyChangesModal";
+import { formatDateForAPI } from "@/utils/dateCalculations";
 
 type SortDirection = "asc" | "desc";
 
@@ -98,7 +99,7 @@ export default function AIVariantsPage({
     setShowApplyModal(true);
   };
 
-  const handleApplyChanges = async (label: string) => {
+  const handleApplyChanges = async (label?: string) => {
     const count = selectedVariants.size;
 
     console.log("Applying changes with label:", label, {
@@ -106,25 +107,73 @@ export default function AIVariantsPage({
       selectedVariants: Array.from(selectedVariants.entries()),
     });
 
-    // TODO: Implement actual API call to apply changes with label
-    // Simulate API call with delay to show loading screen
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    try {
+      // Build updates array from selected variants
+      const updates = Array.from(selectedVariants.entries()).map(([assetId, variantId]) => {
+        const asset = selectedHeadlines.find((h) => h.id === assetId);
+        const variant = state.generatedVariants.find((v) => v.id === variantId);
 
-    // Clear selections after successful apply
-    setSelectedVariants(new Map());
+        if (!asset || !variant) {
+          throw new Error(`Missing data for asset ${assetId} or variant ${variantId}`);
+        }
 
-    // Close modal
-    setShowApplyModal(false);
+        // Extract adGroupId from adGroup field
+        const adGroupId = asset.adGroup;
 
-    // Navigate back to home page
-    onBack();
-
-    // Show success toast on home page after a brief delay
-    setTimeout(() => {
-      toast.success("Changes applied", {
-        description: `Applied ${count} variant${count !== 1 ? 's' : ''} with label "${label}"`,
+        return {
+          adId: asset.adId.toString(),
+          adGroupId: adGroupId.toString(),
+          oldText: asset.text,
+          newText: variant.variantText,
+        };
       });
-    }, 100);
+
+      console.log("Calling applyChanges API with updates:", updates);
+
+      // Call API to apply changes
+      const result = await applyChanges(updates, label);
+
+      console.log("Apply changes result:", result);
+
+      // Clear selections after successful apply
+      setSelectedVariants(new Map());
+
+      // Close modal
+      setShowApplyModal(false);
+
+      // Navigate back to home page
+      onBack();
+
+      // Show success toast on home page after a brief delay
+      setTimeout(() => {
+        if (result.errors && result.errors.length > 0) {
+          // Partial success
+          toast.success("Partial success", {
+            description: `Updated ${result.updatedCount} of ${count} ad${count !== 1 ? "s" : ""}${label ? ` with label "${label}"` : ""}`,
+          });
+
+          // Show errors
+          toast.error("Some updates failed", {
+            description: `${result.errors.length} ad${result.errors.length !== 1 ? "s" : ""} could not be updated`,
+            duration: 6000,
+          });
+        } else {
+          // Full success
+          toast.success("Changes applied", {
+            description: `Updated ${result.updatedCount} ad${result.updatedCount !== 1 ? "s" : ""}${label ? ` with label "${label}"` : ""}`,
+          });
+        }
+      }, 100);
+    } catch (error) {
+      console.error("Error applying changes:", error);
+
+      // Keep modal open on error
+      setShowApplyModal(false);
+
+      toast.error("Failed to apply changes", {
+        description: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
   };
 
   // Edge case handling - redirect if no assets selected
@@ -150,7 +199,10 @@ export default function AIVariantsPage({
 
       try {
         const assetIds = selectedHeadlines.map((h) => h.id);
-        const variants = await generateVariants(assetIds);
+        // Pass date range for real data support
+        const startDate = formatDateForAPI(state.dateRange.startDate);
+        const endDate = formatDateForAPI(state.dateRange.endDate);
+        const variants = await generateVariants(assetIds, startDate, endDate);
 
         console.log(`✅ Generated ${variants.length} initial variants`);
         actions.setGeneratedVariants(variants);
@@ -205,8 +257,8 @@ export default function AIVariantsPage({
   }, []);
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden">
-      <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden mx-auto">
+    <div className="flex flex-col h-full w-full overflow-hidden">
+      <div className="flex flex-col h-full w-full overflow-hidden">
         {/* Loading Overlay */}
         {isLoadingVariants && (
           <LoadingSpinner
@@ -274,7 +326,7 @@ export default function AIVariantsPage({
           {/* Split Panel Container with gap and distinct borders */}
           <div className="flex-1 flex gap-2 min-h-0">
             {/* Left Panel - Old Headlines */}
-            <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm" style={{ borderTop: "3px solid #3a5cf3" }}>
+            <div className="flex-1 flex flex-col min-h-0 overflow-hidden" style={{ borderTop: "3px solid #3a5cf3" }}>
               {/* Header */}
               <div className="shrink-0 bg-white border-b border-gray-200 px-4 py-4">
                 <h2 className="text-lg font-display font-semibold text-neutral-dark text-left">
@@ -307,7 +359,7 @@ export default function AIVariantsPage({
             </div>
 
             {/* Right Panel - New Headlines */}
-            <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm" style={{ borderTop: "3px solid #3a5cf3" }}>
+            <div className="flex-1 flex flex-col min-h-0 overflow-hidden" style={{ borderTop: "3px solid #3a5cf3" }}>
               {/* Header */}
               <div className="shrink-0 bg-white border-b border-gray-200 px-4 py-4">
                 <h2 className="text-lg font-display font-semibold text-neutral-dark text-left">
