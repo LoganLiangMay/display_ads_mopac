@@ -21,10 +21,12 @@ EXPOSE 8501
 # Health check
 HEALTHCHECK CMD curl --fail http://localhost:8501/_stcore/health || exit 1
 
-# Set environment variables for App Runner compatibility
-ENV STREAMLIT_SERVER_ENABLE_XSRF_PROTECTION=true
-ENV STREAMLIT_SERVER_ENABLE_CORS=false
+# Set environment variables for iframe embedding
+# Note: config.toml will override these, but setting here for consistency
+ENV STREAMLIT_SERVER_ENABLE_XSRF_PROTECTION=false
+ENV STREAMLIT_SERVER_ENABLE_CORS=true
 
 # Run Streamlit
-CMD ["streamlit", "run", "app.py", "--server.port=8501", "--server.address=0.0.0.0", "--server.headless=true", "--server.enableXsrfProtection=true"]
+# Note: config.toml settings take precedence, but command-line args provide fallback
+CMD ["streamlit", "run", "app.py", "--server.port=8501", "--server.address=0.0.0.0", "--server.headless=true", "--server.enableXsrfProtection=false", "--server.enableCORS=true"]
 

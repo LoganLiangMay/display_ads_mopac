@@ -94,17 +94,18 @@ export const AppLayout = () => {
         </aside>
         
         {/* Main Content Area with Transition */}
-        <main className="flex-1 overflow-auto">
+        <main className="flex-1 overflow-hidden">
           <div
             key={location.pathname}
-            className={`transition-all duration-200 ease-out ${
+            className={`transition-all duration-200 ease-out h-full ${
               isAnimating
                 ? 'opacity-0 translate-y-1'
                 : 'opacity-100 translate-y-0'
             }`}
             style={{ 
               transitionDuration: '200ms',
-              minHeight: '100%'
+              height: '100%',
+              minHeight: 0
             }}
           >
             <Outlet />
