@@ -3,9 +3,11 @@
 
 import { useState } from 'react'
 import { useCampaignBuilderStore } from '@/stores/useCampaignBuilderStore'
+import { agentAPI } from '@/api/agent'
 import { Input } from '@/common/Input'
 import { Button } from '@/common/Button'
 import { Sparkles, Plus, X } from 'lucide-react'
+import { toast } from '@/common/Toast'
 
 export const Step9Ad = () => {
   const { formData, updateFormData, errors } = useCampaignBuilderStore()
@@ -67,17 +69,30 @@ export const Step9Ad = () => {
   const handleGenerateWithAI = async () => {
     setIsGenerating(true)
     try {
-      // TODO: Call AI ad copy generation API
-      await new Promise(resolve => setTimeout(resolve, 2000))
-      // Mock generated content
-      const mockHeadlines = Array(15).fill(null).map((_, i) => `Generated Headline ${i + 1}`)
-      const mockDescriptions = Array(4).fill(null).map((_, i) => `Generated Description ${i + 1}`)
-      updateFormData({
-        headlines: mockHeadlines,
-        descriptions: mockDescriptions
-      })
+      // Prepare campaign data for AI generation
+      const campaignData = {
+        name: formData.name || '',
+        keywords: formData.keywords || [],
+        url: formData.url || '',
+        objective: formData.objective || '',
+        expectedOutcomes: formData.expectedOutcomes || [],
+        type: formData.type || ''
+      }
+      
+      const response = await agentAPI.generateAdCopy(campaignData)
+      
+      if (response.success && response.headlines && response.descriptions) {
+        updateFormData({
+          headlines: response.headlines,
+          descriptions: response.descriptions
+        })
+        toast.success(`Generated ${response.headlines.length} headlines and ${response.descriptions.length} descriptions!`)
+      } else {
+        toast.error('Failed to generate ad copy. Please try again.')
+      }
     } catch (error) {
       console.error('Failed to generate ad copy:', error)
+      toast.error(error.message || 'Failed to generate ad copy. Please try again.')
     } finally {
       setIsGenerating(false)
     }

@@ -1,7 +1,6 @@
 // Campaigns Page
 // Displays all campaigns in a table with filtering and management options
 
-import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCampaignStore } from '@/stores/useCampaignStore'
 import { campaignAPI } from '@/api/campaigns'
@@ -15,20 +14,15 @@ export const CampaignsPage = () => {
   const navigate = useNavigate()
   const { campaigns, loading, error, setCampaigns, setLoading, setError } = useCampaignStore()
   
-  useEffect(() => {
-    // Small delay to ensure MSW is ready
-    const timer = setTimeout(() => {
-      fetchCampaigns()
-    }, 100)
-    return () => clearTimeout(timer)
-  }, [])
+  // Note: Data fetching is handled by AppLayout when account changes
+  // CampaignsPage does not fetch data automatically to avoid duplicate API calls
   
   const fetchCampaigns = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await campaignAPI.getAll()
-      setCampaigns(response.campaigns || [])
+      const response = await campaignAPI.getAll({ page: 1, limit: 50 })
+      setCampaigns(response.campaigns || [], response.pagination)
     } catch (err) {
       setError(err)
       console.error('Failed to fetch campaigns:', err)

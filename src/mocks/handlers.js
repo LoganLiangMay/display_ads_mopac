@@ -482,6 +482,377 @@ export const handlers = [
     })
   }),
 
+  // POST /api/agent/generate-keywords - Generate keywords using AI
+  http.post(`${API_BASE}/agent/generate-keywords`, async ({ request }) => {
+    try {
+      const body = await request.json()
+      const { url, description } = body
+      
+      // Simulate AI processing delay
+      await delay(1500)
+      
+      // Extract domain and business type from URL
+      const domain = url ? url.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0] : ''
+      const domainParts = domain.split('.')
+      const businessName = domainParts[0] || ''
+      
+      // Detect business type from domain/URL
+      const detectBusinessType = () => {
+        const urlLower = url.toLowerCase()
+        const domainLower = domain.toLowerCase()
+        
+        // Hotel keywords
+        if (urlLower.includes('hotel') || domainLower.includes('hotel') || 
+            urlLower.includes('inn') || domainLower.includes('inn') ||
+            urlLower.includes('lodge') || domainLower.includes('lodge') ||
+            urlLower.includes('resort') || domainLower.includes('resort')) {
+          return 'hotel'
+        }
+        
+        // Restaurant keywords
+        if (urlLower.includes('restaurant') || domainLower.includes('restaurant') ||
+            urlLower.includes('dining') || domainLower.includes('dining') ||
+            urlLower.includes('cafe') || domainLower.includes('cafe') ||
+            urlLower.includes('eatery') || domainLower.includes('eatery')) {
+          return 'restaurant'
+        }
+        
+        // Software/Tech keywords
+        if (urlLower.includes('software') || domainLower.includes('software') ||
+            urlLower.includes('tech') || domainLower.includes('tech') ||
+            urlLower.includes('app') || domainLower.includes('app') ||
+            urlLower.includes('digital') || domainLower.includes('digital')) {
+          return 'software'
+        }
+        
+        // E-commerce keywords
+        if (urlLower.includes('shop') || domainLower.includes('shop') ||
+            urlLower.includes('store') || domainLower.includes('store') ||
+            urlLower.includes('buy') || domainLower.includes('buy')) {
+          return 'ecommerce'
+        }
+        
+        // Service business keywords
+        if (urlLower.includes('service') || domainLower.includes('service') ||
+            urlLower.includes('consulting') || domainLower.includes('consulting')) {
+          return 'service'
+        }
+        
+        return 'general'
+      }
+      
+      // Extract location hints from domain/URL
+      const extractLocation = () => {
+        const urlLower = url.toLowerCase()
+        const domainLower = domain.toLowerCase()
+        
+        // Common location patterns
+        const locations = {
+          'texas': ['south texas', 'texas', 'south texas hotel', 'texas hotel'],
+          'california': ['california', 'california hotel', 'ca hotel'],
+          'florida': ['florida', 'florida hotel', 'fl hotel'],
+          'new york': ['new york', 'ny hotel', 'new york hotel']
+        }
+        
+        for (const [location, keywords] of Object.entries(locations)) {
+          if (urlLower.includes(location) || domainLower.includes(location)) {
+            return keywords
+          }
+        }
+        
+        return []
+      }
+      
+      const businessType = detectBusinessType()
+      const locationKeywords = extractLocation()
+      
+      // Generate keywords based on business type
+      const generateKeywords = () => {
+        const keywords = []
+        
+        if (businessType === 'hotel') {
+          // Hotel-specific keywords
+          keywords.push('hotel')
+          keywords.push('hotels')
+          keywords.push('accommodation')
+          keywords.push('lodging')
+          keywords.push('hotel booking')
+          keywords.push('hotel reservation')
+          keywords.push('hotel rooms')
+          keywords.push('best hotels')
+          keywords.push('cheap hotels')
+          keywords.push('hotel deals')
+          keywords.push('hotel near me')
+          keywords.push('hotel stay')
+          keywords.push('hotel accommodation')
+          keywords.push('hotel rates')
+          keywords.push('hotel prices')
+          
+          // Add location-specific keywords
+          if (locationKeywords.length > 0) {
+            locationKeywords.forEach(loc => {
+              keywords.push(loc)
+              keywords.push(`hotel in ${loc}`)
+              keywords.push(`hotels near ${loc}`)
+            })
+          }
+          
+          // Add business name variations
+          if (businessName && businessName !== 'hotel') {
+            keywords.push(businessName)
+            keywords.push(`${businessName} hotel`)
+          }
+        } else if (businessType === 'restaurant') {
+          keywords.push('restaurant')
+          keywords.push('dining')
+          keywords.push('food')
+          keywords.push('restaurant near me')
+          keywords.push('best restaurant')
+          keywords.push('dinner')
+          keywords.push('lunch')
+          keywords.push('restaurant reservation')
+          keywords.push('fine dining')
+          keywords.push('casual dining')
+          keywords.push('restaurant menu')
+          keywords.push('restaurant reviews')
+          keywords.push('restaurant booking')
+          keywords.push('eat out')
+          keywords.push('dine in')
+        } else if (businessType === 'software') {
+          keywords.push('software development')
+          keywords.push('web development')
+          keywords.push('custom software')
+          keywords.push('software solutions')
+          keywords.push('enterprise software')
+          keywords.push('software consulting')
+          keywords.push('application development')
+          keywords.push('software services')
+          keywords.push('technology solutions')
+          keywords.push('digital transformation')
+          keywords.push('software engineering')
+          keywords.push('cloud software')
+          keywords.push('software platform')
+          keywords.push('business software')
+          keywords.push('software tools')
+        } else if (businessType === 'ecommerce') {
+          keywords.push('online shopping')
+          keywords.push('buy online')
+          keywords.push('shop online')
+          keywords.push('ecommerce')
+          keywords.push('online store')
+          keywords.push('shopping')
+          keywords.push('products')
+          keywords.push('online purchase')
+          keywords.push('shop now')
+          keywords.push('buy now')
+          keywords.push('online deals')
+          keywords.push('shopping deals')
+          keywords.push('online marketplace')
+          keywords.push('retail')
+          keywords.push('ecommerce store')
+        } else {
+          // General keywords
+          keywords.push(businessName || 'business')
+          keywords.push('services')
+          keywords.push('solutions')
+          keywords.push('professional')
+          keywords.push('quality')
+          keywords.push('expert')
+          keywords.push('reliable')
+          keywords.push('trusted')
+          keywords.push('best')
+          keywords.push('affordable')
+          keywords.push('local')
+          keywords.push('near me')
+          keywords.push('contact')
+          keywords.push('quote')
+          keywords.push('information')
+        }
+        
+        // If description provided, extract relevant keywords
+        if (description) {
+          const descKeywords = description
+            .toLowerCase()
+            .split(/\s+/)
+            .filter(word => word.length > 4 && !['that', 'this', 'with', 'from', 'about'].includes(word))
+            .slice(0, 5)
+          keywords.unshift(...descKeywords)
+        }
+        
+        // Return unique keywords (limit to 15)
+        return [...new Set(keywords)].slice(0, 15)
+      }
+      
+      const generatedKeywords = generateKeywords()
+      
+      return HttpResponse.json({
+        success: true,
+        keywords: generatedKeywords
+      })
+    } catch (error) {
+      console.error('MSW Keyword generation handler error:', error)
+      return HttpResponse.json(
+        {
+          error: true,
+          code: 'KEYWORD_GENERATION_FAILED',
+          message: error.message || 'Failed to generate keywords. Please try again.'
+        },
+        { status: 500 }
+      )
+    }
+  }),
+
+  // POST /api/agent/generate-ad-copy - Generate ad copy using AI
+  http.post(`${API_BASE}/agent/generate-ad-copy`, async ({ request }) => {
+    try {
+      const body = await request.json()
+      const { name, keywords = [], url = '', objective, expectedOutcomes = [], type } = body
+      
+      // Simulate AI processing delay
+      await delay(2000)
+      
+      // Extract business name from URL or campaign name
+      const domain = url ? url.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0] : ''
+      const businessName = name || domain.split('.')[0] || 'Business'
+      
+      // Generate business-specific headlines based on campaign data
+      const generateHeadlines = () => {
+        const headlines = []
+        
+        // Use campaign name variations
+        if (name) {
+          headlines.push(`${name} - Get Started Today`)
+          headlines.push(`Try ${name} - Free Trial Available`)
+          headlines.push(`${name} - Trusted by Thousands`)
+        }
+        
+        // Use keywords to create relevant headlines
+        if (keywords.length > 0) {
+          const primaryKeywords = keywords.slice(0, 5)
+          primaryKeywords.forEach(keyword => {
+            const capitalized = keyword.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+            headlines.push(`Best ${capitalized} Solutions`)
+            headlines.push(`Professional ${capitalized} Services`)
+            headlines.push(`${capitalized} - Expert Solutions`)
+          })
+        }
+        
+        // Use objective to create targeted headlines
+        if (objective === 'drive_sales') {
+          headlines.push(`Shop ${businessName} - Special Offers Today`)
+          headlines.push(`Buy Now - Limited Time Deals`)
+          headlines.push(`Save Big on ${businessName} Products`)
+        } else if (objective === 'website_traffic') {
+          headlines.push(`Visit ${businessName} - Discover More`)
+          headlines.push(`Explore ${businessName} - Learn More Today`)
+          headlines.push(`${businessName} - Your Next Step`)
+        } else if (objective === 'generate_leads') {
+          headlines.push(`Get Free Quote from ${businessName}`)
+          headlines.push(`Contact ${businessName} - Expert Consultation`)
+          headlines.push(`Request Info - ${businessName} Solutions`)
+        } else if (objective === 'phone_calls') {
+          headlines.push(`Call ${businessName} - Speak to an Expert`)
+          headlines.push(`Phone ${businessName} - Get Help Now`)
+          headlines.push(`Call Today - ${businessName} Support`)
+        } else if (objective === 'brand_awareness') {
+          headlines.push(`Discover ${businessName}`)
+          headlines.push(`Learn About ${businessName}`)
+          headlines.push(`${businessName} - Innovation You Can Trust`)
+        }
+        
+        // Use URL/domain to create location or service-specific headlines
+        if (domain) {
+          const domainName = domain.split('.')[0]
+          headlines.push(`${domainName.charAt(0).toUpperCase() + domainName.slice(1)} - Quality You Can Trust`)
+        }
+        
+        // Fill remaining slots with generic but relevant headlines
+        const genericHeadlines = [
+          `Transform Your Business with ${businessName}`,
+          `${businessName} - Results You Can See`,
+          `Experience the ${businessName} Difference`,
+          `Join Thousands Using ${businessName}`,
+          `${businessName} - Built for Success`,
+          `Start Your Journey with ${businessName}`,
+          `${businessName} - Solutions That Work`,
+          `Get Started with ${businessName} Today`
+        ]
+        
+        headlines.push(...genericHeadlines)
+        
+        // Return unique headlines, limit to 15, ensure max 30 chars each
+        return [...new Set(headlines)]
+          .slice(0, 15)
+          .map(h => h.length > 30 ? h.substring(0, 27) + '...' : h)
+      }
+      
+      // Generate business-specific descriptions
+      const generateDescriptions = () => {
+        const descriptions = []
+        
+        // Use campaign name and objective
+        if (objective === 'drive_sales') {
+          descriptions.push(`Shop ${businessName} for quality products at great prices. Fast shipping and excellent customer service. Start shopping today!`)
+          descriptions.push(`Discover amazing deals at ${businessName}. Browse our selection and find exactly what you need. Satisfaction guaranteed.`)
+        } else if (objective === 'website_traffic') {
+          descriptions.push(`Visit ${businessName} to explore our services and learn how we can help you succeed. Browse our resources and get started today.`)
+          descriptions.push(`Discover ${businessName} - your trusted partner for quality solutions. Learn more about what we offer and how we can help you.`)
+        } else if (objective === 'generate_leads') {
+          descriptions.push(`Get a free consultation from ${businessName}. Our experts are ready to help you find the perfect solution. Contact us today!`)
+          descriptions.push(`Request more information about ${businessName} services. We'll provide personalized recommendations tailored to your needs.`)
+        } else if (objective === 'phone_calls') {
+          descriptions.push(`Call ${businessName} today to speak with our team. We're here to answer your questions and help you get started.`)
+          descriptions.push(`Speak directly with ${businessName} experts. Get immediate answers and personalized service when you call us now.`)
+        } else if (objective === 'brand_awareness') {
+          descriptions.push(`Learn about ${businessName} and discover why we're the trusted choice for thousands of customers. Explore our story today.`)
+          descriptions.push(`${businessName} is committed to excellence and innovation. Discover what makes us different and how we can help you.`)
+        } else {
+          // Generic descriptions
+          descriptions.push(`Experience ${businessName} - trusted solutions for your needs. Quality service and expert support. Get started today!`)
+          descriptions.push(`Discover ${businessName} - your partner for success. We provide reliable solutions and exceptional service. Learn more now.`)
+        }
+        
+        // Use keywords to create more specific descriptions
+        if (keywords.length > 0) {
+          const keywordList = keywords.slice(0, 3).join(', ')
+          descriptions.push(`Looking for ${keywordList}? ${businessName} offers expert solutions tailored to your needs. Contact us today for more information.`)
+        }
+        
+        // Fill remaining slots
+        const genericDescriptions = [
+          `Trust ${businessName} for reliable service and proven results. Join thousands of satisfied customers and see the difference quality makes.`,
+          `${businessName} delivers exceptional value and outstanding support. Experience the difference and take your business to the next level today.`
+        ]
+        
+        descriptions.push(...genericDescriptions)
+        
+        // Return unique descriptions, limit to 4, ensure max 90 chars each
+        return [...new Set(descriptions)]
+          .slice(0, 4)
+          .map(d => d.length > 90 ? d.substring(0, 87) + '...' : d)
+      }
+      
+      const generatedHeadlines = generateHeadlines()
+      const generatedDescriptions = generateDescriptions()
+      
+      return HttpResponse.json({
+        success: true,
+        headlines: generatedHeadlines,
+        descriptions: generatedDescriptions
+      })
+    } catch (error) {
+      console.error('MSW Ad copy generation handler error:', error)
+      return HttpResponse.json(
+        {
+          error: true,
+          code: 'AD_COPY_GENERATION_FAILED',
+          message: error.message || 'Failed to generate ad copy. Please try again.'
+        },
+        { status: 500 }
+      )
+    }
+  }),
+
   // DELETE /api/agent/alerts/:id - Dismiss alert
   http.delete(`${API_BASE}/agent/alerts/:id`, ({ params }) => {
     const alert = MOCK_ALERTS.find(a => a.id === params.id)

@@ -3,12 +3,14 @@
 
 import { useState } from 'react'
 import { useCampaignBuilderStore } from '@/stores/useCampaignBuilderStore'
+import { agentAPI } from '@/api/agent'
 import { Input } from '@/common/Input'
 import { Button } from '@/common/Button'
 import { Link, Sparkles } from 'lucide-react'
+import { toast } from '@/common/Toast'
 
 export const Step7URL = () => {
-  const { formData, updateFormData, errors } = useCampaignBuilderStore()
+  const { formData, updateFormData, errors, nextStep } = useCampaignBuilderStore()
   const [isGenerating, setIsGenerating] = useState(false)
   
   const handleChange = (value) => {
@@ -17,21 +19,31 @@ export const Step7URL = () => {
   
   const handleSkipAI = () => {
     // Skip to next step (keywords can be added manually)
+    nextStep()
   }
   
   const handleGenerateKeywords = async () => {
     if (!formData.url) {
+      toast.error('Please enter a URL first')
       return
     }
     
     setIsGenerating(true)
     try {
-      // TODO: Call AI keyword generation API
-      // For now, just show loading state
-      await new Promise(resolve => setTimeout(resolve, 2000))
-      // Keywords will be populated in Step 8
+      const response = await agentAPI.generateKeywords(formData.url, formData.description || '')
+      
+      if (response.success && response.keywords && response.keywords.length > 0) {
+        // Update form data with generated keywords
+        updateFormData({ keywords: response.keywords })
+        toast.success(`Generated ${response.keywords.length} keywords successfully!`)
+        // Navigate to next step to review keywords
+        nextStep()
+      } else {
+        toast.error('Failed to generate keywords. Please try again.')
+      }
     } catch (error) {
       console.error('Failed to generate keywords:', error)
+      toast.error(error.message || 'Failed to generate keywords. Please try again.')
     } finally {
       setIsGenerating(false)
     }

@@ -12,6 +12,8 @@ export const ENDPOINTS = {
   AGENT_ALERTS: '/agent/alerts',
   AGENT_EXECUTE_ACTION: '/agent/execute-action',
   AGENT_ALERT_DISMISS: (id) => `/agent/alerts/${id}`,
+  AGENT_GENERATE_KEYWORDS: '/agent/generate-keywords',
+  AGENT_GENERATE_AD_COPY: '/agent/generate-ad-copy',
   
   // Reports
   REPORTS_GENERATE: '/reports/generate',
