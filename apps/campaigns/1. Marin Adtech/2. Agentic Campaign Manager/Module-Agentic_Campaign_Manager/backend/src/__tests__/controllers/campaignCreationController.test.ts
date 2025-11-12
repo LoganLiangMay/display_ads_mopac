@@ -1,3 +1,7 @@
+// Set test environment variables before importing modules
+process.env.NODE_ENV = 'test';
+process.env.MARIN_DISPATCHER_BASE_URL = 'http://localhost:3000';
+
 import { Request, Response } from 'express';
 import { CampaignCreationController } from '../../controllers/campaignCreationController';
 import { campaignCreationService } from '../../services/campaignCreationService';
@@ -11,6 +15,9 @@ jest.mock('../../services/metaAdsService', () => ({
 }));
 jest.mock('../../services/microsoftAdsService', () => ({
   MicrosoftAdsService: jest.fn().mockImplementation(() => ({})),
+}));
+jest.mock('../../services/zilkrDispatcherService', () => ({
+  ZilkrDispatcherService: jest.fn().mockImplementation(() => ({})),
 }));
 
 // Mock campaign creation service

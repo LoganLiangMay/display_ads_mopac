@@ -1,10 +1,8 @@
 import axios from 'axios';
 import { CampaignStatus, StatusUpdate, StatusPollingConfig } from '../types/status.types';
+import { getApiBaseUrl } from '../config/environment';
 
-const API_BASE_URL = 
-  typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL
-    ? import.meta.env.VITE_API_BASE_URL
-    : 'http://localhost:3001/api';
+const API_BASE_URL = getApiBaseUrl('Status');
 
 /**
  * Status Service
@@ -140,7 +138,7 @@ class StatusService {
    * Stop all monitoring
    */
   stopAllMonitoring(): void {
-    this.pollingIntervals.forEach((interval, campaignId) => {
+    this.pollingIntervals.forEach((interval, _campaignId) => {
       clearInterval(interval);
     });
     this.pollingIntervals.clear();

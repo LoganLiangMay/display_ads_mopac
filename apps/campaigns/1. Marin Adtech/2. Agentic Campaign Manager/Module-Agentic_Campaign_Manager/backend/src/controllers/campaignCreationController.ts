@@ -4,6 +4,7 @@ import { campaignCreationService } from '../services/campaignCreationService';
 import { GoogleAdsService } from '../services/googleAdsService';
 import { MetaAdsService } from '../services/metaAdsService';
 import { MicrosoftAdsService } from '../services/microsoftAdsService';
+import { ZilkrDispatcherService } from '../services/zilkrDispatcherService';
 
 /**
  * Campaign Creation Controller
@@ -24,8 +25,15 @@ export class CampaignCreationController {
     // For MVP, register services without tokens (will fail authentication check)
     // In production, tokens would be loaded from user's stored OAuth tokens
     campaignCreationService.registerPlatform('Google Ads', new GoogleAdsService());
+    campaignCreationService.registerPlatform('google', new GoogleAdsService()); // Also register lowercase
+    campaignCreationService.registerPlatform('googleAds', new GoogleAdsService()); // Also register camelCase
     campaignCreationService.registerPlatform('Meta', new MetaAdsService());
     campaignCreationService.registerPlatform('Microsoft Ads', new MicrosoftAdsService());
+    // Register Zilkr Dispatcher service for Google Ads campaigns (used for draft creation)
+    const marinService = new ZilkrDispatcherService();
+    campaignCreationService.registerPlatform('Zilkr', marinService);
+    // Also register Zilkr for 'google' platform to use for draft creation
+    // Note: This will use Zilkr Dispatcher instead of direct Google Ads API
   }
 
   /**
@@ -60,12 +68,41 @@ export class CampaignCreationController {
         return;
       }
 
+      // Validate budget values
+      if (campaignPlan.budget.total !== undefined && campaignPlan.budget.total < 0) {
+        res.status(400).json({
+          error: 'Invalid campaign plan',
+          message: 'Budget total cannot be negative',
+        });
+        return;
+      }
+
+      if (campaignPlan.budget.daily !== undefined && campaignPlan.budget.daily < 0) {
+        res.status(400).json({
+          error: 'Invalid campaign plan',
+          message: 'Budget daily cannot be negative',
+        });
+        return;
+      }
+
+      // Get status from request body (for draft creation)
+      const status = req.body.status; // 'paused' for drafts, undefined for active campaigns
+      
+      // Get API mode from request header (X-API-Mode: 'zilkr' or 'direct')
+      // Defaults to 'direct' if not provided
+      const apiMode = (req.headers['x-api-mode'] as string) || 'direct';
+      
+      // Log API mode for verification
+      console.log(`[API Mode] Campaign creation request received with API mode: ${apiMode}`);
+      
       const request: CampaignCreationRequest = {
         campaignPlan,
         name,
         description,
         metadata,
-      };
+        ...(status && { status }), // Include status if provided
+        apiMode, // Include API mode for service routing
+      } as any; // Type assertion needed since status and apiMode are not in CampaignCreationRequest interface
 
       // Create campaign
       const response = await campaignCreationService.createCampaign(request);
@@ -103,12 +140,17 @@ export class CampaignCreationController {
         return;
       }
 
+      // Get API mode from request header (X-API-Mode: 'zilkr' or 'direct')
+      // Defaults to 'direct' if not provided
+      const apiMode = (req.headers['x-api-mode'] as string) || 'direct';
+      
       const request: CampaignCreationRequest = {
         campaignPlan,
         name,
         description,
         metadata,
-      };
+        apiMode, // Include API mode for service routing
+      } as any; // Type assertion needed since apiMode is not in CampaignCreationRequest interface
 
       // Set up Server-Sent Events for progress updates
       res.setHeader('Content-Type', 'text/event-stream');

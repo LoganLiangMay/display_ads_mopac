@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { GeneratedRSA } from '../../types/rsa-generation.types';
 import { useCampaignPreviewStore } from '../../store/campaignPreviewStore';
 import { handleHeadlineEdit, handleDescriptionEdit, handleUrlEdit } from '../../utils/inlineEditing';
@@ -9,7 +9,7 @@ import { Textarea } from '../ui/textarea';
 import { Button } from '../ui/button';
 import { Label } from '../ui/label';
 import { Badge } from '../ui/badge';
-import { Alert, AlertDescription } from '../ui/alert';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { TrashIcon, PlusIcon } from 'lucide-react';
 
 /**
@@ -23,8 +23,6 @@ interface AdCopyEditorProps {
 }
 
 const AdCopyEditor: React.FC<AdCopyEditorProps> = ({ ad, adGroupId, onUpdate }) => {
-  const [editingHeadlineIndex, setEditingHeadlineIndex] = useState<number | null>(null);
-  const [editingDescriptionIndex, setEditingDescriptionIndex] = useState<number | null>(null);
   const [editingUrl, setEditingUrl] = useState(false);
   const [headlineErrors, setHeadlineErrors] = useState<Record<number, string>>({});
   const [descriptionErrors, setDescriptionErrors] = useState<Record<number, string>>({});
@@ -112,6 +110,9 @@ const AdCopyEditor: React.FC<AdCopyEditorProps> = ({ ad, adGroupId, onUpdate }) 
     if (onUpdate) onUpdate();
   };
 
+  // Suppress unused variable warning
+  void editingUrl;
+
   // Handle delete headline
   const handleDeleteHeadline = (index: number) => {
     if (ad.headlines.length <= 3) {
@@ -154,48 +155,73 @@ const AdCopyEditor: React.FC<AdCopyEditorProps> = ({ ad, adGroupId, onUpdate }) 
             )}
           </div>
         </CardHeader>
-        <CardContent className="space-y-3">
-          {ad.headlines.map((headline, index) => (
-            <div key={index} className="space-y-2">
-              <div className="flex items-start gap-2">
-                <div className="flex-1 space-y-1">
-                  <Input
-                    type="text"
-                    value={headline.text}
-                    maxLength={30}
-                    onChange={(e) => handleHeadlineChange(index, e.target.value)}
-                    onFocus={() => setEditingHeadlineIndex(index)}
-                    onBlur={() => setEditingHeadlineIndex(null)}
-                    className={headlineErrors[index] ? 'border-destructive' : ''}
-                    placeholder={`Headline ${index + 1}`}
-                  />
-                  {headlineErrors[index] && (
-                    <p className="text-sm text-destructive">{headlineErrors[index]}</p>
-                  )}
-                </div>
-                <div className="flex items-center gap-2 pt-2">
-                  <Badge
-                    variant={headline.text.length > 30 ? 'destructive' : 'secondary'}
-                    className="font-mono text-xs"
-                  >
-                    {headline.text.length}/30
-                  </Badge>
-                  {ad.headlines.length > 3 && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleDeleteHeadline(index)}
-                      type="button"
-                      title="Delete headline"
-                      className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-12">#</TableHead>
+                <TableHead>Headline</TableHead>
+                <TableHead className="w-24 text-center">Length</TableHead>
+                <TableHead className="w-16 text-center">Status</TableHead>
+                <TableHead className="w-16 text-center">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {ad.headlines.map((headline, index) => (
+                <TableRow key={index}>
+                  <TableCell className="text-muted-foreground font-mono text-xs">
+                    {index + 1}
+                  </TableCell>
+                  <TableCell>
+                    <div className="space-y-1">
+                      <Input
+                        type="text"
+                        value={headline.text}
+                        maxLength={30}
+                        onChange={(e) => handleHeadlineChange(index, e.target.value)}
+                        className={headlineErrors[index] ? 'border-destructive' : ''}
+                        placeholder={`Headline ${index + 1}`}
+                      />
+                      {headlineErrors[index] && (
+                        <p className="text-sm text-destructive">{headlineErrors[index]}</p>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <Badge
+                      variant={headline.text.length > 30 ? 'destructive' : 'secondary'}
+                      className="font-mono text-xs"
                     >
-                      <TrashIcon className="h-4 w-4" />
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
+                      {headline.text.length}/30
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    {headline.text.length === 0 ? (
+                      <Badge variant="outline" className="text-xs">Empty</Badge>
+                    ) : headline.text.length > 30 ? (
+                      <Badge variant="destructive" className="text-xs">Too Long</Badge>
+                    ) : (
+                      <Badge variant="default" className="text-xs">Valid</Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-center">
+                    {ad.headlines.length > 3 && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleDeleteHeadline(index)}
+                        type="button"
+                        title="Delete headline"
+                        className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                      >
+                        <TrashIcon className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
 
@@ -228,8 +254,6 @@ const AdCopyEditor: React.FC<AdCopyEditorProps> = ({ ad, adGroupId, onUpdate }) 
                     value={description.text}
                     maxLength={90}
                     onChange={(e) => handleDescriptionChange(index, e.target.value)}
-                    onFocus={() => setEditingDescriptionIndex(index)}
-                    onBlur={() => setEditingDescriptionIndex(null)}
                     className={descriptionErrors[index] ? 'border-destructive' : ''}
                     placeholder={`Description ${index + 1}`}
                     rows={2}
@@ -293,7 +317,7 @@ const AdCopyEditor: React.FC<AdCopyEditorProps> = ({ ad, adGroupId, onUpdate }) 
                 id="display-url"
                 type="text"
                 value={ad.displayUrl}
-                onChange={(e) => {
+                onChange={() => {
                   // Display URL is optional, so we can update it directly
                   // TODO: Add updateDisplayUrl to store if needed
                 }}

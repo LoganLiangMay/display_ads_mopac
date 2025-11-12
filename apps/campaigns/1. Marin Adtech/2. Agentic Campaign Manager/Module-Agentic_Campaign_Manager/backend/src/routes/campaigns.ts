@@ -33,6 +33,9 @@ router.get('/ad-copy-patterns', patternExtractionController.getAdCopyPatterns);
 router.post('/create', campaignCreationController.createCampaign);
 router.post('/create-with-progress', campaignCreationController.createCampaignWithProgress);
 
+// Campaign sync endpoint (must come before parameterized routes)
+router.post('/sync', campaignController.syncCampaigns);
+
 // Campaign CRUD operations (must come before parameterized routes)
 router.get('/', campaignController.getAllCampaigns);
 
@@ -45,6 +48,7 @@ router.get('/:id/performance', performanceController.getCampaignPerformance);
 
 // Campaign CRUD operations (continued)
 router.get('/:id', campaignController.getCampaignById);
+router.get('/:id/details', campaignController.getCampaignDetails);
 router.post('/', campaignController.createCampaign);
 router.put('/:id', campaignController.updateCampaign);
 router.delete('/:id', campaignController.deleteCampaign);
