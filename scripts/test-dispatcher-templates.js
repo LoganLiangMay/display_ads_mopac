@@ -2,10 +2,19 @@
 /**
  * Dispatcher GAQL Template Tests
  *
- * Runs the 8 basic template queries against the Dispatcher API for the date range
- * 2021-01-01..2021-01-07 and asserts:
- *  - > 0 rows returned
- *  - presence of non-zero metrics across results (clicks/impressions/costMicros/conversions)
+ * Tests all 8 basic template queries against the Dispatcher API using the actual
+ * queryBuilder module with multiple date ranges (presets and custom).
+ *
+ * Tests each template with:
+ *  - Custom historical range (2021-01-01 to 2021-01-07) - ensures data exists
+ *  - Preset: LAST_7_DAYS
+ *  - Preset: LAST_30_DAYS
+ *  - Preset: LAST_90_DAYS
+ *
+ * Asserts:
+ *  - Query structure is correct (uses BETWEEN when segments.date in SELECT)
+ *  - > 0 rows returned (for historical range)
+ *  - Presence of non-zero metrics (for historical range)
  *
  * Environment:
  *   DISPATCHER_URL   - e.g., http://pubgateway-dispatcher-alb-...us-east-1.elb.amazonaws.com
@@ -15,18 +24,23 @@
  *   DISPATCHER_URL=... CUSTOMER_ID=... npm run test:dispatcher
  */
 const axios = require('axios');
+const path = require('path');
+
+// Import actual production modules
+const queryBuilderPath = path.join(__dirname, '../src/reports-service/queryBuilder.js');
+const { injectDateFilter } = require(queryBuilderPath);
 
 const DISPATCHER_URL = process.env.DISPATCHER_URL;
 const CUSTOMER_ID = process.env.CUSTOMER_ID;
 const PAGE_SIZE = 100;
-const DATE_RANGE = { start: '2021-01-01', end: '2021-01-07' };
 
 if (!DISPATCHER_URL || !CUSTOMER_ID) {
   console.error('Missing DISPATCHER_URL or CUSTOMER_ID environment variables.');
   process.exit(2);
 }
 
-// Base queries (SELECT + FROM only). Date filter appended dynamically.
+// Base queries (SELECT + FROM only). These match the templates that would be in templates.js
+// Date filter will be injected using the actual queryBuilder module
 const TEMPLATE_QUERIES = {
   '1_account': {
     name: 'Account (Customer)',
@@ -158,15 +172,31 @@ FROM expanded_landing_page_view`
   }
 };
 
-function withDateRange(query) {
-  // Append WHERE segments.date BETWEEN ...
-  const filter = `WHERE segments.date BETWEEN '${DATE_RANGE.start}' AND '${DATE_RANGE.end}'`;
-  // If query already contains WHERE (shouldn't), place before; otherwise append newline + filter
-  if (/where\s+/i.test(query)) return query;
-  return `${query}\n${filter}`;
-}
+// Date range test scenarios
+const DATE_RANGE_SCENARIOS = [
+  {
+    name: 'Historical (2021-01-01 to 2021-01-07)',
+    dateRange: { start_date: '2021-01-01', end_date: '2021-01-07' },
+    requiresData: true // This one should have data
+  },
+  {
+    name: 'Preset: LAST_7_DAYS',
+    dateRange: { preset: 'LAST_7_DAYS' },
+    requiresData: false // May or may not have data
+  },
+  {
+    name: 'Preset: LAST_30_DAYS',
+    dateRange: { preset: 'LAST_30_DAYS' },
+    requiresData: false
+  },
+  {
+    name: 'Preset: LAST_90_DAYS',
+    dateRange: { preset: 'LAST_90_DAYS' },
+    requiresData: false
+  }
+];
 
-async function runQuery(name, query) {
+async function runQuery(query) {
   const url = `${DISPATCHER_URL}/api/v2/dispatcher/google/search`;
   const payload = {
     customerId: CUSTOMER_ID,
@@ -198,52 +228,167 @@ function hasNonZeroMetrics(results) {
   return false;
 }
 
-(async () => {
-  const resultsSummary = [];
-  let hardFailures = 0;
+function extractDateFilter(query) {
+  const betweenMatch = query.match(/BETWEEN\s+'([^']+)'\s+AND\s+'([^']+)'/i);
+  if (betweenMatch) {
+    return { type: 'BETWEEN', start: betweenMatch[1], end: betweenMatch[2] };
+  }
+  return { type: 'UNKNOWN' };
+}
 
-  console.log('Dispatcher GAQL Template Tests');
+(async () => {
+  const allResults = [];
+  let totalTests = 0;
+  let passedTests = 0;
+  let failedTests = 0;
+
+  console.log('\n📊 Dispatcher GAQL Template Tests (with Date Ranges)');
   console.log('='.repeat(80));
   console.log(`Endpoint: ${DISPATCHER_URL}`);
   console.log(`Customer: ${CUSTOMER_ID}`);
-  console.log(`Date Range: ${DATE_RANGE.start}..${DATE_RANGE.end}`);
+  console.log(`Templates: ${Object.keys(TEMPLATE_QUERIES).length}`);
+  console.log(`Date Ranges per Template: ${DATE_RANGE_SCENARIOS.length}`);
+  console.log(`Total Tests: ${Object.keys(TEMPLATE_QUERIES).length * DATE_RANGE_SCENARIOS.length}`);
   console.log('='.repeat(80));
+  console.log('');
 
-  for (const [key, t] of Object.entries(TEMPLATE_QUERIES)) {
-    const q = withDateRange(t.query);
-    process.stdout.write(`🧪 ${t.name} (${key}) ... `);
-    try {
-      const data = await runQuery(t.name, q);
-      const rows = (data.results || []).length;
-      const nonZero = hasNonZeroMetrics(data.results);
-      const ok = rows > 0 && nonZero;
-      resultsSummary.push({ key, name: t.name, rows, nonZero, ok, http: 200 });
-      console.log(ok ? `OK (${rows} rows, non-zero: ${nonZero})` : `FAIL (${rows} rows, non-zero: ${nonZero})`);
-      if (!ok) hardFailures++;
-    } catch (err) {
-      const status = err?.response?.status || 'ERR';
-      resultsSummary.push({ key, name: t.name, rows: 0, nonZero: false, ok: false, http: status });
-      console.log(`FAIL (status ${status})`);
-      hardFailures++;
+  // Test each template with each date range
+  for (const [templateKey, template] of Object.entries(TEMPLATE_QUERIES)) {
+    console.log(`\n📋 Template: ${template.name} [${templateKey}]`);
+    console.log('-'.repeat(80));
+
+    for (const dateScenario of DATE_RANGE_SCENARIOS) {
+      totalTests++;
+      const testResult = {
+        templateKey,
+        templateName: template.name,
+        dateRangeName: dateScenario.name,
+        dateRange: dateScenario.dateRange,
+        requiresData: dateScenario.requiresData,
+        query: null,
+        dateFilter: null,
+        rows: 0,
+        hasNonZeroMetrics: false,
+        httpStatus: null,
+        error: null,
+        passed: false
+      };
+
+      try {
+        // Use actual queryBuilder to inject date filter (production code path)
+        const builtQuery = injectDateFilter(template.query, dateScenario.dateRange);
+        testResult.query = builtQuery;
+        testResult.dateFilter = extractDateFilter(builtQuery);
+
+        // Validate query structure
+        if (!builtQuery.includes('WHERE')) {
+          throw new Error('Query missing WHERE clause');
+        }
+        if (!builtQuery.includes('BETWEEN')) {
+          throw new Error('Query should use BETWEEN (not DURING) when segments.date is in SELECT');
+        }
+
+        // Execute query
+        process.stdout.write(`  🧪 ${dateScenario.name} ... `);
+        const data = await runQuery(builtQuery);
+        
+        testResult.rows = (data.results || []).length;
+        testResult.hasNonZeroMetrics = hasNonZeroMetrics(data.results);
+        testResult.httpStatus = 200;
+
+        // Determine if test passed
+        // For historical range, require data. For presets, query structure is enough
+        if (dateScenario.requiresData) {
+          testResult.passed = testResult.rows > 0 && testResult.hasNonZeroMetrics;
+        } else {
+          // For presets, pass if query structure is correct (data may or may not exist)
+          testResult.passed = testResult.dateFilter?.type === 'BETWEEN';
+        }
+
+        if (testResult.passed) {
+          passedTests++;
+          const dataInfo = testResult.rows > 0 
+            ? `${testResult.rows} rows, non-zero: ${testResult.hasNonZeroMetrics}`
+            : '0 rows (query structure valid)';
+          console.log(`✅ PASS (${dataInfo})`);
+        } else {
+          failedTests++;
+          console.log(`❌ FAIL (${testResult.rows} rows, non-zero: ${testResult.hasNonZeroMetrics})`);
+        }
+
+      } catch (error) {
+        failedTests++;
+        testResult.error = error.message;
+        testResult.httpStatus = error?.response?.status || 'ERR';
+        testResult.passed = false;
+        console.log(`❌ FAIL (${error.message})`);
+      }
+
+      allResults.push(testResult);
     }
   }
 
-  console.log('\nSummary');
+  // Generate Summary Report
+  console.log('\n' + '='.repeat(80));
+  console.log('📋 TEST SUMMARY');
   console.log('='.repeat(80));
-  for (const r of resultsSummary) {
-    console.log(`${r.ok ? '✅' : '❌'} ${r.name} [${r.key}] - rows=${r.rows} nonZero=${r.nonZero} http=${r.http}`);
+  console.log(`Total Tests: ${totalTests}`);
+  console.log(`Passed: ${passedTests} ✅`);
+  console.log(`Failed: ${failedTests} ${failedTests > 0 ? '❌' : ''}`);
+  console.log(`Success Rate: ${((passedTests / totalTests) * 100).toFixed(1)}%`);
+  console.log('');
+
+  // Template Summary
+  console.log('Template Results:');
+  console.log('-'.repeat(80));
+  for (const [templateKey, template] of Object.entries(TEMPLATE_QUERIES)) {
+    const templateResults = allResults.filter(r => r.templateKey === templateKey);
+    const templatePassed = templateResults.filter(r => r.passed).length;
+    const templateTotal = templateResults.length;
+    const status = templatePassed === templateTotal ? '✅' : '❌';
+    console.log(`${status} ${template.name} [${templateKey}]: ${templatePassed}/${templateTotal} passed`);
+    
+    // Show date range results for this template
+    for (const result of templateResults) {
+      const dateStatus = result.passed ? '✅' : '❌';
+      const dataInfo = result.rows > 0 
+        ? `${result.rows} rows${result.hasNonZeroMetrics ? ', has metrics' : ''}`
+        : '0 rows';
+      console.log(`   ${dateStatus} ${result.dateRangeName}: ${dataInfo}`);
+    }
   }
 
-  if (hardFailures > 0) {
-    console.log('\n❌ Test run failed.');
+  // Date Range Summary
+  console.log('\nDate Range Results:');
+  console.log('-'.repeat(80));
+  for (const dateScenario of DATE_RANGE_SCENARIOS) {
+    const dateResults = allResults.filter(r => r.dateRangeName === dateScenario.name);
+    const datePassed = dateResults.filter(r => r.passed).length;
+    const dateTotal = dateResults.length;
+    const status = datePassed === dateTotal ? '✅' : '❌';
+    console.log(`${status} ${dateScenario.name}: ${datePassed}/${dateTotal} templates passed`);
+  }
+
+  // Query Structure Validation
+  console.log('\nQuery Structure Validation:');
+  console.log('-'.repeat(80));
+  const allUseBetween = allResults.every(r => r.dateFilter?.type === 'BETWEEN');
+  console.log(`${allUseBetween ? '✅' : '❌'} All queries use BETWEEN (required when segments.date in SELECT)`);
+  
+  const allHaveWhere = allResults.every(r => r.query && r.query.includes('WHERE'));
+  console.log(`${allHaveWhere ? '✅' : '❌'} All queries have WHERE clause`);
+
+  console.log('\n' + '='.repeat(80));
+
+  // Exit with appropriate code
+  if (failedTests > 0) {
+    console.log('\n❌ Test suite completed with failures.');
     process.exit(1);
   } else {
-    console.log('\n✅ All required templates passed.');
+    console.log('\n✅ All tests passed!');
     process.exit(0);
   }
 })().catch((e) => {
-  console.error(e);
+  console.error('\n💥 Fatal error:', e);
   process.exit(1);
 });
-
-

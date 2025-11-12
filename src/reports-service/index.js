@@ -10,6 +10,7 @@ const {
   handleUnexpectedError
 } = require('./errorHandler');
 const { getQueryForTemplate, getColumnsForTemplate, templateExists } = require('./templates');
+const { injectDateFilter } = require('./queryBuilder');
 const { executeQuery } = require('./dispatcherClient');
 const { normalizeResponse } = require('./responseNormalizer');
 
@@ -79,6 +80,7 @@ exports.handler = async (event, context) => {
         // Validate required fields
         const customerId = data.customer_id;
         const templateId = data.template_id;
+        const dateRange = data.date_range; // Optional date range parameter
 
         if (!customerId) {
           return handleValidationError(
@@ -106,15 +108,30 @@ exports.handler = async (event, context) => {
           );
         }
 
-        // Get GAQL query for template
-        const gaqlQuery = getQueryForTemplate(templateId);
+        // Get base GAQL query for template (no WHERE clause)
+        const baseQuery = getQueryForTemplate(templateId);
         const columns = getColumnsForTemplate(templateId);
+
+        // Inject date filter into query
+        let gaqlQuery;
+        try {
+          gaqlQuery = injectDateFilter(baseQuery, dateRange);
+        } catch (error) {
+          // Handle date range validation errors
+          return handleValidationError(
+            'date_range',
+            error.message,
+            'Provide a valid date_range with preset (LAST_7_DAYS, LAST_30_DAYS, LAST_90_DAYS) or start_date/end_date (YYYY-MM-DD)'
+          );
+        }
 
         logError('Executing GAQL query', 'INFO', {
           requestId,
           customerId,
           templateId,
-          queryLength: gaqlQuery.length
+          dateRange: dateRange ? JSON.stringify(dateRange) : 'default',
+          queryLength: gaqlQuery.length,
+          queryPreview: gaqlQuery.substring(0, 150) + (gaqlQuery.length > 150 ? '...' : '')
         });
 
         // Retrieve OAuth token from Secrets Manager
