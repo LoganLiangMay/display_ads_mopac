@@ -1,7 +1,7 @@
 import express, { Express } from 'express';
 import cors from 'cors';
 import { validateApiKey } from './services/openai.service.js';
-import { loadHeadlines, getHeadlinesCount } from './services/headlines.service.js';
+// import { loadHeadlines, getHeadlinesCount } from './services/headlines.service.js'; // DISABLED - only using assets.json
 import { loadAssets, getAssetsCount } from './services/assets.service.js';
 import apiRoutes from './routes/api.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -53,18 +53,19 @@ async function startServer(): Promise<void> {
       process.exit(1);
     }
 
-    // Load headlines data before starting server
-    try {
-      const headlinesInfo = loadHeadlines();
-      console.log('✅ Headlines data loaded successfully');
-      console.log(`   Loaded ${headlinesInfo.count} headlines in ${headlinesInfo.loadTime}ms`);
-      if (headlinesInfo.loadTime >= 100) {
-        console.warn(`   ⚠️  Load time (${headlinesInfo.loadTime}ms) exceeds target of <100ms`);
-      }
-    } catch (error) {
-      console.error('❌ Failed to load headlines:', error instanceof Error ? error.message : error);
-      process.exit(1);
-    }
+    // Load headlines data before starting server (DISABLED - only using assets.json)
+    // try {
+    //   const headlinesInfo = loadHeadlines();
+    //   console.log('✅ Headlines data loaded successfully');
+    //   console.log(`   Loaded ${headlinesInfo.count} headlines in ${headlinesInfo.loadTime}ms`);
+    //   if (headlinesInfo.loadTime >= 100) {
+    //     console.warn(`   ⚠️  Load time (${headlinesInfo.loadTime}ms) exceeds target of <100ms`);
+    //   }
+    // } catch (error) {
+    //   console.error('❌ Failed to load headlines:', error instanceof Error ? error.message : error);
+    //   process.exit(1);
+    // }
+    console.log('ℹ️  Headlines.json loading disabled - using assets.json only');
 
     // Load assets data before starting server
     try {

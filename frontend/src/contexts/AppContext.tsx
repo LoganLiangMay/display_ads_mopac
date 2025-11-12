@@ -14,6 +14,7 @@ import type {
   Asset,
   AggregatedAsset,
 } from "../types";
+import { formatDateForAPI } from "../utils/dateCalculations";
 
 // Backend Headline structure from headlines.json (currently unused - kept for future reference)
 /* interface BackendHeadline {
@@ -85,7 +86,9 @@ type Action =
   // Story 9.1 - Replacement flow actions
   | { type: "SET_SELECTED_METRIC"; payload: import("../types").OptimizationMetric | null }
   | { type: "SET_SELECTED_ASSET_IDS"; payload: number[] }
-  | { type: "SET_BULK_SUGGESTIONS"; payload: Record<number, import("../types").SuggestionData> };
+  | { type: "SET_BULK_SUGGESTIONS"; payload: Record<number, import("../types").SuggestionData> }
+  // Story 8.1 - Date Range actions
+  | { type: "SET_DATE_RANGE"; payload: import("../types").DateRangeState };
 
 // Initial state
 const initialState: AppState = {
@@ -108,6 +111,12 @@ const initialState: AppState = {
   // Story 9.1 - Replacement flow state
   selectedMetric: null,
   selectedAssetIds: [],
+  // Story 8.1 - Date Range state (default: all available data)
+  dateRange: {
+    preset: 'allAvailable',
+    startDate: new Date('2025-06-05'),
+    endDate: new Date(),
+  },
   // Epic 6 - Variant state
   generatedVariants: [],
   selectedVariants: [],
@@ -324,6 +333,13 @@ function appReducer(state: AppState, action: Action): AppState {
         },
       };
 
+    // Story 8.1 - Date Range reducer
+    case "SET_DATE_RANGE":
+      return {
+        ...state,
+        dateRange: action.payload,
+      };
+
     default:
       return state;
   }
@@ -408,11 +424,21 @@ function aggregateAssets(assets: Asset[]): Record<number, AggregatedAsset> {
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(appReducer, initialState);
 
-  // Load assets data from backend API on mount
+  // Load assets data from backend API on mount and when date range changes
   useEffect(() => {
     async function loadAssetsData() {
       try {
-        const response = await fetch("http://localhost:3001/api/assets?limit=2000");
+        // Format dates for API (YYYY-MM-DD)
+        const startDate = formatDateForAPI(state.dateRange.startDate);
+        const endDate = formatDateForAPI(state.dateRange.endDate);
+
+        const params = new URLSearchParams({
+          limit: '2000',
+          start: startDate,
+          end: endDate,
+        });
+
+        const response = await fetch(`http://localhost:3001/api/assets?${params}`);
         const data = await response.json();
 
         // Backend already returns data in the correct Asset format
@@ -420,6 +446,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
         console.log('📊 Loaded assets from backend:', {
           totalAssets: assets.length,
+          dateRange: `${startDate} to ${endDate}`,
           sampleAssets: assets.slice(0, 5).map(a => ({
             id: a.id,
             text: a.assetText,
@@ -438,7 +465,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         });
 
         console.log(
-          `✅ Loaded ${assets.length} assets from backend API (includes 1 headline : many ads relationship)`
+          `✅ Loaded ${assets.length} assets from backend API for ${startDate} to ${endDate} (includes 1 headline : many ads relationship)`
         );
       } catch (error) {
         console.error("❌ Failed to load assets from backend:", error);
@@ -446,7 +473,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
 
     loadAssetsData();
-  }, []);
+  }, [state.dateRange]);
 
   const actions = useMemo<AppActions>(
     () => ({
@@ -529,6 +556,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       setBulkSuggestions: (suggestions) =>
         dispatch({ type: "SET_BULK_SUGGESTIONS", payload: suggestions }),
+
+      // Story 8.1 - Date Range actions
+      setDateRange: (dateRange) =>
+        dispatch({ type: "SET_DATE_RANGE", payload: dateRange }),
     }),
     []
   );

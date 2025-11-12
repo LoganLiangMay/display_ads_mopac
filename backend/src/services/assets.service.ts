@@ -198,16 +198,29 @@ export async function getAssets(
     return cachedAssets;
   }
 
-  // Cache MISS: Fetch from Dispatcher
-  console.log(`⚠️  Cache MISS for assets (${cacheKey}), fetching from Dispatcher...`);
-  const dispatcher = getDispatcherService();
-  const assets = await dispatcher.fetchAssetPerformance(startDate, endDate);
+  // Cache MISS: Check if we should use real data or mock data
+  if (config.dispatcher.useRealData) {
+    // Fetch from Dispatcher (Google Ads API)
+    console.log(`⚠️  Cache MISS for assets (${cacheKey}), fetching from Dispatcher...`);
+    const dispatcher = getDispatcherService();
+    const assets = await dispatcher.fetchAssetPerformance(startDate, endDate);
 
-  // Cache the result with 24h TTL
-  await cacheSet(cacheKey, assets, config.redis.ttl);
-  console.log(`✅ Cached assets (${cacheKey}) with TTL ${config.redis.ttl}s`);
+    // Cache the result with 24h TTL
+    await cacheSet(cacheKey, assets, config.redis.ttl);
+    console.log(`✅ Cached assets (${cacheKey}) with TTL ${config.redis.ttl}s`);
 
-  return assets;
+    return assets;
+  } else {
+    // Use mock data from assets.json (ignore date range for mock data)
+    console.log(`⚠️  Cache MISS for assets (${cacheKey}), using mock data (USE_REAL_GOOGLE_ADS_DATA=false)`);
+    const cachedAssets = await cacheGet(CACHE_KEY) as Asset[] | null;
+
+    if (!cachedAssets) {
+      throw new Error('Mock assets data not loaded. Call loadAssets() first.');
+    }
+
+    return cachedAssets;
+  }
 }
 
 /**
