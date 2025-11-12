@@ -642,8 +642,8 @@ export function BalanceSheetTable({
                           : "text-left"
                       } ${
                         index === 0
-                          ? `sticky left-[${checkboxWidth}] top-0 bg-white z-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`
-                          : "bg-white border-r border-gray-300 relative"
+                          ? `sticky top-0 bg-white z-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`
+                          : "bg-white border-r border-gray-300"
                       } ${index !== 0 ? "cursor-pointer hover:bg-gray-50" : ""}`}
                       style={{
                         minWidth: columnWidth,
@@ -714,7 +714,12 @@ export function BalanceSheetTable({
                     key={asset.id}
                     className={`hover:bg-brand-100 group ${
                       index % 2 === 0 ? "bg-brand-50" : "bg-white"
-                    } border-b border-gray-100 transition-colors cursor-pointer`}
+                    } border-b border-gray-100 transition-colors cursor-pointer ${
+                      index === 0 ? "sticky z-40" : ""
+                    }`}
+                    style={{
+                      top: index === 0 ? "57px" : undefined
+                    }}
                     onClick={() => handleSelectAsset(asset.id)}
                   >
                     {/* Checkbox cell */}
