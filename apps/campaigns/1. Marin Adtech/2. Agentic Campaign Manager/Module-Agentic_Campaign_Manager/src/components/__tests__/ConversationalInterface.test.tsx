@@ -1,4 +1,3 @@
-import React from 'react';
 import { render, screen, waitFor, act, fireEvent } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import ConversationalInterface from '../ConversationalInterface';
@@ -13,9 +12,13 @@ jest.mock('../../services/aiService', () => ({
 }));
 
 // Mock the conversation store
-jest.mock('../../store/conversationStore', () => ({
-  useConversationStore: jest.fn(),
-}));
+jest.mock('../../store/conversationStore', () => {
+  const mockFn: any = jest.fn();
+  mockFn.getState = jest.fn();
+  return {
+    useConversationStore: mockFn,
+  };
+});
 
 describe('ConversationalInterface', () => {
   const mockAddMessage = jest.fn();
@@ -26,20 +29,25 @@ describe('ConversationalInterface', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    
-    (useConversationStore as jest.Mock).mockImplementation((selector) => {
-      const state = {
-        messages: [],
-        isLoading: false,
-        error: null,
-        addMessage: mockAddMessage,
-        setLoading: mockSetLoading,
-        setError: mockSetError,
-        clearConversation: mockClearConversation,
-        setMessages: mockSetMessages,
-      };
-      return selector(state);
+
+    const state = {
+      messages: [],
+      isLoading: false,
+      error: null,
+      addMessage: mockAddMessage,
+      setLoading: mockSetLoading,
+      setError: mockSetError,
+      clearConversation: mockClearConversation,
+      setMessages: mockSetMessages,
+    };
+
+    // Mock the hook selector
+    (useConversationStore as unknown as any).mockImplementation((selector: any) => {
+      return selector ? selector(state) : state;
     });
+
+    // Mock getState for direct store access
+    (useConversationStore as unknown as any).getState.mockReturnValue(state);
   });
 
   it('renders without crashing', () => {
@@ -71,7 +79,7 @@ describe('ConversationalInterface', () => {
   });
 
   it('hides example prompts when messages exist', () => {
-    (useConversationStore as jest.Mock).mockImplementation((selector) => {
+    (useConversationStore as unknown as jest.Mock).mockImplementation((selector) => {
       const state = {
         messages: [{ id: '1', role: 'user', content: 'Test', timestamp: new Date() }],
         isLoading: false,
@@ -95,7 +103,7 @@ describe('ConversationalInterface', () => {
   });
 
   it('displays error message when error exists', () => {
-    (useConversationStore as jest.Mock).mockImplementation((selector) => {
+    (useConversationStore as unknown as jest.Mock).mockImplementation((selector) => {
       const state = {
         messages: [],
         isLoading: false,
@@ -131,21 +139,6 @@ describe('ConversationalInterface', () => {
       },
       confidence: 0.8,
       needsClarification: false,
-    });
-
-    (useConversationStore as jest.Mock).mockImplementation((selector) => {
-      const state = {
-        messages: [],
-        isLoading: false,
-        error: null,
-        addMessage: mockAddMessage,
-        setLoading: mockSetLoading,
-        setError: mockSetError,
-        clearConversation: mockClearConversation,
-        setMessages: mockSetMessages,
-        getState: () => ({ messages: [] }),
-      };
-      return selector(state);
     });
 
     render(
