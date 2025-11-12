@@ -136,24 +136,131 @@ export const CreativeDisplayWrapper = () => {
     showAlert('Generating AI images based on your prompt...', 'info')
 
     try {
-      // Simulate API call - in real implementation, this would call the creative-refresh API
-      await new Promise(resolve => setTimeout(resolve, 3000))
+      // Try to connect to the creative-refresh backend first
+      let requestBody
+      let headers = { 'Content-Type': 'application/json' }
 
-      // Mock generated images
-      const mockImages = {
-        landscape: {
-          data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
-          mimeType: 'image/png'
-        },
-        square: {
-          data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
-          mimeType: 'image/png'
-        }
+      // Build request with all form data
+      const adContext = {
+        prompt: formData.imagePrompt,
+        businessName: formData.businessName,
+        longHeadline: formData.longHeadline,
+        headlines: formData.headlines.split('\n').filter(h => h.trim()),
+        descriptions: formData.descriptions.split('\n').filter(d => d.trim()),
+        finalUrl: formData.finalUrl,
+        callToAction: formData.callToAction
       }
 
-      setGeneratedImages(mockImages)
-      showAlert('Images generated successfully!', 'success')
+      // If there's a reference image, use FormData
+      if (referenceImage) {
+        const formData_upload = new FormData()
+        formData_upload.append('prompt', adContext.prompt)
+        formData_upload.append('businessName', adContext.businessName)
+        formData_upload.append('longHeadline', adContext.longHeadline)
+        formData_upload.append('headlines', adContext.headlines.join('\n'))
+        formData_upload.append('descriptions', adContext.descriptions.join('\n'))
+        formData_upload.append('finalUrl', adContext.finalUrl)
+        formData_upload.append('callToAction', adContext.callToAction)
+        formData_upload.append('referenceImage', referenceImage.file)
+        requestBody = formData_upload
+        headers = {} // Let browser set Content-Type for FormData
+      } else {
+        requestBody = JSON.stringify(adContext)
+      }
+
+      // Try creative-refresh localhost backend first
+      let response
+      try {
+        response = await fetch('http://localhost:3001/api/generate-images', {
+          method: 'POST',
+          headers: headers,
+          body: requestBody,
+        })
+      } catch (backendError) {
+        console.log('Creative-refresh backend not available, using fallback generation')
+
+        // Fallback: Generate realistic mockup images using Canvas
+        const canvas = document.createElement('canvas')
+        const ctx = canvas.getContext('2d')
+
+        // Generate landscape image (1200x628)
+        canvas.width = 1200
+        canvas.height = 628
+
+        // Create gradient background
+        const landscapeGradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height)
+        landscapeGradient.addColorStop(0, '#667eea')
+        landscapeGradient.addColorStop(1, '#764ba2')
+        ctx.fillStyle = landscapeGradient
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+        // Add business name
+        ctx.fillStyle = 'white'
+        ctx.font = 'bold 48px Arial'
+        ctx.textAlign = 'center'
+        ctx.fillText(formData.businessName || 'Your Business', canvas.width/2, canvas.height/2 - 50)
+
+        // Add headline
+        ctx.font = '32px Arial'
+        ctx.fillText(formData.longHeadline || 'Your Headline Here', canvas.width/2, canvas.height/2 + 20)
+
+        // Add prompt reference
+        ctx.font = '18px Arial'
+        ctx.fillStyle = 'rgba(255,255,255,0.8)'
+        const promptText = formData.imagePrompt.slice(0, 60) + (formData.imagePrompt.length > 60 ? '...' : '')
+        ctx.fillText(promptText, canvas.width/2, canvas.height/2 + 60)
+
+        const landscapeData = canvas.toDataURL('image/png')
+
+        // Generate square image (800x800)
+        canvas.width = 800
+        canvas.height = 800
+
+        const squareGradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height)
+        squareGradient.addColorStop(0, '#48bb78')
+        squareGradient.addColorStop(1, '#38a169')
+        ctx.fillStyle = squareGradient
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+        // Add content for square
+        ctx.fillStyle = 'white'
+        ctx.font = 'bold 42px Arial'
+        ctx.textAlign = 'center'
+        ctx.fillText(formData.businessName || 'Your Business', canvas.width/2, canvas.height/2 - 40)
+
+        ctx.font = '28px Arial'
+        ctx.fillText(formData.longHeadline || 'Your Headline Here', canvas.width/2, canvas.height/2 + 20)
+
+        ctx.font = '16px Arial'
+        ctx.fillStyle = 'rgba(255,255,255,0.8)'
+        ctx.fillText(promptText, canvas.width/2, canvas.height/2 + 60)
+
+        const squareData = canvas.toDataURL('image/png')
+
+        // Set generated images
+        setGeneratedImages({
+          landscape: { data: landscapeData, mimeType: 'image/png' },
+          square: { data: squareData, mimeType: 'image/png' }
+        })
+
+        showAlert('Images generated successfully! (Using fallback generator)', 'success')
+        return
+      }
+
+      if (response && response.ok) {
+        const result = await response.json()
+        if (result.success && result.images) {
+          setGeneratedImages(result.images)
+          showAlert('Images generated successfully with AI!', 'success')
+        } else {
+          throw new Error(result.error || 'Failed to generate images')
+        }
+      } else {
+        throw new Error('Backend service unavailable')
+      }
+
     } catch (error) {
+      console.error('Generation error:', error)
       showAlert('Error generating images: ' + error.message, 'error')
     } finally {
       setIsGenerating(false)
@@ -167,10 +274,10 @@ export const CreativeDisplayWrapper = () => {
   }
 
   return (
-    <div className="creative-display-wrapper h-full">
-      <div className="h-full bg-white rounded-lg shadow-sm">
-        {/* Header */}
-        <div className="p-6 border-b border-gray-200">
+    <div className="creative-display-wrapper h-full flex flex-col">
+      <div className="h-full bg-white rounded-lg shadow-sm flex flex-col">
+        {/* Header - Fixed */}
+        <div className="p-6 border-b border-gray-200 flex-shrink-0">
           <h1 className="text-2xl font-bold text-gray-900 flex items-center">
             <Sparkles className="h-6 w-6 mr-2 text-purple-600" />
             AI-Powered Display Ad Generator
@@ -180,9 +287,9 @@ export const CreativeDisplayWrapper = () => {
           </p>
         </div>
 
-        {/* Alert */}
+        {/* Alert - Fixed */}
         {alert && (
-          <div className={`mx-6 mt-4 p-4 rounded-lg border ${
+          <div className={`mx-6 mt-4 p-4 rounded-lg border flex-shrink-0 ${
             alert.type === 'error' ? 'bg-red-50 text-red-700 border-red-200' :
             alert.type === 'success' ? 'bg-green-50 text-green-700 border-green-200' :
             'bg-blue-50 text-blue-700 border-blue-200'
@@ -196,7 +303,8 @@ export const CreativeDisplayWrapper = () => {
           </div>
         )}
 
-        <div className="p-6">
+        {/* Scrollable Content Area */}
+        <div className="flex-1 overflow-y-auto p-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* LEFT COLUMN: Form Inputs */}
             <div className="space-y-8">
@@ -432,23 +540,60 @@ export const CreativeDisplayWrapper = () => {
                     <div>
                       <h4 className="text-sm font-medium text-gray-700 mb-2">Landscape (1200x628)</h4>
                       <div className="border border-gray-200 rounded-lg p-2">
-                        <div className="w-full h-32 bg-gradient-to-r from-blue-500 to-purple-600 rounded flex items-center justify-center">
-                          <span className="text-white font-medium">Generated Landscape Ad</span>
-                        </div>
+                        <img
+                          src={generatedImages.landscape.data.startsWith('data:')
+                            ? generatedImages.landscape.data
+                            : `data:${generatedImages.landscape.mimeType};base64,${generatedImages.landscape.data}`}
+                          alt="Generated landscape ad"
+                          className="w-full h-auto rounded"
+                          style={{ aspectRatio: '1200/628' }}
+                        />
                       </div>
                     </div>
 
                     <div>
                       <h4 className="text-sm font-medium text-gray-700 mb-2">Square (800x800)</h4>
                       <div className="border border-gray-200 rounded-lg p-2">
-                        <div className="w-full h-32 bg-gradient-to-r from-green-500 to-blue-600 rounded flex items-center justify-center">
-                          <span className="text-white font-medium">Generated Square Ad</span>
-                        </div>
+                        <img
+                          src={generatedImages.square.data.startsWith('data:')
+                            ? generatedImages.square.data
+                            : `data:${generatedImages.square.mimeType};base64,${generatedImages.square.data}`}
+                          alt="Generated square ad"
+                          className="w-full h-auto rounded"
+                          style={{ aspectRatio: '1/1' }}
+                        />
                       </div>
                     </div>
 
                     <div className="pt-4 border-t border-gray-200">
-                      <button className="w-full py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors">
+                      <button
+                        className="w-full py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                        onClick={() => {
+                          // Download both images
+                          const downloadImage = (dataUrl, filename) => {
+                            const link = document.createElement('a')
+                            link.href = dataUrl
+                            link.download = filename
+                            link.click()
+                          }
+
+                          downloadImage(
+                            generatedImages.landscape.data.startsWith('data:')
+                              ? generatedImages.landscape.data
+                              : `data:${generatedImages.landscape.mimeType};base64,${generatedImages.landscape.data}`,
+                            `${formData.businessName || 'ad'}_landscape_1200x628.png`
+                          )
+
+                          setTimeout(() => {
+                            downloadImage(
+                              generatedImages.square.data.startsWith('data:')
+                                ? generatedImages.square.data
+                                : `data:${generatedImages.square.mimeType};base64,${generatedImages.square.data}`,
+                              `${formData.businessName || 'ad'}_square_800x800.png`
+                            )
+                          }, 100)
+                        }}
+                      >
                         Download All Images
                       </button>
                     </div>
