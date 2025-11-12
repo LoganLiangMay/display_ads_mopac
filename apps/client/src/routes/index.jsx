@@ -20,6 +20,7 @@ const CopyRefreshWrapper = lazy(() => import('@/manual/copy-refresh/CopyRefreshW
 const CampaignsWrapper = lazy(() => import('@/manual/campaigns/CampaignsWrapper').then(m => ({ default: m.CampaignsWrapper })))
 const AdFraudPage = lazy(() => import('@/manual/ad-fraud/AdFraudPage').then(m => ({ default: m.AdFraudPage })))
 const AdFraudWrapper = lazy(() => import('@/manual/ad-fraud/AdFraudWrapper').then(m => ({ default: m.AdFraudWrapper })))
+const CreativeDisplayWrapper = lazy(() => import('@/manual/creative-display/CreativeDisplayWrapper').then(m => ({ default: m.CreativeDisplayWrapper })))
 const RecommendationsPanel = lazy(() => import('@/manual/dashboard/RecommendationsPanel').then(m => ({ default: m.RecommendationsPanel })))
 const WorkflowBuilder = lazy(() => import('@/manual/workflows/WorkflowBuilder').then(m => ({ default: m.WorkflowBuilder })))
 const CustomPromptEditor = lazy(() => import('@/settings/CustomPromptEditor').then(m => ({ default: m.CustomPromptEditor })))
@@ -100,6 +101,16 @@ export const router = createBrowserRouter([
           <ErrorBoundary>
             <Suspense fallback={<LoadingFallback />}>
               <AdFraudWrapper />
+            </Suspense>
+          </ErrorBoundary>
+        )
+      },
+      {
+        path: 'display-ad',
+        element: (
+          <ErrorBoundary>
+            <Suspense fallback={<LoadingFallback />}>
+              <CreativeDisplayWrapper />
             </Suspense>
           </ErrorBoundary>
         )

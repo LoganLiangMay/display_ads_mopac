@@ -2,7 +2,7 @@
 // Redesigned sidebar with proper icons, sections, and + Create button
 
 import { ROUTES } from '@/constants/routes'
-import { BarChart3, LayoutGrid, Link2, Megaphone, Plus, Settings, Shield, Wrench } from 'lucide-react'
+import { BarChart3, LayoutGrid, Link2, Megaphone, Monitor, Plus, Settings, Shield, Wrench } from 'lucide-react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { Button } from './Button'
 
@@ -49,6 +49,12 @@ const NAV_SECTIONS = [
                 label: 'Ad Fraud',
                 path: ROUTES.AD_FRAUD,
                 icon: Shield,
+                exact: true
+            },
+            {
+                label: 'Display Ad',
+                path: ROUTES.DISPLAY_AD,
+                icon: Monitor,
                 exact: true
             }
         ]

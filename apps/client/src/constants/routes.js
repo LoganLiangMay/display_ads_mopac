@@ -12,6 +12,7 @@ export const ROUTES = {
   CAMPAIGN_DETAIL: '/campaigns/:id',
   COPY_REFRESH: '/copy-refresh',
   AD_FRAUD: '/ad-fraud',
+  DISPLAY_AD: '/display-ad',
   REPORTS: '/reports',
   RECOMMENDATIONS: '/recommendations',
   WORKFLOWS: '/workflows',

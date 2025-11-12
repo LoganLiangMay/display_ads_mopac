@@ -1,0 +1,493 @@
+{
+  "items": [
+    {
+      "PK": "test-job-1762826357268",
+      "SK": "IMAGE#001",
+      "image_id": "img-1762826357268",
+      "image_index": 0,
+      "status": "completed",
+      "s3_url": "https://rda-images-local.s3.amazonaws.com/test-customer/test-job-1762826357268/img-1762826357268_v1.jpg",
+      "s3_key": "test-customer/test-job-1762826357268/img-1762826357268_v1.jpg",
+      "aspect_ratio": "1:1",
+      "dimensions": "1200x1200",
+      "cost": 0.003,
+      "generation_time": 6918,
+      "processing_time": 12849,
+      "validation": {
+        "isValid": true,
+        "nsfw_score": 0,
+        "text_detected": false,
+        "labels": [
+          "Outdoors",
+          "Nature",
+          "Sky"
+        ],
+        "reason": null
+      },
+      "mock_mode": false,
+      "generated_at": "2025-11-11T01:59:30.119Z",
+      "prompt_metadata": {
+        "original_prompt": "Create a vibrant advertisement for a bike and Topo Chico collaboration",
+        "enhanced_prompt": "Design a vibrant, eye-catching advertisement showcasing a sleek, modern bike alongside refreshing bottles of Topo Chico. The scene is set in a sun-drenched urban park, with dappled sunlight filtering through lush green trees, casting playful shadows. Capture the bike in dynamic motion, emphasizing its sleek lines and vibrant colors, while the Topo Chico bottles glisten with condensation, highlighting their crisp, refreshing nature. Use a bright color palette to evoke a sense of energy and adventure, with a slightly blurred background to create depth. The composition should be balanced and harmonious, ideal for social media sharing, ensuring that both the bike and the Topo Chico brand are visually striking and memorable. Aim for high resolution and professional quality to attract attention and convey a sense of lifestyle and freedom.",
+        "was_enhanced": true,
+        "enhancement_time": 5249,
+        "enhancement_model": "gpt-4o-mini"
+      },
+      "_created_at": "2025-11-11T01:59:30.120Z"
+    },
+    {
+      "PK": "test-job-1762826523162",
+      "SK": "IMAGE#001",
+      "image_id": "img-1762826523162",
+      "image_index": 0,
+      "status": "completed",
+      "s3_url": "https://rda-images-local.s3.amazonaws.com/test-customer/test-job-1762826523162/img-1762826523162_v1.jpg",
+      "s3_key": "test-customer/test-job-1762826523162/img-1762826523162_v1.jpg",
+      "aspect_ratio": "1:1",
+      "dimensions": "1200x1200",
+      "cost": 0.003,
+      "generation_time": 1136,
+      "processing_time": 6303,
+      "validation": {
+        "isValid": true,
+        "nsfw_score": 0,
+        "text_detected": false,
+        "labels": [
+          "Outdoors",
+          "Nature",
+          "Sky"
+        ],
+        "reason": null
+      },
+      "mock_mode": false,
+      "generated_at": "2025-11-11T02:02:09.466Z",
+      "prompt_metadata": {
+        "original_prompt": "Create an ad with a hoodie collab with logitech. Make the hoodie black on a model and in a dynamic postion. Being fast",
+        "enhanced_prompt": "A professional, high-resolution image showcasing a sleek black hoodie in collaboration with Logitech, modeled by a dynamic figure in an action pose that conveys speed and energy. The setting features dramatic lighting with contrasting shadows to highlight the hoodie’s texture and design details. The background is a blurred urban environment, enhancing the sense of motion and excitement. The composition is balanced, focusing on the model while subtly incorporating Logitech branding elements in the scene. The overall mood is vibrant and energetic, perfect for a social media ad that captures attention and emphasizes the active lifestyle associated with the product.",
+        "was_enhanced": true,
+        "enhancement_time": 4412,
+        "enhancement_model": "gpt-4o-mini"
+      },
+      "_created_at": "2025-11-11T02:02:09.466Z"
+    },
+    {
+      "PK": "test-job-1762826803626",
+      "SK": "IMAGE#001",
+      "image_id": "img-1762826803626",
+      "image_index": 0,
+      "status": "completed",
+      "s3_url": "https://rda-images-local.s3.amazonaws.com/test-customer/test-job-1762826803626/img-1762826803626_v1.jpg",
+      "s3_key": "test-customer/test-job-1762826803626/img-1762826803626_v1.jpg",
+      "aspect_ratio": "1:1",
+      "dimensions": "1200x1200",
+      "cost": 0.003,
+      "generation_time": 7557,
+      "processing_time": 11694,
+      "validation": {
+        "isValid": true,
+        "nsfw_score": 0,
+        "text_detected": false,
+        "labels": [
+          "Outdoors",
+          "Nature",
+          "Sky"
+        ],
+        "reason": null
+      },
+      "mock_mode": false,
+      "generated_at": "2025-11-11T02:06:55.323Z",
+      "prompt_metadata": {
+        "original_prompt": "Create an ad with a black hoodie and AMD logo selling it as a fast gamer hoodie. Dark lighting with model running ",
+        "enhanced_prompt": "A high-resolution image of a model wearing a sleek black hoodie featuring the AMD logo, dynamically posed in motion as if sprinting. The scene is set in a moody, dark environment, illuminated by subtle, dramatic lighting that accentuates the contours of the hoodie and the model's athletic physique. The composition is balanced and square, ideal for social media, with the focus on the hoodie’s design elements and the energy of the movement. The overall mood conveys speed and performance, perfect for a fast gamer aesthetic, highlighting the product as essential for competitive gaming.",
+        "was_enhanced": true,
+        "enhancement_time": 3234,
+        "enhancement_model": "gpt-4o-mini"
+      },
+      "_created_at": "2025-11-11T02:06:55.323Z"
+    },
+    {
+      "PK": "test-job-1762827963393",
+      "SK": "IMAGE#001",
+      "image_id": "img-1762827963393",
+      "image_index": 0,
+      "status": "completed",
+      "s3_url": "https://rda-images-local.s3.amazonaws.com/test-customer/test-job-1762827963393/img-1762827963393_v1.jpg",
+      "s3_key": "test-customer/test-job-1762827963393/img-1762827963393_v1.jpg",
+      "aspect_ratio": "1:1",
+      "dimensions": "1200x1200",
+      "cost": 0.003,
+      "generation_time": 7546,
+      "processing_time": 12080,
+      "validation": {
+        "isValid": true,
+        "nsfw_score": 0,
+        "text_detected": false,
+        "labels": [
+          "Outdoors",
+          "Nature",
+          "Sky"
+        ],
+        "reason": null
+      },
+      "mock_mode": false,
+      "generated_at": "2025-11-11T02:26:15.474Z",
+      "prompt_metadata": {
+        "original_prompt": "Add headphones to the person running and create a bottom banner saying 'Life on Speed Run' with AMD logo on top right. Do not change the face",
+        "enhanced_prompt": "A dynamic scene featuring a runner in motion, wearing sleek, modern headphones that emphasize energy and focus. The lighting is bright and vibrant, capturing the essence of an active lifestyle with sunlight filtering through trees, creating dappled shadows on the path. The composition is balanced, with the runner positioned slightly off-center to convey movement. The background is a lush, green park setting, enhancing the sense of vitality and freedom. The overall mood is inspiring and motivating, perfect for an advertisement. The image is high resolution and packed with detail, making it suitable for social media posts. The square format ensures a visually appealing presentation, drawing viewers in with its professional quality.",
+        "was_enhanced": true,
+        "enhancement_time": 3983,
+        "enhancement_model": "gpt-4o-mini"
+      },
+      "_created_at": "2025-11-11T02:26:15.475Z"
+    },
+    {
+      "PK": "test-job-1762830124319",
+      "SK": "IMAGE#001",
+      "image_id": "img-1762830124319",
+      "image_index": 0,
+      "status": "completed",
+      "s3_url": "https://rda-images-local.s3.amazonaws.com/test-customer/test-job-1762830124319/img-1762830124319_v1.jpg",
+      "s3_key": "test-customer/test-job-1762830124319/img-1762830124319_v1.jpg",
+      "aspect_ratio": "1:1",
+      "dimensions": "1200x1200",
+      "cost": 0.003,
+      "generation_time": 7965,
+      "processing_time": 12007,
+      "validation": {
+        "isValid": true,
+        "nsfw_score": 0,
+        "text_detected": false,
+        "labels": [
+          "Outdoors",
+          "Nature",
+          "Sky"
+        ],
+        "reason": null
+      },
+      "mock_mode": false,
+      "generated_at": "2025-11-11T03:02:16.329Z",
+      "prompt_metadata": {
+        "original_prompt": "Integrate these headphones naturally onto the person running. Add a bottom banner saying 'Life on Speed Run' and AMD logo on top right. Keep the person's face \n  unchanged.",
+        "enhanced_prompt": "Create a dynamic scene of a runner in motion, seamlessly integrating stylish headphones that blend with their natural movement. Capture the energy of the moment with dramatic lighting, highlighting the runner's athletic physique against a blurred urban background, emphasizing speed and vitality. Use a vibrant color palette to evoke a sense of exhilaration and determination. Ensure the composition is balanced for a square format, focusing on the runner's expression and form while keeping the headphones as a focal point. Aim for a professional, high-resolution image with intricate details that convey an active lifestyle, perfect for social media advertising.",
+        "was_enhanced": true,
+        "enhancement_time": 3469,
+        "enhancement_model": "gpt-4o-mini"
+      },
+      "_created_at": "2025-11-11T03:02:16.330Z"
+    },
+    {
+      "PK": "test-job-1762830349731",
+      "SK": "IMAGE#001",
+      "image_id": "img-1762830349731",
+      "image_index": 0,
+      "status": "completed",
+      "s3_url": "https://rda-images-local.s3.amazonaws.com/test-customer/test-job-1762830349731/img-1762830349731_v1.jpg",
+      "s3_key": "test-customer/test-job-1762830349731/img-1762830349731_v1.jpg",
+      "aspect_ratio": "1:1",
+      "dimensions": "1200x1200",
+      "cost": 0.003,
+      "generation_time": 7855,
+      "processing_time": 11007,
+      "validation": {
+        "isValid": true,
+        "nsfw_score": 0,
+        "text_detected": false,
+        "labels": [
+          "Outdoors",
+          "Nature",
+          "Sky"
+        ],
+        "reason": null
+      },
+      "mock_mode": false,
+      "generated_at": "2025-11-11T03:06:00.740Z",
+      "prompt_metadata": {
+        "original_prompt": "Replace the headphones on this person with these specific silver headphones. Keep everything else the same - same person, same pose, same background, same \n  lighting. Add 'Life on Speed Run' banner at bottom and AMD logo top right.",
+        "enhanced_prompt": "Create a high-resolution, detailed image of a person in a dynamic pose, wearing sleek silver headphones that fit seamlessly into the scene. Maintain the existing background and lighting to ensure consistency and harmony. The composition should be balanced and optimized for a square format, making it perfect for social media. The mood should evoke energy and excitement, highlighting the modernity of the headphones. The overall style should be professional and polished, emphasizing the product's design without distractions. Focus on the visual elements that enhance the product's appeal while keeping the original person's features and pose intact.",
+        "was_enhanced": true,
+        "enhancement_time": 2875,
+        "enhancement_model": "gpt-4o-mini"
+      },
+      "_created_at": "2025-11-11T03:06:00.741Z"
+    },
+    {
+      "PK": "test-job-1762830725470",
+      "SK": "IMAGE#001",
+      "image_id": "img-1762830725470",
+      "image_index": 0,
+      "status": "completed",
+      "s3_url": "https://rda-images-local.s3.amazonaws.com/test-customer/test-job-1762830725470/img-1762830725470_v1.jpg",
+      "s3_key": "test-customer/test-job-1762830725470/img-1762830725470_v1.jpg",
+      "aspect_ratio": "1:1",
+      "dimensions": "1200x1200",
+      "cost": 0.003,
+      "generation_time": 6803,
+      "processing_time": 9625,
+      "validation": {
+        "isValid": true,
+        "nsfw_score": 0,
+        "text_detected": false,
+        "labels": [
+          "Outdoors",
+          "Nature",
+          "Sky"
+        ],
+        "reason": null
+      },
+      "mock_mode": false,
+      "generated_at": "2025-11-11T03:12:15.098Z",
+      "prompt_metadata": {
+        "original_prompt": "Replace the headphones on this person with these specific silver headphones, making it look natural and realistic",
+        "enhanced_prompt": "Create a high-resolution, detailed image featuring a stylish individual wearing sleek silver headphones. The setting should be an urban environment with soft, diffused lighting that highlights the subject's features and the reflective surfaces of the headphones. The composition should be balanced, with the person positioned slightly off-center to draw attention to the headphones. Incorporate a vibrant yet harmonious color palette that evokes a modern, trendy mood. Ensure the overall atmosphere feels dynamic and engaging, suitable for a professional advertising campaign focused on music or technology. The square format should enhance the visual appeal, making it perfect for social media sharing.",
+        "was_enhanced": true,
+        "enhancement_time": 2563,
+        "enhancement_model": "gpt-4o-mini"
+      },
+      "_created_at": "2025-11-11T03:12:15.100Z"
+    },
+    {
+      "PK": "test-job-1762830790040",
+      "SK": "IMAGE#001",
+      "status": "failed",
+      "error": {
+        "message": "Replicate API failed: path is not defined",
+        "timestamp": "2025-11-11T03:13:13.302Z"
+      },
+      "updated_at": "2025-11-11T03:13:13.302Z",
+      "_created_at": "2025-11-11T03:13:13.303Z"
+    },
+    {
+      "PK": "test-job-1762830822308",
+      "SK": "IMAGE#001",
+      "image_id": "img-1762830822308",
+      "image_index": 0,
+      "status": "completed",
+      "s3_url": "https://rda-images-local.s3.amazonaws.com/test-customer/test-job-1762830822308/img-1762830822308_v1.jpg",
+      "s3_key": "test-customer/test-job-1762830822308/img-1762830822308_v1.jpg",
+      "aspect_ratio": "1:1",
+      "dimensions": "1200x1200",
+      "cost": 0.003,
+      "generation_time": 9591,
+      "processing_time": 12851,
+      "validation": {
+        "isValid": true,
+        "nsfw_score": 0,
+        "text_detected": false,
+        "labels": [
+          "Outdoors",
+          "Nature",
+          "Sky"
+        ],
+        "reason": null
+      },
+      "mock_mode": false,
+      "generated_at": "2025-11-11T03:13:55.161Z",
+      "prompt_metadata": {
+        "original_prompt": "Replace the headphones on this person with these specific silver headphones, making it look natural and realistic",
+        "enhanced_prompt": "A highly detailed, professional portrait of a person wearing sleek silver headphones, seamlessly blended into the scene to create a natural and realistic appearance. The lighting is soft and warm, highlighting the contours of the face and the metallic finish of the headphones. The background features a blurred urban setting, adding depth while keeping the focus on the subject. The composition is balanced, with the subject positioned slightly off-center to create visual interest. Ideal for social media, this square format image captures a modern, stylish vibe, perfect for advertising music or audio products. The overall mood is vibrant and engaging, drawing viewers in with its rich textures and high-resolution clarity.",
+        "was_enhanced": true,
+        "enhancement_time": 2725,
+        "enhancement_model": "gpt-4o-mini"
+      },
+      "_created_at": "2025-11-11T03:13:55.161Z"
+    },
+    {
+      "PK": "test-job-1762884339995",
+      "SK": "IMAGE#001",
+      "image_id": "img-1762884339995",
+      "image_index": 0,
+      "status": "completed",
+      "s3_url": "https://rda-images-local.s3.amazonaws.com/test-customer/test-job-1762884339995/img-1762884339995_v1.jpg",
+      "s3_key": "test-customer/test-job-1762884339995/img-1762884339995_v1.jpg",
+      "aspect_ratio": "1:1",
+      "dimensions": "1200x1200",
+      "cost": 0.003,
+      "generation_time": 10813,
+      "processing_time": 16429,
+      "validation": {
+        "isValid": true,
+        "nsfw_score": 0,
+        "text_detected": false,
+        "labels": [
+          "Outdoors",
+          "Nature",
+          "Sky"
+        ],
+        "reason": null
+      },
+      "mock_mode": false,
+      "generated_at": "2025-11-11T18:05:56.426Z",
+      "prompt_metadata": {
+        "original_prompt": "Replace the headphones on this person with these specific silver headphones, making it look natural and realistic",
+        "enhanced_prompt": "Preserve all details from the input image(s). Replace the existing headphones on the person with the specific silver headphones, ensuring to maintain exact proportions and keep sharp focus on the headphones to preserve their exact features. The scene should reflect a casual environment, such as a cozy coffee shop or a relaxed living room, that complements the headphones as a stylish accessory. Ensure the lighting and angles enhance the overall composition, providing a high-resolution image with crisp detail to emphasize both the person and the new headphones seamlessly integrated into the setting.",
+        "was_enhanced": true,
+        "enhancement_time": 5335,
+        "enhancement_model": "gpt-4o-mini"
+      },
+      "_created_at": "2025-11-11T18:05:56.427Z"
+    },
+    {
+      "PK": "test-job-1762896453912",
+      "SK": "IMAGE#001",
+      "image_id": "img-1762896453912",
+      "image_index": 0,
+      "status": "completed",
+      "s3_url": "https://rda-images-local.s3.amazonaws.com/test-customer/test-job-1762896453912/img-1762896453912_v1.jpg",
+      "s3_key": "test-customer/test-job-1762896453912/img-1762896453912_v1.jpg",
+      "aspect_ratio": "1:1",
+      "dimensions": "1200x1200",
+      "cost": 0,
+      "generation_time": 3866,
+      "processing_time": 3871,
+      "validation": {
+        "isValid": true,
+        "nsfw_score": 0,
+        "text_detected": false,
+        "labels": [
+          "Mock",
+          "Placeholder"
+        ],
+        "reason": null
+      },
+      "mock_mode": true,
+      "generated_at": "2025-11-11T21:27:37.784Z",
+      "_created_at": "2025-11-11T21:27:37.784Z"
+    },
+    {
+      "PK": "test-job-1762896461705",
+      "SK": "IMAGE#001",
+      "image_id": "img-1762896461705",
+      "image_index": 0,
+      "status": "completed",
+      "s3_url": "https://rda-images-local.s3.amazonaws.com/test-customer/test-job-1762896461705/img-1762896461705_v1.jpg",
+      "s3_key": "test-customer/test-job-1762896461705/img-1762896461705_v1.jpg",
+      "aspect_ratio": "1:1",
+      "dimensions": "1200x1200",
+      "cost": 0.003,
+      "generation_time": 9055,
+      "processing_time": 9653,
+      "validation": {
+        "isValid": true,
+        "nsfw_score": 0,
+        "text_detected": false,
+        "labels": [
+          "Outdoors",
+          "Nature"
+        ],
+        "reason": null
+      },
+      "mock_mode": false,
+      "generated_at": "2025-11-11T21:27:51.358Z",
+      "prompt_metadata": {
+        "original_prompt": "I want you to create an advert with these headphones. Make it a white backgorund choose an asian male as a reference. textured smooth hair. and dynamic position modeling. Focus should be on the headphones. ",
+        "enhanced_prompt": "I want you to create an advert with these headphones. Make it a white backgorund choose an asian male as a reference. textured smooth hair. and dynamic position modeling. Focus should be on the headphones. ",
+        "was_enhanced": false,
+        "enhancement_time": 0,
+        "enhancement_model": "none"
+      },
+      "_created_at": "2025-11-11T21:27:51.359Z"
+    },
+    {
+      "PK": "test-job-1762896594468",
+      "SK": "IMAGE#001",
+      "image_id": "img-1762896594468",
+      "image_index": 0,
+      "status": "completed",
+      "s3_url": "https://rda-images-local.s3.amazonaws.com/test-customer/test-job-1762896594468/img-1762896594468_v1.jpg",
+      "s3_key": "test-customer/test-job-1762896594468/img-1762896594468_v1.jpg",
+      "aspect_ratio": "1.91:1",
+      "dimensions": "1200x628",
+      "cost": 0.003,
+      "generation_time": 11637,
+      "processing_time": 11999,
+      "validation": {
+        "isValid": true,
+        "nsfw_score": 0,
+        "text_detected": false,
+        "labels": [
+          "Outdoors",
+          "Nature"
+        ],
+        "reason": null
+      },
+      "mock_mode": false,
+      "generated_at": "2025-11-11T21:30:06.468Z",
+      "prompt_metadata": {
+        "original_prompt": "I want you to create an advert with these headphones. Make it a white backgorund choose an asian male as a reference. textured smooth hair. and dynamic position modeling. Focus should be on the headphones. ",
+        "enhanced_prompt": "I want you to create an advert with these headphones. Make it a white backgorund choose an asian male as a reference. textured smooth hair. and dynamic position modeling. Focus should be on the headphones. ",
+        "was_enhanced": false,
+        "enhancement_time": 0,
+        "enhancement_model": "none"
+      },
+      "_created_at": "2025-11-11T21:30:06.468Z"
+    },
+    {
+      "PK": "test-job-1762897430427",
+      "SK": "IMAGE#001",
+      "image_id": "img-1762897430437",
+      "image_index": 0,
+      "status": "completed",
+      "s3_url": "https://rda-images-local.s3.amazonaws.com/test-customer/test-job-1762897430427/img-1762897430437_v1.jpg",
+      "s3_key": "test-customer/test-job-1762897430427/img-1762897430437_v1.jpg",
+      "aspect_ratio": "1:1",
+      "dimensions": "1200x1200",
+      "cost": 0.003,
+      "generation_time": 11310,
+      "processing_time": 13593,
+      "validation": {
+        "isValid": true,
+        "nsfw_score": 0,
+        "text_detected": false,
+        "labels": [
+          "Outdoors",
+          "Nature"
+        ],
+        "reason": null
+      },
+      "mock_mode": false,
+      "generated_at": "2025-11-11T21:44:04.046Z",
+      "prompt_metadata": {
+        "original_prompt": "Create an AD with the headphones as the focus, make the mdoel wearing the headphones as focus with white background. Make the model doing more dynamic pose",
+        "enhanced_prompt": "Create an AD with the headphones as the focus, make the mdoel wearing the headphones as focus with white background. Make the model doing more dynamic pose",
+        "was_enhanced": false,
+        "enhancement_time": 0,
+        "enhancement_model": "none"
+      },
+      "_created_at": "2025-11-11T21:44:04.048Z"
+    },
+    {
+      "PK": "test-job-1762897742566",
+      "SK": "IMAGE#001",
+      "image_id": "img-1762897742568",
+      "image_index": 0,
+      "status": "completed",
+      "s3_url": "https://rda-images-local.s3.amazonaws.com/test-customer/test-job-1762897742566/img-1762897742568_v1.jpg",
+      "s3_key": "test-customer/test-job-1762897742566/img-1762897742568_v1.jpg",
+      "aspect_ratio": "1:1",
+      "dimensions": "1200x1200",
+      "cost": 0.003,
+      "generation_time": 12364,
+      "processing_time": 13043,
+      "validation": {
+        "isValid": true,
+        "nsfw_score": 0,
+        "text_detected": false,
+        "labels": [
+          "Outdoors",
+          "Nature"
+        ],
+        "reason": null
+      },
+      "mock_mode": false,
+      "generated_at": "2025-11-11T21:49:15.611Z",
+      "prompt_metadata": {
+        "original_prompt": "Create an ad with the headphones as focus, with a model wearing doing a dynamci pose with white background. the model is breakdancing. ",
+        "enhanced_prompt": "Create an ad with the headphones as focus, with a model wearing doing a dynamci pose with white background. the model is breakdancing. ",
+        "was_enhanced": false,
+        "enhancement_time": 0,
+        "enhancement_model": "none"
+      },
+      "_created_at": "2025-11-11T21:49:15.611Z"
+    }
+  ]
+}

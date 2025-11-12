@@ -1,0 +1,16 @@
+{
+  "ContentType": "image/jpeg",
+  "Metadata": {
+    "width": "1200",
+    "height": "1200",
+    "size": "200442",
+    "format": "jpeg",
+    "generated_by": "replicate",
+    "environment": "dev"
+  },
+  "Tagging": "Environment=dev&MockMode=false",
+  "Size": 200442,
+  "LastModified": "2025-11-11T03:02:16.328Z",
+  "Key": "test-customer/test-job-1762830124319/img-1762830124319_v1.jpg",
+  "Bucket": "rda-images-local"
+}
