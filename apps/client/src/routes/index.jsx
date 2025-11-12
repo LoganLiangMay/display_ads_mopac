@@ -17,6 +17,7 @@ const CampaignsPage = lazy(() => import('@/manual/dashboard/CampaignsPage').then
 const CampaignDetailPage = lazy(() => import('@/manual/dashboard/CampaignDetailPage').then(m => ({ default: m.CampaignDetailPage })))
 const ReportsPage = lazy(() => import('@/manual/reports/ReportsPage').then(m => ({ default: m.ReportsPage })))
 const CopyRefreshWrapper = lazy(() => import('@/manual/copy-refresh/CopyRefreshWrapper').then(m => ({ default: m.CopyRefreshWrapper })))
+const CampaignsWrapper = lazy(() => import('@/manual/campaigns/CampaignsWrapper').then(m => ({ default: m.CampaignsWrapper })))
 const AdFraudPage = lazy(() => import('@/manual/ad-fraud/AdFraudPage').then(m => ({ default: m.AdFraudPage })))
 const RecommendationsPanel = lazy(() => import('@/manual/dashboard/RecommendationsPanel').then(m => ({ default: m.RecommendationsPanel })))
 const WorkflowBuilder = lazy(() => import('@/manual/workflows/WorkflowBuilder').then(m => ({ default: m.WorkflowBuilder })))
@@ -68,28 +69,13 @@ export const router = createBrowserRouter([
       },
       {
         path: 'campaigns',
-        children: [
-          {
-            index: true,
-            element: (
-              <ErrorBoundary>
-                <Suspense fallback={<LoadingFallback />}>
-                  <CampaignsPage />
-                </Suspense>
-              </ErrorBoundary>
-            )
-          },
-          {
-            path: ':id',
-            element: (
-              <ErrorBoundary>
-                <Suspense fallback={<LoadingFallback />}>
-                  <CampaignDetailPage />
-                </Suspense>
-              </ErrorBoundary>
-            )
-          }
-        ]
+        element: (
+          <ErrorBoundary>
+            <Suspense fallback={<LoadingFallback />}>
+              <CampaignsWrapper />
+            </Suspense>
+          </ErrorBoundary>
+        )
       },
       {
         path: 'copy-refresh',
