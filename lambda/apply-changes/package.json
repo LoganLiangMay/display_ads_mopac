@@ -1,0 +1,9 @@
+{
+  "name": "copy-refresh-fetch-assets",
+  "version": "1.0.0",
+  "description": "Fetch assets Lambda function",
+  "main": "index.js",
+  "dependencies": {
+    "redis": "^4.6.0"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "body": "{\"headlines\":[\"Make a Statement with Style\",\"Chic Vintage Inspirations\"],\"count\":3}",
+  "requestContext": {
+    "http": {
+      "method": "POST",
+      "path": "/variants"
+    }
+  }
+}

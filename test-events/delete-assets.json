@@ -1,0 +1,9 @@
+{
+  "body": "{\"assetIds\":[1,2,3],\"label\":\"removed-low-ctr\"}",
+  "requestContext": {
+    "http": {
+      "method": "POST",
+      "path": "/delete-assets"
+    }
+  }
+}

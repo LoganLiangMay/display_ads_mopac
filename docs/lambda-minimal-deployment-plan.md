@@ -1,7 +1,8 @@
 # Lambda Minimal Deployment Plan
 
 **Created:** 2025-11-11
-**Status:** Active
+**Updated:** 2025-11-11
+**Status:** In Progress - Frontend UX Complete ✅, Lambda Deployment Next
 **Type:** Work Plan (Not an Epic - Simplified MVP)
 **Purpose:** Deploy minimal Lambda functions for ASH Express integration while Dispatcher endpoints are being built
 
@@ -126,6 +127,14 @@ Same Lambdas, but with:
 - [ ] Lambda code packaged
 - [ ] Deployed to AWS (staging/dev)
 - [ ] Function URLs documented for ASH team
+
+**Frontend UX (Complete):**
+
+- [x] Delete flow modal updated with optional label field
+- [x] Label field matches ApplyChangesModal style
+- [x] Help text clarifies labels apply to ads (not assets)
+- [x] Displays headlines with Ad IDs ("Text | Ad 1234")
+- [x] Frontend ready to call Lambda endpoints
 
 ### ❌ OUT OF SCOPE (Defer to Later)
 
@@ -398,14 +407,14 @@ curl -X POST https://abc123.lambda-url.us-east-1.on.aws/ \
 **Total Effort:** 4-5 hours
 
 ```
+✅ COMPLETED: Frontend UX for delete flow with optional labels (30 min)
 
 Hour 1: Create SAM template
 Hours 2-3: Create Lambda handlers (5 functions)
 Hour 3-4: Test locally with SAM CLI
 Hour 4: Deploy to AWS
 Hour 5: Test ElastiCache + document URLs
-
-````
+```
 
 **Can be done in one sitting or spread across 2 days**
 

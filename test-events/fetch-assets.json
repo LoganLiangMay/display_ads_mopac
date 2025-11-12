@@ -1,0 +1,9 @@
+{
+  "body": "{\"filters\":{\"status\":\"active\"},\"sort\":{\"field\":\"impressions\",\"order\":\"desc\"},\"pagination\":{\"page\":1,\"pageSize\":100}}",
+  "requestContext": {
+    "http": {
+      "method": "POST",
+      "path": "/fetch-assets"
+    }
+  }
+}
