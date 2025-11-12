@@ -2,11 +2,18 @@
   "name": "unified-repo",
   "private": true,
   "workspaces": [
-    "apps/*"
+    "apps/*",
+    "apps/*/backend",
+    "apps/*/frontend"
   ],
   "scripts": {
     "dev": "npm run dev --workspaces",
     "build": "npm run build --workspaces",
     "test": "npm run test --workspaces"
+  },
+  "devDependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tsx": "^4.20.6"
   }
 }
