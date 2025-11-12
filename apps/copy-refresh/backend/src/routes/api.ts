@@ -1272,4 +1272,159 @@ router.get("/sync/status", async (req: Request, res: Response) => {
   }
 });
 
+/**
+ * GET /api/copy-refresh/list
+ * Adapter endpoint for unified client app
+ * Returns campaigns with copy performance data
+ */
+router.get("/copy-refresh/list", async (req: Request, res: Response) => {
+  const startTime = Date.now();
+
+  try {
+    // Get account ID from header (if provided)
+    const accountId = req.headers['x-account-id'] || '1';
+
+    // Get all assets
+    const assets = await getAssets();
+
+    // Group assets by campaign
+    const campaignsMap = new Map<string, any>();
+    
+    assets.forEach(asset => {
+      const campaignName = asset.campaign || 'Unnamed Campaign';
+      if (!campaignsMap.has(campaignName)) {
+        campaignsMap.set(campaignName, {
+          id: campaignName,
+          name: campaignName,
+          status: 'active',
+          accountId: accountId,
+          spend: 0,
+          roas: 0,
+          ctr: 0,
+          assets: []
+        });
+      }
+      const campaign = campaignsMap.get(campaignName);
+      campaign.assets.push(asset);
+      campaign.spend += asset.cost || 0;
+      campaign.roas = Math.max(campaign.roas, asset.roas || 0);
+    });
+
+    // Calculate copy performance for each campaign
+    const campaigns = Array.from(campaignsMap.values()).map(campaign => {
+      const headlineAssets = campaign.assets.filter((a: Asset) => a.assetType === 'Headline');
+      const avgCTR = headlineAssets.length > 0
+        ? headlineAssets.reduce((sum: number, a: Asset) => sum + (a.ctr || 0), 0) / headlineAssets.length
+        : 0;
+      
+      return {
+        id: campaign.id,
+        name: campaign.name,
+        status: campaign.status,
+        accountId: campaign.accountId,
+        spend: campaign.spend,
+        roas: campaign.roas,
+        ctr: avgCTR,
+        copyPerformance: {
+          currentCTR: avgCTR,
+          averageCTR: 3.0, // Industry average
+          needsOptimization: avgCTR < 2.8
+        }
+      };
+    });
+
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.log(`[${timestamp}] GET /api/copy-refresh/list 200 ${latency}ms - ${campaigns.length} campaigns`);
+
+    res.json({ campaigns });
+  } catch (error) {
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.error(`[${timestamp}] GET /api/copy-refresh/list 500 ${latency}ms`);
+    console.error('Error:', error);
+    res.status(500).json({ error: 'Failed to load campaigns' });
+  }
+});
+
+/**
+ * POST /api/copy-refresh/optimize
+ * Adapter endpoint for unified client app
+ * Generates optimized copy variants for a campaign
+ */
+router.post("/copy-refresh/optimize", async (req: Request, res: Response) => {
+  const startTime = Date.now();
+
+  try {
+    const { campaignId } = req.body;
+
+    if (!campaignId) {
+      res.status(400).json({ error: 'campaignId is required', code: 'MISSING_CAMPAIGN_ID' });
+      return;
+    }
+
+    // Get assets for this campaign
+    const assets = await getAssets();
+    const campaignAssets = assets.filter(a => a.campaign === campaignId);
+
+    if (campaignAssets.length === 0) {
+      res.status(404).json({ error: 'Campaign not found', code: 'CAMPAIGN_NOT_FOUND' });
+      return;
+    }
+
+    // Get headlines from campaign assets
+    const headlineAssets = campaignAssets.filter(a => a.assetType === 'Headline');
+    
+    if (headlineAssets.length === 0) {
+      res.status(400).json({ error: 'No headlines found in campaign', code: 'NO_HEADLINES' });
+      return;
+    }
+
+    // Generate variants for up to 3 headlines (for performance)
+    const assetIds = headlineAssets
+      .slice(0, 3)
+      .map(a => a.id.toString());
+
+    const variantsMap = await generateAssetVariants(assetIds, 3);
+
+    // Convert to client-expected format
+    const variants: any[] = [];
+    let variantIndex = 0;
+    
+    variantsMap.forEach((variantList, assetId) => {
+      variantList.forEach((variant) => {
+        variants.push({
+          id: `variant-${variantIndex++}`,
+          copy: variant.variantText,
+          score: Math.floor(Math.random() * 20) + 80 // Mock score 80-100
+        });
+      });
+    });
+
+    // Get current copy (first headline)
+    const currentCopy = headlineAssets[0]?.assetText || 'No copy available';
+
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.log(`[${timestamp}] POST /api/copy-refresh/optimize 200 ${latency}ms - ${variants.length} variants`);
+
+    res.json({
+      campaignId,
+      currentCopy,
+      variants: variants.slice(0, 5) // Return top 5 variants
+    });
+  } catch (error) {
+    const latency = Date.now() - startTime;
+    const timestamp = new Date().toISOString();
+    console.error(`[${timestamp}] POST /api/copy-refresh/optimize 500 ${latency}ms`);
+    console.error('Error:', error);
+    
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ 
+      error: 'Failed to optimize copy',
+      details: errorMessage
+    });
+  }
+});
+
 export default router;

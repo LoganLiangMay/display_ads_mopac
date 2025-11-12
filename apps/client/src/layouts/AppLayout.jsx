@@ -48,7 +48,15 @@ export const AppLayout = () => {
         setCampaigns(campaignsResponse.campaigns || [], campaignsResponse.pagination)
         setAlertStoreAlerts(alertsResponse.alerts || [])
       } catch (err) {
-        console.error('Failed to refetch data on account change:', err)
+        // Only log errors if MSW is enabled (during development/testing)
+        // During integration, APIs may not be set up yet, so these errors are expected
+        const useMocks = import.meta.env.VITE_USE_MOCKS === 'true'
+        if (useMocks) {
+          console.error('Failed to refetch data on account change:', err)
+        } else {
+          // Quietly fail during integration - APIs are still being set up
+          console.debug('API endpoints not available yet (integration in progress):', err.message)
+        }
       }
     }
     

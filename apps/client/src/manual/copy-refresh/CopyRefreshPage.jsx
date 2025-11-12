@@ -7,6 +7,7 @@ import { useCampaignStore } from '@/stores/useCampaignStore'
 import { copyRefreshAPI } from '@/api/copyRefresh'
 import { campaignAPI } from '@/api/campaigns'
 import { useServiceData } from '@/hooks/useServiceData'
+import { ENDPOINTS } from '@/api/endpoints'
 import { Card } from '@/common/Card'
 import { Button } from '@/common/Button'
 import { Badge } from '@/common/Badge'
@@ -23,7 +24,7 @@ export const CopyRefreshPage = () => {
   const { campaigns, updateCampaign } = useCampaignStore()
   const { data, isLoading, error, refetch, lastUpdated, isRefetching, cachedData, isStale } = useServiceData(
     'copy-refresh',
-    '/api/copy-refresh/list'
+    ENDPOINTS.COPY_REFRESH_LIST
   )
   const [selectedCampaign, setSelectedCampaign] = useState(null)
   const [variants, setVariants] = useState(null)
@@ -183,8 +184,9 @@ export const CopyRefreshPage = () => {
                   </div>
                 ))
               )}
-          </div>
-        </Card>
+            </div>
+          </Card>
+
         
         {/* Variants Display */}
         <Card>
