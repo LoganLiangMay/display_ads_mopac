@@ -126,14 +126,15 @@ export default function AppRouter() {
         />
       )}
 
+      {/* DISABLED: A/B Test flow removed */}
       {/* Ad Variation Modal (Story 9.6) */}
-      <AdVariationModal
+      {/* <AdVariationModal
         isOpen={showAdVariationModal}
         onClose={() => setShowAdVariationModal(false)}
         onSuccess={() => {
           console.log('Ad variation created successfully');
         }}
-      />
+      /> */}
     </>
   );
 }
