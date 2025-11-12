@@ -17,6 +17,7 @@ export const ROUTES = {
   WORKFLOWS: '/workflows',
   SETTINGS: '/settings',
   CUSTOM_PROMPT: '/settings/custom-prompt',
+  LINK_WIZARD: '/link-wizard',
   LOGS: '/logs',
   CAMPAIGN_BUILDER: '/campaign-builder',
   

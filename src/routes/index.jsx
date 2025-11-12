@@ -23,6 +23,7 @@ const WorkflowBuilder = lazy(() => import('@/manual/workflows/WorkflowBuilder').
 const CustomPromptEditor = lazy(() => import('@/settings/CustomPromptEditor').then(m => ({ default: m.CustomPromptEditor })))
 const LogsPage = lazy(() => import('@/manual/logs/LogsPage').then(m => ({ default: m.LogsPage })))
 const CampaignBuilder = lazy(() => import('@/manual/campaign-builder/CampaignBuilder').then(m => ({ default: m.CampaignBuilder })))
+const LinkWizardPage = lazy(() => import('@/manual/link-wizard/LinkWizardPage').then(m => ({ default: m.LinkWizardPage })))
 
 // Loading fallback component
 const LoadingFallback = () => (
@@ -162,9 +163,21 @@ export const router = createBrowserRouter([
       {
         path: 'campaign-builder',
         element: (
-          <Suspense fallback={<LoadingFallback />}>
-            <CampaignBuilder />
-          </Suspense>
+          <ErrorBoundary>
+            <Suspense fallback={<LoadingFallback />}>
+              <CampaignBuilder />
+            </Suspense>
+          </ErrorBoundary>
+        )
+      },
+      {
+        path: 'link-wizard',
+        element: (
+          <ErrorBoundary>
+            <Suspense fallback={<LoadingFallback />}>
+              <LinkWizardPage />
+            </Suspense>
+          </ErrorBoundary>
         )
       }
     ]
