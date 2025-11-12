@@ -10,15 +10,20 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, Trash2, ChevronLeft, ChevronRight, X, Download } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  Download,
+} from "lucide-react";
 import FilterChip from "../FilterChip";
 import FilterConfigModal from "../FilterConfigModal";
 import type { Asset, Filter } from "@/types";
 import { ALL_FILTERABLE_FIELDS, AVAILABLE_DIMENSIONS } from "@/lib/constants";
 import { formatMetricValue } from "@/utils/formatMetrics";
 import { generateCSV, downloadCSV, generateFilename } from "@/utils/csvExport";
-import { useViewportWidth } from "@/hooks/useViewportWidth";
-import { useScrollDetection } from "@/hooks/useScrollDetection";
 
 type SortDirection = "asc" | "desc";
 
@@ -80,15 +85,6 @@ export function BalanceSheetTable({
 
   // Track previous selection to avoid infinite loops
   const prevSelectionRef = useRef<string>("");
-
-  // Responsive behavior
-  const viewportWidth = useViewportWidth();
-  const { scrollState, handleScroll } = useScrollDetection();
-
-  // Determine if we should use compact mode based on viewport
-  const isCompactMode = viewportWidth < 1280;
-  const cellPadding = isCompactMode ? "px-2 py-2" : "px-4 py-3";
-  const textSize = isCompactMode ? "text-xs" : "text-sm";
 
   // Handle ESC key to close dropdown
   useEffect(() => {
@@ -253,12 +249,13 @@ export function BalanceSheetTable({
     if (isDimension) {
       // For dimensions (Campaign, Ad Group, Ad ID): keep as string
       // Strip commas from numeric dimensions like Ad ID
-      filterValue = selectedMetric === 'Ad ID' ? value.replace(/,/g, '') : value;
+      filterValue =
+        selectedMetric === "Ad ID" ? value.replace(/,/g, "") : value;
     } else {
       // For metrics: parse as number
       // For ROAS: users input as percentage (e.g., "300%"), but data is stored as decimal (e.g., 3.0)
       // So we need to convert: 300% -> 3.0
-      const parsedValue = parseFloat(value.replace('%', '')) || 0;
+      const parsedValue = parseFloat(value.replace("%", "")) || 0;
       filterValue = selectedMetric === "ROAS" ? parsedValue / 100 : parsedValue;
     }
 
@@ -361,14 +358,14 @@ export function BalanceSheetTable({
       label: "Asset Text",
       width: "300px",
       widthCompact: "200px",
-      align: "left"
+      align: "left",
     },
     {
       key: "pinPosition",
       label: "Pin",
       width: "120px",
       widthCompact: "60px",
-      align: "center"
+      align: "center",
     },
     {
       key: "campaign",
@@ -376,7 +373,7 @@ export function BalanceSheetTable({
       labelCompact: "Camp.",
       width: "120px",
       widthCompact: "80px",
-      align: "left"
+      align: "left",
     },
     {
       key: "adGroup",
@@ -384,14 +381,14 @@ export function BalanceSheetTable({
       labelCompact: "Ad Grp",
       width: "120px",
       widthCompact: "80px",
-      align: "left"
+      align: "left",
     },
     {
       key: "adId",
       label: "Ad ID",
       width: "120px",
       widthCompact: "80px",
-      align: "left"
+      align: "left",
     },
     {
       key: "impressions",
@@ -399,7 +396,7 @@ export function BalanceSheetTable({
       labelCompact: "Impr.",
       width: "120px",
       widthCompact: "65px",
-      align: "right"
+      align: "right",
     },
     {
       key: "clicks",
@@ -407,7 +404,7 @@ export function BalanceSheetTable({
       labelCompact: "Clk",
       width: "120px",
       widthCompact: "60px",
-      align: "right"
+      align: "right",
     },
     {
       key: "conversions",
@@ -415,35 +412,35 @@ export function BalanceSheetTable({
       labelCompact: "Conv.",
       width: "120px",
       widthCompact: "65px",
-      align: "right"
+      align: "right",
     },
     {
       key: "ctr",
       label: "CTR",
       width: "120px",
       widthCompact: "60px",
-      align: "right"
+      align: "right",
     },
     {
       key: "cvr",
       label: "CVR",
       width: "120px",
       widthCompact: "60px",
-      align: "right"
+      align: "right",
     },
     {
       key: "cpc",
       label: "CPC",
       width: "120px",
       widthCompact: "60px",
-      align: "right"
+      align: "right",
     },
     {
       key: "cpa",
       label: "CPA",
       width: "120px",
       widthCompact: "60px",
-      align: "right"
+      align: "right",
     },
     {
       key: "revenuePerConversion",
@@ -451,7 +448,7 @@ export function BalanceSheetTable({
       labelCompact: "R/C",
       width: "120px",
       widthCompact: "60px",
-      align: "right"
+      align: "right",
     },
     {
       key: "revenue",
@@ -459,21 +456,21 @@ export function BalanceSheetTable({
       labelCompact: "Rev",
       width: "120px",
       widthCompact: "65px",
-      align: "right"
+      align: "right",
     },
     {
       key: "cost",
       label: "Cost",
       width: "120px",
       widthCompact: "60px",
-      align: "right"
+      align: "right",
     },
     {
       key: "roas",
       label: "ROAS",
       width: "120px",
       widthCompact: "60px",
-      align: "right"
+      align: "right",
     },
   ];
 
@@ -484,8 +481,7 @@ export function BalanceSheetTable({
       {/* Selected count display with action buttons - always visible */}
       <div className="mb-2 flex justify-between items-center gap-4 shrink-0 min-w-0">
         <div className="text-sm text-neutral-medium shrink-0 whitespace-nowrap">
-          {getSelectedCount()}/{sortedAssets.length}{" "}
-          headlines selected
+          {getSelectedCount()}/{sortedAssets.length} headlines selected
         </div>
 
         {/* Action buttons */}
@@ -493,36 +489,36 @@ export function BalanceSheetTable({
           <button
             disabled={getSelectedCount() === 0}
             onClick={() => onRemoveHeadlines?.(Array.from(selectedAssetIds))}
-            className={`font-display border-2 border-red-500 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:border-gray-300 disabled:text-gray-400 disabled:hover:bg-transparent ${isCompactMode ? 'text-sm px-3 py-2' : 'text-base px-6 py-3'} rounded-md transition-colors flex items-center gap-2 whitespace-nowrap`}
+            className="font-display border-2 border-red-500 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:border-gray-300 disabled:text-gray-400 disabled:hover:bg-transparent text-base px-6 py-3 rounded-md transition-colors flex items-center gap-2 whitespace-nowrap"
           >
             <Trash2 className="h-4 w-4" />
-            {isCompactMode ? 'Remove' : 'Remove Headlines'}
+            Remove Headlines
           </button>
           <button
             disabled={getSelectedCount() === 0}
             onClick={handleExportCSV}
-            className={`font-display border-2 border-green-500 text-green-600 hover:bg-green-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:border-gray-300 disabled:text-gray-400 disabled:hover:bg-transparent ${isCompactMode ? 'text-sm px-3 py-2' : 'text-base px-6 py-3'} rounded-md transition-colors flex items-center gap-2 whitespace-nowrap`}
+            className="font-display border-2 border-green-500 text-green-600 hover:bg-green-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:border-gray-300 disabled:text-gray-400 disabled:hover:bg-transparent text-base px-6 py-3 rounded-md transition-colors flex items-center gap-2 whitespace-nowrap"
           >
             <Download className="h-4 w-4" />
-            {isCompactMode ? 'Export' : 'Export CSV'}
+            Export CSV
           </button>
           <button
             disabled={getSelectedCount() === 0}
             onClick={() =>
               onMarkAsUnderPerformers?.(Array.from(selectedAssetIds))
             }
-            className={`font-display bg-brand hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white ${isCompactMode ? 'text-sm px-3 py-2' : 'text-base px-6 py-3'} rounded-md transition-colors whitespace-nowrap`}
+            className="font-display bg-brand hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white text-base px-6 py-3 rounded-md transition-colors whitespace-nowrap"
           >
-            {isCompactMode ? 'Replace' : 'Replace with Top Performers'}
+            Replace with Top Performers
           </button>
           <button
             disabled={getSelectedCount() === 0}
             onClick={() =>
               onIterateOverperformers?.(Array.from(selectedAssetIds))
             }
-            className={`font-display bg-brand hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white ${isCompactMode ? 'text-sm px-3 py-2' : 'text-base px-6 py-3'} rounded-md transition-colors whitespace-nowrap`}
+            className="font-display bg-brand hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white text-base px-6 py-3 rounded-md transition-colors whitespace-nowrap"
           >
-            {isCompactMode ? 'AI Variants' : 'Create AI Variants'}
+            Create AI Variants
           </button>
         </div>
       </div>
@@ -588,28 +584,15 @@ export function BalanceSheetTable({
 
         <div
           className="flex-1 overflow-auto relative min-w-0 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
-          onScroll={handleScroll}
         >
-          {/* Left scroll shadow */}
-          <div
-            className={`absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-white/90 to-transparent pointer-events-none z-20 transition-opacity duration-200 ${
-              scrollState.isScrolledLeft ? 'opacity-100' : 'opacity-0'
-            }`}
-          />
-          {/* Right scroll shadow */}
-          <div
-            className={`absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white/90 to-transparent pointer-events-none z-20 transition-opacity duration-200 ${
-              scrollState.isScrolledRight ? 'opacity-100' : 'opacity-0'
-            }`}
-          />
           <Table className="border-collapse min-w-max">
             <TableHeader>
               {/* Header row with column names */}
               <TableRow className="sticky top-0 bg-white z-30 after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-gray-200 after:z-10">
                 {/* Checkbox column */}
                 <TableHead
-                  className={`whitespace-nowrap ${cellPadding} ${textSize} font-semibold text-neutral-dark text-center sticky left-0 top-0 bg-white z-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10`}
-                  style={{ minWidth: isCompactMode ? "50px" : "60px", width: isCompactMode ? "50px" : "60px" }}
+                  className="whitespace-nowrap px-4 py-3 text-sm font-semibold text-neutral-dark text-center sticky left-0 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
+                  style={{ minWidth: "60px", width: "60px" }}
                 >
                   <div className="flex items-center justify-center">
                     <Checkbox
@@ -627,14 +610,10 @@ export function BalanceSheetTable({
                   </div>
                 </TableHead>
                 {columns.map((column, index) => {
-                  const columnWidth = isCompactMode ? (column.widthCompact || column.width) : column.width;
-                  const columnLabel = isCompactMode ? (column.labelCompact || column.label) : column.label;
-                  const checkboxWidth = isCompactMode ? "50px" : "60px";
-
                   return (
                     <TableHead
                       key={String(column.key)}
-                      className={`whitespace-nowrap ${cellPadding} ${textSize} font-semibold text-neutral-dark ${
+                      className={`whitespace-nowrap px-4 py-3 text-sm font-semibold text-neutral-dark ${
                         column.align === "right"
                           ? "text-right"
                           : column.align === "center"
@@ -642,21 +621,23 @@ export function BalanceSheetTable({
                           : "text-left"
                       } ${
                         index === 0
-                          ? `sticky top-0 bg-white z-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`
+                          ? "sticky left-[60px] bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
                           : "bg-white border-r border-gray-300"
-                      } ${index !== 0 ? "cursor-pointer hover:bg-gray-50" : ""}`}
-                      style={{
-                        minWidth: columnWidth,
-                        width: columnWidth,
-                        left: index === 0 ? checkboxWidth : undefined
-                      }}
+                      } ${
+                        index !== 0 ? "cursor-pointer hover:bg-gray-50" : ""
+                      }`}
+                      style={
+                        index === 0
+                          ? { minWidth: "300px", width: "300px" }
+                          : { minWidth: "120px" }
+                      }
                       onClick={
                         index !== 0 ? () => handleSort(column.key) : undefined
                       }
                     >
                       {index === 0 ? (
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium">{columnLabel}</span>
+                        <div className="flex items-center gap-3">
+                          <span className="font-medium">{column.label}</span>
                           <div className="relative flex-1">
                             <Input
                               placeholder="Search"
@@ -664,7 +645,7 @@ export function BalanceSheetTable({
                               onChange={(e) =>
                                 handleFilterChange(column.key, e.target.value)
                               }
-                              className={`h-7 bg-white pr-7 border-gray-300 ${isCompactMode ? 'text-xs' : 'text-xs'}`}
+                              className="h-7 text-xs bg-white pr-7 border-gray-300"
                               onClick={(e) => e.stopPropagation()}
                             />
                             {filters[column.key] && (
@@ -686,7 +667,7 @@ export function BalanceSheetTable({
                           className="flex items-center justify-between"
                           onClick={() => handleSort(column.key)}
                         >
-                          <span>{columnLabel}</span>
+                          <span>{column.label}</span>
                           <SortIcon
                             active={sortColumn === column.key}
                             direction={sortDirection}
@@ -714,20 +695,15 @@ export function BalanceSheetTable({
                     key={asset.id}
                     className={`hover:bg-brand-100 group ${
                       index % 2 === 0 ? "bg-brand-50" : "bg-white"
-                    } border-b border-gray-100 transition-colors cursor-pointer ${
-                      index === 0 ? "sticky z-40" : ""
-                    }`}
-                    style={{
-                      top: index === 0 ? "57px" : undefined
-                    }}
+                    } border-b border-gray-100 transition-colors cursor-pointer`}
                     onClick={() => handleSelectAsset(asset.id)}
                   >
                     {/* Checkbox cell */}
                     <TableCell
-                      className={`whitespace-nowrap ${cellPadding} ${textSize} text-neutral-dark text-center sticky left-0 z-30 ${
+                      className={`whitespace-nowrap px-4 py-3 text-sm text-neutral-dark text-center sticky left-0 z-20 ${
                         index % 2 === 0 ? "bg-brand-50" : "bg-white"
                       } group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10`}
-                      style={{ minWidth: isCompactMode ? "50px" : "60px", width: isCompactMode ? "50px" : "60px" }}
+                      style={{ minWidth: "60px", width: "60px" }}
                     >
                       <div
                         className="flex items-center justify-center"
@@ -740,42 +716,37 @@ export function BalanceSheetTable({
                         />
                       </div>
                     </TableCell>
-                    {columns.map((column, colIndex) => {
-                      const columnWidth = isCompactMode ? (column.widthCompact || column.width) : column.width;
-                      const checkboxWidth = isCompactMode ? "50px" : "60px";
-
-                      return (
-                        <TableCell
-                          key={`${asset.id}-${String(column.key)}`}
-                          className={`whitespace-nowrap ${cellPadding} ${textSize} ${
-                            colIndex === 0
-                              ? "text-brand font-medium"
-                              : "text-neutral-dark"
-                          } ${
-                            column.align === "right"
-                              ? "text-right"
-                              : column.align === "center"
-                              ? "text-center"
-                              : "text-left"
-                          } ${
-                            colIndex === 0
-                              ? `sticky z-30 ${
-                                  index % 2 === 0 ? "bg-brand-50" : "bg-white"
-                                } group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`
-                              : `${
-                                  index % 2 === 0 ? "bg-brand-50" : "bg-white"
-                                } group-hover:bg-brand-100 border-r border-gray-300`
-                          }`}
-                          style={{
-                            minWidth: columnWidth,
-                            width: columnWidth,
-                            left: colIndex === 0 ? checkboxWidth : undefined
-                          }}
-                        >
-                          {formatValue(asset[column.key], column.key)}
-                        </TableCell>
-                      );
-                    })}
+                    {columns.map((column, colIndex) => (
+                      <TableCell
+                        key={`${asset.id}-${String(column.key)}`}
+                        className={`whitespace-nowrap px-4 py-3 text-sm ${
+                          colIndex === 0
+                            ? "text-brand font-medium"
+                            : "text-neutral-dark"
+                        } ${
+                          column.align === "right"
+                            ? "text-right"
+                            : column.align === "center"
+                            ? "text-center"
+                            : "text-left"
+                        } ${
+                          colIndex === 0
+                            ? `sticky left-[60px] z-10 ${
+                                index % 2 === 0 ? "bg-brand-50" : "bg-white"
+                              } group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10`
+                            : `${
+                                index % 2 === 0 ? "bg-brand-50" : "bg-white"
+                              } group-hover:bg-brand-100 border-r border-gray-300`
+                        }`}
+                        style={
+                          colIndex === 0
+                            ? { minWidth: "300px", width: "300px" }
+                            : { minWidth: "120px" }
+                        }
+                      >
+                        {formatValue(asset[column.key], column.key)}
+                      </TableCell>
+                    ))}
                   </TableRow>
                 ))
               )}
@@ -832,8 +803,8 @@ export function BalanceSheetTable({
               ? selectedMetric === "ROAS" &&
                 typeof editingFilter.value === "number"
                 ? (editingFilter.value * 100).toString()
-                : editingFilter.value?.toString() || ''
-              : ''
+                : editingFilter.value?.toString() || ""
+              : ""
           }
         />
       )}
