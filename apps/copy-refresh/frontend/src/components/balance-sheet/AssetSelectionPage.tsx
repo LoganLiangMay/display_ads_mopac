@@ -67,9 +67,13 @@ export function AssetSelectionPage() {
     const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 second timeout
 
     try {
-      const response = await fetch("/api/suggestions", {
+      const { getAuthHeaders, getApiBase } = await import("@/api/client");
+      const apiBase = getApiBase();
+      const headers = getAuthHeaders();
+      
+      const response = await fetch(`${apiBase}/suggestions`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: headers,
         body: JSON.stringify({
           assetIds: selectedAssetIds.map((id) => id.toString()),
           optimizationMetric: metric,

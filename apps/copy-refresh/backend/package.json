@@ -11,6 +11,7 @@
     "test-pinecone-service": "tsx src/scripts/test-pinecone-service.ts",
     "test-rag-service": "tsx src/scripts/test-rag-service.ts",
     "start": "tsx src/server.ts",
+    "dev": "tsx src/server.ts",
     "test-variants": "tsx src/cli/test-variants.ts",
     "test-random-variants": "bash scripts/test-random-variants.sh",
     "generate-test-input": "tsx scripts/generate-test-input.ts",

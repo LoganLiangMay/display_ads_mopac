@@ -438,7 +438,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
           end: endDate,
         });
 
-        const response = await fetch(`http://localhost:3001/api/assets?${params}`);
+        // Use relative URL so it goes through Vite proxy when embedded in unified client
+        // Or direct to backend when running standalone
+        const apiBase = import.meta.env.VITE_API_BASE || '/api';
+        const response = await fetch(`${apiBase}/assets?${params}`);
         const data = await response.json();
 
         // Backend already returns data in the correct Asset format
