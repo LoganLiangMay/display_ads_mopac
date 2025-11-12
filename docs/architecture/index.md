@@ -1,4 +1,4 @@
-# Marin Software - Ad Copy Optimization Tool Architecture (v6.0)
+# Marin Software - Ad Copy Optimization Tool Architecture (v7.0)
 
 ## Table of Contents
 

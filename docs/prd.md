@@ -1,11 +1,13 @@
-# Marin Software - Ad Copy Optimization Tool (v6.0)
+# Marin Software - Ad Copy Optimization Tool (v7.0)
 
-**Brownfield Refactor PRD**
+**Production Evolution PRD**
 
-**Version**: 6.0 (Refactor Edition)
-**Date**: 2025-11-10
-**Status**: Active Development
-**Previous Version**: v5.0 (archived at `docs/archive/2025-11-05/`)
+**Version**: 7.0 (Production Evolution)
+**Date**: 2025-11-11
+**Status**: Active Development - Multiple phases concurrent
+**Previous Versions**:
+- v6.0 (Refactor Edition) - 2025-11-10
+- v5.0 (archived at `docs/archive/2025-11-05/`)
 
 ---
 
@@ -26,12 +28,21 @@
 
 ### Epics & Stories
 
-#### Current Refactor Epics (Phase 1-4)
-1. [Epic 1: Code Quality & Bug Fixes](./prd/epic-1-code-quality.md) - **Phase 1** (P0 - CRITICAL)
-2. [Epic 2: Google Ads Integration via Dispatcher](./prd/epic-2-google-ads-integration.md) - **Phase 2** (P0 - CRITICAL)
-3. [Epic 3: AI Quality & Production Readiness](./prd/epic-3-ai-quality-production-readiness.md) - **Phase 3** (P1 - HIGH)
-4. [Epic 4: Lambda Deployment for ASH Integration](./prd/epic-4-lambda-deployment.md) - **Phase 4** (P2 - MEDIUM)
-5. [Epic 5: ElastiCache Redis Caching & Background Sync](./prd/epic-5-redis-caching-infrastructure.md) - **Phase 2** (P0 - CRITICAL, blocks Epic 2)
+#### Phase 1-4 (Original v6.0 Refactor)
+1. [Epic 1: Code Quality & Bug Fixes](./prd/epic-1-code-quality.md) - **Phase 1** (P0) - Partially complete ✅
+2. [Epic 2: Google Ads Integration via Dispatcher](./prd/epic-2-google-ads-integration.md) - **Phase 2** (P0) - Not started
+3. [Epic 3: AWS Secrets Migration](./prd/epic-3-aws-secrets-migration.md) - **Phase 3** (P1) - ✅ COMPLETE
+4. [Epic 4: Lambda Deployment for ASH Integration](./prd/epic-4-lambda-deployment.md) - **Phase 4** (P2) - Not started
+5. [Epic 5: ElastiCache Redis Caching & Background Sync](./prd/epic-5-redis-caching-infrastructure.md) - **Phase 2** (P0) - Partially complete ✅
+
+#### Quality & AI Optimization (v7.0 additions)
+6. [Epic 6: AI Optimization - Replace Losers](./prd/epic-6-ai-optimization-replace-losers.md) - **Quality Phase** (P1) - Not started
+7. [Epic 7: Suggestion Quality & Trust](./prd/epic-7-suggestion-quality-trust.md) - **Quality Phase** (P1) - Not started
+
+#### UX Enhancements (v7.0 additions)
+8. [Epic 8: Date Range Picker Enhancement](./prd/epic-8-date-range-picker.md) - **UX Phase** (P0) - ✅ COMPLETE
+9. [Epic 9: Raw CSV Export](./prd/epic-9-raw-csv-export.md) - **UX Phase** (P1) - In progress 🔄
+10. [Epic 10: Google Ads Editor Upload Export](./prd/epic-10-google-ads-editor-export.md) - **UX Phase** (P2) - Not started
 
 #### Archived Epics (v5.0)
 - See `docs/archive/2025-11-05/` for original v5.0 epic structure
@@ -43,21 +54,32 @@
 
 ## Quick Summary
 
-**Enhancement Type**: Improvement-Focused Refactor + Production Readiness
+**Enhancement Type**: Production Evolution (v6.0 → v7.0)
 
-**What's Changing**:
-- Phase 1: Fix critical bugs, remove technical debt, clean up codebase
-- Phase 2: Integrate with Google Ads API via Dispatcher + Redis caching infrastructure
-- Phase 3: Optimize AI prompts, add testing framework, migrate to OpenRouter
-- Phase 4: Deploy as AWS Lambda functions for ASH Express integration
+**What's Complete (v7.0)**:
+- ✅ Epic 3: AWS Secrets Manager + OpenRouter migration (Phase 3)
+- ✅ Epic 8: Google Ads-style date range picker (UX Phase)
+- ✅ Epic 5.3: Background embedding worker with date-range caching (Phase 2)
+- ✅ Epic 1 (Partial): Code quality improvements (stories 1.5, 1.7)
 
-**Impact**: Major (architectural changes, production deployment)
+**What's In Progress**:
+- 🔄 Epic 9: Raw CSV export with performance metrics (UX Phase)
+- 🔄 Epic 1: Code quality & bug fixes (remaining stories)
+- 🔄 Epic 5: Redis caching infrastructure (remaining stories)
 
-**Epic Structure**: 5 Sequential Epics across 4 Phases
+**What's Planned**:
+- 📋 Epic 2: Google Ads API integration via Dispatcher (Phase 2)
+- 📋 Epic 4: Lambda deployment for ASH integration (Phase 4)
+- 📋 Epic 6 & 7: AI optimization and suggestion quality (Quality Phase)
+- 📋 Epic 10: Google Ads Editor upload export (UX Phase)
 
-**Total Stories**: ~40 stories (9 in Epic 1, 8 in Epic 2, 7 in Epic 3, 5 in Epic 4, 4 in Epic 5)
+**Impact**: Major (architectural evolution, production infrastructure)
 
-**Current Phase**: Phase 1 (Code Quality & Bug Fixes)
+**Epic Structure**: 10 Epics across 6 Phases (Original 4 + UX + Quality)
+
+**Total Stories**: ~60+ stories across all epics
+
+**Current Status**: Multiple phases concurrent (pragmatic delivery approach)
 
 ---
 
@@ -72,38 +94,57 @@
 
 ## Execution Strategy
 
-### Phase 1: Code Quality & Bug Fixes (Epic 1)
-**Status**: In Progress
-- Fix critical suggestion mapping bug
-- Remove technical debt (global state, cache issues)
-- Clean up unused components
-- Establish coding standards
+### Completed Work (v7.0)
 
-### Phase 2: Google Ads Integration (Epic 2, optionally Epic 5)
-**Status**: Not Started
-**Flexible Execution:**
-- **MVP Path**: Epic 2 (use in-memory cache) → Epic 5 later (upgrade to Redis)
-- **Production Path**: Epic 5 (Redis first) → Epic 2 (use Redis from day 1)
-- **Recommendation**: If ElastiCache not ready, start Epic 2 with in-memory cache
+✅ **Epic 3: AWS Secrets Migration** (Phase 3)
+- OpenRouter migration complete
+- AWS Secrets Manager integration live
+- Pinecone credentials secured
 
-### Phase 3: AI Quality & Testing (Epic 3)
-**Status**: Not Started
-- Implement test framework (Vitest + Jest)
-- Optimize AI prompts (30-50% cost reduction)
-- Migrate to OpenRouter unified gateway
-- Add rate limiting
+✅ **Epic 8: Date Range Picker** (UX Phase)
+- Google Ads-style dual-panel UI complete
+- Date-range filtering integrated with backend
+- June 5, 2025 data constraint enforced
 
-### Phase 4: Production Deployment (Epic 4)
-**Status**: Not Started
-- Deploy as AWS Lambda functions
-- ASH Express integration
+✅ **Epic 5.3: Background Embedding Worker**
+- Date-range caching implemented
+- Incremental embedding strategy working
+- Daily sync at 2am configured
+
+### In Progress
+
+🔄 **Epic 1: Code Quality & Bug Fixes** (Phase 1)
+- Stories 1.5, 1.7 complete
+- Remaining bug fixes and technical debt cleanup in progress
+
+🔄 **Epic 9: Raw CSV Export** (UX Phase)
+- Story 9.2 in draft
+- CSV export with performance metrics
+
+🔄 **Epic 5: Redis Caching** (Phase 2)
+- Story 5.3 complete (background worker)
+- Remaining Redis infrastructure stories pending
+
+### Upcoming Priorities
+
+📋 **Phase 2: Google Ads Integration (Epic 2)**
+- Real asset data from Dispatcher
+- Batch write operations
+- Label and experiment management
+
+📋 **Phase 4: Lambda Deployment (Epic 4)**
+- AWS Lambda functions for ASH integration
+- Function URLs for direct HTTP access
 - CloudWatch monitoring
+
+📋 **Quality Phase: AI Optimization (Epics 6, 7)**
+- Suggestion quality improvements
+- Trust signals and transparency
+- Performance optimization
 
 ---
 
-**Next Steps**: Complete Epic 1, then choose:
-- **Fast Path**: Start Epic 2 with in-memory cache (no ElastiCache needed)
-- **Production Path**: Wait for Epic 5 (Redis) infrastructure, then Epic 2
+**Current Approach**: Pragmatic concurrent execution - delivering UX improvements (Epic 8, 9) while infrastructure builds out (Epics 1, 5) to unblock production deployment (Epics 2, 4)
 # Intro Project Analysis and Context
 
 ## Analysis Source

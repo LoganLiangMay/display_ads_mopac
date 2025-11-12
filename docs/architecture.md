@@ -1,8 +1,8 @@
-# Marin Software - Ad Copy Optimization Tool Architecture (v6.0)
+# Marin Software - Ad Copy Optimization Tool Architecture (v7.0)
 
-**Version:** v6.0 (Refactor Edition)
-**Date:** 2025-11-10
-**Status:** Active - Phase 1 in progress
+**Version:** v7.0 (Production Evolution)
+**Date:** 2025-11-11
+**Status:** Active - Multiple phases in progress
 **Author:** Winston (Architect Agent)
 
 ---
@@ -27,20 +27,35 @@
 
 ## Introduction
 
-This document outlines the architectural approach for **Marin Software's Ad Copy Optimization Tool** refactor across 4 sequential phases. The refactor pivots from v5.0's feature-addition approach to an **improvement-focused refactor** that prioritizes code quality, real Google Ads integration, production readiness, and deployment architecture.
+This document outlines the architectural approach for **Marin Software's Ad Copy Optimization Tool** evolution from v6.0 refactor to v7.0 production system. The project has expanded from the original 5-epic plan to **10 epics** covering infrastructure, UX enhancements, and export capabilities.
+
+**Current Development Status (as of 2025-11-11):**
+- **Epic 1** (Code Quality): Partially complete (stories 1.5, 1.7 done)
+- **Epic 3** (AWS Secrets): ✅ Complete (OpenRouter + Pinecone migration)
+- **Epic 5** (Redis Caching): Partially complete (story 5.3 background worker done)
+- **Epic 8** (Date Range Picker): ✅ Complete (Story 8.1 done)
+- **Epic 9** (CSV Export): In progress (Story 9.2 in draft)
 
 **Key Architectural Decisions:**
-- **Phase 1**: Fix critical bugs, remove technical debt, establish clean foundation
-- **Phase 2**: Integrate with Google Ads API via Dispatcher + Redis caching infrastructure
-- **Phase 3**: Optimize AI (prompts, testing, OpenRouter migration)
-- **Phase 4**: Deploy as AWS Lambda functions for ASH Express integration
+- **Phase 1**: Code quality, bug fixes, clean foundation (Epic 1)
+- **Phase 2**: Google Ads API + Redis caching (Epics 2, 5)
+- **Phase 3**: AWS Secrets, OpenRouter migration (Epic 3) ✅
+- **Phase 4**: Lambda deployment (Epic 4)
+- **UX Phase**: Date range picker, CSV exports (Epics 8, 9, 10)
+- **Quality Phase**: AI optimization, suggestion improvements (Epics 6, 7)
 
 **Architecture Evolution:**
 ```
-Phase 1: Mock Data → Clean Codebase
-Phase 2: Google Ads API via Dispatcher + Redis Caching
-Phase 3: Optimized AI + Testing + OpenRouter
-Phase 4: Lambda Deployment for ASH Integration
+v6.0 → v7.0 Evolution:
+✅ AWS Secrets Manager (Epic 3)
+✅ OpenRouter consolidation (Epic 3)
+✅ Background embedding worker with date-range caching (Epic 5.3)
+✅ Google Ads-style date range picker (Epic 8)
+🔄 Redis caching infrastructure (Epic 5 - partial)
+🔄 Code quality improvements (Epic 1 - partial)
+📋 CSV export capabilities (Epics 9, 10)
+📋 AI optimization (Epics 6, 7)
+📋 Lambda deployment (Epic 4)
 ```
 
 ---
@@ -563,18 +578,29 @@ External Services:
 - [Google Ads API Operations Requirements](./architecture/google-ads-api-operations-requirements.md)
 - [GA API Endpoints Needed (copy refresh MVP)](./architecture/GA%20API%20Endpoints%20Needed%20(copy%20refresh%20MVP).md)
 
-### Epic Documentation
-- [Epic 1: Code Quality & Bug Fixes](./prd/epic-1-code-quality.md)
-- [Epic 2: Google Ads Integration](./prd/epic-2-google-ads-integration.md)
-- [Epic 3: AI Quality & Production Readiness](./prd/epic-3-ai-quality-production-readiness.md)
-- [Epic 4: Lambda Deployment](./prd/epic-4-lambda-deployment.md)
-- [Epic 5: Redis Caching Infrastructure](./prd/epic-5-redis-caching-infrastructure.md)
+### Epic Documentation (All 10 Epics)
+
+**Phase 1-4 (Original v6.0 Refactor):**
+- [Epic 1: Code Quality & Bug Fixes](./prd/epic-1-code-quality.md) - Partially complete
+- [Epic 2: Google Ads Integration](./prd/epic-2-google-ads-integration.md) - Not started
+- [Epic 3: AWS Secrets Migration](./prd/epic-3-aws-secrets-migration.md) - ✅ Complete
+- [Epic 4: Lambda Deployment](./prd/epic-4-lambda-deployment.md) - Not started
+- [Epic 5: Redis Caching Infrastructure](./prd/epic-5-redis-caching-infrastructure.md) - Partially complete
+
+**Quality & AI Optimization (v7.0 additions):**
+- [Epic 6: AI Optimization - Replace Losers](./prd/epic-6-ai-optimization-replace-losers.md) - Not started
+- [Epic 7: Suggestion Quality & Trust](./prd/epic-7-suggestion-quality-trust.md) - Not started
+
+**UX Enhancements (v7.0 additions):**
+- [Epic 8: Date Range Picker](./prd/epic-8-date-range-picker.md) - ✅ Complete
+- [Epic 9: Raw CSV Export](./prd/epic-9-raw-csv-export.md) - In progress
+- [Epic 10: Google Ads Editor Export](./prd/epic-10-google-ads-editor-export.md) - Not started
 
 ### Main PRD
-- [Product Requirements Document (v6.0)](./prd.md)
+- [Product Requirements Document (v7.0)](./prd.md)
 
 ---
 
 **Document Owner**: Winston (Architect Agent)
-**Last Updated**: 2025-11-10
-**Status**: Active Development (Phase 1)
+**Last Updated**: 2025-11-11
+**Status**: Active Development (Multiple phases concurrent)
