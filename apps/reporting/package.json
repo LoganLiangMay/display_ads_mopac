@@ -1,0 +1,9 @@
+{
+  "devDependencies": {
+    "axios": "^1.13.2"
+  },
+  "scripts": {
+    "test:dispatcher": "node scripts/test-dispatcher-templates.js",
+    "test:date-ranges": "node scripts/test-date-ranges.js"
+  }
+}

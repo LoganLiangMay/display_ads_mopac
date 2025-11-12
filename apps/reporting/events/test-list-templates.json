@@ -1,0 +1,9 @@
+{
+  "action": "list_templates",
+  "data": {},
+  "user": {
+    "sub": "test-user-123",
+    "email": "test@example.com"
+  },
+  "mode": "direct"
+}
