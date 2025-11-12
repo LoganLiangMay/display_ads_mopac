@@ -1,0 +1,26 @@
+{
+  "name": "mopac-orchestrator",
+  "version": "1.0.0",
+  "description": "Orchestrator service for routing API requests to backend services via SQS FIFO queues",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "orchestrator",
+    "sqs",
+    "lambda",
+    "serverless"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.18.2",
+    "serverless-http": "^3.2.0",
+    "aws-sdk": "^2.1500.0",
+    "uuid": "^9.0.1"
+  },
+  "devDependencies": {}
+}
+

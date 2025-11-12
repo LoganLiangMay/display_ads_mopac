@@ -1,0 +1,180 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Mopac Orchestrator Service - Routes API requests to backend services via SQS FIFO queues
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, stage, prod]
+    Description: Environment name
+
+  ServiceRoleArn:
+    Type: String
+    Description: Shared SAM service role ARN from Terraform (mopac-{env}-sam-service-role)
+
+  SubnetId:
+    Type: String
+    Description: VPC Subnet ID for Lambda functions
+
+  SecurityGroupId:
+    Type: String
+    Description: Security Group ID for Lambda functions
+
+  CognitoUserPoolId:
+    Type: String
+    Default: us-east-1_FA62iLyCN
+    Description: Cognito User Pool ID for API Gateway authorizer
+
+  # SQS Queue URLs
+  SqsCampaignsQueueUrl:
+    Type: String
+    Description: SQS FIFO queue URL for campaigns service
+
+  SqsCopyRefreshQueueUrl:
+    Type: String
+    Description: SQS FIFO queue URL for copy-refresh service
+
+  SqsReportingQueueUrl:
+    Type: String
+    Description: SQS FIFO queue URL for reporting service
+
+  SqsFraudguardQueueUrl:
+    Type: String
+    Description: SQS FIFO queue URL for fraudguard service
+
+  # Lambda Function Names (for synchronous GET requests)
+  LambdaCampaignsFunction:
+    Type: String
+    Description: Lambda function name for campaigns service (for GET requests)
+
+  LambdaCopyRefreshFunction:
+    Type: String
+    Description: Lambda function name for copy-refresh service (for GET requests)
+
+  LambdaReportingFunction:
+    Type: String
+    Description: Lambda function name for reporting service (for GET requests)
+
+  LambdaFraudguardFunction:
+    Type: String
+    Description: Lambda function name for fraudguard service (for GET requests)
+
+  # DynamoDB
+  DynamoDbJobsTable:
+    Type: String
+    Description: DynamoDB table name for job status tracking (mopac-{env}-jobs)
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    Timeout: 30
+    MemorySize: 512
+    Architectures:
+      - x86_64
+    Environment:
+      Variables:
+        ENVIRONMENT: !Ref Environment
+        AWS_REGION: !Ref AWS::Region
+        DYNAMODB_JOBS_TABLE: !Ref DynamoDbJobsTable
+        SQS_CAMPAIGNS_QUEUE_URL: !Ref SqsCampaignsQueueUrl
+        SQS_COPYREFRESH_QUEUE_URL: !Ref SqsCopyRefreshQueueUrl
+        SQS_REPORTING_QUEUE_URL: !Ref SqsReportingQueueUrl
+        SQS_FRAUDGUARD_QUEUE_URL: !Ref SqsFraudguardQueueUrl
+        LAMBDA_CAMPAIGNS_FUNCTION: !Ref LambdaCampaignsFunction
+        LAMBDA_COPYREFRESH_FUNCTION: !Ref LambdaCopyRefreshFunction
+        LAMBDA_REPORTING_FUNCTION: !Ref LambdaReportingFunction
+        LAMBDA_FRAUDGUARD_FUNCTION: !Ref LambdaFraudguardFunction
+
+Resources:
+  # API Gateway
+  OrchestratorApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: !Sub mopac-${Environment}-orchestrator-api
+      StageName: !Ref Environment
+      Cors:
+        AllowMethods: "'GET,POST,PUT,DELETE,OPTIONS'"
+        AllowHeaders: "'Content-Type,Authorization,X-Request-ID'"
+        AllowOrigin: "'*'"
+      Auth:
+        DefaultAuthorizer: CognitoAuthorizer
+        Authorizers:
+          CognitoAuthorizer:
+            UserPoolArn: !Sub arn:aws:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/${CognitoUserPoolId}
+
+  # Orchestrator Lambda Function
+  OrchestratorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub mopac-${Environment}-orchestrator
+      CodeUri: src/
+      Handler: index.handler
+      Description: Orchestrator service for routing API requests to backend services
+      Role: !Ref ServiceRoleArn
+      VpcConfig:
+        SubnetIds:
+          - !Ref SubnetId
+        SecurityGroupIds:
+          - !Ref SecurityGroupId
+      Policies:
+        # SQS permissions
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - sqs:SendMessage
+                - sqs:GetQueueAttributes
+              Resource:
+                - !Sub arn:aws:sqs:${AWS::Region}:${AWS::AccountId}:mopac-${Environment}-*-queue.fifo
+        # DynamoDB permissions
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:PutItem
+                - dynamodb:GetItem
+                - dynamodb:UpdateItem
+              Resource:
+                - !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${DynamoDbJobsTable}
+                - !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${DynamoDbJobsTable}/index/*
+        # Lambda invoke permissions (for synchronous GET requests)
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - lambda:InvokeFunction
+              Resource:
+                - !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${LambdaCampaignsFunction}
+                - !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${LambdaCopyRefreshFunction}
+                - !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${LambdaReportingFunction}
+                - !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${LambdaFraudguardFunction}
+      Events:
+        ApiEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref OrchestratorApi
+            Path: /{proxy+}
+            Method: ANY
+        HealthCheckEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref OrchestratorApi
+            Path: /health
+            Method: GET
+            Auth:
+              Authorizer: NONE
+
+Outputs:
+  OrchestratorApiUrl:
+    Description: API Gateway endpoint URL
+    Value: !Sub https://${OrchestratorApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}
+
+  OrchestratorFunctionArn:
+    Description: Orchestrator Lambda function ARN
+    Value: !GetAtt OrchestratorFunction.Arn
+
+  OrchestratorFunctionName:
+    Description: Orchestrator Lambda function name
+    Value: !Ref OrchestratorFunction
+
