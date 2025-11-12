@@ -45,6 +45,24 @@ function resolveAliasPlugin() {
         // Resolve relative to copy-refresh's src
         const resolved = path.resolve(copyRefreshSrc, importPath)
         
+        // First check if it's a directory - if so, resolve to index file
+        try {
+          if (fs.existsSync(resolved)) {
+            const stat = fs.statSync(resolved)
+            if (stat.isDirectory()) {
+              // Try index files (TypeScript first since copy-refresh uses TS)
+              for (const ext of ['.ts', '.tsx', '.js', '.jsx']) {
+                const indexPath = path.join(resolved, `index${ext}`)
+                if (fs.existsSync(indexPath)) {
+                  return indexPath
+                }
+              }
+            }
+          }
+        } catch (e) {
+          // Continue to file resolution
+        }
+        
         // Check if file exists (with common extensions)
         // Try TypeScript extensions first since copy-refresh uses TS
         const extensions = ['.ts', '.tsx', '.js', '.jsx', '.json']
@@ -63,32 +81,16 @@ function resolveAliasPlugin() {
           }
         }
         
-        // Try as directory with index file
+        // If path doesn't exist, try as directory (for cases like @/types without explicit /index)
         try {
-          if (fs.existsSync(resolved)) {
-            const stat = fs.statSync(resolved)
-            if (stat.isDirectory()) {
-              // Try index files
-              for (const ext of ['.ts', '.tsx', '.js', '.jsx']) {
-                const indexPath = path.join(resolved, `index${ext}`)
-                if (fs.existsSync(indexPath)) {
-                  return indexPath
-                }
-              }
+          for (const ext of ['.ts', '.tsx', '.js', '.jsx']) {
+            const indexPath = path.join(resolved, `index${ext}`)
+            if (fs.existsSync(indexPath)) {
+              return indexPath
             }
           }
         } catch (e) {
           // Continue
-        }
-        
-        // If we get here, try one more time with just the path (Vite might add extension)
-        // But first check if it's a directory that needs an index
-        try {
-          if (fs.existsSync(resolved)) {
-            return resolved
-          }
-        } catch (e) {
-          // Path doesn't exist, let Vite handle the error
         }
         
         // Return the resolved path - Vite will try to resolve it with its own logic

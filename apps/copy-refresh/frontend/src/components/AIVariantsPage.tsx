@@ -16,13 +16,11 @@ interface AIVariantsPageProps {
   selectedHeadlines: HeadlineData[];
   onBack: () => void;
   onGenerateVariants: (headlineId: number) => void;
-  onCreateABTest: () => void;
 }
 
 export default function AIVariantsPage({
   selectedHeadlines,
   onBack,
-  onCreateABTest,
 }: AIVariantsPageProps) {
   const { state, actions } = useAppContext();
 
@@ -79,15 +77,6 @@ export default function AIVariantsPage({
     () => sortedHeadlines.slice(startIndex, endIndex),
     [sortedHeadlines, startIndex, endIndex]
   );
-
-  // Handle Create A/B Tests action
-  const handleCreateABTests = () => {
-    console.log("Create A/B Tests clicked", {
-      selectedCount: selectedVariants.size,
-      selectedRows: Array.from(selectedVariants.entries()),
-    });
-    onCreateABTest();
-  };
 
   // Handle Apply action
   const handleApplyClick = () => {
