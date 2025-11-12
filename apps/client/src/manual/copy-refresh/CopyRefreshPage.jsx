@@ -181,7 +181,8 @@ export const CopyRefreshPage = () => {
                       </Button>
                     </div>
                   </div>
-                ))}
+                ))
+              )}
           </div>
         </Card>
         
