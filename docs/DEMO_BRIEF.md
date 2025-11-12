@@ -85,7 +85,8 @@ sequenceDiagram
 - If filtering by date:
   - Include `segments.date` in SELECT
   - Use finite ranges with `BETWEEN 'YYYY-MM-DD' AND 'YYYY-MM-DD'`
-  - Avoid DURING when `segments.date` is selected (prevents “all zeros” traps)
+  - Avoid DURING when `segments.date` is selected (prevents "all zeros" traps)
+- Query at granular resource level (e.g., `FROM ad_group` for campaigns) and aggregate in application layer for flexibility and accurate metrics
 
 ---
 

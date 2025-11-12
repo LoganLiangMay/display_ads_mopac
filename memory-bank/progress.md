@@ -53,6 +53,20 @@
   - Complete input/output examples for all actions
   - Parameter reference tables
   - Lambda invoke pattern explanation
+- [x] **Date Range Implementation**: ✅ Complete and tested
+  - Created `src/reports-service/queryBuilder.js` with date filter injection
+  - Updated `templates.js` to remove hardcoded WHERE clauses
+  - Updated `index.js` to use queryBuilder for dynamic date filters
+  - Supports preset ranges (LAST_7_DAYS, LAST_30_DAYS, LAST_90_DAYS) and custom ranges
+  - Automatically converts presets to finite ranges when segments.date is in SELECT
+- [x] **Comprehensive Test Suites**: ✅ Updated and validated
+  - `scripts/test-date-ranges.js`: Tests queryBuilder with 6 date range scenarios (all passing)
+  - `scripts/test-dispatcher-templates.js`: Tests all 8 templates with 4 date ranges (32 tests, all passing)
+  - Uses actual production code path (queryBuilder.injectDateFilter())
+  - Validates query structure, historical data retrieval, preset conversion
+- [x] **Test Reports**: ✅ Created comprehensive documentation
+  - `docs/TEST_REPORT_DATE_RANGES.md`: Date range functionality test results
+  - `docs/TEST_REPORT_TEMPLATES_WITH_DATE_RANGES.md`: Template tests with date ranges (32 tests, 100% pass)
 - [ ] **Deploy Updated Lambda Code**: Deploy updated Dispatcher integration code to AWS
 - [ ] **Create OAuth Secrets**: Set up test OAuth tokens in AWS Secrets Manager (optional - Dispatcher handles OAuth internally)
 - [ ] **Dispatcher Integration Testing**: Test end-to-end flow through deployed Lambda function
@@ -93,6 +107,11 @@
 - **Integration Testing**: ⏳ In Progress (code updated, needs deployment and Lambda testing)
 - **Remaining Templates**: ⏳ 7 templates to add (Task 7, Paid & Organic removed)
 - **Automated Testing**: ✅ Complete - test suite created and all 8 templates passing
+- **Date Range Functionality**: ✅ Complete - dynamic date filter injection implemented and tested
+  - queryBuilder.js module created
+  - All templates updated to work with dynamic date filters
+  - All 32 template tests passing (8 templates × 4 date ranges)
+  - Production code path validated
 
 ## Known Issues
 - ✅ **RESOLVED**: Historical data retrieval returning zero metrics
@@ -233,3 +252,23 @@
   - Parameter reference tables for required and optional parameters
   - Lambda invoke pattern explanation (function call semantics)
   - Designed for clear interface specification (<250 lines)
+- ✅ **Date Range Implementation** (2025-01-XX): Complete and tested
+  - Created `src/reports-service/queryBuilder.js` module with `injectDateFilter()` function
+  - Updated `src/reports-service/templates.js` to remove hardcoded WHERE clauses
+  - Updated `src/reports-service/index.js` to use queryBuilder for dynamic date filter injection
+  - Supports preset ranges (LAST_7_DAYS, LAST_30_DAYS, LAST_90_DAYS) and custom ranges (start_date/end_date)
+  - Automatically converts presets to finite ranges (BETWEEN) when segments.date is in SELECT
+  - Follows Google Ads API v22 requirements (BETWEEN required when segments.date in SELECT)
+  - All templates work correctly with dynamic date filters
+- ✅ **Comprehensive Test Suites** (2025-01-XX): Updated and validated
+  - `scripts/test-date-ranges.js`: Tests queryBuilder with 6 date range scenarios (all passing)
+  - `scripts/test-dispatcher-templates.js`: Updated to use actual queryBuilder module
+  - Tests all 8 templates with 4 date ranges each (32 total tests, 100% pass rate)
+  - Uses actual production code path (queryBuilder.injectDateFilter())
+  - Validates query structure (BETWEEN usage), historical data retrieval, preset conversion
+  - Historical data test: 644 rows returned across all templates (2021-01-01 to 2021-01-07)
+- ✅ **Test Reports** (2025-01-XX): Created comprehensive documentation
+  - `docs/TEST_REPORT_DATE_RANGES.md`: Date range functionality test results (6 tests, 100% pass)
+  - `docs/TEST_REPORT_TEMPLATES_WITH_DATE_RANGES.md`: Template tests with date ranges (32 tests, 100% pass)
+  - `docs/DATE_RANGE_IMPLEMENTATION_APPROACHES.md`: Implementation approach documentation
+  - `docs/DATE_RANGE_IMPLEMENTATION_WALKTHROUGH.md`: Step-by-step implementation walkthrough

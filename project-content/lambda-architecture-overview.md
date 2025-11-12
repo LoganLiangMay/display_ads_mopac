@@ -146,6 +146,45 @@ graph LR
   - `getColumnsForTemplate(templateId)`: Returns expected column names
   - `templateExists(templateId)`: Validates template availability
 
+#### GAQL Query Granularity Pattern
+
+**Principle**: Query at the most granular resource level that makes sense for the data, then aggregate in the application layer.
+
+**Rationale**:
+- GAQL uses **implicit segmentation** - metrics are pre-aggregated at the resource level specified in the `FROM` clause
+- Querying from granular resources (e.g., `ad_group`, `keyword_view`, `search_term_view`) provides:
+  - **Flexibility**: Can show both detailed breakdowns and aggregated totals
+  - **Consistency**: All queries follow the same pattern
+  - **Field Access**: Can select fields from parent resources (e.g., `campaign.name` from `ad_group`) but not child resources (e.g., `ad_group.name` from `campaign`)
+  - **Accuracy**: Application-level aggregation ensures consistent metric calculations
+
+**Pattern Examples**:
+
+1. **Campaign-Level Reports**: Query `FROM ad_group` (not `FROM campaign`)
+   - Returns one row per ad group with campaign context
+   - Application aggregates to campaign level by grouping on `campaign.id`
+   - Allows drill-down to ad group level without additional queries
+
+2. **Keyword Reports**: Query `FROM keyword_view`
+   - Returns one row per keyword
+   - Includes `ad_group.name` and `campaign.name` as parent context (not aggregation)
+   - Metrics are at keyword level
+
+3. **Search Term Reports**: Query `FROM search_term_view`
+   - Returns one row per search term
+   - Includes `ad_group.name` and `campaign.name` as parent context
+   - Metrics are at search term level
+
+**Key Insight**: In GAQL, selecting parent resource fields (like `campaign.name` from `keyword_view`) does **not** aggregate - it only adds context. The `FROM` clause resource determines metric granularity. This is fundamentally different from SQL where you control aggregation with `GROUP BY`.
+
+**Aggregation Guidelines**:
+- **Additive Metrics**: Sum directly (`clicks`, `impressions`, `cost_micros`, `conversions`, `conversion_value`)
+- **Calculated Metrics**: Recalculate from aggregated values:
+  - `ctr` = `sum(clicks) / sum(impressions)`
+  - `average_cpc` = `sum(cost_micros) / sum(clicks)`
+  - `conversion_rate` = `sum(conversions) / sum(clicks)`
+- **Share Metrics**: Weighted average by impressions (e.g., `search_impression_share`)
+
 ### 3. Secrets Manager Module (`secretsManager.js`)
 - **Purpose**: Retrieve Google OAuth tokens securely
 - **Features**:

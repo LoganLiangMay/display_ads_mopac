@@ -90,8 +90,19 @@ API Gateway (Cognito Auth)
   - Date range configuration separated from query definitions for flexibility
   - Template queries defined as base SELECT/FROM clauses, rebuilt with date filters dynamically
   - Implemented: `test-ui/dispatcher-test.ipynb` with comprehensive testing capabilities
-  - Automated test suite: `scripts/test-dispatcher-templates.js` validates all 8 templates
+  - Automated test suite: `scripts/test-dispatcher-templates.js` validates all 8 templates with multiple date ranges
   - All 8 templates tested and passing: Account, Campaign, Ad Group, Ad/Final URLs, Search Keywords, Search Terms, Landing Page, Expanded Landing Page
+  - Date range test suite: `scripts/test-date-ranges.js` validates queryBuilder functionality
+  - Production code path validated: Tests use actual `queryBuilder.injectDateFilter()` module
+- **Date Range Pattern**: Dynamic date filter injection using queryBuilder module
+  - Base templates have no WHERE clauses - date filters injected dynamically
+  - `queryBuilder.injectDateFilter()` builds date filters based on input
+  - Preset ranges (LAST_7_DAYS, LAST_30_DAYS, LAST_90_DAYS) automatically converted to finite ranges
+  - Custom ranges (start_date/end_date) used directly as finite ranges
+  - When `segments.date` is in SELECT, MUST use finite ranges (BETWEEN), not relative ranges (DURING)
+  - Implemented: `src/reports-service/queryBuilder.js` with `injectDateFilter()` function
+  - Applied: All templates updated to work with dynamic date filters
+  - Tested: All 32 template tests passing (8 templates × 4 date ranges)
 
 ## Component Relationships
 - **Reports Service Lambda** ← Invoked by → **Orchestrator Lambda**

@@ -29,6 +29,21 @@
   - Parameter reference tables
   - Lambda invoke pattern explanation
   - Under 250 lines for quick reference
+- **✅ Date Range Implementation**: Dynamic date filter injection using queryBuilder module
+  - Created `src/reports-service/queryBuilder.js` with `injectDateFilter()` function
+  - Supports preset ranges (LAST_7_DAYS, LAST_30_DAYS, LAST_90_DAYS) and custom ranges
+  - Automatically converts presets to finite ranges (BETWEEN) when segments.date is in SELECT
+  - Updated `templates.js` to remove hardcoded WHERE clauses
+  - Updated `index.js` to use queryBuilder before executing queries
+  - Follows Google Ads API v22 requirements (BETWEEN required when segments.date in SELECT)
+- **✅ Comprehensive Test Suites**: Updated test suites to validate date range functionality
+  - `scripts/test-date-ranges.js`: Tests queryBuilder with multiple date range scenarios (6 tests, all passing)
+  - `scripts/test-dispatcher-templates.js`: Tests all 8 templates with 4 date ranges each (32 tests, all passing)
+  - Uses actual production code path (queryBuilder.injectDateFilter())
+  - Validates query structure, historical data retrieval, and preset conversion
+- **✅ Test Reports**: Created comprehensive test documentation
+  - `docs/TEST_REPORT_DATE_RANGES.md`: Date range functionality test results
+  - `docs/TEST_REPORT_TEMPLATES_WITH_DATE_RANGES.md`: Template tests with date ranges (32 tests, 100% pass rate)
 
 ## Recent Changes
 - ✅ **DEPLOYMENT SUCCESSFUL** (2025-11-11): Lambda function deployed to AWS
@@ -135,17 +150,27 @@
    - Complete examples for list_templates, get_report, validate_report
    - Parameter reference tables
    - Lambda invoke pattern explanation
-7. **Deploy Updated Lambda Code**: Deploy updated `templates.js` and `responseNormalizer.js` to AWS
-8. **Test with Lambda**: Test end-to-end flow through deployed Lambda function (Task 6)
+8. **✅ Date Range Implementation**: Dynamic date filter injection complete
+   - Created `queryBuilder.js` module with `injectDateFilter()` function
+   - Updated `templates.js` to remove hardcoded WHERE clauses
+   - Updated `index.js` to use queryBuilder for dynamic date filter injection
+   - Supports preset ranges (LAST_7_DAYS, LAST_30_DAYS, LAST_90_DAYS) and custom ranges
+   - Automatically converts presets to finite ranges when segments.date is in SELECT
+   - All 32 template tests passing (8 templates × 4 date ranges)
+9. **Deploy Updated Lambda Code**: Deploy updated code including queryBuilder.js to AWS
+   - Includes queryBuilder.js, updated templates.js, and updated index.js
+   - Test end-to-end with deployed Lambda function
+10. **Test with Lambda**: Test end-to-end flow through deployed Lambda function (Task 6)
    - Verify Dispatcher URL connectivity from Lambda
    - Test with real customer data and historical date ranges
    - Verify rate limiting
    - Test Orchestrator integration
-9. **Implement 8 Templates in Lambda**: Add remaining 7 templates to `templates.js` to complete Phase 1 (Task 7)
+11. **Implement 8 Templates in Lambda**: Add remaining 7 templates to `templates.js` to complete Phase 1 (Task 7)
    - Use the GAQL queries from Jupyter notebook as reference
    - All 8 queries must include `segments.date` in SELECT when using date filters
    - Paid & Organic template removed (not needed for MVP)
-10. **List Templates Handler**: Implement `list_templates` action handler (Task 8)
+   - Note: Date range functionality is ready - templates just need to be added
+12. **List Templates Handler**: Implement `list_templates` action handler (Task 8)
 
 ## Active Decisions and Considerations
 - ✅ **Infrastructure Pattern**: Following Meridian split deployment pattern
@@ -210,6 +235,11 @@
 - ✅ **Resolved**: All 8 template queries tested and verified working (all successful)
 - ✅ **Resolved**: Paid & Organic template removed from codebase and tests
 - ✅ **Resolved**: Automated test suite created and all tests passing
+- ✅ **Resolved**: Date range implementation complete and tested
+  - queryBuilder.js module created and tested
+  - All templates updated to work with dynamic date filters
+  - All 32 template tests passing (8 templates × 4 date ranges)
+  - Production code path validated
 - ⏳ Pending: Create OAuth secrets in Secrets Manager for full end-to-end testing (optional - Dispatcher handles OAuth internally)
 - ⏳ Pending: Deploy updated Lambda code with historical data fix
 - ⏳ Pending: Test end-to-end flow through deployed Lambda function with historical date ranges
