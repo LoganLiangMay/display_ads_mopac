@@ -91,11 +91,12 @@ async function executeQuery(dispatcherUrl, customerId, gaqlQuery, oauthToken, co
     throw new Error('Circuit breaker is open - Dispatcher service is unavailable');
   }
 
+  // Dispatcher API uses camelCase format
   const requestPayload = {
-    customer_id: customerId,
+    customerId: customerId,
     query: gaqlQuery,
-    page_size: 100,
-    page_token: null
+    pageSize: 100,
+    pageToken: null
   };
 
   try {
@@ -106,12 +107,14 @@ async function executeQuery(dispatcherUrl, customerId, gaqlQuery, oauthToken, co
       queryLength: gaqlQuery.length
     });
 
+    // Dispatcher endpoint: /api/v2/dispatcher/{publisher}/search
     const response = await dispatcherClient.post(
-      `${dispatcherUrl}/dispatcher/google/reports/search`,
+      `${dispatcherUrl}/api/v2/dispatcher/google/search`,
       requestPayload,
       {
         headers: {
-          'Authorization': `Bearer ${oauthToken.refresh_token}` // Dispatcher may handle this differently
+          'Content-Type': 'application/json'
+          // Note: OAuth handled by Dispatcher service internally
         }
       }
     );
@@ -124,11 +127,41 @@ async function executeQuery(dispatcherUrl, customerId, gaqlQuery, oauthToken, co
       throw new Error('Invalid response from Dispatcher service: missing data');
     }
 
+    // Dispatcher returns: { results, nextPageToken, totalResults }
+    const resultCount = response.data.results?.length || 0;
+    const firstResult = response.data.results?.[0];
+    const hasMetrics = firstResult?.metrics ? true : false;
+    const metricsKeys = firstResult?.metrics ? Object.keys(firstResult.metrics) : [];
+    const sampleMetrics = firstResult?.metrics ? 
+      Object.fromEntries(
+        Object.entries(firstResult.metrics).map(([k, v]) => [k, typeof v === 'string' ? v.substring(0, 20) : v])
+      ) : null;
+    
     logError('Dispatcher service response received', 'INFO', {
       ...context,
       hasResults: !!response.data.results,
-      resultCount: response.data.results?.length || 0
+      resultCount,
+      totalResults: response.data.totalResults,
+      hasNextPage: !!response.data.nextPageToken,
+      hasMetrics,
+      metricsKeys,
+      sampleMetrics,
+      firstResultKeys: firstResult ? Object.keys(firstResult) : null
     });
+
+    // Debug logging: Log first result structure if metrics are missing or zero
+    if (firstResult && firstResult.metrics) {
+      const allMetricsZero = Object.values(firstResult.metrics).every(v => {
+        const num = parseFloat(v);
+        return isNaN(num) || num === 0 || v === '0';
+      });
+      if (allMetricsZero) {
+        logError('Warning: All metrics are zero in first result', 'WARN', {
+          ...context,
+          firstResult: JSON.stringify(firstResult, null, 2)
+        });
+      }
+    }
 
     return response.data;
 

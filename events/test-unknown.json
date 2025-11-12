@@ -1,1 +1,9 @@
-{"action":"unknown_action","data":{},"user":{"sub":"test-user"},"mode":"direct"}
+{
+  "action": "unknown_action",
+  "data": {},
+  "user": {
+    "sub": "test-user-123",
+    "email": "test@example.com"
+  },
+  "mode": "direct"
+}

@@ -67,6 +67,28 @@
 - **Cursor IDE**: Development with AI assistance
 - **CloudWatch**: Logging and monitoring
 - **X-Ray**: Distributed tracing
+- **Python Virtual Environment**: For testing tools (Jupyter notebook)
+  - Location: `venv/` in project root
+  - Packages: `jupyter`, `pandas`, `requests`
+- **Jupyter Notebook**: Comprehensive interactive testing UI for Dispatcher API
+  - Location: `test-ui/dispatcher-test.ipynb`
+  - **Features**:
+    - All 9 basic template queries pre-defined and ready to test
+    - Reusable `test_query()` function for any GAQL query
+    - Date range configuration (presets: LAST_7_DAYS, LAST_30_DAYS, etc.; custom ranges)
+    - `build_date_filter()` function for GAQL WHERE clause generation
+    - `rebuild_template_queries()` function to update queries with new date ranges
+    - DataFrame visualization with pandas (all rows and columns displayed)
+    - Individual template testing, batch testing all templates, custom query testing
+    - All function definitions in single cell at top (Cell 4) for proper execution order
+  - **Execution Order**: 
+    1. Configuration (DISPATCHER_URL, CUSTOMER_ID)
+    2. All Function Definitions (Cell 4) - must run first
+    3. Date Range Configuration (updates DATE_RANGE variable)
+    4. Template queries and test cells
+- **Test Scripts**: Direct API testing without Lambda
+  - `scripts/test-dispatcher-direct.sh`: Bash script for quick API tests
+  - `scripts/test-dispatcher-direct.js`: Node.js script (requires axios)
 
 ## Environment Configuration
 - **Development**: `dev` environment
@@ -82,6 +104,14 @@ All infrastructure values accessed via CloudFormation exports:
 - **VPC Configuration**: Security groups and subnets imported
 - **IAM Permissions**: Configured in template-service.yaml pattern
 - **Secrets**: Retrieved from AWS Secrets Manager at runtime
+
+## Dispatcher Service Configuration
+- **URL**: `http://pubgateway-dispatcher-alb-856277585.us-east-1.elb.amazonaws.com`
+- **API Docs**: Available at `/api-docs/` (Swagger UI) and `/api-docs.json` (OpenAPI spec)
+- **Endpoint Pattern**: `/api/v2/dispatcher/{publisher}/search` (e.g., `/api/v2/dispatcher/google/search`)
+- **Request Format**: camelCase JSON (`customerId`, `pageSize`, `pageToken`)
+- **Response Format**: Nested structure with `results`, `nextPageToken`, `totalResults`
+- **OAuth**: Handled internally by Dispatcher (no token needed in request)
 
 ## Deployment
 - **Command**: `sam deploy --stack-name meridian-reports-service-dev --parameter-overrides Environment=dev ServiceName=reports-service`

@@ -10,9 +10,12 @@
  * 
  * This is the single hardcoded query for Task 5.
  * Additional templates will be added in Task 7.
+ * 
+ * NOTE: segments.date is included in SELECT when using date filters in WHERE clause.
+ * This is required for proper historical data retrieval, especially for REMOVED campaigns.
  */
 const CAMPAIGN_PERFORMANCE_QUERY = 
-  'SELECT campaign.id, campaign.name, metrics.impressions, metrics.clicks, metrics.ctr, metrics.cost_micros, metrics.conversions ' +
+  'SELECT campaign.id, campaign.name, segments.date, metrics.impressions, metrics.clicks, metrics.ctr, metrics.cost_micros, metrics.conversions ' +
   'FROM campaign ' +
   'WHERE segments.date DURING LAST_7_DAYS';
 
@@ -45,6 +48,7 @@ function getColumnsForTemplate(templateId) {
     return [
       'campaign_id',
       'campaign_name',
+      'date',  // segments.date
       'impressions',
       'clicks',
       'ctr',

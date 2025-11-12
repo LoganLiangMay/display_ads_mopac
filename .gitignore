@@ -173,6 +173,26 @@ cloudformation-output.json
 # .taskmaster/state.json is explicitly NOT ignored
 
 # =============================================================================
+# Python / Jupyter
+# =============================================================================
+# Virtual environment
+venv/
+env/
+ENV/
+.venv/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# =============================================================================
 # Project Specific
 # =============================================================================
 # Local test events with sensitive data

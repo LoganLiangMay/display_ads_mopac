@@ -41,46 +41,102 @@ function normalizeFieldValue(value) {
 }
 
 /**
- * Normalize a single row from Google Ads API response
+ * Normalize a single row from Dispatcher API response
  * 
- * @param {Object} row - Row from Google Ads API
+ * Dispatcher returns nested structure:
+ * {
+ *   "campaign": { "id": "...", "name": "..." },
+ *   "metrics": { "impressions": "...", "clicks": "...", "costMicros": "...", "conversions": 0 }
+ * }
+ * 
+ * @param {Object} row - Row from Dispatcher API
  * @param {Array<string>} expectedColumns - Expected column names in order
  * @returns {Object} Normalized row with snake_case keys
  */
 function normalizeRow(row, expectedColumns) {
   const normalized = {};
+  
+  // Debug: Log row structure if metrics are missing
+  if (!row.metrics && expectedColumns.some(col => !col.startsWith('campaign_'))) {
+    console.error('[DEBUG] normalizeRow: Row missing metrics object', {
+      rowKeys: Object.keys(row),
+      expectedColumns,
+      sampleRow: JSON.stringify(row, null, 2)
+    });
+  }
 
   // Extract field values based on expected columns
   for (const column of expectedColumns) {
-    // Map column names back to Google Ads API field paths
-    // e.g., 'campaign_id' -> 'campaign.id'
-    const fieldPath = column
-      .replace(/_/g, '.')
-      .replace(/^campaign\./, 'campaign.')
-      .replace(/^metrics\./, 'metrics.');
-
-    // Try to find the value in the row
-    // Google Ads API returns fields in a nested structure
     let value = null;
     
     // Handle campaign fields
     if (column.startsWith('campaign_')) {
       const fieldName = column.replace('campaign_', '');
+      // Dispatcher returns: row.campaign.id, row.campaign.name
       if (row.campaign && row.campaign[fieldName] !== undefined) {
         value = row.campaign[fieldName];
       } else if (row[`campaign.${fieldName}`] !== undefined) {
         value = row[`campaign.${fieldName}`];
       }
     }
+    // Handle segments fields (e.g., segments.date)
+    else if (column === 'date' || column.startsWith('segments_')) {
+      // Dispatcher returns: row.segments.date
+      const segmentField = column === 'date' ? 'date' : column.replace('segments_', '');
+      if (row.segments && row.segments[segmentField] !== undefined) {
+        value = row.segments[segmentField];
+      } else if (row[`segments.${segmentField}`] !== undefined) {
+        value = row[`segments.${segmentField}`];
+      }
+    }
     // Handle metrics fields
-    else if (column.startsWith('metrics_') || !column.includes('_')) {
-      const fieldName = column.replace('metrics_', '');
-      if (row.metrics && row.metrics[fieldName] !== undefined) {
-        value = row.metrics[fieldName];
-      } else if (row[`metrics.${fieldName}`] !== undefined) {
-        value = row[`metrics.${fieldName}`];
-      } else if (row[fieldName] !== undefined) {
-        value = row[fieldName];
+    else {
+      // Map our column names to Dispatcher's camelCase metric names
+      const metricMap = {
+        'impressions': 'impressions',
+        'clicks': 'clicks',
+        'ctr': 'ctr',
+        'cost_micros': 'costMicros',  // Dispatcher uses camelCase
+        'conversions': 'conversions'
+      };
+      
+      const metricKey = metricMap[column] || column;
+      
+      // Dispatcher returns: row.metrics.impressions, row.metrics.costMicros, etc.
+      if (row.metrics && row.metrics[metricKey] !== undefined) {
+        value = row.metrics[metricKey];
+      } else if (row[`metrics.${metricKey}`] !== undefined) {
+        value = row[`metrics.${metricKey}`];
+      } else if (row[metricKey] !== undefined) {
+        value = row[metricKey];
+      } else {
+        // Debug: Log when metric is not found
+        if (column === 'impressions' || column === 'clicks') {
+          console.warn(`[DEBUG] normalizeRow: Metric '${column}' (key: '${metricKey}') not found in row`, {
+            availableMetricsKeys: row.metrics ? Object.keys(row.metrics) : null,
+            rowKeys: Object.keys(row),
+            rowMetrics: row.metrics
+          });
+        }
+      }
+      
+      // Handle CTR calculation if not present but we have clicks/impressions
+      if (column === 'ctr' && value === null && row.metrics) {
+        const clicks = parseFloat(row.metrics.clicks || 0);
+        const impressions = parseFloat(row.metrics.impressions || 0);
+        if (impressions > 0) {
+          value = (clicks / impressions) * 100; // CTR as percentage
+        } else {
+          value = 0;
+        }
+      }
+    }
+
+    // Convert string numbers to numbers for consistency
+    if (value !== null && typeof value === 'string' && !isNaN(value) && value !== '') {
+      const numValue = parseFloat(value);
+      if (!isNaN(numValue)) {
+        value = numValue;
       }
     }
 
@@ -98,15 +154,14 @@ function normalizeRow(row, expectedColumns) {
  * @returns {Object} Normalized response with columns, rows, and page_info
  */
 function normalizeResponse(googleAdsResponse, columns) {
-  // Extract results from Google Ads API response
-  // The response structure may vary, but typically has:
-  // - results: array of rows
-  // - nextPageToken: pagination token
-  // - totalResultsCount: total number of results
+  // Extract results from Dispatcher API response
+  // Dispatcher returns: { results, nextPageToken, totalResults }
+  // Each result has structure: { campaign: {...}, metrics: {...} }
   
   const results = googleAdsResponse.results || googleAdsResponse.rows || [];
   const nextPageToken = googleAdsResponse.nextPageToken || googleAdsResponse.next_page_token || null;
-  const totalResultsCount = googleAdsResponse.totalResultsCount || 
+  const totalResultsCount = googleAdsResponse.totalResults || 
+                           googleAdsResponse.totalResultsCount || 
                            googleAdsResponse.total_results_count || 
                            results.length;
 
