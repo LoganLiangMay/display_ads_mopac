@@ -4,10 +4,14 @@
 import { useEffect, useState } from 'react'
 import { useLogsStore } from '@/stores/useLogsStore'
 import { logsAPI } from '@/api/logs'
+import { useServiceData } from '@/hooks/useServiceData'
 import { Card } from '@/common/Card'
 import { Button } from '@/common/Button'
 import { Input } from '@/common/Input'
-import { Spinner } from '@/common/Spinner'
+import { EmptyState } from '@/common/EmptyState'
+import { LoadingState } from '@/common/LoadingState'
+import { ServiceErrorMessage } from '@/common/ServiceErrorMessage'
+import { DataFreshness } from '@/common/DataFreshness'
 import { toast } from '@/common/Toast'
 import { Download, RotateCcw, Search, Filter, X } from 'lucide-react'
 
@@ -46,6 +50,13 @@ export const LogsPage = () => {
   } = useLogsStore()
 
   const [expandedLogs, setExpandedLogs] = useState(new Set())
+  
+  // Use service data hook for independent loading/error handling
+  const { data, isLoading, error: serviceError, refetch, lastUpdated, isRefetching, cachedData, isStale } = useServiceData(
+    'logs',
+    '/api/logs',
+    { enabled: false } // We'll use the store's fetchLogs instead
+  )
 
   // Fetch logs on mount
   useEffect(() => {
@@ -118,6 +129,47 @@ export const LogsPage = () => {
       .join(' ')
   }
 
+  // Show loading state
+  if (loading && logs.length === 0) {
+    return (
+      <div className="p-6">
+        <LoadingState service="Activity Logs" />
+      </div>
+    )
+  }
+  
+  // Show error state
+  if (error && logs.length === 0) {
+    return (
+      <div className="p-6">
+        <ServiceErrorMessage 
+          service="Activity Logs" 
+          error={error} 
+          onRetry={() => fetchLogs(() => logsAPI.getAll())} 
+        />
+      </div>
+    )
+  }
+  
+  // Show empty state
+  if (filteredLogs.length === 0 && !loading) {
+    return (
+      <div className="p-6">
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold text-neutral-900">Activity Logs</h1>
+          <p className="text-sm text-neutral-600 mt-1">
+            View all actions taken by agents and users
+          </p>
+        </div>
+        <EmptyState
+          icon="📝"
+          title="No activity yet"
+          description="Activity logs will appear here as you and the AI agent take actions on your campaigns."
+        />
+      </div>
+    )
+  }
+  
   return (
     <div className="p-6 space-y-6">
       {/* Header */}
@@ -128,25 +180,42 @@ export const LogsPage = () => {
             View all actions taken by agents and users
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button
-            onClick={handleExport}
-            variant="secondary"
-            size="sm"
-            className="flex items-center gap-2"
-          >
-            <Download className="w-4 h-4" />
-            Export
-          </Button>
-          <Button
-            onClick={markAllAsRead}
-            variant="secondary"
-            size="sm"
-          >
-            Mark All Read
-          </Button>
+        <div className="flex items-center gap-4">
+          <DataFreshness
+            lastUpdated={lastUpdated}
+            onRefresh={() => fetchLogs(() => logsAPI.getAll())}
+            isRefreshing={loading}
+          />
+          <div className="flex gap-2">
+            <Button
+              onClick={handleExport}
+              variant="secondary"
+              size="sm"
+              className="flex items-center gap-2"
+            >
+              <Download className="w-4 h-4" />
+              Export
+            </Button>
+            <Button
+              onClick={markAllAsRead}
+              variant="secondary"
+              size="sm"
+            >
+              Mark All Read
+            </Button>
+          </div>
         </div>
       </div>
+      
+      {error && logs.length > 0 && (
+        <div className="mb-4">
+          <ServiceErrorMessage 
+            service="Activity Logs" 
+            error={error} 
+            onRetry={() => fetchLogs(() => logsAPI.getAll())} 
+          />
+        </div>
+      )}
 
       {/* Filters */}
       <Card className="p-4">

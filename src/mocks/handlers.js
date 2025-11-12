@@ -419,6 +419,39 @@ export const handlers = [
     })
   }),
 
+  // GET /api/copy-refresh/list - List campaigns with copy performance
+  http.get(`${API_BASE}/copy-refresh/list`, async ({ request }) => {
+    const errorScenario = getActiveErrorScenario()
+    
+    // Network error
+    if (errorScenario === ERROR_SCENARIOS.NETWORK_ERROR) {
+      return HttpResponse.error()
+    }
+    
+    // Slow response
+    if (errorScenario === ERROR_SCENARIOS.SLOW_RESPONSE) {
+      await delay(3000)
+    }
+    
+    // Get account ID from header
+    const accountId = request.headers.get('X-Account-Id') || '1'
+    
+    // Filter campaigns by account ID
+    const allCampaigns = [...MOCK_CAMPAIGNS, ...dynamicCampaigns]
+    const filteredCampaigns = allCampaigns.filter(c => c.accountId === accountId)
+    
+    return HttpResponse.json({
+      campaigns: filteredCampaigns.map(campaign => ({
+        ...campaign,
+        copyPerformance: {
+          currentCTR: campaign.ctr || 2.5,
+          averageCTR: 3.0,
+          needsOptimization: (campaign.ctr || 2.5) < 2.8
+        }
+      }))
+    })
+  }),
+
   // POST /api/copy-refresh/optimize - Optimize copy
   http.post(`${API_BASE}/copy-refresh/optimize`, async ({ request }) => {
     const body = await request.json()
@@ -430,6 +463,42 @@ export const handlers = [
         { id: 2, copy: 'Optimized variant 2', score: 82 },
         { id: 3, copy: 'Optimized variant 3', score: 80 }
       ]
+    })
+  }),
+
+  // GET /api/ad-fraud/list - List ad fraud data
+  http.get(`${API_BASE}/ad-fraud/list`, async ({ request }) => {
+    const errorScenario = getActiveErrorScenario()
+    
+    // Network error
+    if (errorScenario === ERROR_SCENARIOS.NETWORK_ERROR) {
+      return HttpResponse.error()
+    }
+    
+    // Slow response
+    if (errorScenario === ERROR_SCENARIOS.SLOW_RESPONSE) {
+      await delay(3000)
+    }
+    
+    // Get account ID from header
+    const accountId = request.headers.get('X-Account-Id') || '1'
+    
+    // Filter campaigns by account ID
+    const allCampaigns = [...MOCK_CAMPAIGNS, ...dynamicCampaigns]
+    const filteredCampaigns = allCampaigns.filter(c => c.accountId === accountId)
+    
+    // Generate fraud data for campaigns
+    const fraudData = filteredCampaigns.map(campaign => ({
+      campaignId: campaign.id,
+      campaignName: campaign.name,
+      suspiciousClicks: Math.floor((campaign.clicks || 0) * 0.05),
+      suspiciousSpend: (campaign.spend || 0) * 0.05,
+      riskLevel: campaign.spend > 1000 ? 'medium' : 'low',
+      lastAnalyzed: new Date().toISOString()
+    }))
+    
+    return HttpResponse.json({
+      fraudData
     })
   }),
 

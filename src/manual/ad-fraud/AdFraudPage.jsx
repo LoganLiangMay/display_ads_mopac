@@ -4,45 +4,25 @@
 import { useEffect, useState } from 'react'
 import { useCampaignStore } from '@/stores/useCampaignStore'
 import { adFraudAPI } from '@/api/adFraud'
+import { useServiceData } from '@/hooks/useServiceData'
 import { Card } from '@/common/Card'
 import { Badge } from '@/common/Badge'
-import { Spinner } from '@/common/Spinner'
-import { Alert } from '@/common/Alert'
+import { ServiceErrorMessage } from '@/common/ServiceErrorMessage'
+import { EmptyState } from '@/common/EmptyState'
+import { LoadingState } from '@/common/LoadingState'
+import { DataFreshness } from '@/common/DataFreshness'
 import { formatCurrency, formatNumber } from '@/utils/format'
-import { Shield, AlertTriangle } from 'lucide-react'
+import { Shield } from 'lucide-react'
 
 export const AdFraudPage = () => {
-  const { campaigns, loading, setLoading, error, setError } = useCampaignStore()
-  const [fraudData, setFraudData] = useState([])
-  const [fraudLoading, setFraudLoading] = useState(false)
+  const { campaigns } = useCampaignStore()
+  const { data, isLoading, error, refetch, lastUpdated, isRefetching, cachedData, isStale } = useServiceData(
+    'ad-fraud',
+    '/api/ad-fraud/list'
+  )
   
-  useEffect(() => {
-    fetchFraudData()
-  }, [])
-  
-  const fetchFraudData = async () => {
-    setFraudLoading(true)
-    setError(null)
-    
-    try {
-      // Mock fraud data for MVP - in production, this would come from API
-      const mockFraudData = campaigns.map(campaign => ({
-        campaignId: campaign.id,
-        campaignName: campaign.name,
-        suspiciousClicks: Math.floor((campaign.clicks || 0) * 0.05),
-        suspiciousSpend: (campaign.spend || 0) * 0.05,
-        riskLevel: campaign.spend > 1000 ? 'medium' : 'low',
-        lastAnalyzed: new Date().toISOString()
-      }))
-      
-      setFraudData(mockFraudData)
-    } catch (err) {
-      setError(err)
-      console.error('Failed to fetch fraud data:', err)
-    } finally {
-      setFraudLoading(false)
-    }
-  }
+  // Use fraud data from API response, or generate from campaigns as fallback
+  const fraudData = data?.fraudData || (cachedData?.fraudData) || []
   
   const getRiskBadgeVariant = (riskLevel) => {
     switch (riskLevel) {
@@ -57,20 +37,54 @@ export const AdFraudPage = () => {
     }
   }
   
-  if (fraudLoading) {
+  // Show error with cached data fallback
+  if (error && !cachedData) {
     return (
-      <div className="flex items-center justify-center h-full">
-        <Spinner size="lg" />
+      <div className="p-8">
+        <div className="mb-8">
+          <div className="flex items-center gap-3 mb-2">
+            <Shield className="w-8 h-8 text-primary-500" />
+            <h1 className="text-3xl font-bold text-neutral-900">Ad Fraud Detection</h1>
+          </div>
+          <p className="text-neutral-600">Monitor and detect suspicious activity in your campaigns</p>
+        </div>
+        <ServiceErrorMessage service="Ad Fraud" error={error} onRetry={refetch} />
       </div>
     )
   }
   
-  if (error) {
+  // Show loading state
+  if (isLoading && !cachedData) {
     return (
       <div className="p-8">
-        <Alert variant="error" title="Error loading fraud data">
-          {error.message || 'Failed to load fraud detection data'}
-        </Alert>
+        <div className="mb-8">
+          <div className="flex items-center gap-3 mb-2">
+            <Shield className="w-8 h-8 text-primary-500" />
+            <h1 className="text-3xl font-bold text-neutral-900">Ad Fraud Detection</h1>
+          </div>
+          <p className="text-neutral-600">Monitor and detect suspicious activity in your campaigns</p>
+        </div>
+        <LoadingState service="Ad Fraud Detection" />
+      </div>
+    )
+  }
+  
+  // Show empty state
+  if (fraudData.length === 0) {
+    return (
+      <div className="p-8">
+        <div className="mb-8">
+          <div className="flex items-center gap-3 mb-2">
+            <Shield className="w-8 h-8 text-primary-500" />
+            <h1 className="text-3xl font-bold text-neutral-900">Ad Fraud Detection</h1>
+          </div>
+          <p className="text-neutral-600">Monitor and detect suspicious activity in your campaigns</p>
+        </div>
+        <EmptyState
+          icon="🛡️"
+          title="No suspicious activity detected"
+          description="Excellent! We're monitoring your campaigns 24/7 and haven't detected any fraudulent clicks or impressions."
+        />
       </div>
     )
   }
@@ -78,21 +92,36 @@ export const AdFraudPage = () => {
   return (
     <div className="p-8">
       <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <Shield className="w-8 h-8 text-primary-500" />
-          <h1 className="text-3xl font-bold text-neutral-900">Ad Fraud Detection</h1>
+        <div className="flex items-center justify-between mb-2">
+          <div>
+            <div className="flex items-center gap-3 mb-2">
+              <Shield className="w-8 h-8 text-primary-500" />
+              <h1 className="text-3xl font-bold text-neutral-900">Ad Fraud Detection</h1>
+            </div>
+            <p className="text-neutral-600">Monitor and detect suspicious activity in your campaigns</p>
+          </div>
+          <DataFreshness
+            lastUpdated={lastUpdated}
+            onRefresh={refetch}
+            isRefreshing={isRefetching}
+          />
         </div>
-        <p className="text-neutral-600">Monitor and detect suspicious activity in your campaigns</p>
+        {isStale && cachedData && (
+          <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded">
+            <p className="text-sm text-yellow-800">
+              ⚠️ Showing cached data. Data may be outdated.
+            </p>
+          </div>
+        )}
       </div>
       
-      {fraudData.length === 0 ? (
-        <Card>
-          <div className="text-center py-12">
-            <AlertTriangle className="w-12 h-12 mx-auto mb-4 text-neutral-400" />
-            <p className="text-neutral-500">No fraud data available</p>
-          </div>
-        </Card>
-      ) : (
+      {error && cachedData && (
+        <div className="mb-4">
+          <ServiceErrorMessage service="Ad Fraud" error={error} onRetry={refetch} />
+        </div>
+      )}
+      
+      {fraudData.length > 0 && (
         <div className="space-y-4">
           {fraudData.map((fraud) => (
             <Card key={fraud.campaignId}>

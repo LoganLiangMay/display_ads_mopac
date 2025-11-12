@@ -4455,7 +4455,149 @@ This PRD provides a complete blueprint for building Marketing Co-Pilot's fronten
 
 ---
 
-**Document Version:** 1.1  
+**Document Version:** 1.2  
 **Last Updated:** December 2024  
-**Status:** Ready for Implementation  
-**Approval:** Pending (Ash review Monday AM)
+**Status:** Ready for Implementation
+
+---
+
+## UI Polish & Error Handling
+
+### Overview
+
+To ensure a production-ready user experience, all services must have independent loading states, comprehensive error handling, contextual empty states, and data freshness indicators. This section defines the requirements for service-specific UI polish and error handling.
+
+### Priority 1: Service-Specific Loading States
+
+**Requirement:** Each service (Copy Refresh, Ad Fraud, Reports, Campaigns) should have independent loading states. If one service is slow or fails, other parts of the UI should remain responsive and functional.
+
+**Technical Implementation:**
+- Create `useServiceData` hook for service-specific data fetching
+- Use React Query for caching and stale data support
+- Show cached data with warning when service is slow
+- Each page manages its own loading state independently
+
+**User Experience:**
+- Users can navigate between services even if one is loading
+- Cached data shown with "outdated" warning when appropriate
+- No global loading spinner blocking entire UI
+
+### Priority 2: Service Error Boundaries
+
+**Requirement:** When a service fails, show user-friendly error messages that identify which service failed, explain what went wrong in plain English, and provide actionable next steps.
+
+**Technical Implementation:**
+- Create `ServiceErrorMessage` component for user-friendly error display
+- Create `ErrorBoundary` wrapper for React error catching
+- Map technical errors to plain English messages
+- Provide retry and error details copy functionality
+
+**Error Types Handled:**
+- Network errors (connection issues)
+- Authentication errors (401, session expired)
+- Rate limiting (429, too many requests)
+- Server errors (500, service down)
+- Generic errors (fallback)
+
+### Priority 3: Empty States
+
+**Requirement:** When a service returns no data, show contextual empty states that explain why there's no data and suggest what the user should do next.
+
+**Technical Implementation:**
+- Create `EmptyState` component with icon, title, description, optional action
+- Add empty states to all service pages
+- Use appropriate icons/emojis for each context
+- Provide actionable CTAs where relevant
+
+**Empty State Scenarios:**
+- Copy Refresh: "No campaigns need optimization" (success message)
+- Ad Fraud: "No suspicious activity detected" (success message)
+- Reports: "No reports yet" (with generate CTA)
+- Campaigns: "No campaigns yet" (with create CTA)
+- Logs: "No activity yet"
+
+### Priority 4: Data Freshness Indicators
+
+**Requirement:** Show users when data was last fetched/updated so they know if they're looking at stale data. Include manual refresh button.
+
+**Technical Implementation:**
+- Create `DataFreshness` component showing "Last updated X ago"
+- Show stale warning after 5 minutes
+- Include refresh button with loading spinner
+- Update timestamp after successful refresh
+
+**User Experience:**
+- Users know when data was last updated
+- Stale data clearly marked
+- Easy manual refresh available
+
+### Priority 5: Loading States
+
+**Requirement:** Every service should have a contextual loading state that shows what's being loaded.
+
+**Technical Implementation:**
+- Create `LoadingState` component with spinner and message
+- Display service name in loading message
+- Consistent loading UI across all pages
+- Non-blocking loading states
+
+**User Experience:**
+- Clear indication of what's loading
+- Consistent loading experience
+- Loading doesn't block other UI elements
+
+### Components Required
+
+**New Components:**
+1. `useServiceData` hook - Service-specific data fetching
+2. `ServiceErrorMessage` - User-friendly error messages
+3. `ErrorBoundary` - React error boundary wrapper
+4. `EmptyState` - Contextual empty states
+5. `DataFreshness` - Last updated timestamp + refresh
+6. `LoadingState` - Loading spinner with message
+
+**Pages to Update:**
+- CopyRefreshPage - Add useServiceData, empty state, loading, error handling
+- AdFraudPage - Add useServiceData, empty state, loading, error handling
+- ReportsPage - Add useServiceData, empty state, loading, error handling
+- DashboardPage - Add useServiceData, empty state, loading, error handling
+- CampaignsPage - Add empty state for no campaigns
+- LogsPage - Add empty state for no logs
+
+### Acceptance Criteria
+
+**Service-Specific Loading States:**
+- ✅ When Copy Refresh is loading, other tabs still work
+- ✅ When Ad Fraud fails, Copy Refresh still loads
+- ✅ Cached data shows with "outdated" warning when service is slow
+- ✅ Each page shows its own loading spinner (not global)
+
+**Error Handling:**
+- ✅ Network error shows user-friendly message
+- ✅ 401 error suggests logging in again
+- ✅ 429 error asks user to wait
+- ✅ 500 error explains service is down
+- ✅ "Copy Error Details" button works
+- ✅ "Retry" button refetches data
+- ✅ Error in one service doesn't crash entire app
+
+**Empty States:**
+- ✅ Empty campaigns list shows "Create Campaign" CTA
+- ✅ Empty Copy Refresh shows "No optimization needed" message
+- ✅ Empty Ad Fraud shows "No fraud detected" success message
+- ✅ Empty Reports shows "Generate Report" CTA
+- ✅ Empty Logs shows "No activity yet" message
+- ✅ Icons/emoji display correctly
+
+**Data Freshness:**
+- ✅ "Last updated X ago" shows on all data pages
+- ✅ Stale data warning appears after 5 minutes
+- ✅ Refresh button triggers refetch
+- ✅ Spinner shows while refreshing
+- ✅ Timestamp updates after successful refresh
+
+**Loading States:**
+- ✅ Loading spinner shows while fetching data
+- ✅ Service name displays in loading message
+- ✅ Loading doesn't block other UI elements
+- ✅ Loading state clears when data arrives

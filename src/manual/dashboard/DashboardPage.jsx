@@ -2,11 +2,13 @@
 // Main dashboard page that displays campaigns and metrics
 
 import { useEffect, useState, useMemo } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useCampaignStore } from '@/stores/useCampaignStore'
 import { useAlertStore } from '@/stores/useAlertStore'
 import { useAgentStore } from '@/stores/useAgentStore'
 import { useUIStore } from '@/stores/useUIStore'
 import { useFilterStore } from '@/stores/useFilterStore'
+import { useServiceData } from '@/hooks/useServiceData'
 import { campaignAPI } from '@/api/campaigns'
 import { agentAPI } from '@/api/agent'
 import { MetricsOverview } from './MetricsOverview'
@@ -19,10 +21,13 @@ import { FilterPills } from '@/common/FilterPills'
 import { DateRangePicker } from '@/common/DateRangePicker'
 import { SavedViewsDropdown } from '@/common/SavedViewsDropdown'
 import { TabNavigation } from '@/common/TabNavigation'
-import { Spinner } from '@/common/Spinner'
-import { Alert } from '@/common/Alert'
+import { LoadingState } from '@/common/LoadingState'
+import { ServiceErrorMessage } from '@/common/ServiceErrorMessage'
+import { EmptyState } from '@/common/EmptyState'
+import { DataFreshness } from '@/common/DataFreshness'
 import { Button } from '@/common/Button'
 import { Edit2, Save } from 'lucide-react'
+import { ROUTES } from '@/constants/routes'
 
 const FILTER_OPTIONS = [
   { id: 'all', label: 'All Campaigns' },
@@ -32,9 +37,42 @@ const FILTER_OPTIONS = [
 ]
 
 export const DashboardPage = () => {
+  const navigate = useNavigate()
   const { campaigns, loading, error, setCampaigns, setLoading, setError, updateCampaign } = useCampaignStore()
   const { alerts, loading: alertsLoading, setAlerts, dismissAlert, setLoading: setAlertsLoading, setError: setAlertsError } = useAlertStore()
   const { setQueuedJob } = useAgentStore()
+  
+  // Use service data for campaigns (independent loading state)
+  const { 
+    data: campaignsData, 
+    isLoading: campaignsLoading, 
+    error: campaignsError, 
+    refetch: refetchCampaigns, 
+    lastUpdated: campaignsLastUpdated, 
+    isRefetching: campaignsRefetching,
+    cachedData: campaignsCached,
+    isStale: campaignsStale
+  } = useServiceData(
+    'campaigns',
+    '/api/campaigns',
+    { enabled: false } // AppLayout handles fetching
+  )
+  
+  // Use service data for alerts (independent loading state)
+  const { 
+    data: alertsData, 
+    isLoading: alertsServiceLoading, 
+    error: alertsServiceError, 
+    refetch: refetchAlerts, 
+    lastUpdated: alertsLastUpdated, 
+    isRefetching: alertsRefetching,
+    cachedData: alertsCached,
+    isStale: alertsStale
+  } = useServiceData(
+    'alerts',
+    '/api/agent/alerts',
+    { enabled: false } // AppLayout handles fetching
+  )
   const { 
     currentView, 
     loadView, 
@@ -307,27 +345,17 @@ export const DashboardPage = () => {
   // Loading state
   if (loading && campaigns.length === 0) {
     return (
-      <div className="flex items-center justify-center h-full">
-        <div className="text-center">
-          <Spinner size="lg" />
-          <p className="mt-4 text-neutral-600">Loading campaigns...</p>
-        </div>
+      <div className="p-4 sm:p-6 lg:p-8">
+        <LoadingState service="Dashboard" />
       </div>
     )
   }
   
-  // Error state
+  // Error state (only show if no cached data)
   if (error && campaigns.length === 0) {
     return (
-      <div className="p-8">
-        <Alert variant="error" title="Error loading campaigns">
-          {error.message || 'Failed to load campaigns. Please try again.'}
-          <div className="mt-4">
-            <Button onClick={fetchCampaigns} variant="primary" size="sm">
-              Retry
-            </Button>
-          </div>
-        </Alert>
+      <div className="p-4 sm:p-6 lg:p-8">
+        <ServiceErrorMessage service="Dashboard" error={error} onRetry={fetchCampaigns} />
       </div>
     )
   }
@@ -338,12 +366,33 @@ export const DashboardPage = () => {
       <div className="mb-6">
         <TabNavigation />
       </div>
+      
+      {/* Error banners for services with cached data */}
+      {error && campaigns.length > 0 && (
+        <div className="mb-4">
+          <ServiceErrorMessage service="Campaigns" error={error} onRetry={fetchCampaigns} />
+        </div>
+      )}
+      {alertsServiceError && alerts.length > 0 && (
+        <div className="mb-4">
+          <ServiceErrorMessage service="Alerts" error={alertsServiceError} onRetry={fetchAlerts} />
+        </div>
+      )}
 
       {/* Recommendations Section */}
       <div className="mb-6 sm:mb-8">
-        <div className="mb-4">
-          <h2 className="text-xl sm:text-2xl font-bold text-neutral-900 mb-1">Recommendations</h2>
-          <p className="text-sm sm:text-base text-neutral-600">Here are a list of your recommended changes</p>
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-bold text-neutral-900 mb-1">Recommendations</h2>
+            <p className="text-sm sm:text-base text-neutral-600">Here are a list of your recommended changes</p>
+          </div>
+          {alertsLastUpdated && (
+            <DataFreshness
+              lastUpdated={alertsLastUpdated}
+              onRefresh={fetchAlerts}
+              isRefreshing={alertsLoading}
+            />
+          )}
         </div>
         <RecommendationsTable onQueueJob={handleQueueJob} />
       </div>
@@ -442,16 +491,38 @@ export const DashboardPage = () => {
             <div className="mt-4">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-xl font-semibold text-neutral-900">Campaigns</h3>
-                <div className="flex gap-2">
-                  <Button onClick={fetchCampaigns} variant="secondary" size="sm">
-                    Refresh
-                  </Button>
-                  <Button onClick={() => setIsCreateModalOpen(true)} variant="primary" size="sm">
-                    Create Campaign
-                  </Button>
+                <div className="flex items-center gap-4">
+                  {campaignsLastUpdated && (
+                    <DataFreshness
+                      lastUpdated={campaignsLastUpdated}
+                      onRefresh={refetchCampaigns}
+                      isRefreshing={campaignsRefetching}
+                    />
+                  )}
+                  <div className="flex gap-2">
+                    <Button onClick={fetchCampaigns} variant="secondary" size="sm">
+                      Refresh
+                    </Button>
+                    <Button onClick={() => navigate(ROUTES.CAMPAIGN_BUILDER)} variant="primary" size="sm">
+                      Create Campaign
+                    </Button>
+                  </div>
                 </div>
               </div>
-              <CampaignTable campaigns={filteredCampaigns} />
+              {campaigns.length === 0 && !loading ? (
+                <EmptyState
+                  icon="🎯"
+                  title="No campaigns yet"
+                  description="Get started by creating your first campaign. You can create it manually or ask the AI agent to help you."
+                  action={{
+                    label: "Create Campaign",
+                    onClick: () => navigate(ROUTES.CAMPAIGN_BUILDER),
+                    variant: "primary"
+                  }}
+                />
+              ) : (
+                <CampaignTable campaigns={filteredCampaigns} />
+              )}
             </div>
           </>
         )}

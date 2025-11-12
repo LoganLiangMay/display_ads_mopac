@@ -4,6 +4,7 @@ import { Suspense, lazy } from 'react'
 import { ProtectedRoute } from '@/auth/ProtectedRoute'
 import { AppLayout } from '@/layouts/AppLayout'
 import { AuthLayout } from '@/layouts/AuthLayout'
+import { ErrorBoundary } from '@/common/ErrorBoundary'
 import { ROUTES } from '@/constants/routes'
 import { Spinner } from '@/common/Spinner'
 
@@ -57,9 +58,11 @@ export const router = createBrowserRouter([
       {
         path: 'dashboard',
         element: (
-          <Suspense fallback={<LoadingFallback />}>
-            <DashboardPage />
-          </Suspense>
+          <ErrorBoundary>
+            <Suspense fallback={<LoadingFallback />}>
+              <DashboardPage />
+            </Suspense>
+          </ErrorBoundary>
         )
       },
       {
@@ -68,17 +71,21 @@ export const router = createBrowserRouter([
           {
             index: true,
             element: (
-              <Suspense fallback={<LoadingFallback />}>
-                <CampaignsPage />
-              </Suspense>
+              <ErrorBoundary>
+                <Suspense fallback={<LoadingFallback />}>
+                  <CampaignsPage />
+                </Suspense>
+              </ErrorBoundary>
             )
           },
           {
             path: ':id',
             element: (
-              <Suspense fallback={<LoadingFallback />}>
-                <CampaignDetailPage />
-              </Suspense>
+              <ErrorBoundary>
+                <Suspense fallback={<LoadingFallback />}>
+                  <CampaignDetailPage />
+                </Suspense>
+              </ErrorBoundary>
             )
           }
         ]
@@ -86,25 +93,31 @@ export const router = createBrowserRouter([
       {
         path: 'copy-refresh',
         element: (
-          <Suspense fallback={<LoadingFallback />}>
-            <CopyRefreshPage />
-          </Suspense>
+          <ErrorBoundary>
+            <Suspense fallback={<LoadingFallback />}>
+              <CopyRefreshPage />
+            </Suspense>
+          </ErrorBoundary>
         )
       },
       {
         path: 'ad-fraud',
         element: (
-          <Suspense fallback={<LoadingFallback />}>
-            <AdFraudPage />
-          </Suspense>
+          <ErrorBoundary>
+            <Suspense fallback={<LoadingFallback />}>
+              <AdFraudPage />
+            </Suspense>
+          </ErrorBoundary>
         )
       },
       {
         path: 'reports',
         element: (
-          <Suspense fallback={<LoadingFallback />}>
-            <ReportsPage />
-          </Suspense>
+          <ErrorBoundary>
+            <Suspense fallback={<LoadingFallback />}>
+              <ReportsPage />
+            </Suspense>
+          </ErrorBoundary>
         )
       },
       {
@@ -139,9 +152,11 @@ export const router = createBrowserRouter([
       {
         path: 'logs',
         element: (
-          <Suspense fallback={<LoadingFallback />}>
-            <LogsPage />
-          </Suspense>
+          <ErrorBoundary>
+            <Suspense fallback={<LoadingFallback />}>
+              <LogsPage />
+            </Suspense>
+          </ErrorBoundary>
         )
       },
       {

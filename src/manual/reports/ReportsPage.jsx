@@ -5,24 +5,34 @@ import { useState, useEffect } from 'react'
 import { useCampaignStore } from '@/stores/useCampaignStore'
 import { useReportsStore } from '@/stores/useReportsStore'
 import { reportsAPI } from '@/api/reports'
+import { useServiceData } from '@/hooks/useServiceData'
 import { Card } from '@/common/Card'
 import { Button } from '@/common/Button'
 import { Input } from '@/common/Input'
-import { Spinner } from '@/common/Spinner'
 import { Alert } from '@/common/Alert'
 import { Badge } from '@/common/Badge'
 import { StreamingContent } from '@/common/StreamingContent'
+import { ServiceErrorMessage } from '@/common/ServiceErrorMessage'
+import { EmptyState } from '@/common/EmptyState'
+import { LoadingState } from '@/common/LoadingState'
+import { DataFreshness } from '@/common/DataFreshness'
 import { formatCurrency, formatNumber, formatROAS, formatPercentage } from '@/utils/format'
 
 export const ReportsPage = () => {
   const { campaigns } = useCampaignStore()
   const { currentReport, clearCurrentReport } = useReportsStore()
+  const { data: reportsList, isLoading: isLoadingReports, error: reportsError, refetch: refetchReports, lastUpdated, isRefetching, cachedData, isStale } = useServiceData(
+    'reports',
+    '/api/reports',
+    { enabled: false } // Don't auto-fetch, reports are generated on demand
+  )
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [report, setReport] = useState(null)
   const [isStreaming, setIsStreaming] = useState(false)
+  const [showGenerateModal, setShowGenerateModal] = useState(false)
   
   // Set default date range (last 30 days)
   useEffect(() => {
@@ -127,13 +137,48 @@ export const ReportsPage = () => {
     }
   }
   
+  // Show empty state if no report and not generating
+  const hasNoReports = !report && !loading && !currentReport
+  
   return (
     <div className="p-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-neutral-900 mb-2">Reports</h1>
-        <p className="text-neutral-600">Generate performance reports for your campaigns</p>
+        <div className="flex items-center justify-between mb-2">
+          <div>
+            <h1 className="text-3xl font-bold text-neutral-900 mb-2">Reports</h1>
+            <p className="text-neutral-600">Generate performance reports for your campaigns</p>
+          </div>
+          {report && (
+            <DataFreshness
+              lastUpdated={lastUpdated}
+              onRefresh={() => {
+                if (startDate && endDate) {
+                  handleGenerate()
+                }
+              }}
+              isRefreshing={loading}
+            />
+          )}
+        </div>
       </div>
       
+      {/* Empty state */}
+      {hasNoReports && (
+        <EmptyState
+          icon="📊"
+          title="No reports yet"
+          description="Generate your first performance report to track campaign metrics and identify optimization opportunities."
+          action={{
+            label: "Generate Report",
+            onClick: () => setShowGenerateModal(true),
+            variant: "primary"
+          }}
+        />
+      )}
+      
+      {/* Show report generator if empty or if user wants to generate */}
+      {(!hasNoReports || showGenerateModal) && (
+        <>
       {/* Report Generator */}
       <Card className="mb-8">
         <div className="flex items-center justify-between mb-4">
@@ -264,6 +309,8 @@ export const ReportsPage = () => {
           delayBetweenSections={300}
           initialDelay={200}
         />
+      )}
+        </>
       )}
     </div>
   )
