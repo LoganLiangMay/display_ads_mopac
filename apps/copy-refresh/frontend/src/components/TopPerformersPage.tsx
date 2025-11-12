@@ -246,8 +246,8 @@ export default function TopPerformersPage({
   }, []);
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden">
-      <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden mx-auto">
+    <div className="flex flex-col h-full w-full overflow-hidden">
+      <div className="flex flex-col h-full w-full overflow-hidden">
         {/* Header */}
         <div className="px-6 py-4 shrink-0 border-b bg-brand-50 border-brand-200">
           <div className="flex justify-between items-start">
@@ -307,7 +307,7 @@ export default function TopPerformersPage({
           <div className="flex-1 flex gap-2 min-h-0">
             {/* Left Panel - Current Headlines */}
             <div
-              className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm"
+              className="flex-1 flex flex-col min-h-0 overflow-hidden"
               style={{ borderTop: "3px solid #3a5cf3" }}
             >
               {/* Header */}
@@ -348,7 +348,7 @@ export default function TopPerformersPage({
 
             {/* Right Panel - Suggested Replacements */}
             <div
-              className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm"
+              className="flex-1 flex flex-col min-h-0 overflow-hidden"
               style={{ borderTop: "3px solid #3a5cf3" }}
             >
               {/* Header */}

@@ -257,8 +257,8 @@ export default function AIVariantsPage({
   }, []);
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden">
-      <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden mx-auto">
+    <div className="flex flex-col h-full w-full overflow-hidden">
+      <div className="flex flex-col h-full w-full overflow-hidden">
         {/* Loading Overlay */}
         {isLoadingVariants && (
           <LoadingSpinner
@@ -326,7 +326,7 @@ export default function AIVariantsPage({
           {/* Split Panel Container with gap and distinct borders */}
           <div className="flex-1 flex gap-2 min-h-0">
             {/* Left Panel - Old Headlines */}
-            <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm" style={{ borderTop: "3px solid #3a5cf3" }}>
+            <div className="flex-1 flex flex-col min-h-0 overflow-hidden" style={{ borderTop: "3px solid #3a5cf3" }}>
               {/* Header */}
               <div className="shrink-0 bg-white border-b border-gray-200 px-4 py-4">
                 <h2 className="text-lg font-display font-semibold text-neutral-dark text-left">
@@ -359,7 +359,7 @@ export default function AIVariantsPage({
             </div>
 
             {/* Right Panel - New Headlines */}
-            <div className="flex-1 flex flex-col min-h-0 border border-gray-200 rounded-lg overflow-hidden shadow-sm" style={{ borderTop: "3px solid #3a5cf3" }}>
+            <div className="flex-1 flex flex-col min-h-0 overflow-hidden" style={{ borderTop: "3px solid #3a5cf3" }}>
               {/* Header */}
               <div className="shrink-0 bg-white border-b border-gray-200 px-4 py-4">
                 <h2 className="text-lg font-display font-semibold text-neutral-dark text-left">
