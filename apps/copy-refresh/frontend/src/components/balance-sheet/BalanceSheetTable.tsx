@@ -528,7 +528,7 @@ export function BalanceSheetTable({
       </div>
 
       {/* Table */}
-      <div className="border border-gray-200 rounded-lg flex flex-col flex-1 min-h-0 overflow-hidden">
+      <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
         {/* Filter Bar - Integrated into table */}
         <div className="bg-white px-4 py-3 border-b border-[#dadce0] shrink-0 min-w-0">
           <div className="flex items-center justify-between gap-4 min-w-0">
@@ -608,7 +608,7 @@ export function BalanceSheetTable({
               <TableRow className="sticky top-0 bg-white z-30 after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-gray-200 after:z-10">
                 {/* Checkbox column */}
                 <TableHead
-                  className={`whitespace-nowrap ${cellPadding} ${textSize} font-semibold text-neutral-dark text-center sticky left-0 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10`}
+                  className={`whitespace-nowrap ${cellPadding} ${textSize} font-semibold text-neutral-dark text-center sticky left-0 top-0 bg-white z-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10`}
                   style={{ minWidth: isCompactMode ? "50px" : "60px", width: isCompactMode ? "50px" : "60px" }}
                 >
                   <div className="flex items-center justify-center">
@@ -642,8 +642,8 @@ export function BalanceSheetTable({
                           : "text-left"
                       } ${
                         index === 0
-                          ? `sticky left-[${checkboxWidth}] bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`
-                          : "bg-white border-r border-gray-300"
+                          ? `sticky left-[${checkboxWidth}] top-0 bg-white z-50 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`
+                          : "bg-white border-r border-gray-300 relative"
                       } ${index !== 0 ? "cursor-pointer hover:bg-gray-50" : ""}`}
                       style={{
                         minWidth: columnWidth,
@@ -719,7 +719,7 @@ export function BalanceSheetTable({
                   >
                     {/* Checkbox cell */}
                     <TableCell
-                      className={`whitespace-nowrap ${cellPadding} ${textSize} text-neutral-dark text-center sticky left-0 z-20 ${
+                      className={`whitespace-nowrap ${cellPadding} ${textSize} text-neutral-dark text-center sticky left-0 z-30 ${
                         index % 2 === 0 ? "bg-brand-50" : "bg-white"
                       } group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10`}
                       style={{ minWidth: isCompactMode ? "50px" : "60px", width: isCompactMode ? "50px" : "60px" }}
@@ -754,7 +754,7 @@ export function BalanceSheetTable({
                               : "text-left"
                           } ${
                             colIndex === 0
-                              ? `sticky z-10 ${
+                              ? `sticky z-30 ${
                                   index % 2 === 0 ? "bg-brand-50" : "bg-white"
                                 } group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`
                               : `${
