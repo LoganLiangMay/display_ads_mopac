@@ -75,7 +75,13 @@ export const router = createBrowserRouter([
               <CampaignsWrapper />
             </Suspense>
           </ErrorBoundary>
-        )
+        ),
+        children: [
+          {
+            path: '*',
+            element: null // CampaignsRouterAdapter handles all sub-routes
+          }
+        ]
       },
       {
         path: 'copy-refresh',
