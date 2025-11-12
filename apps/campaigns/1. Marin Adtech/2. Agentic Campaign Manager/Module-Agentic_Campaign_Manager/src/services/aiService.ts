@@ -2,7 +2,6 @@ import axios from 'axios';
 import {
   GoalUnderstandingRequest,
   GoalUnderstandingResponse,
-  CampaignPlan,
 } from '../types/ai.types';
 import { getApiBaseUrl } from '../config/environment';
 
@@ -38,17 +37,23 @@ class AIService {
       );
 
       return response.data;
-    } catch (error) {
-      if (axios.isAxiosError(error)) {
-        if (error.response) {
-          throw new Error(
-            error.response.data?.error?.message ||
-              `Server error: ${error.response.status}`
-          );
-        } else if (error.request) {
-          throw new Error('Network error: Could not connect to server');
-        }
+    } catch (error: any) {
+      // Check for response (server error)
+      if (error.response) {
+        throw new Error(
+          error.response.data?.error?.message ||
+            `Server error: ${error.response.status}`
+        );
       }
+      // Check for request (network error)
+      if (error.request) {
+        throw new Error('Network error: Could not connect to server');
+      }
+      // Handle timeout
+      if (error.code === 'ECONNABORTED') {
+        throw new Error('Request timeout');
+      }
+      // Generic error
       throw new Error('Failed to understand goal');
     }
   }
@@ -74,57 +79,27 @@ class AIService {
       );
 
       return response.data;
-    } catch (error) {
-      if (axios.isAxiosError(error)) {
-        if (error.response) {
-          throw new Error(
-            error.response.data?.error?.message ||
-              `Server error: ${error.response.status}`
-          );
-        } else if (error.request) {
-          throw new Error('Network error: Could not connect to server');
-        }
+    } catch (error: any) {
+      // Check for response (server error)
+      if (error.response) {
+        throw new Error(
+          error.response.data?.error?.message ||
+            `Server error: ${error.response.status}`
+        );
       }
+      // Check for request (network error)
+      if (error.request) {
+        throw new Error('Network error: Could not connect to server');
+      }
+      // Handle timeout
+      if (error.code === 'ECONNABORTED') {
+        throw new Error('Request timeout');
+      }
+      // Generic error
       throw new Error('Failed to generate clarifying questions');
     }
   }
 
-  /**
-   * Retry logic with exponential backoff
-   */
-  private async retryWithBackoff<T>(
-    fn: () => Promise<T>,
-    maxRetries: number = 3,
-    initialDelay: number = 1000
-  ): Promise<T> {
-    let lastError: Error | null = null;
-
-    for (let attempt = 0; attempt < maxRetries; attempt++) {
-      try {
-        return await fn();
-      } catch (error) {
-        lastError = error instanceof Error ? error : new Error('Unknown error');
-
-        // Don't retry on client errors (4xx)
-        if (
-          axios.isAxiosError(error) &&
-          error.response &&
-          error.response.status >= 400 &&
-          error.response.status < 500
-        ) {
-          throw error;
-        }
-
-        // Wait before retrying (exponential backoff)
-        if (attempt < maxRetries - 1) {
-          const delay = initialDelay * Math.pow(2, attempt);
-          await new Promise((resolve) => setTimeout(resolve, delay));
-        }
-      }
-    }
-
-    throw lastError || new Error('Max retries exceeded');
-  }
 }
 
 // Export singleton instance

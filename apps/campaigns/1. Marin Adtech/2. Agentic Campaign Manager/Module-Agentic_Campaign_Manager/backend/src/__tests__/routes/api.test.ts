@@ -1,3 +1,7 @@
+// Set test environment variables before importing modules
+process.env.NODE_ENV = 'test';
+process.env.MARIN_DISPATCHER_BASE_URL = 'http://localhost:3000';
+
 import request from 'supertest';
 import express from 'express';
 import apiRoutes from '../../routes/api';
@@ -59,19 +63,21 @@ describe('API Routes', () => {
   });
 
   describe('Auth routes', () => {
-    it('should handle GET /api/auth/google/init', async () => {
-      const response = await request(app).get('/api/auth/google/init');
+    it('should handle GET /api/auth/google/authorize', async () => {
+      const response = await request(app).get('/api/auth/google/authorize');
 
       expect(response.status).toBe(200);
       expect(response.body).toHaveProperty('authUrl');
     });
 
-    it('should handle GET /api/auth/tokens', async () => {
-      const response = await request(app).get('/api/auth/tokens');
+    it('should handle GET /api/auth/status', async () => {
+      const response = await request(app).get('/api/auth/status?platform=google');
 
       expect(response.status).toBe(200);
-      expect(response.body).toHaveProperty('tokens');
+      expect(response.body).toHaveProperty('platform')
+      expect(response.body).toHaveProperty('connected');
     });
   });
 });
+
 
