@@ -1,9 +1,54 @@
 /**
  * API client functions for communicating with the backend
+ * 
+ * When embedded in unified client:
+ * - Reads auth token from localStorage (set by unified client's auth)
+ * - Reads account ID from localStorage (set by unified client's account store)
+ * - Uses relative URLs that go through Vite proxy
  */
 
 import type { Variant, AdVariationRequest, AdVariationResponse } from '../types';
 import { handleFetchError } from '../lib/utils';
+
+/**
+ * Get auth headers for API requests
+ * Shares auth token with unified client via localStorage
+ */
+export function getAuthHeaders(): HeadersInit {
+  const headers: HeadersInit = {
+    'Content-Type': 'application/json',
+  };
+
+  // Get auth token from localStorage (set by unified client)
+  const token = localStorage.getItem('auth_token');
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  // Get account ID from localStorage (set by unified client's account store)
+  try {
+    const accountStore = localStorage.getItem('account-store');
+    if (accountStore) {
+      const parsed = JSON.parse(accountStore);
+      const accountId = parsed.state?.currentAccountId || '1';
+      headers['X-Account-Id'] = accountId;
+    } else {
+      headers['X-Account-Id'] = '1'; // Default
+    }
+  } catch {
+    headers['X-Account-Id'] = '1'; // Default on error
+  }
+
+  return headers;
+}
+
+/**
+ * Get API base URL
+ * Uses relative URL when embedded, or env var when standalone
+ */
+export function getApiBase(): string {
+  return import.meta.env.VITE_API_BASE || '/api';
+}
 
 // Type definitions for API responses
 export interface APIError {
@@ -32,11 +77,9 @@ export async function deleteAssets(assetIds: number[] | string[]): Promise<{
   message: string;
 }> {
   try {
-    const response = await fetch('/api/assets', {
+    const response = await fetch(`${getApiBase()}/assets`, {
       method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify({ assetIds }),
     });
 
@@ -70,11 +113,9 @@ export async function generateVariants(assetIds: number[]): Promise<Variant[]> {
   console.log(`🔄 Generating variants for ${assetIds.length} assets (timeout: ${Math.round(timeoutMs / 1000)}s)`);
 
   try {
-    const response = await fetch('/api/generate-variants', {
+    const response = await fetch(`${getApiBase()}/generate-variants`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify({ assetIds, count: 3 }),
       signal: controller.signal,
     });
@@ -143,11 +184,9 @@ export async function createAdVariation(
   };
 
   try {
-    const response = await fetch('/api/variations', {
+    const response = await fetch(`${getApiBase()}/variations`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(request),
     });
 

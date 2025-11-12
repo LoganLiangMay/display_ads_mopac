@@ -1,14 +1,14 @@
-import { useState, useEffect, useMemo, useRef } from "react";
-import AIVariantsOldHeadlinesPanel from "./AIVariantsOldHeadlinesPanel";
-import AIVariantsNewHeadlinesPanel from "./AIVariantsNewHeadlinesPanel";
-import type { HeadlineData } from "@/types";
+import { generateVariants } from "@/api/client";
+import { ApplyChangesModal } from "@/components/approval/ApplyChangesModal";
 import { DateRangePicker, LoadingSpinner } from "@/components/shared";
-import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAppContext } from "@/contexts/AppContext";
-import { generateVariants } from "@/api/client";
+import type { HeadlineData } from "@/types";
+import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ApplyChangesModal } from "@/components/approval/ApplyChangesModal";
+import AIVariantsNewHeadlinesPanel from "./AIVariantsNewHeadlinesPanel";
+import AIVariantsOldHeadlinesPanel from "./AIVariantsOldHeadlinesPanel";
 
 type SortDirection = "asc" | "desc";
 

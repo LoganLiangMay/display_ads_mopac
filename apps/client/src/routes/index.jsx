@@ -16,7 +16,7 @@ const DashboardPage = lazy(() => import('@/manual/dashboard/DashboardPage').then
 const CampaignsPage = lazy(() => import('@/manual/dashboard/CampaignsPage').then(m => ({ default: m.CampaignsPage })))
 const CampaignDetailPage = lazy(() => import('@/manual/dashboard/CampaignDetailPage').then(m => ({ default: m.CampaignDetailPage })))
 const ReportsPage = lazy(() => import('@/manual/reports/ReportsPage').then(m => ({ default: m.ReportsPage })))
-const CopyRefreshPage = lazy(() => import('@/manual/copy-refresh/CopyRefreshPage').then(m => ({ default: m.CopyRefreshPage })))
+const CopyRefreshWrapper = lazy(() => import('@/manual/copy-refresh/CopyRefreshWrapper').then(m => ({ default: m.CopyRefreshWrapper })))
 const AdFraudPage = lazy(() => import('@/manual/ad-fraud/AdFraudPage').then(m => ({ default: m.AdFraudPage })))
 const RecommendationsPanel = lazy(() => import('@/manual/dashboard/RecommendationsPanel').then(m => ({ default: m.RecommendationsPanel })))
 const WorkflowBuilder = lazy(() => import('@/manual/workflows/WorkflowBuilder').then(m => ({ default: m.WorkflowBuilder })))
@@ -96,7 +96,7 @@ export const router = createBrowserRouter([
         element: (
           <ErrorBoundary>
             <Suspense fallback={<LoadingFallback />}>
-              <CopyRefreshPage />
+              <CopyRefreshWrapper />
             </Suspense>
           </ErrorBoundary>
         )
