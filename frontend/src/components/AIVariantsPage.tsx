@@ -252,13 +252,14 @@ export default function AIVariantsPage({
                 {selectedVariants.size}/{selectedHeadlines.length} variants selected
               </div>
               <div className="flex items-center gap-4 ml-auto">
-                <button
+                {/* DISABLED: A/B Test flow removed */}
+                {/* <button
                   disabled={selectedVariants.size === 0}
                   onClick={handleCreateABTests}
                   className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white text-base px-8 py-3 rounded-md transition-colors"
                 >
                   A/B Test
-                </button>
+                </button> */}
                 <button
                   disabled={selectedVariants.size === 0}
                   onClick={handleApplyClick}

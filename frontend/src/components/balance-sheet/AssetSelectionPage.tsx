@@ -168,8 +168,11 @@ export function AssetSelectionPage() {
   };
 
   // Confirm removal - frontend only with loading treatment
-  const handleRemoveConfirm = async () => {
+  const handleRemoveConfirm = async (label?: string) => {
     setIsRemovingHeadlines(true);
+
+    // TODO: Send label to backend when API is ready
+    console.log('Removing headlines with label:', label);
 
     // Simulate API call with delay to show loading screen (matching Apply flow pattern)
     await new Promise((resolve) => setTimeout(resolve, 2000));
@@ -286,61 +289,27 @@ export function AssetSelectionPage() {
       />
 
       {/* Remove Headlines Confirmation Modal */}
-      {removeModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div
-            className="fixed inset-0 bg-black/50"
-            onClick={isRemovingHeadlines ? undefined : handleRemoveCancel}
-          />
-          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4 shadow-xl relative z-50">
-            {isRemovingHeadlines ? (
-              /* Loading State */
-              <div className="flex flex-col items-center justify-center py-8">
-                <Loader2 className="h-12 w-12 text-brand animate-spin mb-4" />
-                <h3 className="text-xl font-display font-semibold text-neutral-dark mb-2">
-                  Removing Headlines
-                </h3>
-              </div>
-            ) : (
-              /* Normal State */
-              <>
-                <div className="flex items-start gap-3 mb-4">
-                  <div className="shrink-0 w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
-                    <Trash2 className="h-5 w-5 text-red-600" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-display font-semibold text-neutral-dark">
-                      Remove Headlines
-                    </h3>
-                    <p className="text-sm text-neutral-medium mt-1">
-                      Are you sure you want to remove {assetsToRemove.length}{" "}
-                      headline{assetsToRemove.length === 1 ? "" : "s"}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex gap-3 justify-between w-full">
-                  <button
-                    onClick={handleRemoveCancel}
-                    disabled={isRemovingHeadlines}
-                    className="px-4 py-2 text-sm font-medium text-neutral-dark border border-gray-300 hover:bg-gray-50 hover:border-gray-400 rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={handleRemoveConfirm}
-                    disabled={isRemovingHeadlines}
-                    className="px-4 py-2 text-sm font-medium bg-red-600 text-white hover:bg-red-700 rounded-md transition-colors flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                    Remove
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      )}
+      <DeleteConfirmationModal
+        open={removeModalOpen}
+        onOpenChange={setRemoveModalOpen}
+        selectedAssets={state.assets
+          .filter((asset) => assetsToRemove.includes(asset.id))
+          .map((asset) => ({
+            id: asset.id,
+            adId: asset.adId.toString(),
+            adGroup: asset.adGroup,
+            campaign: asset.campaign,
+            text: asset.assetText,
+            impressions: asset.impressions,
+            opportunities: 0,
+            efficiency: 0,
+            hasRichMetrics: true,
+          }))}
+        onConfirm={async (label?: string) => {
+          await handleRemoveConfirm(label);
+        }}
+        onCancel={handleRemoveCancel}
+      />
     </div>
   );
 }

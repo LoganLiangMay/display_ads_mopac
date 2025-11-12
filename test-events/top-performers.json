@@ -1,0 +1,9 @@
+{
+  "body": "{\"metric\":\"ctr\",\"limit\":10}",
+  "requestContext": {
+    "http": {
+      "method": "POST",
+      "path": "/top-performers"
+    }
+  }
+}

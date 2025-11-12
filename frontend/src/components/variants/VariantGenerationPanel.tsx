@@ -442,7 +442,7 @@ export function VariantGenerationPanel() {
           </Button>
         </div>
 
-        {/* Right: Apply and A/B Test buttons */}
+        {/* Right: Apply button */}
         <div className="flex gap-3">
           <Button
             variant="outline"
@@ -452,9 +452,10 @@ export function VariantGenerationPanel() {
           >
             Apply
           </Button>
-          <Button onClick={handleStartABTest} disabled={!canStartTest}>
+          {/* DISABLED: A/B Test flow removed */}
+          {/* <Button onClick={handleStartABTest} disabled={!canStartTest}>
             A/B Test
-          </Button>
+          </Button> */}
         </div>
       </div>
 

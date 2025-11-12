@@ -1,0 +1,9 @@
+{
+  "body": "{\"changes\":[{\"adId\":100379,\"oldText\":\"Old Headline\",\"newText\":\"New Headline\"}],\"label\":\"test-replacement\"}",
+  "requestContext": {
+    "http": {
+      "method": "POST",
+      "path": "/apply-changes"
+    }
+  }
+}

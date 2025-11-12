@@ -1,0 +1,154 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Copy Refresh Lambda Functions - Minimal MVP Deployment
+
+Parameters:
+  SubnetId:
+    Type: String
+    Description: VPC Subnet ID for Lambda functions
+  SecurityGroupId:
+    Type: String
+    Description: Security Group ID for Lambda functions
+  RedisEndpoint:
+    Type: String
+    Description: ElastiCache Redis endpoint
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    Timeout: 30
+    MemorySize: 512
+    Architectures:
+      - x86_64
+    VpcConfig:
+      SubnetIds:
+        - !Ref SubnetId
+      SecurityGroupIds:
+        - !Ref SecurityGroupId
+    Environment:
+      Variables:
+        REDIS_URL: !Sub "redis://${RedisEndpoint}:6379"
+        REDIS_TTL: "86400"
+        NODE_ENV: "production"
+
+Resources:
+  # Lambda Function: Fetch Assets
+  FetchAssetsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: copy-refresh-fetch-assets
+      CodeUri: lambda/fetch-assets/
+      Handler: index.handler
+      Description: Fetch assets with filters, sorting, and pagination
+      Timeout: 30
+      MemorySize: 512
+      FunctionUrlConfig:
+        AuthType: NONE
+        Cors:
+          AllowOrigins:
+            - "*"
+          AllowMethods:
+            - POST
+          AllowHeaders:
+            - "*"
+
+  # Lambda Function: Top Performers
+  TopPerformersFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: copy-refresh-top-performers
+      CodeUri: lambda/top-performers/
+      Handler: index.handler
+      Description: Get top performing assets based on optimization metric
+      Timeout: 60
+      MemorySize: 1024
+      FunctionUrlConfig:
+        AuthType: NONE
+        Cors:
+          AllowOrigins:
+            - "*"
+          AllowMethods:
+            - POST
+          AllowHeaders:
+            - "*"
+
+  # Lambda Function: Variants
+  VariantsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: copy-refresh-variants
+      CodeUri: lambda/variants/
+      Handler: index.handler
+      Description: Generate AI-powered headline variants
+      Timeout: 30
+      MemorySize: 512
+      FunctionUrlConfig:
+        AuthType: NONE
+        Cors:
+          AllowOrigins:
+            - "*"
+          AllowMethods:
+            - POST
+          AllowHeaders:
+            - "*"
+
+  # Lambda Function: Apply Changes
+  ApplyChangesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: copy-refresh-apply-changes
+      CodeUri: lambda/apply-changes/
+      Handler: index.handler
+      Description: Apply changes and labels to ads via Dispatcher
+      Timeout: 120
+      MemorySize: 512
+      FunctionUrlConfig:
+        AuthType: NONE
+        Cors:
+          AllowOrigins:
+            - "*"
+          AllowMethods:
+            - POST
+          AllowHeaders:
+            - "*"
+
+  # Lambda Function: Delete Assets
+  DeleteAssetsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: copy-refresh-delete-assets
+      CodeUri: lambda/delete-assets/
+      Handler: index.handler
+      Description: Delete assets with optional labels for audit trail
+      Timeout: 60
+      MemorySize: 512
+      FunctionUrlConfig:
+        AuthType: NONE
+        Cors:
+          AllowOrigins:
+            - "*"
+          AllowMethods:
+            - POST
+          AllowHeaders:
+            - "*"
+
+Outputs:
+  FetchAssetsFunctionUrl:
+    Description: "Function URL for Fetch Assets"
+    Value: !GetAtt FetchAssetsFunctionUrl.FunctionUrl
+
+  TopPerformersFunctionUrl:
+    Description: "Function URL for Top Performers"
+    Value: !GetAtt TopPerformersFunctionUrl.FunctionUrl
+
+  VariantsFunctionUrl:
+    Description: "Function URL for Variants"
+    Value: !GetAtt VariantsFunctionUrl.FunctionUrl
+
+  ApplyChangesFunctionUrl:
+    Description: "Function URL for Apply Changes"
+    Value: !GetAtt ApplyChangesFunctionUrl.FunctionUrl
+
+  DeleteAssetsFunctionUrl:
+    Description: "Function URL for Delete Assets"
+    Value: !GetAtt DeleteAssetsFunctionUrl.FunctionUrl

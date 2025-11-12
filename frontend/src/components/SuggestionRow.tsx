@@ -48,14 +48,15 @@ export default function SuggestionRow({
         >
           Apply
         </Button>
-        <Button
+        {/* DISABLED: A/B Test flow removed */}
+        {/* <Button
           variant="outline"
           onClick={() => suggestion && onCreateTest(headline.id, suggestion)}
           disabled={isLoading || !suggestion}
           size="sm"
         >
           Create Tests
-        </Button>
+        </Button> */}
         <Button
           variant="outline"
           onClick={() => onGenerateVariants(headline.id)}
