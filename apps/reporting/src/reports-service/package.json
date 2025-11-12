@@ -1,0 +1,22 @@
+{
+  "name": "meridian-reports-service",
+  "version": "1.0.0",
+  "description": "Marketing Copilot Reporting Service - Google Ads reporting via GAQL",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "aws",
+    "lambda",
+    "google-ads",
+    "reporting"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "aws-sdk": "^2.1467.0",
+    "axios": "^1.6.0"
+  }
+}
+

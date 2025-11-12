@@ -1,0 +1,136 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Meridian Lambda Service - reports-service (Deployment-ready version)
+
+# This template uses parameters instead of CloudFormation exports
+# for initial deployment when infrastructure stack is not available
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, staging, prod]
+    Description: Environment name
+
+  ServiceName:
+    Type: String
+    Default: reports-service
+    Description: Name of your service (reports-service)
+
+  DispatcherUrl:
+    Type: String
+    Default: https://dispatcher.newmarin.internal
+    Description: Dispatcher service URL (can be public URL for testing)
+
+  # Optional: VPC Configuration (leave empty to deploy without VPC)
+  SecurityGroupId:
+    Type: String
+    Default: ""
+    Description: Security group ID for Lambda (optional, leave empty for no VPC)
+
+  PrivateSubnet1Id:
+    Type: String
+    Default: ""
+    Description: Private subnet 1 ID (optional, leave empty for no VPC)
+
+  PrivateSubnet2Id:
+    Type: String
+    Default: ""
+    Description: Private subnet 2 ID (optional, leave empty for no VPC)
+
+Conditions:
+  HasVPC: !And
+    - !Not [!Equals [!Ref SecurityGroupId, ""]]
+    - !Not [!Equals [!Ref PrivateSubnet1Id, ""]]
+    - !Not [!Equals [!Ref PrivateSubnet2Id, ""]]
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    Timeout: 30
+    MemorySize: 512
+    Tracing: Active
+    Environment:
+      Variables:
+        ENVIRONMENT: !Ref Environment
+        DISPATCHER_URL: !Ref DispatcherUrl
+        # Optional infrastructure (not needed for MVP)
+        POSTGRES_HOST: ""
+        POSTGRES_PORT: "5432"
+        POSTGRES_DB: "meridian"
+        POSTGRES_USER: "meridian_admin"
+        REDIS_HOST: ""
+        REDIS_PORT: "6379"
+        DYNAMODB_CLICK_EVENTS: ""
+        DYNAMODB_JOB_STATUS: ""
+        CONTENT_BUCKET: ""
+
+Resources:
+  # Reporting Service Lambda Function
+  ServiceFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub meridian-${ServiceName}-${Environment}
+      CodeUri: src/reports-service/
+      Handler: index.handler
+      Description: !Sub Meridian ${ServiceName} service
+      
+      # VPC Configuration (conditional - only if all VPC parameters provided)
+      VpcConfig: !If
+        - HasVPC
+        - SecurityGroupIds:
+            - !Ref SecurityGroupId
+          SubnetIds:
+            - !Ref PrivateSubnet1Id
+            - !Ref PrivateSubnet2Id
+        - !Ref AWS::NoValue
+      
+      # IAM Permissions
+      Policies:
+        - !If
+          - HasVPC
+          - AWSLambdaVPCAccessExecutionRole
+          - !Ref AWS::NoValue
+        - Version: '2012-10-17'
+          Statement:
+            # Secrets Manager (for OAuth tokens)
+            - Effect: Allow
+              Action:
+                - secretsmanager:GetSecretValue
+              Resource: !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:meridian/*'
+            
+            # X-Ray
+            - Effect: Allow
+              Action:
+                - xray:PutTraceSegments
+                - xray:PutTelemetryRecords
+              Resource: '*'
+
+  # CloudWatch Log Group
+  ServiceLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/meridian-${ServiceName}-${Environment}
+      RetentionInDays: 7
+
+Outputs:
+  FunctionName:
+    Description: Lambda function name
+    Value: !Ref ServiceFunction
+    Export:
+      Name: !Sub Meridian${ServiceName}Function-${Environment}
+
+  FunctionArn:
+    Description: Lambda function ARN
+    Value: !GetAtt ServiceFunction.Arn
+    Export:
+      Name: !Sub Meridian${ServiceName}FunctionArn-${Environment}
+
+  LogGroupName:
+    Description: CloudWatch Log Group
+    Value: !Ref ServiceLogGroup
+
+  DispatcherUrl:
+    Description: Dispatcher URL configured
+    Value: !Ref DispatcherUrl
+
