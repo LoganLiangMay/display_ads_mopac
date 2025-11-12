@@ -1,11 +1,13 @@
-# Marin Software - Ad Copy Optimization Tool (v5.0)
+# Marin Software - Ad Copy Optimization Tool (v7.0)
 
-**Brownfield Enhancement PRD**
+**Production Evolution PRD**
 
-**Version**: 5.0
-**Date**: 2025-11-05
-**Status**: Active Planning
-**Previous Version**: v4 (archived at `docs/archive/2025-11-05/`)
+**Version**: 7.0 (Production Evolution)
+**Date**: 2025-11-11
+**Status**: Active Development - Multiple phases concurrent
+**Previous Versions**:
+- v6.0 (Refactor Edition) - 2025-11-10
+- v5.0 (archived at `docs/archive/2025-11-05/`)
 
 ---
 
@@ -25,18 +27,25 @@
 - [Technical Constraints and Integration Requirements](./technical-constraints-and-integration-requirements.md)
 
 ### Epics & Stories
-- [Epic and Story Structure](./epic-and-story-structure.md)
 
-#### Individual Epics
-1. [Epic 1: Remove Categorization & Brainstorming Logic](./epic-1-remove-categorization-brainstorming-logic.md) (FIRST - CLEANUP)
-2. [Epic 2: Fix Existing Bugs](./epic-2-fix-existing-bugs.md) (SECOND - STABILIZE)
-3. [Epic 3: Re-Mock Data with New Schema](./epic-3-re-mock-data-with-new-schema.md)
-4. [Epic 4: Clean Up Balance Sheet UI](./epic-4-clean-up-balance-sheet-ui.md)
-5. [Epic 5: Build Replace Losers Logic](./epic-5-build-replace-losers-logic.md) (MOST DIFFICULT)
-6. [Epic 6: Build Generate Variants Logic](./epic-6-build-generate-variants-logic.md)
-7. [Epic 7: Build Approval Actions](./epic-7-build-approval-actions.md) (MOCKED)
-9. [Epic 9: Cleanup](./epic-9-cleanup.md) (PRE-STRETCH GOALS)
-8. [Epic 8: Stretch Goals](./epic-8-stretch-goals.md) (POST-24HR MVP)
+#### Phase 1-4 (Original v6.0 Refactor)
+1. [Epic 1: Code Quality & Bug Fixes](./prd/epic-1-code-quality.md) - **Phase 1** (P0) - Partially complete ✅
+2. [Epic 2: Google Ads Integration via Dispatcher](./prd/epic-2-google-ads-integration.md) - **Phase 2** (P0) - Not started
+3. [Epic 3: AWS Secrets Migration](./prd/epic-3-aws-secrets-migration.md) - **Phase 3** (P1) - ✅ COMPLETE
+4. [Epic 4: Lambda Deployment for ASH Integration](./prd/epic-4-lambda-deployment.md) - **Phase 4** (P2) - Not started
+5. [Epic 5: ElastiCache Redis Caching & Background Sync](./prd/epic-5-redis-caching-infrastructure.md) - **Phase 2** (P0) - Partially complete ✅
+
+#### Quality & AI Optimization (v7.0 additions)
+6. [Epic 6: AI Optimization - Replace Losers](./prd/epic-6-ai-optimization-replace-losers.md) - **Quality Phase** (P1) - Not started
+7. [Epic 7: Suggestion Quality & Trust](./prd/epic-7-suggestion-quality-trust.md) - **Quality Phase** (P1) - Not started
+
+#### UX Enhancements (v7.0 additions)
+8. [Epic 8: Date Range Picker Enhancement](./prd/epic-8-date-range-picker.md) - **UX Phase** (P0) - ✅ COMPLETE
+9. [Epic 9: Raw CSV Export](./prd/epic-9-raw-csv-export.md) - **UX Phase** (P1) - In progress 🔄
+10. [Epic 10: Google Ads Editor Upload Export](./prd/epic-10-google-ads-editor-export.md) - **UX Phase** (P2) - Not started
+
+#### Archived Epics (v5.0)
+- See `docs/archive/2025-11-05/` for original v5.0 epic structure
 
 ### Future Planning
 - [Future Additions](./future-additions.md)
@@ -45,19 +54,32 @@
 
 ## Quick Summary
 
-**Enhancement Type**: Major Feature Modification + UI/UX Overhaul
+**Enhancement Type**: Production Evolution (v6.0 → v7.0)
 
-**What's Changing**:
-- Remove entire AI categorization flow
-- Replace with unified balance sheet approach
-- 2 actions (Replace Losers, Generate Variants) vs old 4 paths
-- Headlines ONLY for MVP (descriptions deferred)
+**What's Complete (v7.0)**:
+- ✅ Epic 3: AWS Secrets Manager + OpenRouter migration (Phase 3)
+- ✅ Epic 8: Google Ads-style date range picker (UX Phase)
+- ✅ Epic 5.3: Background embedding worker with date-range caching (Phase 2)
+- ✅ Epic 1 (Partial): Code quality improvements (stories 1.5, 1.7)
 
-**Impact**: Major (architectural changes required)
+**What's In Progress**:
+- 🔄 Epic 9: Raw CSV export with performance metrics (UX Phase)
+- 🔄 Epic 1: Code quality & bug fixes (remaining stories)
+- 🔄 Epic 5: Redis caching infrastructure (remaining stories)
 
-**Epic Structure**: 7 Sequential Epics + 1 Stretch Goal Epic (Epic 8 post-24hr MVP)
+**What's Planned**:
+- 📋 Epic 2: Google Ads API integration via Dispatcher (Phase 2)
+- 📋 Epic 4: Lambda deployment for ASH integration (Phase 4)
+- 📋 Epic 6 & 7: AI optimization and suggestion quality (Quality Phase)
+- 📋 Epic 10: Google Ads Editor upload export (UX Phase)
 
-**Total Stories**: ~25 stories (21 MVP + 4 stretch)
+**Impact**: Major (architectural evolution, production infrastructure)
+
+**Epic Structure**: 10 Epics across 6 Phases (Original 4 + UX + Quality)
+
+**Total Stories**: ~60+ stories across all epics
+
+**Current Status**: Multiple phases concurrent (pragmatic delivery approach)
 
 ---
 
@@ -70,15 +92,59 @@
 
 ---
 
-## Parallelization Strategy
+## Execution Strategy
 
-1. **Epic 1** (FIRST): Remove categorization & brainstorming - **must complete first**
-2. **Epic 2** (SECOND): Fix existing bugs - **stabilize after cleanup**
-3. **Epic 3-7**: Can be parallelized after Epic 1-2 complete
+### Completed Work (v7.0)
+
+✅ **Epic 3: AWS Secrets Migration** (Phase 3)
+- OpenRouter migration complete
+- AWS Secrets Manager integration live
+- Pinecone credentials secured
+
+✅ **Epic 8: Date Range Picker** (UX Phase)
+- Google Ads-style dual-panel UI complete
+- Date-range filtering integrated with backend
+- June 5, 2025 data constraint enforced
+
+✅ **Epic 5.3: Background Embedding Worker**
+- Date-range caching implemented
+- Incremental embedding strategy working
+- Daily sync at 2am configured
+
+### In Progress
+
+🔄 **Epic 1: Code Quality & Bug Fixes** (Phase 1)
+- Stories 1.5, 1.7 complete
+- Remaining bug fixes and technical debt cleanup in progress
+
+🔄 **Epic 9: Raw CSV Export** (UX Phase)
+- Story 9.2 in draft
+- CSV export with performance metrics
+
+🔄 **Epic 5: Redis Caching** (Phase 2)
+- Story 5.3 complete (background worker)
+- Remaining Redis infrastructure stories pending
+
+### Upcoming Priorities
+
+📋 **Phase 2: Google Ads Integration (Epic 2)**
+- Real asset data from Dispatcher
+- Batch write operations
+- Label and experiment management
+
+📋 **Phase 4: Lambda Deployment (Epic 4)**
+- AWS Lambda functions for ASH integration
+- Function URLs for direct HTTP access
+- CloudWatch monitoring
+
+📋 **Quality Phase: AI Optimization (Epics 6, 7)**
+- Suggestion quality improvements
+- Trust signals and transparency
+- Performance optimization
 
 ---
 
-**Next Steps**: Begin Epic 1 (Remove Categorization) to enable parallel development.
+**Current Approach**: Pragmatic concurrent execution - delivering UX improvements (Epic 8, 9) while infrastructure builds out (Epics 1, 5) to unblock production deployment (Epics 2, 4)
 # Intro Project Analysis and Context
 
 ## Analysis Source
@@ -647,1052 +713,270 @@ System shall include a date range picker in the page header (top-right position)
 - **Future additions doc**: Track deferred features for post-MVP
 
 ---
-# Epic and Story Structure
+# Refactor Epic Structure (v6.0)
 
-## Epic Approach
+## Overview
 
-**Epic Structure Decision**: **7 Sequential Epics** with parallelization opportunities after Epic 1-2
+This refactor pivots from the v5.0 feature-addition approach to an **improvement-focused refactor** that prepares Copy Refresh for production deployment and integration with the ASH ecosystem.
 
-**Rationale**:
-- Epic 1 (removal) must be FIRST to unblock other work
-- Epic 2 (bug fixes) should be SECOND to stabilize after cleanup
-- Epic 3 (re-mock data) can run parallel with Epic 4-7 after Epic 1-2
-- Epics 4-7 (features) can partially parallelize after Epic 1-2 complete
+**Key Decision**: Per ADR-001 (Improvement-Focused Refactor), we prioritize:
+1. Code quality and bug fixes
+2. Real Google Ads integration
+3. Production readiness (testing, optimization)
+4. Deployment architecture (Lambda functions)
 
-**Parallelization Strategy**:
-- You + other dev can split Epic 4-7 after Epic 1-2 cleanup
-- Epic 3 (data) can be done by either dev independently
+---
+
+## Phase Structure
+
+### Phase 1: Code Quality & Bug Fixes
+**Epic 1** - Fix critical bugs, remove technical debt, clean up codebase
+- **Status**: In Progress
+- **Priority**: P0 - CRITICAL
+- **Story Points**: 20
+- **Effort**: 11-16 hours dev + 5.5 hours testing
+
+### Phase 2: Google Ads Integration
+**Epic 5** (Redis Caching) → **Epic 2** (Google Ads API)
+- **Status**: Not Started
+- **Priority**: P0 - CRITICAL
+- **Story Points**: 14 (Epic 5: 6, Epic 2: 8)
+- **Effort**: 10-14 hours dev + 4 hours testing
+- **Note**: Epic 5 must complete before Epic 2
+
+### Phase 3: AI Quality & Production Readiness
+**Epic 3** - Optimize AI, add testing framework, migrate to OpenRouter
+- **Status**: Not Started
+- **Priority**: P1 - HIGH
+- **Story Points**: 20-21
+- **Effort**: 12.5-18 hours dev + 5.5-7.5 hours testing
+
+### Phase 4: Lambda Deployment
+**Epic 4** - Deploy as AWS Lambda functions for ASH Express integration
+- **Status**: Not Started
+- **Priority**: P2 - MEDIUM
+- **Story Points**: 13-15
+- **Effort**: 16-24 hours (2-3 days)
+
+---
+
+## Epic Details
+
+### Epic 1: Code Quality & Bug Fixes
+
+**Full Documentation**: [Epic 1: Code Quality & Bug Fixes](./prd/epic-1-code-quality.md)
 
 **Epic Summary**:
-1. **Epic 1**: Remove Categorization & Brainstorming (FIRST - cleanup)
-2. **Epic 2**: Fix Existing Bugs (SECOND - stabilize)
-3. **Epic 3**: Re-Mock Data with New Schema (can parallelize)
-4. **Epic 4**: Clean Up Balance Sheet UI (existing, needs separation from Generated UI)
-5. **Epic 5**: Build Replace Losers Logic (NEW - most difficult)
-6. **Epic 6**: Build Generate Variants Logic (NEW)
-7. **Epic 7**: Build Approval Actions (NEW - mocked)
+Fix critical bugs in the replacement suggestion engine, remove technical debt, and clean up unused code from v4 migration. This epic must be completed before Phase 2 (Google Ads API Integration) to ensure a stable foundation.
 
----
-# Epic 1: Remove Categorization & Brainstorming Logic (FIRST - CLEANUP)
+**Key Stories** (9 total):
+1. Fix Suggestion Mapping Bug (P0 - CRITICAL)
+2. Audit and Remove Unused Components
+3. Create Centralized Configuration
+4. Replace Variant ID Counter with UUID
+5. Add Cache Invalidation
+6. Remove Hardcoded Metric Thresholds
+7. Code Refactor Audit and Cleanup
+8. Clarify and Standardize Naming Conventions
+9. Optimize Pinecone with Unique Headline Vectors
 
-**Epic Goal**: Remove all categorization and brainstorming code to clean up codebase and enable parallel development.
-
-**Integration Requirements**:
-- Ensure no broken imports/references after removal
-- Update state management to remove category-related state
-- Clean up API endpoints related to categorization
-- Enable other dev to work in parallel after this epic
-
-**Stories**:
-
-## Story 1.1: Remove AI Categorization Backend Logic
-As a developer,
-I want to remove all backend categorization endpoints and logic,
-so that the codebase is clean and doesn't contain unused code.
-
-**Acceptance Criteria**:
-1. Remove `/api/categorize` endpoint (if exists)
-2. Remove category-related API logic
-3. Remove category-related types/interfaces
-4. Backend builds without errors
-
-**Integration Verification**:
-- IV1: Backend starts successfully
-- IV2: Existing `/api/assets` endpoint still works
-- IV3: OpenAI client setup still functional
+**Success Metrics**:
+- ✅ Suggestion mapping returns SAME top suggestions for all selected assets
+- ✅ Zero unused components in codebase
+- ✅ All configuration centralized in `config.ts`
+- ✅ Zero global mutable state in services
+- ✅ All functions follow single responsibility principle
 
 ---
 
-## Story 1.2: Remove Categorization Frontend Components
-As a developer,
-I want to remove all frontend categorization UI components,
-so that the frontend codebase is clean and ready for cleaned-up balance sheet UI.
+### Epic 2: Google Ads Integration via Dispatcher
 
-**Acceptance Criteria**:
-1. Remove categorization wizard components
-2. Remove tabbed report components (Category A/B/C views)
-3. Remove category-related state management
-4. Frontend builds without errors
+**Full Documentation**: [Epic 2: Google Ads Integration](./prd/epic-2-google-ads-integration.md)
 
-**Integration Verification**:
-- IV1: Frontend builds successfully
-- IV2: No broken imports or references
-- IV3: Existing shadcn/ui components still available
+**Epic Summary**:
+Integrate Copy Refresh with Google Ads API via Dispatcher for real asset data, bi-directional sync, and production-ready write operations. Replace mock data with real Google Ads assets.
 
----
+**Key Stories** (8 total):
+1. Set Up Dispatcher Service Integration
+2. Fetch Real Asset Data from Google Ads
+3. Build Asset Approval Write Operations
+4. Build Label Management Operations
+5. Build Experiment Creation Operations
+6. Add Error Handling and Retry Logic
+7. Integration Testing with Google Ads Sandbox
+8. Performance Monitoring and Logging
 
-## Story 1.3: Remove Brainstorming/Path D Logic
-As a developer,
-I want to remove brainstorming chat interface and logic (if built),
-so that unused features are cleaned up.
+**Prerequisites**:
+- Epic 1 (Code Quality) must be complete
 
-**Acceptance Criteria**:
-1. Remove brainstorm chat component (if exists)
-2. Remove Path D-related API endpoint (if exists)
-3. Remove SSE streaming logic for brainstorm (if not reused elsewhere)
-4. Update codebase to reflect removal
+**Recommended (but optional)**:
+- Epic 5 (Redis Caching) - provides persistence, scale, background sync (can use in-memory cache without it)
 
-**Integration Verification**:
-- IV1: Frontend and backend build successfully
-- IV2: No broken references to Path D
-- IV3: Reusable SSE logic preserved if needed for other features
+**Success Metrics**:
+- ✅ Real asset data fetched from Google Ads API
+- ✅ Batch write operations working (assets, labels, experiments)
+- ✅ Error handling with exponential backoff
+- ✅ End-to-end integration tested
 
 ---
 
-## Story 1.4: Remove 4-Path Replacement Panel
-As a developer,
-I want to remove the 4-path (A/B/C/D) replacement panel,
-so that the UI is ready for the new 2-action replacement flow.
+### Epic 3: AI Quality & Production Readiness
 
-**Acceptance Criteria**:
-1. Remove 4-path replacement panel component
-2. Remove Path A/B/C/D button logic
-3. Remove related state management
-4. Frontend builds successfully
+**Full Documentation**: [Epic 3: AI Quality & Production Readiness](./prd/epic-3-ai-quality-production-readiness.md)
 
-**Integration Verification**:
-- IV1: No broken imports
-- IV2: Remaining UI components still functional
-- IV3: Routing still works
-# Epic 2: Fix Existing Bugs (SECOND - STABILIZE)
+**Epic Summary**:
+Optimize AI prompt engineering for better quality, lower cost, and faster response times, migrate to OpenRouter unified API gateway, AND establish automated testing framework for production readiness.
 
-**Epic Goal**: Stabilize codebase by fixing known bugs after cleanup, especially filtering issues.
+**Key Stories** (7 total):
+1. Optimize Prompt Templates (30-50% cost reduction)
+2. Add Character Limit Pre-Enforcement
+3. Implement Structured Output (JSON reliability)
+4. Add Rate Limiting for External APIs
+5. Implement Unit Test Framework (Vitest + Jest) - P0 CRITICAL
+6. Add Integration Documentation
+7. Migrate to OpenRouter (unified API gateway) - P0 CRITICAL
 
-**Integration Requirements**:
-- Ensure filtering works correctly with existing schema (before new schema migration)
-- Address performance issues if any
-- Manual testing to catch regression issues from Epic 1
+**Execution Order**:
+1. **First**: Story 3.5 (Test Framework) - establish testing before changes
+2. **Second**: Story 3.7 (OpenRouter Migration) - switch to final platform
+3. **Then**: Stories 3.1-3.4 (AI optimizations) - with test safety net
+4. **Finally**: Story 3.6 (Documentation)
 
-**Stories**:
-
-## Story 2.1: Fix Filtering Bugs
-As a user,
-I want filtering to work correctly without bugs,
-so that I can reliably filter assets by any column.
-
-**Acceptance Criteria**:
-1. Identify and document existing filter bugs
-2. Fix filter logic (backend or frontend)
-3. Test filtering on all existing columns
-4. Filters execute in <500ms (NFR2)
-
-**Integration Verification**:
-- IV1: Filters work on Asset Text, Asset Type, all metrics
-- IV2: No console errors during filtering
-- IV3: Filter results are accurate
+**Success Metrics**:
+- ✅ All AI calls migrated to OpenRouter
+- ✅ Prompts reduced by 30-50% in length
+- ✅ Test framework established (>50% coverage)
+- ✅ Zero JSON parsing failures
+- ✅ Cost reduced by 20-30%
 
 ---
 
-## Story 2.2: Address Performance Issues
-As a user,
-I want the balance sheet to load quickly,
-so that I can work efficiently with existing data.
+### Epic 4: Lambda Deployment for ASH Integration
 
-**Acceptance Criteria**:
-1. Balance sheet loads existing assets in <2 seconds (NFR1)
-2. Implement pagination or virtualization if needed
-3. Optimize rendering performance
+**Full Documentation**: [Epic 4: Lambda Deployment](./prd/epic-4-lambda-deployment.md)
 
-**Integration Verification**:
-- IV1: Initial load meets NFR1
-- IV2: Scrolling is smooth (virtualization working)
-- IV3: No memory leaks
+**Epic Summary**:
+Deploy Copy Refresh service as multiple AWS Lambda functions with Function URLs to enable ASH Express server integration. Converts existing Express.js backend into independently deployable Lambda functions.
 
----
+**Key Stories** (5 total):
+1. Set Up Lambda Infrastructure
+2. Convert Express Routes to Lambda Handlers
+3. Deploy and Configure Lambda Functions
+4. ASH Express Integration Testing
+5. Production Deployment and Monitoring
 
-## Story 2.3: Manual Testing & Bug Triage
-As a developer,
-I want to manually test all existing features and fix critical bugs,
-so that the base is stable before adding new features.
+**Architecture**:
+```
+ASH Express Server → Lambda Function URLs:
+  ├─ copy-refresh-fetch-assets
+  ├─ copy-refresh-suggestions
+  ├─ copy-refresh-variants
+  ├─ copy-refresh-apply-changes
+  ├─ copy-refresh-labels
+  └─ copy-refresh-experiments
+```
 
-**Acceptance Criteria**:
-1. Create manual testing checklist
-2. Test all existing user flows
-3. Fix critical bugs found during testing
-4. Document known issues for post-MVP
+**Prerequisites**:
+- Epic 2 (Google Ads Integration) must be complete
+- Epic 3 (AI Quality & Testing) must be complete
 
-**Integration Verification**:
-- IV1: Existing user flows complete without errors
-- IV2: Edge cases handled gracefully (no data, API errors, etc.)
-- IV3: Known issues documented
-# Epic 3: Re-Mock Data with New Schema
-
-**Epic Goal**: Generate 2,000 mock assets (headlines only) with new schema (remove categories, add click/conversion/revenue data, add identifier fields).
-
-**Integration Requirements**:
-- Compatible with cleaned-up balance sheet UI
-- Includes all FR2 columns
-- Realistic performance distribution for testing
-
-**Stories**:
-
-## Story 3.1: Define New Asset Schema
-As a developer,
-I want to define the new TypeScript interface for assets,
-so that the schema includes all FR2 columns.
-
-**Acceptance Criteria**:
-1. Create `Asset` interface with fields: Asset Text, Asset Type (always "Headline"), Impressions, Clicks, Conversions, CTR, CVR, CPC, CPA, Cost/Conv, Rev/Conv, Rev, Cost, ROAS, Pin Position, Campaign, Ad Group, Ad ID
-2. Add `adIds` field (string array) to track which ads contain this asset (enables "# Ads" aggregation count)
-3. Remove category-related fields, Opportunities, Efficiency %
-4. Type definitions compile successfully
-
-**Integration Verification**:
-- IV1: New schema matches FR2 requirements
-- IV2: No category fields, Opportunities, or Efficiency present
-- IV3: Backend and frontend use same schema (shared types)
+**Success Metrics**:
+- ✅ All 6 Lambda functions deployed
+- ✅ ASH Express successfully calls Lambda endpoints
+- ✅ Latency <2s fetch, <5s suggestions, <10s variants
+- ✅ Costs within budget (<$50/month)
 
 ---
 
-## Story 3.2: Generate 2,000 Mock Headlines
-As a developer,
-I want to generate 2,000 mock headlines with realistic data,
-so that the balance sheet has sufficient data for testing.
+### Epic 5: ElastiCache Redis Caching & Background Sync
 
-**Acceptance Criteria**:
-1. Generate 2,000 assets (all Asset Type = "Headline")
-2. Populate all FR2 columns with realistic values
-3. Create realistic ad aggregation structure:
-   - Some assets appear in 1-2 ads (niche/low usage)
-   - Some assets appear in 8-15 ads (popular/high performers, enables high "# Ads" count)
-   - Track which assets appear in which ads via `adIds` array
-4. Include metric variety for optimization testing (FR12):
-   - 20% high CTR + low ROAS (optimize for clicks)
-   - 20% high ROAS + low CTR (optimize for revenue)
-   - 30% balanced performers
-   - 30% underperformers (enable replacement testing)
-5. Ensure variety in asset text (no exact duplicates globally)
-6. Include realistic Campaign names (e.g., "Spring Sale", "Q4 Promo"), Ad Group names (e.g., "Keywords - Brand"), Pin Position, and Ad ID for each asset
+**Full Documentation**: [Epic 5: Redis Caching Infrastructure](./prd/epic-5-redis-caching-infrastructure.md)
 
-**Integration Verification**:
-- IV1: Mock data loads successfully in backend
-- IV2: Data includes full range of metrics
-- IV3: Performance distribution allows testing both "replace losers" and "generate variants" features
+**Epic Summary**:
+Build AWS ElastiCache Redis caching infrastructure with background sync worker to handle 100,000+ Google Ads assets without performance bottlenecks. Implements incremental embedding strategy for Pinecone RAG pipeline.
 
----
+**Key Stories** (4 total):
+1. Set Up ElastiCache Redis Integration (P0 - blocks all others)
+2. Migrate Assets Caching to Redis
+3. Build Background Sync Worker with Incremental Embedding
+4. Add Redis-Based Rate Limiting (Optional)
 
-## Story 3.3: Integrate Mock Data into Backend
-As a developer,
-I want to serve mock data via `/api/assets` endpoint,
-so that the frontend can fetch and display the balance sheet.
+**Prerequisites**:
+- AWS ElastiCache provisioned by infrastructure team
+- `REDIS_URL` environment variable configured
 
-**Acceptance Criteria**:
-1. Update `/api/assets` to return 2,000 mock headlines
-2. Support filtering query params
-3. Support sorting query params (asc/desc)
-4. Return JSON with new schema
+**Success Metrics**:
+- ✅ Server starts in <1 second (non-blocking)
+- ✅ ElastiCache Redis caching with 24-hour TTL
+- ✅ Background sync handles 100k assets in <2 minutes
+- ✅ Incremental embedding reduces costs by 99%
+- ✅ Per-account data isolation (Pinecone namespaces)
 
-**Integration Verification**:
-- IV1: `/api/assets` endpoint returns 200 OK
-- IV2: Response matches new `Asset` schema
-- IV3: 2,000 assets returned
-# Epic 4: Clean Up Balance Sheet UI
-
-**Epic Goal**: Clean up existing balance sheet table UI and separate from "Generated UI" components.
-
-**Integration Requirements**:
-- Uses shadcn/ui DataTable component
-- Integrates with `/api/assets` endpoint
-- Supports multi-select for actions
-- Asset Text column locked/frozen
-
-**Stories**:
-
-## Story 4.1: Separate Balance Sheet from Generated UI
-As a developer,
-I want to separate the balance sheet table from Generated UI components,
-so that the codebase is clean and maintainable.
-
-**Acceptance Criteria**:
-1. Identify and extract balance sheet table component
-2. Remove any Generated UI-specific logic
-3. Ensure balance sheet works independently
-4. Frontend builds successfully
-
-**Integration Verification**:
-- IV1: Balance sheet component renders standalone
-- IV2: No dependencies on Generated UI
-- IV3: Existing functionality preserved
+**Note**: Epic 5 is recommended but OPTIONAL for Epic 2. Epic 2 can use in-memory cache if ElastiCache is not ready. Upgrade to Redis later for production scale.
 
 ---
 
-## Story 4.2: Implement Frozen Asset Text Column
-As a user,
-I want the Asset Text column to remain visible while scrolling other columns,
-so that I always know which asset I'm reviewing.
+## Epic Dependency Graph
 
-**Acceptance Criteria**:
-1. Implement frozen/locked column for Asset Text (leftmost)
-2. Enable horizontal scroll for all other columns
-3. Frozen column remains visible during scroll
-4. Works with virtualization
+```
+Epic 1 (Code Quality) ← REQUIRED FIRST
+    ↓
+    ├──→ Epic 2 (Google Ads Integration) ← Can start with in-memory cache
+    │       ↓
+    │       ├──→ Epic 3 (AI Quality & Testing)
+    │       │       ↓
+    │       └──→ Epic 4 (Lambda Deployment)
+    │
+    └──→ Epic 5 (Redis Caching) ← OPTIONAL enhancement for Epic 2
+            ↓ (upgrade path)
+         Epic 2 (with Redis)
+```
 
-**Integration Verification**:
-- IV1: Asset Text column stays visible during horizontal scroll
-- IV2: No UI glitches or overlap
-- IV3: Performance remains acceptable
+**Execution Order (MVP Path - Fast)**:
+1. Phase 1: Epic 1 (Code Quality) ← Complete first
+2. Phase 2: Epic 2 (Google Ads) - use in-memory cache ← Start now
+3. Phase 3: Epic 3 (AI Quality & Testing)
+4. Phase 4: Epic 4 (Lambda Deployment)
+5. **Later**: Epic 5 (Redis) - upgrade to production scale
 
----
-
-## Story 4.3: Update Table with New Schema Columns
-As a user,
-I want to see all FR2 columns in the balance sheet,
-so that I can review all asset metrics and identifiers.
-
-**Acceptance Criteria**:
-1. Add all FR2 columns to table (including Pin Position, Campaign, Ad Group, Ad ID)
-2. Remove Opportunities and Efficiency columns
-3. Support sorting by any column (asc/desc toggle)
-4. Support filtering by any column
-5. Display 2,000 rows with pagination/virtualization (NFR7)
-
-**Integration Verification**:
-- IV1: Table renders successfully with all FR2 columns
-- IV2: Sorting works on all columns (asc/desc)
-- IV3: Filtering works on all columns
+**Execution Order (Production Path - Redis First)**:
+1. Phase 1: Epic 1 (Code Quality)
+2. Phase 2: Epic 5 (Redis) → Epic 2 (Google Ads with Redis)
+3. Phase 3: Epic 3 (AI Quality & Testing)
+4. Phase 4: Epic 4 (Lambda Deployment)
 
 ---
 
-## Story 4.4: Implement Multi-Select for Actions
-As a user,
-I want to select multiple assets from the table,
-so that I can perform batch operations.
+## Related Documentation
 
-**Acceptance Criteria**:
-1. Add checkbox column to table
-2. Support "select all" checkbox
-3. Display selected count
-4. Enable action buttons when assets selected
+### Architecture Decision Records (ADRs)
+- [ADR-001: Improvement-Focused Refactor](./architecture/adr-001-improvement-refactor.md)
+- [ADR-003: Lambda Service Boundary](./architecture/adr-003-lambda-service-boundary.md)
 
-**Integration Verification**:
-- IV1: Checkboxes toggle correctly
-- IV2: Selected count updates
-- IV3: Action buttons enable/disable based on selection
+### Architecture Documentation
+- [Architecture Overview](./architecture.md)
+- [Architecture Index](./architecture/index.md) - Sharded architecture sections
+- [RAG Embedding Strategy](./architecture/rag-embedding-strategy.md)
+- [Integration Summary Plan](./architecture/integration-summary-plan.md)
+- [Coding Standards](./architecture/coding-standards.md)
+- [Testing Strategy](./architecture/testing-strategy.md)
+- [Feature Flags](./architecture/feature-flags.md)
+- [Source Tree](./architecture/source-tree.md)
 
----
-
-## Story 4.5: Build Date Range Picker (Painted Door - UI Only)
-As a user,
-I want to see a date range selector in the header,
-so that I understand the tool has date filtering capabilities.
-
-**Acceptance Criteria**:
-1. Add date range picker to page header (top-right position)
-2. Preset options: Last 7 Days (default), Last 30 Days, Last 90 Days, Last Year
-3. **PAINTED DOOR**: Changing selection does NOT filter data (non-functional for MVP)
-4. Visual feedback: Dropdown opens/closes, selection updates display
-5. Use shadcn/ui Popover component for dropdown
-6. Include in all main screens (Screen 1, 2A, 2B) for consistency
-
-**Integration Verification**:
-- IV1: Date picker renders in header on all screens
-- IV2: Dropdown interaction works (open/close, selection)
-- IV3: Selection updates the displayed value
-- IV4: **NO data filtering occurs** (painted door validated)
-# Epic 5: Build Replace Losers Logic (MOST DIFFICULT)
-
-**Epic Goal**: Build the replacement suggestion system with LLM relevance matching and de-duplication. Find high-performing RELEVANT copy from other similar ad groups.
-
-**Integration Requirements**:
-- Integrates with OpenAI API for relevance matching
-- Fetches full ad context for de-duping
-- Displays suggestions with metrics in dropdown
-- Suggests multiple options from other ad groups
-
-**Stories**:
-
-## Story 5.1: Build Optimization Metric Selection Modal
-As a user,
-I want to choose which metric to optimize for when replacing underperformers,
-so that suggestions align with my campaign goals.
-
-**Acceptance Criteria**:
-1. Modal appears when user clicks "Mark as Under Performers"
-2. Modal displays title "Finding Replacements" and subtitle "What metric do you want us to optimize for?"
-3. Dropdown contains 5 options:
-   - Click Through Rate (CTR)
-   - Conversion Rate (CVR)
-   - Return on Ad Spend (ROAS)
-   - Total Conversions
-   - Total Revenue
-4. Default selection: CTR
-5. "Continue" button triggers navigation to Screen 2A
-6. Pass selected metric to suggestion API
-7. Use shadcn/ui Dialog and Select components
-
-**Integration Verification**:
-- IV1: Modal appears on button click
-- IV2: Dropdown selection updates state
-- IV3: Selected metric passed to suggestion API (Story 5.2)
-- IV4: ESC key or overlay click closes modal
+### Story Documentation
+All stories are documented in `docs/stories/` with format: `{epic}.{story}.{title}.md`
 
 ---
 
-## Story 5.2: Build Replacement Suggestions API Endpoint (Data-Driven)
-As a developer,
-I want to create `/api/suggestions` endpoint that returns 10 replacement suggestions from other ad groups,
-so that users can select the best replacement for underperformers.
+## Archived Documentation (v5.0)
 
-**Acceptance Criteria**:
-1. Accept input: selected underperforming asset + ad context (Ad ID) + **optimizationMetric** (from modal)
-2. Fetch top performers from mock data (across all ad groups)
-3. **DATA-DRIVEN ONLY**: Sort by selected optimization metric (CTR, CVR, ROAS, Conversions, or Revenue) descending
-4. Calculate `adsAffected` count for each suggestion (from `adIds` array)
-5. De-duplicate (exclude assets already in target ad - FR5)
-6. Return up to 10 suggestions with metrics (from FR2) + `adsAffected` count
-7. Complete in <3 seconds (NFR3)
-8. **NOTE**: LLM semantic relevance layer deferred to Epic 8 (Stretch Goals)
+The original v5.0 PRD focused on feature additions (balance sheet, replace losers, generate variants). This has been archived at:
+- `docs/archive/2025-11-05/`
 
-**Integration Verification**:
-- IV1: Endpoint returns 200 OK with up to 10 suggestions
-- IV2: Suggestions include all relevant metrics (from FR2) + `adsAffected`
-- IV3: Suggestions sorted by selected optimization metric (descending)
-- IV4: No duplicates from target ad present
+The v6.0 refactor pivots to production readiness and ASH integration per ADR-001.
 
 ---
 
-## Story 5.3: Build Replacement Panel UI (DEFERRED - Handled by Teammate)
-As a user,
-I want to see replacement suggestions for my underperformers,
-so that I can choose the best replacements.
-
-**NOTE**: This story is being implemented separately by a teammate and is not part of the current epic scope.
-
-**Acceptance Criteria**:
-1. **Split-panel layout**:
-   - Left panel: Selected underperformers (read-only table with checkboxes)
-   - Right panel: Suggested replacements (paired with left rows)
-2. Left panel columns: Asset Text, Campaign, Ad Group, Impressions, Clicks, CTR, Conversions, CVR, Cost, Revenue, ROAS
-3. Right panel columns: Asset Text, Campaign, Ad Group, Impressions, Clicks, CTR, Conversions, CVR, Cost, Revenue, ROAS, **# Ads**
-4. **# Ads column** displays `adsAffected` count (e.g., "12", "8", "15")
-5. **Three action buttons** (bottom bar):
-   - "Delete Headlines" (red, left-aligned, destructive)
-   - "Apply Replacements" (blue, right-aligned, primary)
-   - "Start A/B Test" (white, right-aligned, secondary)
-6. Buttons enable/disable based on row selection
-7. User can select rows via checkboxes
-
-**Integration Verification**:
-- IV1: Split-panel layout renders correctly
-- IV2: # Ads column displays aggregation count
-- IV3: Three buttons render with correct styling and placement
-- IV4: Buttons enable/disable based on selection
-
----
-
-## Story 5.4: Implement De-dupe Logic (Fetch Ad Context)
-As a system,
-I want to fetch the full ad's asset list before suggesting replacements,
-so that I don't suggest duplicates within the same ad.
-
-**Acceptance Criteria**:
-1. Mock API endpoint to fetch ad context (all assets in target ad by Ad ID)
-2. De-dupe logic excludes assets already in ad
-3. Handle edge case: no valid suggestions available (show user-friendly message)
-4. Similar ad copy across different ads is acceptable
-
-**Integration Verification**:
-- IV1: Ad context fetched successfully (mock data)
-- IV2: De-dupe logic prevents duplicates within same ad
-- IV3: Edge case handled gracefully (message to user)
-
----
-
-## Story 5.5: Implement Delete Headlines Functionality
-As a user,
-I want to delete underperforming headlines without replacing them,
-so that I can quickly clean up my ads.
-
-**Acceptance Criteria**:
-1. "Delete Headlines" button enabled when rows selected in left panel
-2. Click opens confirmation modal
-3. Modal displays:
-   - Title: "Delete Headlines?"
-   - Message: "Are you sure you want to delete X headlines? This action cannot be undone."
-   - List of headlines to be deleted
-   - Buttons: "Cancel" (secondary), "Delete" (red, destructive)
-4. Clicking "Delete" calls `DELETE /api/assets` endpoint (mock)
-5. Success: Show toast "X headlines deleted", return to Screen 1
-6. Error: Show error toast, stay on modal
-
-**Integration Verification**:
-- IV1: Confirmation modal displays correctly
-- IV2: Mock DELETE endpoint succeeds
-- IV3: Success toast appears and user navigated back to Screen 1
-- IV4: Error handling works correctly
-# Epic 6: Build Generate Variants Logic
-
-**Epic Goal**: Build LLM variant generation feature to create slight variations of high-performing assets.
-
-**Integration Requirements**:
-- Integrates with OpenAI API
-- Pure LLM inference (data-informed deferred)
-- Returns multiple variants for selection
-
-**Stories**:
-
-## Story 6.1: Build Variant Generation API Endpoint
-As a developer,
-I want to create `/api/generate-variants` endpoint that generates LLM variants,
-so that users can get more value from high-performing assets.
-
-**Acceptance Criteria**:
-1. Accept input: selected high-performing asset(s)
-2. Use OpenAI API to generate **3 variants per asset** with specific types:
-   - **Type 1: Same-length** (matches character count of original)
-   - **Type 2: Emotional** (urgency, FOMO, emotional appeal)
-   - **Type 3: Benefit-focused** (clear value proposition)
-3. Return variant text + `variantType` field for each
-4. Pure LLM inference (data-informed prompting deferred to post-MVP - see `docs/future-additions.md` #2)
-5. Complete in <10 seconds (NFR4) with streaming feedback if applicable
-
-**Integration Verification**:
-- IV1: Endpoint returns 3 variants per asset
-- IV2: Each variant includes `variantType` field
-- IV3: Variants are contextually relevant
-- IV4: Streaming feedback works (if implemented)
-
----
-
-## Story 6.2: Build Variant Generation Panel UI
-As a user,
-I want to see LLM-generated variants for my high-performing assets,
-so that I can select which variants to test.
-
-**Acceptance Criteria**:
-1. Display selected high-performers on left side (table format with metrics)
-2. **Display variants in 3-column grid on right side**
-3. **Each variant displayed as a card** with:
-   - **Type badge** (color-coded by type: same-length=gray, emotional=pink, benefit-focused=green, question=purple, urgency=orange)
-   - Variant text (line-clamp 3)
-   - Character count
-   - Selection checkbox
-4. **Click anywhere on card to toggle selection** (not just checkbox)
-5. **Two action buttons** (bottom bar):
-   - "Generate More Variants" (left, secondary) - appends 3 additional variants per asset
-   - "Start A/B Test" (right, primary)
-6. Buttons enable/disable based on selection
-
-**Integration Verification**:
-- IV1: 3-column grid renders correctly
-- IV2: Variant cards display type badges
-- IV3: Card click toggles selection
-- IV4: "Generate More" appends new variants
-- IV5: Buttons enable/disable correctly
-# Epic 7: Build Approval Actions (MOCKED)
-
-**Epic Goal**: Implement approval flow for applying changes or creating A/B tests (fully mocked for MVP).
-
-**Integration Requirements**:
-- Mock Google Ads Experiment/Variant builder
-- Confirmation modal
-- Success feedback
-
-**Stories**:
-
-## Story 7.1: Build Apply to Ads Action (Mock)
-As a user,
-I want to apply changes to ads directly,
-so that replacements/variants are implemented.
-
-**Acceptance Criteria**:
-1. "Apply to ads" button triggers confirmation modal
-2. Modal shows summary of changes
-3. **Modal handles both replacement AND variant workflows**
-4. Display change type (Replace or Variant) in modal
-5. User confirms → Mock API call to apply changes
-6. Success message displayed
-
-**Integration Verification**:
-- IV1: Modal displays correctly
-- IV2: Mock API call succeeds
-- IV3: Success message shows
-
----
-
-## Story 7.2: Build A/B Test Creation Action (Mock)
-As a user,
-I want to create A/B test variants instead of applying directly,
-so that I can test changes safely.
-
-**Acceptance Criteria**:
-1. "Create A/B variants" button triggers confirmation modal
-2. Modal shows summary of A/B test setup (using Google Ads Experiment/Variant builder concept)
-3. User confirms → Mock API call
-4. Success message displayed
-
-**Integration Verification**:
-- IV1: Modal displays correctly
-- IV2: Mock API call succeeds
-- IV3: Success message shows
-
----
-
-## Story 7.3: Build Confirmation Modal & Success Feedback
-As a user,
-I want to see confirmation before applying changes,
-so that I can review before committing.
-
-**Acceptance Criteria**:
-1. Confirmation modal shows:
-   - List of changes (replacements or variants)
-   - Action type (Apply, A/B Test, or **Delete**)
-   - **For delete workflow**: List of headlines to be deleted
-   - Confirm/Cancel buttons
-2. Success message after confirmation
-3. User returned to balance sheet
-
-**Integration Verification**:
-- IV1: Modal matches existing Dialog component style
-- IV2: **Delete workflow** integrated and displays correctly
-- IV3: Cancel button closes modal without changes
-- IV4: Success state updates UI
-# Epic 8: Stretch Goals (Post-24hr MVP)
-
-**Epic Goal**: Enhance replacement suggestions with LLM semantic relevance layer and keyword-aware context matching.
-
-**Integration Requirements**:
-- Integrates with OpenAI API for semantic analysis
-- Requires mocked keyword data structure
-- Validates suggestions against ad copy + keywords
-- Enhances data-driven suggestions from Epic 5
-
-**Timeline**: Post-MVP (after 24-hour deadline)
-
-**Stories**:
-
-## Story 8.1: Mock Keywords Data Structure
-As a developer,
-I want to create mock keyword data for each ad group,
-so that the semantic layer can validate suggestion relevance.
-
-**Acceptance Criteria**:
-1. Create `Keyword` interface with fields: keyword text, match type, ad group ID
-2. Generate realistic keywords for each ad group (5-15 keywords per ad group)
-3. Link keywords to existing ad groups in mock data
-4. Include variety: brand keywords, generic keywords, competitor keywords
-5. Store in mock data structure accessible to suggestion engine
-
-**Integration Verification**:
-- IV1: Keyword data loads successfully
-- IV2: Keywords properly linked to ad groups
-- IV3: Variety of keyword types present
-
----
-
-## Story 8.2: Implement LLM Semantic Relevance Layer
-As a system,
-I want to use LLM to find RELEVANT copy from other ad groups,
-so that replacement suggestions make sense in the target ad context.
-
-**Acceptance Criteria**:
-1. Accept input: target asset, ad context, optimization metric, **keywords for target ad group**
-2. Use OpenAI API to analyze target ad context:
-   - Existing ad copy (all assets in target ad)
-   - Keywords for target ad group
-   - Campaign/ad group name
-3. For each candidate suggestion (from Epic 5 data-driven sort):
-   - Score semantic relevance (0-100)
-   - Identify potential mismatches (e.g., mentions "pool" but no pool keywords)
-   - Flag red flags (specific claims, amenities not in keywords)
-4. Re-rank top 10 candidates by: (performance * 0.6) + (relevance * 0.4)
-5. Return suggestions with relevance scores
-6. Complete in <5 seconds (total: 8 seconds with Epic 5 data layer)
-
-**Integration Verification**:
-- IV1: LLM returns relevance scores for all candidates
-- IV2: Suggestions are contextually appropriate
-- IV3: Red flags identified for specific claims
-- IV4: No generic/irrelevant suggestions in top 10
-
----
-
-## Story 8.3: Build Functional Date Range Filtering
-As a user,
-I want the date range picker to actually filter data,
-so that I can analyze performance for specific time periods.
-
-**Acceptance Criteria**:
-1. Add `performanceDate` field to Asset schema (see Epic 3)
-2. Update mock data generator to distribute dates across last 90 days
-3. Wire date range picker to trigger data refetch
-4. API endpoint accepts `dateRange` parameter
-5. Filter assets by performance date
-6. Update all data displays (assets, suggestions, variants)
-
-**Integration Verification**:
-- IV1: Date range picker triggers data refetch
-- IV2: Assets filtered correctly by date
-- IV3: Suggestions and variants filtered by date
-- IV4: Performance acceptable (<2 seconds)
-
----
-
-## Story 8.4: Enhance Variant Generation with Data-Informed Prompts
-As a system,
-I want to use performance data to inform variant generation prompts,
-so that variants are more likely to perform well.
-
-**Acceptance Criteria**:
-1. Analyze high-performing asset's metrics (CTR, CVR, ROAS)
-2. Include performance context in OpenAI prompt:
-   - "This headline has 8.5% CTR (top 10%)"
-   - "Emphasize elements that drive clicks"
-3. Generate variants that preserve high-performing elements
-4. Test with/without data-informed prompts, compare quality
-
-**Integration Verification**:
-- IV1: Performance data included in prompts
-- IV2: Variants preserve high-performing elements
-- IV3: Qualitative improvement over pure LLM approach
-
----
-# Future Additions - Ad Copy Optimization Tool
-
-**Document Purpose**: Track deferred features and enhancements for post-MVP development.
-
-**Last Updated**: 2025-01-12
-
----
-
-## 🚀 High Priority (Post-MVP)
-
-### 1. Description Support
-
-**Status**: Deferred from MVP
-**Reason**: MVP focused on Headlines only for simplicity
-**Scope**:
-
-- Add support for RSA Descriptions in balance sheet
-- Extend replacement logic to handle descriptions
-- Extend variant generation for descriptions
-- Update schema to handle both Headlines and Descriptions
-
-**Complexity**: Medium
-**Estimated Effort**: 2-3 days
-
----
-
-### 2. Data-Informed Variant Generation (FR6 Enhancement)
-
-**Status**: Deferred from MVP
-**Reason**: MVP uses pure LLM inference for variants
-**Scope**:
-
-- Incorporate performance metrics into LLM variant generation prompts
-- Use historical data to guide tone/emphasis decisions
-- Reference high-performing patterns in variant suggestions
-
-**Complexity**: Medium
-**Estimated Effort**: 1-2 days
-
-**Example**: "This headline has high CVR but low CTR. Generate variants that emphasize urgency to improve CTR."
-
----
-
-### 3. Data-Informed Replacement Suggestions (FR9 Enhancement)
-
-**Status**: Deferred from MVP
-**Reason**: MVP uses pure LLM relevance matching
-**Scope**:
-
-- Use performance data to rank replacement suggestions
-- Incorporate campaign/ad group context into ranking
-- Weight suggestions by historical conversion/click patterns
-
-**Complexity**: High
-**Estimated Effort**: 3-4 days
-
-**Example**: "Suggest replacements that historically perform well in similar ad groups with similar keywords."
-
----
-
-## 🔧 Medium Priority
-
-### 4. Advanced De-duplication Logic
-
-**Status**: MVP only de-dupes within single ad
-**Scope**:
-
-- Add option to prevent same headline across all ads in account
-- Provide warning when suggesting headlines that exist in multiple places
-- Allow user to configure de-dupe scope (ad-level, ad group-level, campaign-level, account-level)
-
-**Complexity**: Medium
-**Estimated Effort**: 2 days
-
----
-
-### 5. Filter Presets & Saved Views
-
-**Status**: FR11 was removed from MVP
-**Scope**:
-
-- Allow users to save filter configurations
-- Create filter presets (e.g., "Low ROAS Headlines", "High CTR Low CVR")
-- Export/import filter configurations
-
-**Complexity**: Low-Medium
-**Estimated Effort**: 1-2 days
-
----
-
-### 6. "View All Headlines for This Ad" Panel
-
-**Status**: Mentioned as future UX enhancement
-**Scope**:
-
-- Add button/link in replacement panel to view full ad context
-- Show all headlines + descriptions for target ad
-- Allow user to review cohesion before approving replacements
-
-**Complexity**: Low
-**Estimated Effort**: 1 day
-
----
-
-### 7. Bulk Operations Enhancements
-
-**Status**: MVP supports basic batch operations
-**Scope**:
-
-- Support "Replace All Losers" with auto-suggestions
-- Support "Generate Variants for All Winners"
-- Progress tracking for bulk operations
-- Ability to undo bulk changes
-
-**Complexity**: Medium
-**Estimated Effort**: 2-3 days
-
----
-
-### 19. Web Scraping for Replacement Suggestions
-
-**Status**: Not in MVP scope
-**Reason**: Enhances replacement suggestion semantic filtering with external context
-**Scope**:
-
-- Scrape competitor landing pages to inform replacement suggestions
-- Analyze competitor ad copy patterns from search results
-- Extract semantic context from target landing pages
-- Use scraped content to improve relevance matching in replacement suggestions
-- Cache and respect robots.txt and rate limiting
-
-**Complexity**: High
-**Estimated Effort**: 4-5 days
-
-**Example**: "Scrape the landing page for this ad group to understand product context, then suggest replacements that align with the page's messaging and value propositions."
-
----
-
-### 20. Inventory-Aware Replacement Suggestions
-
-**Status**: Not in MVP scope
-**Reason**: Enhances replacement suggestion semantic filtering with account context
-**Scope**:
-
-- Analyze existing headline inventory across all ads in account
-- Identify semantic gaps in current headline portfolio
-- Suggest replacements that diversify semantic coverage
-- Avoid suggesting semantically similar headlines to existing high-performers
-- Provide inventory diversity metrics and recommendations
-
-**Complexity**: Medium-High
-**Estimated Effort**: 3-4 days
-
-**Example**: "This account has 15 headlines about 'discount' but none about 'quality'. Suggest replacements that introduce semantic diversity while maintaining relevance."
-
----
-
-## 📊 Analytics & Insights
-
-### 8. Performance Trends Over Time
-
-**Status**: Not in MVP scope
-**Scope**:
-
-- Show performance trends for assets (7-day, 30-day, 90-day)
-- Identify assets with declining performance
-- Predict which assets may become underperformers
-
-**Complexity**: High
-**Estimated Effort**: 4-5 days
-
----
-
-### 9. Campaign-Level Insights
-
-**Status**: Not in MVP scope
-**Scope**:
-
-- Aggregate performance by campaign
-- Show campaign-level recommendations
-- Identify campaigns with highest optimization opportunity
-
-**Complexity**: Medium
-**Estimated Effort**: 2-3 days
-
----
-
-## 🔗 Integrations
-
-### 10. Google Ads API Integration (Real Data)
-
-**Status**: MVP uses mock data only
-**Scope**:
-
-- Authenticate with Google Ads API
-- Fetch real RSA asset performance data
-- Implement real Apply/A-B Test actions (not mocked)
-- Handle Google Ads API rate limits and errors
-
-**Complexity**: High
-**Estimated Effort**: 5-7 days
-
----
-
-### 11. Export to CSV/Excel
-
-**Status**: Not in MVP scope
-**Scope**:
-
-- Export balance sheet data to CSV
-- Export filtered views
-- Export replacement suggestions for review
-
-**Complexity**: Low
-**Estimated Effort**: 1 day
-
----
-
-## 🎨 UX Enhancements
-
-### 12. Mobile Support
-
-**Status**: MVP is desktop-first
-**Scope**:
-
-- Responsive design for tablets
-- Mobile-optimized views
-- Touch-friendly controls
-
-**Complexity**: Medium
-**Estimated Effort**: 3-4 days
-
----
-
-### 13. Dark Mode
-
-**Status**: Not in MVP scope
-**Scope**:
-
-- Add dark mode theme toggle
-- Update all components to support dark mode
-- Persist user preference
-
-**Complexity**: Low
-**Estimated Effort**: 1-2 days
-
----
-
-### 14. Keyboard Shortcuts
-
-**Status**: Not in MVP scope
-**Scope**:
-
-- Add keyboard shortcuts for common actions (filter, sort, select)
-- Show shortcut hints in UI
-- Configurable shortcuts
-
-**Complexity**: Low
-**Estimated Effort**: 1 day
-
----
-
-## 🧪 Testing & Quality
-
-### 15. Automated Testing
-
-**Status**: MVP is YOLO mode (manual testing only)
-**Scope**:
-
-- Unit tests for critical logic (de-dupe, filtering, sorting)
-- Integration tests for API endpoints
-- E2E tests for user flows
-- CI/CD pipeline
-
-**Complexity**: High
-**Estimated Effort**: 5-7 days
-
----
-
-### 16. Performance Optimization
-
-**Status**: MVP targets 2,000 assets
-**Scope**:
-
-- Optimize for 10,000+ assets
-- Implement advanced virtualization
-- Backend pagination and lazy loading
-- Query optimization
-
-**Complexity**: Medium-High
-**Estimated Effort**: 3-4 days
-
----
-
-## 🔐 Security & Compliance
-
-### 17. User Authentication & Authorization
-
-**Status**: MVP has no auth
-**Scope**:
-
-- Add user login/authentication
-- Role-based access control
-- Audit logging
-
-**Complexity**: High
-**Estimated Effort**: 4-5 days
-
----
-
-### 18. Data Privacy & Compliance
-
-**Status**: MVP uses mock data
-**Scope**:
-
-- GDPR compliance for real user data
-- Data encryption at rest and in transit
-- Privacy policy and terms of service
-
-**Complexity**: High
-**Estimated Effort**: 5-7 days
-
----
-
-## 📝 Notes
-
-- **Prioritization**: Features should be prioritized based on user feedback from MVP demo
-- **Dependencies**: Some features depend on Google Ads API integration (#10)
-- **Effort Estimates**: Based on single full-time developer; adjust for team size
-- **Complexity Definitions**:
-  - **Low**: <1 day, straightforward implementation
-  - **Medium**: 1-3 days, some complexity or dependencies
-  - **High**: 3-7 days, significant complexity or architectural changes
-
----
-
-## 🎯 Immediate Post-MVP Candidates
-
-Based on user feedback, these are likely first priorities:
-
-1. **Description Support** (#1) - Completes the asset type coverage
-2. **Google Ads API Integration** (#10) - Moves from mock to real data
-3. **"View All Headlines for This Ad" Panel** (#6) - Addresses cohesion concern
-4. **Data-Informed Suggestions** (#2, #3) - Improves quality of recommendations
-
----
-
-**Document Owner**: BMad Master
-**Review Cadence**: After MVP demo, re-prioritize based on feedback
+**Document Owner**: BMad Orchestrator
+**Last Updated**: 2025-11-10
+**Status**: Active Development (Phase 1)

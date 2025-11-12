@@ -4,20 +4,24 @@
 **Status:** Not Started
 **Priority:** P2 - MEDIUM
 **Created:** 2025-11-10
+**Updated:** 2025-11-11 (Restructured: Added Story 4.0 - OpenSearch Migration from Epic 8)
 **Target Phase:** Phase 4 (Lambda Deployment - AFTER Epic 2 & 3)
-**Story Points:** 13-15
-**Estimated Effort:** 16-24 hours (2-3 days)
+**Story Points:** 18-21 (increased from 13-15 to include OpenSearch migration)
+**Estimated Effort:** 24-32 hours (3-4 days, includes OpenSearch migration)
 **Prerequisites:**
 - Epic 2 (Google Ads Integration via Dispatcher) MUST be complete
 - Epic 3 (AI Quality & Production Readiness) MUST be complete
+- Epic 5 (Redis Caching Infrastructure) MUST be complete
 
 ---
 
 ## Epic Summary
 
-Deploy Copy Refresh service as multiple AWS Lambda functions with Function URLs to enable ASH Express server integration. This epic converts the existing Express.js backend into independently deployable Lambda functions that ASH Express can call via HTTPS, maintaining service ownership while enabling seamless integration with the ASH ecosystem.
+Migrate vector database from Pinecone to MongoDB Atlas Vector Search for production, then deploy Copy Refresh service as multiple AWS Lambda functions with Function URLs to enable ASH Express server integration. This epic first modernizes the vector infrastructure, then converts the existing Express.js backend into independently deployable Lambda functions that ASH Express can call via HTTPS, maintaining service ownership while enabling seamless integration with the ASH ecosystem.
 
-**Key Architecture Decision:** Multiple Lambda functions (no internal routing) called directly by ASH Express via Lambda Function URLs (no API Gateway).
+**Key Architecture Decisions:**
+1. **Story 4.0 (MongoDB Atlas Migration):** Complete before Lambda deployment to avoid double-deployment
+2. **Multiple Lambda functions** (no internal routing) called directly by ASH Express via Lambda Function URLs (no API Gateway)
 
 ---
 
@@ -72,7 +76,7 @@ Lambda Function URLs (Our service boundary):
   ↓
 External Services:
   ├─ Dispatcher API (Google Ads read/write)
-  ├─ Pinecone (RAG vector search)
+  ├─ MongoDB Atlas Vector Search (RAG vector search) ← MIGRATED from Pinecone
   └─ OpenRouter (AI embeddings/completions)
 ```
 
@@ -194,6 +198,128 @@ export const handler = async (event) => {
 
 ## User Stories
 
+### Story 4.0: Migrate from Pinecone to MongoDB Atlas Vector Search
+
+**Priority:** P0 - CRITICAL (MUST complete before Lambda deployment)
+**Story Points:** 5
+**Effort:** 8-10 hours
+**Source:** Moved from Epic 8 to avoid double-deployment
+
+**As a** developer
+**I want** to migrate vector database from Pinecone to MongoDB Atlas Vector Search
+**So that** Lambda functions deploy with finalized vector infrastructure (avoiding re-deployment)
+
+**Acceptance Criteria:**
+- [ ] Create abstract vector service interface (`IVectorService`)
+- [ ] Refactor existing `pinecone.service.ts` to implement `IVectorService`
+- [ ] Implement `mongodb.service.ts` with MongoDB Atlas Vector Search
+- [ ] Add environment variable `VECTOR_DB_PROVIDER` (values: `pinecone` | `mongodb`)
+- [ ] Factory pattern for provider selection based on environment
+- [ ] Configure MongoDB Atlas cluster with Vector Search index (1536 dimensions)
+- [ ] Implement per-account collection strategy (replace Pinecone namespaces)
+- [ ] Update secrets configuration for MongoDB Atlas connection string
+- [ ] Migration script for existing Pinecone vectors (if needed)
+- [ ] All existing RAG pipeline tests pass with both providers
+- [ ] Query performance comparable to Pinecone (<500ms)
+- [ ] Update deployment documentation
+
+**Implementation Details:**
+
+**1. Vector Service Interface:**
+```typescript
+// backend/src/services/vector/IVectorService.ts
+export interface IVectorService {
+  initialize(customerId: string): Promise<void>;
+  upsert(vectors: Vector[]): Promise<void>;
+  batchUpsert(vectors: Vector[], batchSize?: number): Promise<void>;
+  query(vector: number[], topK: number, filter?: any): Promise<QueryResult[]>;
+  delete(ids: string[]): Promise<void>;
+  healthCheck(): Promise<{ status: string; details?: any }>;
+}
+```
+
+**2. Factory Pattern:**
+```typescript
+// backend/src/services/vector/VectorServiceFactory.ts
+export function getVectorService(): IVectorService {
+  const provider = process.env.VECTOR_DB_PROVIDER || 'pinecone';
+
+  if (provider === 'mongodb') {
+    return new MongoDBService();
+  }
+  return new PineconeService();
+}
+```
+
+**3. MongoDB Collection Per Account:**
+```
+Database: copy-refresh
+Collection naming: customer_{customerId}
+Example: customer_5533110357
+
+Vector Search Index Definition:
+{
+  "name": "vector_index",
+  "type": "vectorSearch",
+  "definition": {
+    "fields": [{
+      "type": "vector",
+      "path": "embedding",
+      "numDimensions": 1536,
+      "similarity": "cosine"
+    }, {
+      "type": "filter",
+      "path": "metadata"
+    }]
+  }
+}
+
+Document Schema:
+{
+  "_id": "headline_123456789_0",
+  "embedding": [...], // 1536-dimensional vector
+  "assetText": "Free Shipping Today",
+  "metadata": {
+    "assetTextId": "5533110357_Free Shipp",
+    "customerId": "5533110357"
+  }
+}
+```
+
+**Files to Create:**
+- `backend/src/services/vector/IVectorService.ts` - Interface
+- `backend/src/services/vector/VectorServiceFactory.ts` - Factory
+- `backend/src/services/vector/mongodb.service.ts` - MongoDB Atlas implementation
+- `backend/src/scripts/migrate-to-mongodb.ts` - Migration script
+
+**Files to Modify:**
+- `backend/src/services/pinecone.service.ts` → Move to `backend/src/services/vector/pinecone.service.ts` and implement IVectorService
+- `backend/src/services/rag.service.ts` - Use VectorServiceFactory
+- `backend/src/config.ts` - Add VECTOR_DB_PROVIDER configuration
+- `backend/.env` - Add VECTOR_DB_PROVIDER=mongodb, MONGODB_CONNECTION_STRING
+
+**Testing:**
+1. Test Pinecone service with interface (no functional changes)
+2. Test MongoDB service implements all interface methods
+3. Test factory switches providers based on environment variable
+4. Verify RAG pipeline works with both providers
+5. Performance test: Query latency <500ms (MongoDB Atlas Vector Search is optimized for cosine similarity)
+6. Test per-account isolation (separate collections)
+
+**Rollback Strategy:**
+- Set `VECTOR_DB_PROVIDER=pinecone` to revert
+- Keep both implementations for demo/dev flexibility
+
+**MongoDB Atlas Setup:**
+1. Create M10+ cluster (required for Vector Search)
+2. Create database `copy-refresh`
+3. Create collection per customer: `customer_{customerId}`
+4. Create Vector Search index on `embedding` field
+5. Configure connection string with read/write access
+6. Store connection string in AWS Secrets Manager
+
+---
+
 ### Story 4.1: Set Up Lambda Infrastructure
 
 **Priority:** P0 - CRITICAL
@@ -206,15 +332,22 @@ export const handler = async (event) => {
 
 **Acceptance Criteria:**
 - [ ] AWS account and IAM roles configured for Lambda deployment
-- [ ] Lambda execution role created with permissions:
+- [ ] Lambda execution role configured (use existing `sam_service_role_arn` from env.allServicesAWS.env.md)
   - CloudWatch Logs (for logging)
   - Secrets Manager (for API keys: Pinecone, OpenRouter, Dispatcher)
-  - VPC access (if Dispatcher requires private network)
-- [ ] Secrets Manager secrets created:
-  - `copy-refresh/pinecone-api-key`
-  - `copy-refresh/openrouter-api-key`
-  - `copy-refresh/dispatcher-base-url`
-  - `copy-refresh/jwt-secret` (for validating ASH tokens)
+  - VPC access configured with `private_subnets` and `app_security_group_id`
+  - DynamoDB access to `copyrefresh_jobs` table
+  - S3 access to `copy-refresh` bucket
+- [ ] Secrets Manager secrets configured (see `/sam/dev/*` paths in env.allServicesAWS.env.md):
+  - `/sam/dev/pinecone/api-key`
+  - `/sam/dev/openrouter/api-key`
+  - `/sam/dev/dispatcher/google-ads` (if needed)
+- [ ] Lambda VPC configuration:
+  - VPC ID: Reference `vpc_id` from env file
+  - Subnets: Reference `private_subnets` from env file
+  - Security Group: Reference `app_security_group_id` from env file
+- [ ] DynamoDB table access: Reference `copyrefresh_jobs` from `dynamodb_tables` in env file
+- [ ] S3 bucket access: Reference `copy-refresh` from `s3_buckets` in env file
 - [ ] Lambda layers created for shared dependencies:
   - `copy-refresh-node-modules` (common packages)
   - `copy-refresh-services` (shared service code)
@@ -224,6 +357,8 @@ export const handler = async (event) => {
   - Error rate > 5%
   - Average duration > timeout threshold
   - Throttle count > 0
+
+**Note:** All AWS resource identifiers (VPC, subnets, IAM roles, etc.) are stored in `env.allServicesAWS.env.md` (NOT tracked in git)
 
 **Files to Create:**
 - `lambda/template.yaml` (AWS SAM template) OR `lambda/serverless.yml` (Serverless Framework)
@@ -349,6 +484,14 @@ export const handler = async (event) => {
   - `PINECONE_INDEX_NAME`
   - `JWT_SECRET`
   - `CUSTOMER_ID_OVERRIDE` (optional - for testing)
+- [ ] Set environment variables for each Lambda (reference env.allServicesAWS.env.md):
+  - `AWS_REGION`: us-east-1
+  - `REDIS_HOST`: Reference `redis_endpoint` from env file
+  - `DYNAMO_TABLE_COPY`: Reference `copyrefresh_jobs` from `dynamodb_tables`
+  - `S3_BUCKET_COPY`: Reference `copy-refresh` from `s3_buckets`
+  - `IAM_ROLE_ARN`: Reference `sam_service_role_arn` from env file
+  - `VPC_SUBNET_IDS`: Reference `private_subnets` from env file
+  - Secrets Manager paths for API keys (Pinecone, OpenRouter)
 - [ ] Configure Lambda memory/timeout based on testing:
   - fetch-assets: 512MB, 30s
   - suggestions: 1024MB, 60s (RAG pipeline needs more memory)
@@ -358,15 +501,7 @@ export const handler = async (event) => {
   - experiments: 512MB, 60s
 - [ ] Enable CloudWatch logging for all Lambdas
 - [ ] Configure Lambda reserved concurrency (if needed - start with default)
-- [ ] Document Lambda Function URLs for ASH team:
-  ```
-  fetch-assets: https://abc123.lambda-url.us-east-1.on.aws/
-  suggestions: https://def456.lambda-url.us-east-1.on.aws/
-  variants: https://ghi789.lambda-url.us-east-1.on.aws/
-  apply-changes: https://jkl012.lambda-url.us-east-1.on.aws/
-  labels: https://mno345.lambda-url.us-east-1.on.aws/
-  experiments: https://pqr678.lambda-url.us-east-1.on.aws/
-  ```
+- [ ] Document Lambda Function URLs for ASH team (store in env.allServicesAWS.env.md, NOT in git)
 
 **Deployment Command (AWS SAM):**
 ```bash
@@ -549,7 +684,7 @@ app.get('/copy-refresh/assets', async (req: Request, res: Response) => {
 - AWS account access (Lambda, IAM, Secrets Manager, CloudWatch)
 - ASH team availability for Express integration (Story 4.4)
 - Dispatcher API accessible from AWS Lambda (verify network routing)
-- Pinecone accessible from AWS Lambda (public API, no VPC needed)
+- MongoDB Atlas accessible from AWS Lambda (public API, no VPC needed - use IP whitelist or VPC peering)
 - OpenRouter accessible from AWS Lambda (public API, no VPC needed)
 
 ---
@@ -732,6 +867,7 @@ export const handler = async (event) => {
 
 | Date | Version | Description | Author |
 |------|---------|-------------|--------|
+| 2025-11-11 | 1.1 | Updated Story 4.0: Changed from OpenSearch to MongoDB Atlas Vector Search | Dev Agent (James) |
 | 2025-11-10 | 1.0 | Initial Epic 4 created for Lambda deployment | John (PM) |
 
 ---

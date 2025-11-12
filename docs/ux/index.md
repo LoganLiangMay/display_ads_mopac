@@ -57,7 +57,7 @@ Comprehensive implementation specifications for all three main screens, based on
 
 - [Architecture Documentation](../architecture/index.md) - System architecture and technical design
 - [PRD](../prd.md) - Product requirements and feature specifications
-- [Next Steps](../architecture/next-steps.md) - Story manager and developer handoff
+- [PRD Index](../prd/index.md) - Sharded PRD sections
 
 ---
 

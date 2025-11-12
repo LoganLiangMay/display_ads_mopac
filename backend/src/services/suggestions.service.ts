@@ -15,18 +15,20 @@ import type { AggregatedAsset, Asset, OptimizationMetric } from '../../../types/
 import { getAdContext } from './ads.service.js';
 // Note: This creates a safe circular dependency with assets.service.ts
 // It's safe because: (1) ES modules handle this gracefully, (2) only runtime function calls cross services
-import { getAssets } from './assets.service.js';
+import { getAssets, getCacheMetadata } from './assets.service.js';
 import { deduplicateSuggestions } from '../utils/deduplicate.js';
 import { config } from '../config.js';
+import { cacheGet, cacheSet, cacheDelete } from './cache.service.js';
 
-let aggregatedAssetsCache: AggregatedAsset[] | null = null;
+const CACHE_KEY = 'assets:aggregated';
+const METADATA_CACHE_KEY = 'assets:metadata';
 
 /**
- * Clear the aggregated assets cache
+ * Clear the aggregated assets cache in Redis
  * Called when underlying assets data is reloaded to ensure fresh data
  */
-export function clearAggregatedCache(): void {
-  aggregatedAssetsCache = null;
+export async function clearAggregatedCache(): Promise<void> {
+  await cacheDelete(CACHE_KEY);
   console.log('[CACHE] Aggregated assets cache cleared');
 }
 
@@ -84,15 +86,17 @@ function getDefaultThresholds(metric: OptimizationMetric): MetricThresholds {
 /**
  * Generate aggregated assets from loaded assets data
  * Groups assets by assetTextId and aggregates metrics across all ads
- * Uses in-memory cache after first computation
+ * Uses Redis cache after first computation
  */
-function generateAggregatedAssets(): AggregatedAsset[] {
-  if (aggregatedAssetsCache) {
-    return aggregatedAssetsCache;
+async function generateAggregatedAssets(): Promise<AggregatedAsset[]> {
+  // Check Redis cache first
+  const cachedAggregatedAssets = await cacheGet(CACHE_KEY) as AggregatedAsset[] | null;
+  if (cachedAggregatedAssets) {
+    return cachedAggregatedAssets;
   }
 
   // Get all assets from loaded data
-  const assets = getAssets();
+  const assets = await getAssets();
 
   // Group assets by assetTextId
   const groupedAssets = new Map<number, Asset[]>();
@@ -155,10 +159,17 @@ function generateAggregatedAssets(): AggregatedAsset[] {
     });
   });
 
-  // Cache the results
-  aggregatedAssetsCache = aggregatedAssets;
+  // Store in Redis cache with TTL
+  await cacheSet(CACHE_KEY, aggregatedAssets, config.redis.ttl);
 
-  return aggregatedAssetsCache;
+  // Update metadata with totalUniqueHeadlines
+  const metadata = await getCacheMetadata();
+  if (metadata) {
+    metadata.totalUniqueHeadlines = aggregatedAssets.length;
+    await cacheSet(METADATA_CACHE_KEY, metadata, config.redis.ttl);
+  }
+
+  return aggregatedAssets;
 }
 
 /**
@@ -287,7 +298,7 @@ export async function getSuggestions(
   const candidateLimit = config.suggestions.candidateLimit;
 
   // Generate aggregated assets
-  const aggregatedAssets = generateAggregatedAssets();
+  const aggregatedAssets = await generateAggregatedAssets();
   const candidateCountBefore = aggregatedAssets.length;
 
   let sortedAssets: AggregatedAsset[];

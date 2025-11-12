@@ -1,10 +1,13 @@
 import express, { Express } from 'express';
 import cors from 'cors';
 import { validateApiKey } from './services/openai.service.js';
-import { loadHeadlines, getHeadlinesCount } from './services/headlines.service.js';
+// import { loadHeadlines, getHeadlinesCount } from './services/headlines.service.js'; // DISABLED - only using assets.json
 import { loadAssets, getAssetsCount } from './services/assets.service.js';
 import apiRoutes from './routes/api.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { CacheService } from './services/cache.service.js';
+import { scheduleEmbeddingSync } from './workers/embedding-sync.js';
+import { config } from './config.js';
 
 /**
  * Validates environment configuration before starting server
@@ -35,23 +38,39 @@ async function startServer(): Promise<void> {
     // Validate environment before starting
     validateEnvironment();
 
-    // Load headlines data before starting server
+    // Initialize cache service (Redis or in-memory fallback) BEFORE loading data
+    console.log('🔄 Initializing cache service...');
     try {
-      const headlinesInfo = loadHeadlines();
-      console.log('✅ Headlines data loaded successfully');
-      console.log(`   Loaded ${headlinesInfo.count} headlines in ${headlinesInfo.loadTime}ms`);
-      if (headlinesInfo.loadTime >= 100) {
-        console.warn(`   ⚠️  Load time (${headlinesInfo.loadTime}ms) exceeds target of <100ms`);
+      await CacheService.initialize();
+      const healthStatus = CacheService.getHealthStatus();
+      console.log('✅ Cache service initialized');
+      console.log(`   Mode: ${healthStatus.mode}, Status: ${healthStatus.status}`);
+      if (healthStatus.error) {
+        console.log(`   Note: ${healthStatus.error} (using in-memory fallback)`);
       }
     } catch (error) {
-      console.error('❌ Failed to load headlines:', error instanceof Error ? error.message : error);
+      console.error('❌ Failed to initialize cache service:', error instanceof Error ? error.message : error);
       process.exit(1);
     }
 
+    // Load headlines data before starting server (DISABLED - only using assets.json)
+    // try {
+    //   const headlinesInfo = loadHeadlines();
+    //   console.log('✅ Headlines data loaded successfully');
+    //   console.log(`   Loaded ${headlinesInfo.count} headlines in ${headlinesInfo.loadTime}ms`);
+    //   if (headlinesInfo.loadTime >= 100) {
+    //     console.warn(`   ⚠️  Load time (${headlinesInfo.loadTime}ms) exceeds target of <100ms`);
+    //   }
+    // } catch (error) {
+    //   console.error('❌ Failed to load headlines:', error instanceof Error ? error.message : error);
+    //   process.exit(1);
+    // }
+    console.log('ℹ️  Headlines.json loading disabled - using assets.json only');
+
     // Load assets data before starting server
     try {
-      loadAssets();
-      const assetsCount = getAssetsCount();
+      await loadAssets();
+      const assetsCount = await getAssetsCount();
       console.log('✅ Assets data loaded successfully');
       console.log(`   Loaded ${assetsCount} assets`);
     } catch (error) {
@@ -79,9 +98,43 @@ async function startServer(): Promise<void> {
     app.use(errorHandler);
 
     // Start server
-    app.listen(PORT, () => {
+    const server = app.listen(PORT, () => {
       console.log(`🚀 Server running on http://localhost:${PORT}`);
+
+      // Story 5.3: Schedule embedding sync worker (non-blocking)
+      try {
+        scheduleEmbeddingSync();
+        console.log(`📅 Embedding worker scheduled (cron: ${config.sync.interval})`);
+      } catch (error) {
+        console.error('⚠️  Failed to schedule embedding worker:', error);
+        // Don't crash server if worker scheduling fails
+      }
     });
+
+    // Graceful shutdown handlers
+    const gracefulShutdown = async (signal: string) => {
+      console.log(`\n${signal} received. Shutting down gracefully...`);
+
+      // Stop accepting new connections
+      server.close(async () => {
+        console.log('HTTP server closed');
+
+        // Cleanup cache connections
+        await CacheService.cleanup();
+
+        console.log('✅ Graceful shutdown complete');
+        process.exit(0);
+      });
+
+      // Force shutdown after 10 seconds
+      setTimeout(() => {
+        console.error('⚠️  Forced shutdown after timeout');
+        process.exit(1);
+      }, 10000);
+    };
+
+    process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+    process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 
   } catch (error) {
     console.error('❌ Server startup failed:', error);

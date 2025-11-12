@@ -122,6 +122,24 @@ export type OptimizationMetric =
   | "Revenue"
   | "Cost";
 
+// Date Range types (Story 8.1)
+export type DateRangePreset =
+  | 'custom'
+  | 'today'
+  | 'yesterday'
+  | 'last7days'
+  | 'last14days'
+  | 'last30days'
+  | 'thisMonth'
+  | 'lastMonth'
+  | 'allAvailable';
+
+export interface DateRangeState {
+  preset: DateRangePreset;
+  startDate: Date;
+  endDate: Date;
+}
+
 // Variant types (Epic 6)
 export type VariantType =
   | 'same-length'        // Matches original character count
@@ -216,6 +234,9 @@ export interface AppState {
   selectedMetric: OptimizationMetric | null;
   selectedAssetIds: number[]; // Asset IDs selected for replacement
 
+  // Date Range state (Story 8.1)
+  dateRange: DateRangeState;
+
   // Variants (Epic 6 - NEW structure)
   generatedVariants: Variant[]; // All generated variants
   selectedVariants: string[]; // UUIDs of selected variants
@@ -265,4 +286,7 @@ export interface AppActions {
   setSelectedMetric: (metric: OptimizationMetric | null) => void;
   setSelectedAssetIds: (assetIds: number[]) => void;
   setBulkSuggestions: (suggestions: Record<number, SuggestionData>) => void;
+
+  // Story 8.1 - Date Range actions
+  setDateRange: (dateRange: DateRangeState) => void;
 }

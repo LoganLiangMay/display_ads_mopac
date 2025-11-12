@@ -1,5 +1,6 @@
 import { Pinecone } from '@pinecone-database/pinecone';
 import type { AssetMetadata } from '../../../types/models.js';
+import { getSecret } from './secrets.service.js';
 
 /**
  * Validates Pinecone configuration
@@ -45,27 +46,55 @@ export function validatePineconeConfig(
   return true;
 }
 
+// Cached Pinecone client instance
+let pineconeClient: Pinecone | null = null;
+let cachedIndexName: string | null = null;
+
 /**
- * Initialize and validate Pinecone client
+ * Get or initialize Pinecone client.
+ * Uses lazy initialization to fetch API key and environment from AWS Secrets Manager.
+ * @returns Promise with configured Pinecone client
  * @throws Error if API key or index name is missing/invalid
  */
-function initializePinecone(): Pinecone {
-  const apiKey = process.env.PINECONE_API_KEY;
+export async function getPineconeClient(): Promise<Pinecone> {
+  // Return cached client if already initialized
+  if (pineconeClient) {
+    return pineconeClient;
+  }
+
+  // Fetch credentials from AWS Secrets Manager (or .env in local dev)
+  const apiKey = await getSecret('/sam/dev/pinecone/api-key');
+  const environment = await getSecret('/sam/dev/pinecone/environment');
+
+  // Get index name from environment variable (not a secret)
   const indexName = process.env.PINECONE_INDEX_NAME;
 
   if (!validatePineconeConfig(apiKey, indexName)) {
     throw new Error(
       'Invalid or missing Pinecone configuration. ' +
-      'Please ensure PINECONE_API_KEY and PINECONE_INDEX_NAME are set in your .env file'
+      'Please ensure Pinecone secrets are configured in AWS Secrets Manager or .env file'
     );
   }
 
-  return new Pinecone({ apiKey: apiKey! });
+  // Initialize Pinecone client
+  pineconeClient = new Pinecone({ apiKey });
+  cachedIndexName = indexName!;
+
+  return pineconeClient;
 }
 
-// Export configured Pinecone client instance
-export const pinecone = initializePinecone();
-export const indexName: string = process.env.PINECONE_INDEX_NAME || '';
+/**
+ * Get the Pinecone index name.
+ * @returns The index name
+ * @throws Error if index name is not configured
+ */
+export function getIndexName(): string {
+  const indexName = process.env.PINECONE_INDEX_NAME;
+  if (!indexName) {
+    throw new Error('PINECONE_INDEX_NAME is not set in environment variables');
+  }
+  return indexName;
+}
 
 // Re-export AssetMetadata for convenience
 export { AssetMetadata };
@@ -90,7 +119,9 @@ export interface PineconeHealthCheckResult {
  */
 export async function checkPineconeConnection(): Promise<PineconeHealthCheckResult> {
   try {
-    const index = pinecone.index(indexName);
+    const client = await getPineconeClient();
+    const indexName = getIndexName();
+    const index = client.index(indexName);
     const stats = await index.describeIndexStats();
 
     return {
@@ -151,7 +182,8 @@ export async function checkPineconeConnection(): Promise<PineconeHealthCheckResu
 export async function upsertAsset(
   id: string,
   embedding: number[],
-  metadata: AssetMetadata
+  metadata: AssetMetadata,
+  namespace?: string
 ): Promise<{ success: boolean }> {
   // Validate id
   if (!id || id.trim().length === 0) {
@@ -175,9 +207,14 @@ export async function upsertAsset(
   }
 
   try {
-    const index = pinecone.index(indexName);
+    const client = await getPineconeClient();
+    const indexName = getIndexName();
+    const index = client.index(indexName);
 
-    await index.upsert([
+    // Story 5.3: Support namespace upserts (customer_{customerId})
+    const targetIndex = namespace ? index.namespace(namespace) : index;
+
+    await targetIndex.upsert([
       {
         id: id,
         values: embedding,
@@ -185,7 +222,7 @@ export async function upsertAsset(
       },
     ]);
 
-    console.log(`Upserted asset: ${id}`);
+    console.log(`Upserted asset: ${id}` + (namespace ? ` (namespace: ${namespace})` : ''));
     return { success: true };
   } catch (error: any) {
     console.error('Pinecone upsert error:', error);
@@ -207,7 +244,8 @@ export async function batchUpsertAssets(
     id: string;
     embedding: number[];
     metadata: AssetMetadata;
-  }>
+  }>,
+  namespace?: string
 ): Promise<{ success: boolean; upsertedCount: number }> {
   // Validate assets array
   if (!assets || !Array.isArray(assets)) {
@@ -219,7 +257,13 @@ export async function batchUpsertAssets(
   }
 
   try {
-    const index = pinecone.index(indexName);
+    const client = await getPineconeClient();
+    const indexName = getIndexName();
+    const index = client.index(indexName);
+
+    // Story 5.3: Support namespace upserts (customer_{customerId})
+    const targetIndex = namespace ? index.namespace(namespace) : index;
+
     let totalUpserted = 0;
 
     // Pinecone supports up to 100 vectors per upsert
@@ -236,15 +280,16 @@ export async function batchUpsertAssets(
         metadata: asset.metadata,
       }));
 
-      await index.upsert(vectors);
+      await targetIndex.upsert(vectors);
       totalUpserted += vectors.length;
 
       console.log(
-        `Upserted batch ${Math.floor(i / BATCH_SIZE) + 1}: ${vectors.length} assets`
+        `Upserted batch ${Math.floor(i / BATCH_SIZE) + 1}: ${vectors.length} assets` +
+        (namespace ? ` (namespace: ${namespace})` : '')
       );
     }
 
-    console.log(`Total upserted: ${totalUpserted} assets`);
+    console.log(`Total upserted: ${totalUpserted} assets` + (namespace ? ` (namespace: ${namespace})` : ''));
     return { success: true, upsertedCount: totalUpserted };
   } catch (error: any) {
     console.error('Pinecone batch upsert error:', error);
@@ -265,7 +310,8 @@ export async function batchUpsertAssets(
 export async function queryRelevantAssets(
   embedding: number[],
   filters: Record<string, any> = {},
-  topK: number = 50
+  topK: number = 50,
+  namespace?: string
 ): Promise<Array<{ id: string; score: number; metadata: AssetMetadata }>> {
   // Validate embedding
   if (!embedding || !Array.isArray(embedding)) {
@@ -288,7 +334,9 @@ export async function queryRelevantAssets(
   }
 
   try {
-    const index = pinecone.index(indexName);
+    const client = await getPineconeClient();
+    const indexName = getIndexName();
+    const index = client.index(indexName);
 
     const queryRequest: any = {
       vector: embedding,
@@ -302,11 +350,17 @@ export async function queryRelevantAssets(
     }
 
     const startTime = Date.now();
-    const results = await index.query(queryRequest);
+
+    // Story 5.3: Support namespace queries (customer_{customerId})
+    const results = namespace
+      ? await index.namespace(namespace).query(queryRequest)
+      : await index.query(queryRequest);
+
     const latency = Date.now() - startTime;
 
     console.log(
-      `Query completed in ${latency}ms, returned ${results.matches?.length || 0} results`
+      `Query completed in ${latency}ms, returned ${results.matches?.length || 0} results` +
+      (namespace ? ` (namespace: ${namespace})` : '')
     );
 
     // Transform results to expected format
@@ -340,7 +394,9 @@ export async function deleteAsset(
   }
 
   try {
-    const index = pinecone.index(indexName);
+    const client = await getPineconeClient();
+    const indexName = getIndexName();
+    const index = client.index(indexName);
 
     await index.deleteOne(id);
 

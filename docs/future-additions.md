@@ -1,6 +1,6 @@
 # Future Additions & Deferred Work
 
-**Last Updated:** 2025-11-10
+**Last Updated:** 2025-11-11
 **Purpose:** Track deferred features and enhancements for post-MVP development.
 
 ---
@@ -28,6 +28,75 @@
 - Shared middleware (auth, CORS, logging)
 - Environment variable prefixing (`COPY_REFRESH_*`)
 - Unified deployment pipeline
+
+---
+
+### Production Pinecone Instance Migration (OR AWS EQUIVALENT)
+
+**Status:** Deferred | **Priority:** High (Before Production Launch) | **Effort:** 1-2 hours
+
+**Current:** Personal/development Pinecone instance (free/starter tier)
+**Future:** Company-owned production Pinecone instance (paid tier with higher capacity)
+
+**Current Setup:**
+
+- Index: `copy-cleaner`
+- Dimensions: 1536 (OpenAI text-embedding-3-small)
+- Environment: `us-east1-gcp`
+- API Key stored in AWS Secrets Manager: `/sam/dev/pinecone/api-key`
+
+**Migration Path:**
+
+1. **Create Production Pinecone Index:**
+
+   - Choose Serverless or Pod-based (higher capacity/performance)
+   - Same specs: 1536 dimensions, cosine metric
+   - Recommend: `us-east-1` region (co-located with Lambda)
+   - Name: `copy-cleaner-prod` or keep `copy-cleaner`
+
+2. **Update AWS Secrets Manager** (no code changes needed):
+
+   ```bash
+   # Update API key
+   aws secretsmanager update-secret \
+     --secret-id /sam/dev/pinecone/api-key \
+     --secret-string '{"api_key":"NEW_PRODUCTION_KEY"}'
+
+   # Update environment (if region changes)
+   aws secretsmanager update-secret \
+     --secret-id /sam/dev/pinecone/environment \
+     --secret-string '{"env":"us-east-1-aws"}'  # Example for AWS pod
+   ```
+
+3. **Migrate/Re-index Data:**
+
+   - Option A: Export vectors from dev instance, import to prod
+   - Option B: Re-generate embeddings from source data (cleanest)
+   - Option C: Start fresh (if testing phase data not critical)
+
+4. **Test & Verify:**
+   - Run full RAG pipeline against new instance
+   - Verify suggestion quality unchanged
+   - Monitor performance/latency
+
+**Why Deferred:**
+
+- Current personal instance adequate for development/testing
+- Lambda deployment (Epic 4) can use existing instance initially
+- Production instance needed before real user load
+
+**When to Implement:**
+
+- ✅ After Lambda deployment (Epic 4) is stable
+- ✅ Before production launch with real users
+- ✅ When approaching free tier limits (if applicable)
+
+**Considerations:**
+
+- Cost: Serverless starts ~$0.10/1M vector operations, Pod-based ~$70/month minimum
+- Capacity: Free tier typically 1 index, 100k vectors, limited queries/month
+- Performance: Paid tiers offer better latency and higher QPS
+- Backup: Production tier includes backup/restore capabilities
 
 ---
 
@@ -314,7 +383,8 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 
 **Status:** Deferred | **Effort:** 1 day
 
-- Export balance sheet, filtered views, suggestions
+- Export balance sheet, filtered views, suggestions,
+- Do we include other headlines in the export so they can see what's blank/replace it? Tough to solve for this.
 
 ---
 
@@ -415,7 +485,42 @@ ROAS: 2.62 | CTR: 7.5% | Similarity: 77.7%
 
 ---
 
-## Redis Caching Strategy
+## Redis & Performance Enhancements
+
+### 24. Redis-Based Rate Limiting for Google Ads API
+
+**Status:** Deferred from Epic 5 | **Priority:** P2 (Nice to have) | **Effort:** 1 hour dev + 30 min testing
+
+**Reason Deferred:** Exponential backoff in Story 5.3 (Background Sync Worker) is sufficient for Google Ads API rate limiting. Redis-based token bucket algorithm adds complexity without clear MVP benefit.
+
+**As a** system,
+**I want** Redis-based rate limiting for Google Ads API,
+**So that** failed requests are queued and retried without hitting rate limits.
+
+**Acceptance Criteria:**
+- [ ] Create `backend/src/services/rate-limiter.service.ts`
+- [ ] Implement token bucket algorithm using Redis
+- [ ] Rate limit: 10 requests per second (configurable)
+- [ ] Queue failed requests with exponential backoff
+- [ ] Integrate with sync worker Google Ads API calls
+
+**Files to Create:**
+- `backend/src/services/rate-limiter.service.ts`
+
+**Files to Update:**
+- `backend/src/workers/sync-google-ads.ts` (add rate limiting)
+
+**Testing:**
+1. Make 20 requests in 1 second → verify only 10 succeed
+2. Wait 1 second → verify tokens refilled
+3. Verify failed requests queued and retried
+
+**When to Implement:**
+- User reports frequent Google Ads API rate limit errors
+- Background sync fails due to rate limiting
+- Need more sophisticated throttling than exponential backoff
+
+---
 
 ### Large Account Consideration
 

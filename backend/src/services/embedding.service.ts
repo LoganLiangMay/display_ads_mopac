@@ -1,9 +1,10 @@
-import { openai } from './openai.service.js';
+import { getOpenAIClient } from './openai.service.js';
 
 /**
- * Model configuration for OpenAI embeddings
+ * Model configuration for OpenAI embeddings via OpenRouter
+ * Note: OpenRouter requires 'openai/' prefix for OpenAI models
  */
-export const EMBEDDING_MODEL = 'text-embedding-3-small';
+export const EMBEDDING_MODEL = 'openai/text-embedding-3-small';
 export const EMBEDDING_DIMENSIONS = 1536;
 
 /**
@@ -59,7 +60,8 @@ export async function generateEmbedding(
   // Retry logic with exponential backoff
   for (let attempt = 1; attempt <= RETRY_CONFIG.maxAttempts; attempt++) {
     try {
-      const response = await openai.embeddings.create({
+      const client = await getOpenAIClient();
+      const response = await client.embeddings.create({
         model: EMBEDDING_MODEL,
         input: text,
       });
@@ -194,7 +196,8 @@ export async function generateBatchEmbeddings(
 
   for (let attempt = 1; attempt <= RETRY_CONFIG.maxAttempts; attempt++) {
     try {
-      const response = await openai.embeddings.create({
+      const client = await getOpenAIClient();
+      const response = await client.embeddings.create({
         model: EMBEDDING_MODEL,
         input: uncachedTexts,
       });

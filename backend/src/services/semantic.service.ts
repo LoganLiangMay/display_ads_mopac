@@ -184,7 +184,7 @@ export async function scoreSemanticRelevance(
   }
 
   // Get all assets to fetch the actual text of assets in the ad
-  const allAssets = getAssets();
+  const allAssets = await getAssets();
   const adAssets = allAssets.filter(a =>
     adContext.assetIds.includes(a.assetTextId)
   );

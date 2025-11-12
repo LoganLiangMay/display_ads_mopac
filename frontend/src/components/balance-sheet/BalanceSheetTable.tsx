@@ -10,12 +10,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, Trash2, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { Plus, Trash2, ChevronLeft, ChevronRight, X, Download } from "lucide-react";
 import FilterChip from "../FilterChip";
 import FilterConfigModal from "../FilterConfigModal";
 import type { Asset, Filter } from "@/types";
 import { AVAILABLE_METRICS } from "@/lib/constants";
 import { formatMetricValue } from "@/utils/formatMetrics";
+import { generateCSV, downloadCSV, generateFilename } from "@/utils/csvExport";
 
 type SortDirection = "asc" | "desc";
 
@@ -271,6 +272,25 @@ export function BalanceSheetTable({
     setEditingFilter(null);
   };
 
+  const handleExportCSV = () => {
+    // Get selected assets from sortedAssets array
+    const selectedAssets = sortedAssets.filter((asset) =>
+      selectedAssetIds.has(asset.id)
+    );
+
+    // Generate CSV content with metadata
+    const csvContent = generateCSV(
+      selectedAssets,
+      selectedAssets.length,
+      sortedAssets.length,
+      activeFilters
+    );
+
+    // Generate filename and trigger download
+    const filename = generateFilename();
+    downloadCSV(csvContent, filename);
+  };
+
   const formatValue = (
     value: Asset[keyof Asset],
     column: keyof Asset
@@ -345,17 +365,25 @@ export function BalanceSheetTable({
           <button
             disabled={getSelectedCount() === 0}
             onClick={() => onRemoveHeadlines?.(Array.from(selectedAssetIds))}
-            className="font-display border-2 border-red-500 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:border-gray-300 disabled:text-gray-400 disabled:hover:bg-transparent text-base px-8 py-3 rounded-md transition-colors flex items-center gap-2"
+            className="font-display border-2 border-red-500 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:border-gray-300 disabled:text-gray-400 disabled:hover:bg-transparent text-base px-6 py-3 rounded-md transition-colors flex items-center gap-2"
           >
             <Trash2 className="h-4 w-4" />
             Remove Headlines
           </button>
           <button
             disabled={getSelectedCount() === 0}
+            onClick={handleExportCSV}
+            className="font-display border-2 border-green-500 text-green-600 hover:bg-green-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:border-gray-300 disabled:text-gray-400 disabled:hover:bg-transparent text-base px-6 py-3 rounded-md transition-colors flex items-center gap-2"
+          >
+            <Download className="h-4 w-4" />
+            Export CSV
+          </button>
+          <button
+            disabled={getSelectedCount() === 0}
             onClick={() =>
               onMarkAsUnderPerformers?.(Array.from(selectedAssetIds))
             }
-            className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white text-base px-8 py-3 rounded-md transition-colors"
+            className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white text-base px-6 py-3 rounded-md transition-colors"
           >
             Replace with Top Performers
           </button>
@@ -364,7 +392,7 @@ export function BalanceSheetTable({
             onClick={() =>
               onIterateOverperformers?.(Array.from(selectedAssetIds))
             }
-            className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white text-base px-8 py-3 rounded-md transition-colors"
+            className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white text-base px-6 py-3 rounded-md transition-colors"
           >
             Create AI Variants
           </button>

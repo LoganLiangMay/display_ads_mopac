@@ -15,7 +15,7 @@ import {
   generateVariants,
 } from "../services/openai.service.js";
 import { generateVariants as generateAssetVariants } from "../services/variants.service.js";
-import { getAssets, isAssetsDataLoaded } from "../services/assets.service.js";
+import { getAssets, isAssetsDataLoaded, getCacheMetadata } from "../services/assets.service.js";
 import { applyFilters, AssetFilters } from "../utils/filters.js";
 import { applySorting, SortableField, SortDirection } from "../utils/sorting.js";
 import { applyPagination } from "../utils/pagination.js";
@@ -28,8 +28,35 @@ import {
 import { scoreBatchSemanticRelevance } from "../services/batch-scoring.service.js";
 import { getRelevantCandidates } from "../services/rag.service.js";
 import { parseFloatSafe } from "../utils/parsing.js";
+import { getDispatcherService } from "../services/dispatcher.service.js";
+import { config } from "../config.js";
+import { CacheService, getSyncStatusKey } from "../services/cache.service.js";
+import { syncAllAccounts } from "../workers/embedding-sync.js";
 
 const router = Router();
+
+/**
+ * GET /api/health
+ * Returns Redis connection health status with cache metadata
+ */
+router.get("/health", async (req: Request, res: Response) => {
+  try {
+    const healthStatus = CacheService.getHealthStatus();
+    const cacheMetadata = await getCacheMetadata();
+    res.json({
+      ...healthStatus,
+      cache: cacheMetadata,
+    });
+  } catch (error) {
+    console.error('[API] Health check error:', error);
+    res.status(500).json({
+      status: 'error',
+      mode: 'unknown',
+      error: 'Health check failed',
+      timestamp: Date.now(),
+    });
+  }
+});
 
 /**
  * GET /api/headlines
@@ -77,26 +104,20 @@ router.get("/headlines", (req: Request, res: Response) => {
 /**
  * GET /api/assets
  * Returns assets with filtering, sorting, and pagination
+ * Story 2.2: Conditionally fetches from Google Ads via Dispatcher when USE_REAL_GOOGLE_ADS_DATA=true
  */
-router.get("/assets", (req: Request, res: Response) => {
+router.get("/assets", async (req: Request, res: Response) => {
   const startTime = Date.now();
 
   try {
-    // Check if data is loaded
-    if (!isAssetsDataLoaded()) {
-      console.error("[API] Assets data not loaded");
-      res.status(500).json({
-        error: "Failed to load assets data",
-      });
-      return;
-    }
-
     // Extract and parse query parameters
     const {
       page,
       limit,
       sortBy,
       sortDirection,
+      start,
+      end,
       assetText,
       assetType,
       campaign,
@@ -120,6 +141,33 @@ router.get("/assets", (req: Request, res: Response) => {
       roasMin,
       roasMax,
     } = req.query;
+
+    // Validate date range parameters (YYYY-MM-DD format)
+    const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+    let startDate: string | undefined;
+    let endDate: string | undefined;
+
+    if (start && typeof start === 'string') {
+      if (!dateRegex.test(start)) {
+        res.status(400).json({
+          error: 'Invalid start date format. Expected YYYY-MM-DD',
+          code: 'INVALID_START_DATE',
+        });
+        return;
+      }
+      startDate = start;
+    }
+
+    if (end && typeof end === 'string') {
+      if (!dateRegex.test(end)) {
+        res.status(400).json({
+          error: 'Invalid end date format. Expected YYYY-MM-DD',
+          code: 'INVALID_END_DATE',
+        });
+        return;
+      }
+      endDate = end;
+    }
 
     // Parse and validate numeric parameters
     const parsedPage = page ? parseInt(page as string, 10) : 1;
@@ -211,8 +259,40 @@ router.get("/assets", (req: Request, res: Response) => {
       roasMax: parseFloatSafe(roasMax as string),
     };
 
-    // Get all assets
-    let assets = getAssets();
+    // Get all assets - conditionally from Dispatcher or mock data
+    // Story 5.3: Support date-range caching
+    let assets: Asset[];
+
+    if (config.dispatcher.useRealData) {
+      // Story 2.2: Fetch real data from Google Ads via Dispatcher
+      // Story 5.3: Pass date range for date-range-aware caching
+      console.log('🔄 Fetching real Google Ads data via Dispatcher...');
+      try {
+        const dispatcher = getDispatcherService();
+        assets = await dispatcher.fetchAssetPerformance(startDate, endDate);
+        console.log(`✅ Fetched ${assets.length} assets from Google Ads`);
+      } catch (error) {
+        console.error('❌ Error fetching from Dispatcher, falling back to mock data:', error);
+        // Fallback to mock data on error
+        if (!(await isAssetsDataLoaded())) {
+          res.status(500).json({
+            error: "Failed to load assets data from both Dispatcher and mock source",
+          });
+          return;
+        }
+        assets = await getAssets(config.dispatcher.customerId, startDate, endDate);
+      }
+    } else {
+      // Use mock data
+      if (!(await isAssetsDataLoaded())) {
+        console.error("[API] Assets data not loaded");
+        res.status(500).json({
+          error: "Failed to load assets data",
+        });
+        return;
+      }
+      assets = await getAssets(config.dispatcher.customerId, startDate, endDate);
+    }
 
     // Apply filters
     assets = applyFilters(assets, filters);
@@ -297,7 +377,7 @@ router.post("/suggestions", async (req: Request, res: Response) => {
       }
 
       // Get all assets to look up each asset's adId
-      const allAssets = getAssets();
+      const allAssets = await getAssets();
 
       // Get aggregated assets for accurate metrics
       const { aggregateAssets } = await import("../utils/aggregate-assets.js");
@@ -921,9 +1001,9 @@ router.get("/ads/:adId", async (req: Request, res: Response) => {
  * GET /api/debug/asset-ids
  * Returns asset ID range for debugging
  */
-router.get("/debug/asset-ids", (req: Request, res: Response) => {
+router.get("/debug/asset-ids", async (req: Request, res: Response) => {
   try {
-    const assets = getAssets();
+    const assets = await getAssets();
     const ids = assets.map((a: Asset) => a.id);
     const minId = Math.min(...ids);
     const maxId = Math.max(...ids);
@@ -1129,6 +1209,65 @@ router.get("/google-ads/assets", async (req: Request, res: Response) => {
       error: userMessage,
       details: errorMessage,
       code: "GOOGLE_ADS_ERROR",
+    });
+  }
+});
+
+/**
+ * POST /api/sync/embeddings
+ * Story 5.3: Manual trigger for embedding sync
+ * Triggers immediate sync (non-blocking, returns 202 Accepted)
+ */
+router.post("/sync/embeddings", async (req: Request, res: Response) => {
+  try {
+    console.log('[API] Manual embedding sync triggered');
+
+    // Trigger sync asynchronously (non-blocking)
+    syncAllAccounts().catch(error => {
+      console.error('[API] Background sync failed:', error);
+    });
+
+    res.status(202).json({
+      message: 'Embedding sync started',
+      status: 'in-progress',
+    });
+  } catch (error) {
+    console.error('[API] Error triggering sync:', error);
+    res.status(500).json({
+      error: 'Failed to trigger embedding sync',
+      code: 'SYNC_ERROR',
+    });
+  }
+});
+
+/**
+ * GET /api/sync/status
+ * Story 5.3: Get sync status from Redis
+ * Returns current sync status, last sync time, next sync time, progress, and errors
+ */
+router.get("/sync/status", async (req: Request, res: Response) => {
+  try {
+    const statusKey = getSyncStatusKey();
+    const status = await CacheService.get(statusKey);
+
+    if (!status) {
+      res.json({
+        status: 'idle',
+        message: 'No sync has been performed yet',
+        lastSync: null,
+        nextSync: null,
+        progress: 0,
+        errors: [],
+      });
+      return;
+    }
+
+    res.json(status);
+  } catch (error) {
+    console.error('[API] Error fetching sync status:', error);
+    res.status(500).json({
+      error: 'Failed to fetch sync status',
+      code: 'STATUS_ERROR',
     });
   }
 });

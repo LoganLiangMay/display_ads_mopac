@@ -82,53 +82,64 @@ export class DispatcherService {
 
   /**
    * Fetch asset performance data from Google Ads via Dispatcher
-   * Uses GAQL search endpoint
+   * Uses paginated GAQL search endpoint
    */
   async fetchAssetPerformance(
     startDate?: string,
     endDate?: string
   ): Promise<Asset[]> {
     try {
-      const dateRange = this.getDateRange(startDate, endDate);
-
       // GAQL query to fetch asset performance from ad_group_ad_asset_view
+      // NO date filtering - test account has mostly REMOVED campaigns with limited recent data
+      // Only volume metrics - derive rates/ratios in transformToAssets()
       const query = `
         SELECT
-          ad_group_ad_asset_view.resource_name,
-          asset.resource_name,
-          asset.text_asset.text,
           ad_group_ad_asset_view.field_type,
+          ad_group_ad_asset_view.performance_label,
+          ad_group_ad_asset_view.pinned_field,
+          asset.id,
+          asset.text_asset.text,
           ad_group.id,
           ad_group.name,
           campaign.id,
           campaign.name,
+          ad_group_ad.ad.id,
           metrics.impressions,
           metrics.clicks,
-          metrics.ctr,
           metrics.conversions,
           metrics.cost_micros,
           metrics.conversions_value
         FROM ad_group_ad_asset_view
         WHERE
-          segments.date BETWEEN '${dateRange.start}' AND '${dateRange.end}'
-          AND ad_group_ad_asset_view.field_type IN ('HEADLINE', 'DESCRIPTION')
-          AND ad_group_ad_asset_view.enabled = true
-        ORDER BY metrics.impressions DESC
+          ad_group_ad_asset_view.field_type = 'HEADLINE'
       `;
 
-      console.log('Fetching Google Ads data via Dispatcher...');
-      console.log('Date range:', dateRange);
+      console.log('Fetching Google Ads data via Dispatcher with pagination...');
 
-      const response = await this.search({
-        customerId: this.customerId,
-        query,
-        pageSize: 2000,
-      });
+      // Pagination loop to fetch all assets
+      let allResults: any[] = [];
+      let nextPageToken: string | undefined = undefined;
+      let pageCount = 0;
 
-      console.log(`✅ Fetched ${response.results.length} asset views from Google Ads`);
+      do {
+        pageCount++;
+        const response = await this.search({
+          customerId: this.customerId,
+          query,
+          pageSize: 10000,
+          pageToken: nextPageToken,
+        });
+
+        allResults = allResults.concat(response.results);
+        nextPageToken = response.nextPageToken;
+
+        console.log(`Page ${pageCount}: Fetched ${response.results.length} assets, total so far: ${allResults.length}`);
+      } while (nextPageToken);
+
+      console.log(`✅ Fetched ${allResults.length} total assets across ${pageCount} pages`);
 
       // Transform to Asset format
-      const assets = this.transformToAssets(response.results);
+      const assets = this.transformToAssets(allResults);
 
       console.log(`✅ Transformed to ${assets.length} unique assets`);
 
@@ -170,10 +181,12 @@ export class DispatcherService {
    * Create a batch job for bulk operations
    */
   async createBatchJob(accountId?: string): Promise<BatchJobResponse> {
+    const body = { accountId: accountId || this.customerId };
+    console.log('DEBUG: Creating batch job with body:', JSON.stringify(body, null, 2));
     return this.request<BatchJobResponse>(
       '/api/v2/dispatcher/google/batch-jobs',
       'POST',
-      { accountId: accountId || this.customerId }
+      body
     );
   }
 
@@ -184,6 +197,7 @@ export class DispatcherService {
     batchJobId: string,
     operations: BatchJobOperation[]
   ): Promise<void> {
+    console.log('DEBUG: Adding batch operations:', JSON.stringify({ operations }, null, 2));
     await this.request(
       `/api/v2/dispatcher/google/batch-jobs/${batchJobId}/operations`,
       'POST',
@@ -314,6 +328,7 @@ export class DispatcherService {
 
   /**
    * Transform Dispatcher API response to Asset format
+   * CRITICAL: Dispatcher returns camelCase field names (NOT snake_case)
    */
   private transformToAssets(data: any[]): Asset[] {
     const assets: Asset[] = [];
@@ -330,26 +345,32 @@ export class DispatcherService {
       revenue: number;
       campaign: string;
       adGroup: string;
+      adId: number;
+      pinPosition: number | null;
     }>();
 
     let assetTextIdCounter = 1000000;
 
     for (const row of data) {
       try {
-        const assetView = row.ad_group_ad_asset_view;
+        // CRITICAL: Dispatcher returns camelCase field names
+        const assetView = row.adGroupAdAssetView;
         const asset = row.asset;
-        const adGroup = row.ad_group;
+        const adGroup = row.adGroup;
         const campaign = row.campaign;
+        const adGroupAd = row.adGroupAd;
         const metrics = row.metrics;
 
         if (!assetView || !asset || !adGroup || !campaign || !metrics) {
           continue;
         }
 
-        const assetText = asset.text_asset?.text;
+        const assetText = asset.textAsset?.text;
         if (!assetText) continue;
 
-        const assetType = assetView.field_type === 'HEADLINE' ? 'Headline' : 'Description';
+        const assetType = assetView.fieldType === 'HEADLINE' ? 'Headline' : 'Description';
+        const adId = adGroupAd?.ad?.id ? parseInt(adGroupAd.ad.id) : 0;
+        const pinPosition = assetView.pinnedField ? parseInt(assetView.pinnedField) : null;
 
         // Check if we've seen this asset text before
         let assetData = assetTextMap.get(assetText);
@@ -365,16 +386,18 @@ export class DispatcherService {
             revenue: 0,
             campaign: campaign.name,
             adGroup: adGroup.name,
+            adId,
+            pinPosition,
           };
           assetTextMap.set(assetText, assetData);
         }
 
-        // Aggregate metrics
+        // Aggregate metrics (CRITICAL: camelCase field names)
         assetData.impressions += parseInt(metrics.impressions || '0');
         assetData.clicks += parseInt(metrics.clicks || '0');
         assetData.conversions += parseFloat(metrics.conversions || '0');
-        assetData.cost += parseInt(metrics.cost_micros || '0') / 1_000_000;
-        assetData.revenue += parseFloat(metrics.conversions_value || '0');
+        assetData.cost += parseInt(metrics.costMicros || '0') / 1_000_000;
+        assetData.revenue += parseFloat(metrics.conversionsValue || '0');
 
       } catch (error) {
         console.error('Error processing row:', error);
@@ -407,10 +430,10 @@ export class DispatcherService {
         revenue: parseFloat(data.revenue.toFixed(2)),
         cost: parseFloat(data.cost.toFixed(2)),
         roas: parseFloat(roas.toFixed(2)),
-        pinPosition: null,
+        pinPosition: data.pinPosition,
         campaign: data.campaign,
         adGroup: data.adGroup,
-        adId: 0, // Not available in aggregated view
+        adId: data.adId,
       });
     }
 
