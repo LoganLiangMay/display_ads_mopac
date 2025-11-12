@@ -44,7 +44,7 @@ export default function FilterChip({ filter, onRemove, onEdit }: FilterChipProps
   return (
     <button
       onClick={() => onEdit?.(filter.id)}
-      className="inline-flex items-center gap-2 h-8 px-3 bg-[#e8f0fe] text-[#1a73e8] rounded-full text-sm font-medium hover:bg-[#d2e3fc] transition-colors"
+      className="inline-flex items-center gap-2 h-8 px-3 bg-[#e8f0fe] text-[#1a73e8] border border-[#1a73e8]/20 rounded-full text-sm font-medium hover:bg-[#d2e3fc] hover:border-[#1a73e8]/30 transition-colors"
     >
       <span>{formatFilterDisplay(filter)}</span>
       <X

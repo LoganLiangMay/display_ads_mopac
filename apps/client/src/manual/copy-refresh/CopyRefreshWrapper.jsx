@@ -4,6 +4,8 @@
 
 import { useEffect } from 'react'
 import { useAccountStore } from '@/stores/useAccountStore'
+// Import copy-refresh styles
+import '../../../../copy-refresh/frontend/src/index.css'
 // Import from copy-refresh frontend using alias
 // Note: These are TypeScript files, Vite should handle them
 import { AppProvider } from '@copy-refresh/contexts/AppContext'
@@ -33,12 +35,12 @@ export const CopyRefreshWrapper = () => {
   }, [currentAccountId])
 
   return (
-    <div className="h-full w-full">
+    <div className="h-full w-full overflow-hidden">
       {/* Copy-refresh's AppProvider manages local UI state */}
       <AppProvider>
         {/* Copy-refresh's AppRouter handles internal routing */}
-        <div className="flex min-h-screen bg-gray-50">
-          <main className="flex-1">
+        <div className="flex h-full w-full overflow-hidden bg-gray-50">
+          <main className="flex-1 min-w-0 overflow-hidden">
             <AppRouter />
           </main>
         </div>

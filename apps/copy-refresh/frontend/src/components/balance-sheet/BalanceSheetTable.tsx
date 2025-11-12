@@ -17,6 +17,8 @@ import type { Asset, Filter } from "@/types";
 import { ALL_FILTERABLE_FIELDS, AVAILABLE_DIMENSIONS } from "@/lib/constants";
 import { formatMetricValue } from "@/utils/formatMetrics";
 import { generateCSV, downloadCSV, generateFilename } from "@/utils/csvExport";
+import { useViewportWidth } from "@/hooks/useViewportWidth";
+import { useScrollDetection } from "@/hooks/useScrollDetection";
 
 type SortDirection = "asc" | "desc";
 
@@ -78,6 +80,15 @@ export function BalanceSheetTable({
 
   // Track previous selection to avoid infinite loops
   const prevSelectionRef = useRef<string>("");
+
+  // Responsive behavior
+  const viewportWidth = useViewportWidth();
+  const { scrollState, handleScroll } = useScrollDetection();
+
+  // Determine if we should use compact mode based on viewport
+  const isCompactMode = viewportWidth < 1280;
+  const cellPadding = isCompactMode ? "px-2 py-2" : "px-4 py-3";
+  const textSize = isCompactMode ? "text-xs" : "text-sm";
 
   // Handle ESC key to close dropdown
   useEffect(() => {
@@ -340,82 +351,188 @@ export function BalanceSheetTable({
   const columns: Array<{
     key: keyof Asset;
     label: string;
+    labelCompact?: string;
+    width: string;
+    widthCompact?: string;
     align?: "left" | "right" | "center";
   }> = [
-    { key: "assetText", label: "Asset Text", align: "left" },
-    { key: "pinPosition", label: "Pin", align: "center" },
-    { key: "campaign", label: "Campaign", align: "left" },
-    { key: "adGroup", label: "Ad Group", align: "left" },
-    { key: "adId", label: "Ad ID", align: "left" },
-    { key: "impressions", label: "Impressions", align: "right" },
-    { key: "clicks", label: "Clicks", align: "right" },
-    { key: "conversions", label: "Conversions", align: "right" },
-    { key: "ctr", label: "CTR", align: "right" },
-    { key: "cvr", label: "CVR", align: "right" },
-    { key: "cpc", label: "CPC", align: "right" },
-    { key: "cpa", label: "CPA", align: "right" },
-    { key: "revenuePerConversion", label: "Rev/Conv", align: "right" },
-    { key: "revenue", label: "Revenue", align: "right" },
-    { key: "cost", label: "Cost", align: "right" },
-    { key: "roas", label: "ROAS", align: "right" },
+    {
+      key: "assetText",
+      label: "Asset Text",
+      width: "300px",
+      widthCompact: "200px",
+      align: "left"
+    },
+    {
+      key: "pinPosition",
+      label: "Pin",
+      width: "120px",
+      widthCompact: "60px",
+      align: "center"
+    },
+    {
+      key: "campaign",
+      label: "Campaign",
+      labelCompact: "Camp.",
+      width: "120px",
+      widthCompact: "80px",
+      align: "left"
+    },
+    {
+      key: "adGroup",
+      label: "Ad Group",
+      labelCompact: "Ad Grp",
+      width: "120px",
+      widthCompact: "80px",
+      align: "left"
+    },
+    {
+      key: "adId",
+      label: "Ad ID",
+      width: "120px",
+      widthCompact: "80px",
+      align: "left"
+    },
+    {
+      key: "impressions",
+      label: "Impressions",
+      labelCompact: "Impr.",
+      width: "120px",
+      widthCompact: "65px",
+      align: "right"
+    },
+    {
+      key: "clicks",
+      label: "Clicks",
+      labelCompact: "Clk",
+      width: "120px",
+      widthCompact: "60px",
+      align: "right"
+    },
+    {
+      key: "conversions",
+      label: "Conversions",
+      labelCompact: "Conv.",
+      width: "120px",
+      widthCompact: "65px",
+      align: "right"
+    },
+    {
+      key: "ctr",
+      label: "CTR",
+      width: "120px",
+      widthCompact: "60px",
+      align: "right"
+    },
+    {
+      key: "cvr",
+      label: "CVR",
+      width: "120px",
+      widthCompact: "60px",
+      align: "right"
+    },
+    {
+      key: "cpc",
+      label: "CPC",
+      width: "120px",
+      widthCompact: "60px",
+      align: "right"
+    },
+    {
+      key: "cpa",
+      label: "CPA",
+      width: "120px",
+      widthCompact: "60px",
+      align: "right"
+    },
+    {
+      key: "revenuePerConversion",
+      label: "Rev/Conv",
+      labelCompact: "R/C",
+      width: "120px",
+      widthCompact: "60px",
+      align: "right"
+    },
+    {
+      key: "revenue",
+      label: "Revenue",
+      labelCompact: "Rev",
+      width: "120px",
+      widthCompact: "65px",
+      align: "right"
+    },
+    {
+      key: "cost",
+      label: "Cost",
+      width: "120px",
+      widthCompact: "60px",
+      align: "right"
+    },
+    {
+      key: "roas",
+      label: "ROAS",
+      width: "120px",
+      widthCompact: "60px",
+      align: "right"
+    },
   ];
 
   const totalPages = Math.ceil(sortedAssets.length / itemsPerPage);
 
   return (
-    <div className="w-full h-full flex flex-col">
+    <div className="h-full flex flex-col min-w-0 overflow-hidden">
       {/* Selected count display with action buttons - always visible */}
-      <div className="mb-2 flex justify-between items-center shrink-0">
-        <div className="text-sm text-neutral-medium">
+      <div className="mb-2 flex justify-between items-center gap-4 shrink-0 min-w-0">
+        <div className="text-sm text-neutral-medium shrink-0 whitespace-nowrap">
           {getSelectedCount()}/{sortedAssets.length}{" "}
           headlines selected
         </div>
 
         {/* Action buttons */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 flex-wrap justify-end min-w-0">
           <button
             disabled={getSelectedCount() === 0}
             onClick={() => onRemoveHeadlines?.(Array.from(selectedAssetIds))}
-            className="font-display border-2 border-red-500 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:border-gray-300 disabled:text-gray-400 disabled:hover:bg-transparent text-base px-6 py-3 rounded-md transition-colors flex items-center gap-2"
+            className={`font-display border-2 border-red-500 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:border-gray-300 disabled:text-gray-400 disabled:hover:bg-transparent ${isCompactMode ? 'text-sm px-3 py-2' : 'text-base px-6 py-3'} rounded-md transition-colors flex items-center gap-2 whitespace-nowrap`}
           >
             <Trash2 className="h-4 w-4" />
-            Remove Headlines
+            {isCompactMode ? 'Remove' : 'Remove Headlines'}
           </button>
           <button
             disabled={getSelectedCount() === 0}
             onClick={handleExportCSV}
-            className="font-display border-2 border-green-500 text-green-600 hover:bg-green-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:border-gray-300 disabled:text-gray-400 disabled:hover:bg-transparent text-base px-6 py-3 rounded-md transition-colors flex items-center gap-2"
+            className={`font-display border-2 border-green-500 text-green-600 hover:bg-green-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:border-gray-300 disabled:text-gray-400 disabled:hover:bg-transparent ${isCompactMode ? 'text-sm px-3 py-2' : 'text-base px-6 py-3'} rounded-md transition-colors flex items-center gap-2 whitespace-nowrap`}
           >
             <Download className="h-4 w-4" />
-            Export CSV
+            {isCompactMode ? 'Export' : 'Export CSV'}
           </button>
           <button
             disabled={getSelectedCount() === 0}
             onClick={() =>
               onMarkAsUnderPerformers?.(Array.from(selectedAssetIds))
             }
-            className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white text-base px-6 py-3 rounded-md transition-colors"
+            className={`font-display bg-brand hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white ${isCompactMode ? 'text-sm px-3 py-2' : 'text-base px-6 py-3'} rounded-md transition-colors whitespace-nowrap`}
           >
-            Replace with Top Performers
+            {isCompactMode ? 'Replace' : 'Replace with Top Performers'}
           </button>
           <button
             disabled={getSelectedCount() === 0}
             onClick={() =>
               onIterateOverperformers?.(Array.from(selectedAssetIds))
             }
-            className="font-display bg-brand hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white text-base px-6 py-3 rounded-md transition-colors"
+            className={`font-display bg-brand hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300 text-white ${isCompactMode ? 'text-sm px-3 py-2' : 'text-base px-6 py-3'} rounded-md transition-colors whitespace-nowrap`}
           >
-            Create AI Variants
+            {isCompactMode ? 'AI Variants' : 'Create AI Variants'}
           </button>
         </div>
       </div>
 
       {/* Table */}
-      <div className="w-full border border-gray-200 rounded-lg flex flex-col flex-1 min-h-0">
+      <div className="border border-gray-200 rounded-lg flex flex-col flex-1 min-h-0 overflow-hidden">
         {/* Filter Bar - Integrated into table */}
-        <div className="bg-white px-4 py-3 border-b border-[#dadce0] shrink-0">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 flex-wrap">
+        <div className="bg-white px-4 py-3 border-b border-[#dadce0] shrink-0 min-w-0">
+          <div className="flex items-center justify-between gap-4 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap min-w-0">
               <div className="relative">
                 <Button
                   variant="outline"
@@ -469,15 +586,30 @@ export function BalanceSheetTable({
           </div>
         </div>
 
-        <div className="flex-1 overflow-auto relative [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400">
-          <Table className="w-full border-collapse">
+        <div
+          className="flex-1 overflow-auto relative min-w-0 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:hover:bg-gray-400"
+          onScroll={handleScroll}
+        >
+          {/* Left scroll shadow */}
+          <div
+            className={`absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-white/90 to-transparent pointer-events-none z-20 transition-opacity duration-200 ${
+              scrollState.isScrolledLeft ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+          {/* Right scroll shadow */}
+          <div
+            className={`absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white/90 to-transparent pointer-events-none z-20 transition-opacity duration-200 ${
+              scrollState.isScrolledRight ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+          <Table className="border-collapse min-w-max">
             <TableHeader>
               {/* Header row with column names */}
               <TableRow className="sticky top-0 bg-white z-30 after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-gray-200 after:z-10">
                 {/* Checkbox column */}
                 <TableHead
-                  className="whitespace-nowrap px-4 py-3 text-sm font-semibold text-neutral-dark text-center sticky left-0 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10"
-                  style={{ minWidth: "60px", width: "60px" }}
+                  className={`whitespace-nowrap ${cellPadding} ${textSize} font-semibold text-neutral-dark text-center sticky left-0 bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10`}
+                  style={{ minWidth: isCompactMode ? "50px" : "60px", width: isCompactMode ? "50px" : "60px" }}
                 >
                   <div className="flex items-center justify-center">
                     <Checkbox
@@ -494,70 +626,76 @@ export function BalanceSheetTable({
                     />
                   </div>
                 </TableHead>
-                {columns.map((column, index) => (
-                  <TableHead
-                    key={String(column.key)}
-                    className={`whitespace-nowrap px-4 py-3 text-sm font-semibold text-neutral-dark ${
-                      column.align === "right"
-                        ? "text-right"
-                        : column.align === "center"
-                        ? "text-center"
-                        : "text-left"
-                    } ${
-                      index === 0
-                        ? "sticky left-[60px] bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10"
-                        : "bg-white border-r border-gray-300"
-                    } ${index !== 0 ? "cursor-pointer hover:bg-gray-50" : ""}`}
-                    style={
-                      index === 0
-                        ? { minWidth: "300px", width: "300px" }
-                        : { minWidth: "120px" }
-                    }
-                    onClick={
-                      index !== 0 ? () => handleSort(column.key) : undefined
-                    }
-                  >
-                    {index === 0 ? (
-                      <div className="flex items-center gap-3">
-                        <span className="font-medium">{column.label}</span>
-                        <div className="relative flex-1">
-                          <Input
-                            placeholder="Search"
-                            value={filters[column.key] || ""}
-                            onChange={(e) =>
-                              handleFilterChange(column.key, e.target.value)
-                            }
-                            className="h-7 text-xs bg-white pr-7 border-gray-300"
-                            onClick={(e) => e.stopPropagation()}
-                          />
-                          {filters[column.key] && (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleFilterChange(column.key, "");
-                              }}
-                              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                              aria-label="Clear search"
-                            >
-                              <X className="h-3.5 w-3.5" />
-                            </button>
-                          )}
+                {columns.map((column, index) => {
+                  const columnWidth = isCompactMode ? (column.widthCompact || column.width) : column.width;
+                  const columnLabel = isCompactMode ? (column.labelCompact || column.label) : column.label;
+                  const checkboxWidth = isCompactMode ? "50px" : "60px";
+
+                  return (
+                    <TableHead
+                      key={String(column.key)}
+                      className={`whitespace-nowrap ${cellPadding} ${textSize} font-semibold text-neutral-dark ${
+                        column.align === "right"
+                          ? "text-right"
+                          : column.align === "center"
+                          ? "text-center"
+                          : "text-left"
+                      } ${
+                        index === 0
+                          ? `sticky left-[${checkboxWidth}] bg-white after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`
+                          : "bg-white border-r border-gray-300"
+                      } ${index !== 0 ? "cursor-pointer hover:bg-gray-50" : ""}`}
+                      style={{
+                        minWidth: columnWidth,
+                        width: columnWidth,
+                        left: index === 0 ? checkboxWidth : undefined
+                      }}
+                      onClick={
+                        index !== 0 ? () => handleSort(column.key) : undefined
+                      }
+                    >
+                      {index === 0 ? (
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium">{columnLabel}</span>
+                          <div className="relative flex-1">
+                            <Input
+                              placeholder="Search"
+                              value={filters[column.key] || ""}
+                              onChange={(e) =>
+                                handleFilterChange(column.key, e.target.value)
+                              }
+                              className={`h-7 bg-white pr-7 border-gray-300 ${isCompactMode ? 'text-xs' : 'text-xs'}`}
+                              onClick={(e) => e.stopPropagation()}
+                            />
+                            {filters[column.key] && (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleFilterChange(column.key, "");
+                                }}
+                                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                                aria-label="Clear search"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    ) : (
-                      <div
-                        className="flex items-center justify-between"
-                        onClick={() => handleSort(column.key)}
-                      >
-                        <span>{column.label}</span>
-                        <SortIcon
-                          active={sortColumn === column.key}
-                          direction={sortDirection}
-                        />
-                      </div>
-                    )}
-                  </TableHead>
-                ))}
+                      ) : (
+                        <div
+                          className="flex items-center justify-between"
+                          onClick={() => handleSort(column.key)}
+                        >
+                          <span>{columnLabel}</span>
+                          <SortIcon
+                            active={sortColumn === column.key}
+                            direction={sortDirection}
+                          />
+                        </div>
+                      )}
+                    </TableHead>
+                  );
+                })}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -581,10 +719,10 @@ export function BalanceSheetTable({
                   >
                     {/* Checkbox cell */}
                     <TableCell
-                      className={`whitespace-nowrap px-4 py-3 text-sm text-neutral-dark text-center sticky left-0 z-20 ${
+                      className={`whitespace-nowrap ${cellPadding} ${textSize} text-neutral-dark text-center sticky left-0 z-20 ${
                         index % 2 === 0 ? "bg-brand-50" : "bg-white"
                       } group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-px after:bg-gray-300 after:z-10`}
-                      style={{ minWidth: "60px", width: "60px" }}
+                      style={{ minWidth: isCompactMode ? "50px" : "60px", width: isCompactMode ? "50px" : "60px" }}
                     >
                       <div
                         className="flex items-center justify-center"
@@ -597,37 +735,42 @@ export function BalanceSheetTable({
                         />
                       </div>
                     </TableCell>
-                    {columns.map((column, colIndex) => (
-                      <TableCell
-                        key={`${asset.id}-${String(column.key)}`}
-                        className={`whitespace-nowrap px-4 py-3 text-sm ${
-                          colIndex === 0
-                            ? "text-brand font-medium"
-                            : "text-neutral-dark"
-                        } ${
-                          column.align === "right"
-                            ? "text-right"
-                            : column.align === "center"
-                            ? "text-center"
-                            : "text-left"
-                        } ${
-                          colIndex === 0
-                            ? `sticky left-[60px] z-10 ${
-                                index % 2 === 0 ? "bg-brand-50" : "bg-white"
-                              } group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`
-                            : `${
-                                index % 2 === 0 ? "bg-brand-50" : "bg-white"
-                              } group-hover:bg-brand-100 border-r border-gray-300`
-                        }`}
-                        style={
-                          colIndex === 0
-                            ? { minWidth: "300px", width: "300px" }
-                            : { minWidth: "120px" }
-                        }
-                      >
-                        {formatValue(asset[column.key], column.key)}
-                      </TableCell>
-                    ))}
+                    {columns.map((column, colIndex) => {
+                      const columnWidth = isCompactMode ? (column.widthCompact || column.width) : column.width;
+                      const checkboxWidth = isCompactMode ? "50px" : "60px";
+
+                      return (
+                        <TableCell
+                          key={`${asset.id}-${String(column.key)}`}
+                          className={`whitespace-nowrap ${cellPadding} ${textSize} ${
+                            colIndex === 0
+                              ? "text-brand font-medium"
+                              : "text-neutral-dark"
+                          } ${
+                            column.align === "right"
+                              ? "text-right"
+                              : column.align === "center"
+                              ? "text-center"
+                              : "text-left"
+                          } ${
+                            colIndex === 0
+                              ? `sticky z-10 ${
+                                  index % 2 === 0 ? "bg-brand-50" : "bg-white"
+                                } group-hover:bg-brand-100 after:absolute after:right-0 after:top-0 after:bottom-0 after:w-[2px] after:bg-gray-300 after:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)] after:z-10`
+                              : `${
+                                  index % 2 === 0 ? "bg-brand-50" : "bg-white"
+                                } group-hover:bg-brand-100 border-r border-gray-300`
+                          }`}
+                          style={{
+                            minWidth: columnWidth,
+                            width: columnWidth,
+                            left: colIndex === 0 ? checkboxWidth : undefined
+                          }}
+                        >
+                          {formatValue(asset[column.key], column.key)}
+                        </TableCell>
+                      );
+                    })}
                   </TableRow>
                 ))
               )}

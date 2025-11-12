@@ -322,7 +322,7 @@ export function AssetSelectionPage() {
   };
 
   return (
-    <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden">
+    <div className="flex flex-col h-full w-full min-h-0 min-w-0 max-h-full max-w-full overflow-hidden">
       {/* Loading Overlay - Assets */}
       {state.loadingAssets && (
         <LoadingSpinner fullScreen message="Loading assets..." size="lg" />
@@ -340,8 +340,8 @@ export function AssetSelectionPage() {
       )}
 
       {/* Header */}
-      <div className="px-6 py-4 shrink-0 border-b bg-brand-50 border-brand-200">
-        <div className="flex justify-between items-start">
+      <div className="px-6 py-4 shrink-0 border-b bg-brand-50 border-brand-200 min-w-0">
+        <div className="flex justify-between items-start gap-4 min-w-0">
           <div>
             <h1 className="text-2xl font-display font-semibold text-neutral-dark">
               Copy Refresh
@@ -355,8 +355,8 @@ export function AssetSelectionPage() {
       </div>
 
       {/* Data Availability Note */}
-      <div className="px-6 pt-4 shrink-0">
-        <div className="flex items-start gap-2 px-3 py-2 bg-blue-50 border border-blue-200 rounded-md">
+      <div className="px-6 pt-4 shrink-0 min-w-0 overflow-hidden">
+        <div className="flex items-start gap-2 px-3 py-2 bg-blue-50 border border-blue-200 rounded-md min-w-0">
           <Info className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
           <p className="text-sm text-blue-900">
             <span className="font-medium">Note:</span> Per Google Ads,
@@ -367,8 +367,9 @@ export function AssetSelectionPage() {
       </div>
 
       {/* Table Container with integrated filters */}
-      <div className="flex-1 px-6 py-4 min-h-0 overflow-hidden">
-        <BalanceSheetTable
+      <div className="flex-1 py-4 min-h-0 min-w-0 overflow-hidden">
+        <div className="h-full px-6 min-w-0 overflow-hidden">
+          <BalanceSheetTable
           assets={filteredAssets}
           activeFilters={state.activeFilters}
           onAddFilter={actions.addFilter}
@@ -381,6 +382,7 @@ export function AssetSelectionPage() {
           onRemoveHeadlines={handleRemoveHeadlines}
           onSelectionChange={handleSelectionChange}
         />
+        </div>
       </div>
 
       {/* Optimization Metric Modal */}
