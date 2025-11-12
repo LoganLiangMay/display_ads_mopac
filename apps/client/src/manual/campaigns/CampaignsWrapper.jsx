@@ -4,11 +4,12 @@
 
 import { useEffect } from 'react'
 import { useAccountStore } from '@/stores/useAccountStore'
-import { useLocation, useNavigate } from 'react-router-dom'
 // Import from campaigns using alias
-import AgenticCampaignManagerModule from '@campaigns/AgenticCampaignManagerModule'
 import ErrorBoundary from '@campaigns/components/ErrorBoundary'
 import { Toaster } from '@campaigns/components/ui/sonner'
+import ConnectedHeader from '@campaigns/components/layout/ConnectedHeader'
+import { CampaignsRouterAdapter } from './CampaignsRouterAdapter'
+import { CampaignsNavigationProvider } from './CampaignsNavigationProvider'
 
 /**
  * CampaignsWrapper Component
@@ -20,12 +21,10 @@ import { Toaster } from '@campaigns/components/ui/sonner'
  * - Shares account context (via useAccountStore)
  * - Isolates local UI state (via campaigns' internal state management)
  * - Renders within unified client's AppLayout
- * - Uses unified client's router context (no nested router)
+ * - Uses unified client's router context with nested routes
  */
 export const CampaignsWrapper = () => {
   const { currentAccountId } = useAccountStore()
-  const location = useLocation()
-  const navigate = useNavigate()
 
   // Sync account ID for campaigns backend via headers
   // The API client will automatically include X-Account-Id header
@@ -38,15 +37,22 @@ export const CampaignsWrapper = () => {
   return (
     <div className="h-full w-full">
       <ErrorBoundary>
-        {/* Campaigns module uses unified client's router context */}
-        <div className="app">
-          <AgenticCampaignManagerModule
-            context={undefined}
-            isActive={true}
-          />
-          {/* Campaigns' toast notifications */}
-          <Toaster />
-        </div>
+        <CampaignsNavigationProvider>
+          {/* Campaigns module structure - matches AgenticCampaignManagerModule */}
+          <div className="agentic-campaign-manager-module min-h-screen bg-gray-50 dark:bg-gray-900">
+            {/* Campaigns header */}
+            <ConnectedHeader
+              adeContext={undefined}
+              showSearch={false}
+              showNotifications={true}
+              showThemeToggle={true}
+            />
+            {/* Campaigns routes adapter - handles nested routing */}
+            <CampaignsRouterAdapter />
+            {/* Campaigns' toast notifications */}
+            <Toaster />
+          </div>
+        </CampaignsNavigationProvider>
       </ErrorBoundary>
     </div>
   )
