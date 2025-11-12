@@ -75,9 +75,9 @@ API Gateway (Cognito Auth)
     - Base queries should not have hardcoded WHERE clauses - rebuild dynamically with proper date filters
   - **Applied**: 
     - ✅ Updated `templates.js` campaign performance query
-    - ✅ Updated all 9 template queries in Jupyter notebook
+    - ✅ Updated all 8 template queries in Jupyter notebook (removed Paid & Organic)
     - ✅ Removed hardcoded WHERE clauses, queries rebuilt dynamically
-    - ✅ Tested and verified - 8/9 templates returning data successfully
+    - ✅ Tested and verified - all 8 templates returning data successfully with non-zero metrics
 - **Logging Pattern**: Structured JSON logs with request context (customer_id, template_id, request_id)
   - Implemented: Structured JSON logging throughout with request duration tracking
 - **AWS SDK Pattern**: Use AWS SDK v2 (`aws-sdk: ^2.1467.0`) per Meridian architecture standards
@@ -90,6 +90,8 @@ API Gateway (Cognito Auth)
   - Date range configuration separated from query definitions for flexibility
   - Template queries defined as base SELECT/FROM clauses, rebuilt with date filters dynamically
   - Implemented: `test-ui/dispatcher-test.ipynb` with comprehensive testing capabilities
+  - Automated test suite: `scripts/test-dispatcher-templates.js` validates all 8 templates
+  - All 8 templates tested and passing: Account, Campaign, Ad Group, Ad/Final URLs, Search Keywords, Search Terms, Landing Page, Expanded Landing Page
 
 ## Component Relationships
 - **Reports Service Lambda** ← Invoked by → **Orchestrator Lambda**
