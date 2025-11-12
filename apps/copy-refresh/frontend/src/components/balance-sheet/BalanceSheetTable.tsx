@@ -14,7 +14,7 @@ import { Plus, Trash2, ChevronLeft, ChevronRight, X, Download } from "lucide-rea
 import FilterChip from "../FilterChip";
 import FilterConfigModal from "../FilterConfigModal";
 import type { Asset, Filter } from "@/types";
-import { AVAILABLE_METRICS } from "@/lib/constants";
+import { ALL_FILTERABLE_FIELDS, AVAILABLE_DIMENSIONS } from "@/lib/constants";
 import { formatMetricValue } from "@/utils/formatMetrics";
 import { generateCSV, downloadCSV, generateFilename } from "@/utils/csvExport";
 
@@ -227,6 +227,9 @@ export function BalanceSheetTable({
   const handleApplyFilter = (operator: string, value: string) => {
     if (!selectedMetric) return;
 
+    // Check if this is a dimension (text-based) or metric (numeric)
+    const isDimension = AVAILABLE_DIMENSIONS.includes(selectedMetric as any);
+
     const unit = ["Efficiency", "CTR", "CVR", "ROAS"].includes(selectedMetric)
       ? "%"
       : ["CPC", "CPA", "Revenue", "Cost"].includes(selectedMetric)
@@ -234,11 +237,19 @@ export function BalanceSheetTable({
       : undefined;
 
     // Parse the filter value
-    // For ROAS: users input as percentage (e.g., "300%"), but data is stored as decimal (e.g., 3.0)
-    // So we need to convert: 300% -> 3.0
-    const parsedValue = parseFloat(value.replace('%', '')) || 0;
-    const filterValue =
-      selectedMetric === "ROAS" ? parsedValue / 100 : parsedValue;
+    let filterValue: string | number;
+
+    if (isDimension) {
+      // For dimensions (Campaign, Ad Group, Ad ID): keep as string
+      // Strip commas from numeric dimensions like Ad ID
+      filterValue = selectedMetric === 'Ad ID' ? value.replace(/,/g, '') : value;
+    } else {
+      // For metrics: parse as number
+      // For ROAS: users input as percentage (e.g., "300%"), but data is stored as decimal (e.g., 3.0)
+      // So we need to convert: 300% -> 3.0
+      const parsedValue = parseFloat(value.replace('%', '')) || 0;
+      filterValue = selectedMetric === "ROAS" ? parsedValue / 100 : parsedValue;
+    }
 
     if (editingFilter) {
       // Update existing filter
@@ -422,14 +433,14 @@ export function BalanceSheetTable({
                       className="fixed inset-0 z-40"
                       onClick={() => setIsDropdownOpen(false)}
                     />
-                    <div className="absolute top-full left-0 mt-1 w-[160px] bg-white border border-[#dadce0] rounded-md shadow-lg py-1 z-50">
-                      {AVAILABLE_METRICS.map((metric) => (
+                    <div className="absolute top-full left-0 mt-1 w-[180px] bg-white border border-[#dadce0] rounded-md shadow-lg py-1 z-50 max-h-[400px] overflow-y-auto">
+                      {ALL_FILTERABLE_FIELDS.map((field) => (
                         <button
-                          key={metric}
-                          onClick={() => handleMetricSelect(metric)}
+                          key={field}
+                          onClick={() => handleMetricSelect(field)}
                           className="w-full text-left px-4 py-2 text-sm text-[#202124] hover:bg-[#f8f9fa] transition-colors"
                         >
-                          {metric}
+                          {field}
                         </button>
                       ))}
                     </div>
@@ -669,11 +680,12 @@ export function BalanceSheetTable({
           onApply={handleApplyFilter}
           initialOperator={editingFilter?.operator}
           initialValue={
-            editingFilter &&
-            selectedMetric === "ROAS" &&
-            typeof editingFilter.value === "number"
-              ? (editingFilter.value * 100).toString()
-              : editingFilter?.value?.toString()
+            editingFilter
+              ? selectedMetric === "ROAS" &&
+                typeof editingFilter.value === "number"
+                ? (editingFilter.value * 100).toString()
+                : editingFilter.value?.toString() || ''
+              : ''
           }
         />
       )}

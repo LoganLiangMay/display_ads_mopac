@@ -1,21 +1,25 @@
-@import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 @import "react-day-picker/style.css";
 
-@theme {
-  --color-brand-50: #f0f6fe;
-  --color-brand-100: #e3ecfd;
-  --color-brand-200: #c7d9fb;
-  --color-brand: #3a5cf3;
-  --color-brand-500: #3a5cf3;
-  --color-brand-600: #426ff3;
-  --color-brand-700: #2a4de0;
-  --color-brand-800: #1e3bb8;
-
-  --color-neutral-dark: #202232;
-  --color-neutral-medium: #5c6067;
-}
-
 @layer base {
+  /* Brand colors */
+  :root {
+    --color-brand-50: #f0f6fe;
+    --color-brand-100: #e3ecfd;
+    --color-brand-200: #c7d9fb;
+    --color-brand: #3a5cf3;
+    --color-brand-500: #3a5cf3;
+    --color-brand-600: #426ff3;
+    --color-brand-700: #2a4de0;
+    --color-brand-800: #1e3bb8;
+
+    --color-neutral-dark: #202232;
+    --color-neutral-medium: #5c6067;
+  }
+
+  @layer base {
   * {
     font-family: 'Inter', 'Zilla Slab', sans-serif;
   }

@@ -27,3 +27,23 @@ export const AVAILABLE_METRICS: OptimizationMetric[] = [
   "Cost",
   "ROAS",
 ];
+
+/**
+ * Available dimensions for filtering (non-numeric fields).
+ * Used in BalanceSheetTable filter dropdown.
+ */
+export const AVAILABLE_DIMENSIONS = [
+  "Campaign",
+  "Ad Group",
+  "Ad ID",
+] as const;
+
+export type FilterableDimension = typeof AVAILABLE_DIMENSIONS[number];
+
+/**
+ * Combined list of all filterable fields (metrics + dimensions)
+ */
+export const ALL_FILTERABLE_FIELDS = [
+  ...AVAILABLE_DIMENSIONS,
+  ...AVAILABLE_METRICS,
+] as const;

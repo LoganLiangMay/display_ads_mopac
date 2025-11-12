@@ -7,7 +7,7 @@ import { OptimizationMetricModal } from "@/components/approval/OptimizationMetri
 import { DeleteConfirmationModal } from "@/components/approval/DeleteConfirmationModal";
 import { deleteAssets } from "@/api/client";
 import type { OptimizationMetric, Asset } from "@/types";
-import { Trash2, Loader2 } from "lucide-react";
+import { Trash2, Loader2, Info } from "lucide-react";
 import { toast } from "sonner";
 
 export function AssetSelectionPage() {
@@ -24,10 +24,26 @@ export function AssetSelectionPage() {
   const [isRemovingHeadlines, setIsRemovingHeadlines] = useState(false);
 
   // Filter assets based on active filters and removed assets
+  // IMPORTANT: Must call this hook before any conditional returns (React rules of hooks)
   const filteredAssets = useMemo(() => {
     const filtered = filterAssets(state.assets, state.activeFilters);
     return filtered.filter((asset) => !removedAssetIds.has(asset.id));
   }, [state.assets, state.activeFilters, removedAssetIds]);
+
+  // Handle ESC key to close remove modal (unless loading)
+  // IMPORTANT: Must call ALL hooks before any conditional returns (React rules of hooks)
+  useEffect(() => {
+    if (!removeModalOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !isRemovingHeadlines) {
+        handleRemoveCancel();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [removeModalOpen, isRemovingHeadlines]);
 
   // Removed unused handleNext function (Story 9.3 cleanup)
 
@@ -67,13 +83,9 @@ export function AssetSelectionPage() {
     const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 second timeout
 
     try {
-      const { getAuthHeaders, getApiBase } = await import("@/api/client");
-      const apiBase = getApiBase();
-      const headers = getAuthHeaders();
-      
-      const response = await fetch(`${apiBase}/suggestions`, {
+      const response = await fetch("/api/suggestions", {
         method: "POST",
-        headers: headers,
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           assetIds: selectedAssetIds.map((id) => id.toString()),
           optimizationMetric: metric,
@@ -171,34 +183,136 @@ export function AssetSelectionPage() {
     setRemoveModalOpen(true);
   };
 
-  // Confirm removal - frontend only with loading treatment
+  // Confirm removal - call actual API
   const handleRemoveConfirm = async (label?: string) => {
     setIsRemovingHeadlines(true);
 
-    // TODO: Send label to backend when API is ready
-    console.log('Removing headlines with label:', label);
+    try {
+      // Get asset texts from selected asset IDs
+      const selectedAssets = state.assets.filter((asset) =>
+        assetsToRemove.includes(asset.id)
+      );
+      const assetTexts = selectedAssets.map((asset) => asset.assetText);
 
-    // Simulate API call with delay to show loading screen (matching Apply flow pattern)
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+      console.log("Removing headlines:", assetTexts, "with label:", label);
 
-    // Add to removed set
-    setRemovedAssetIds((prev) => new Set([...prev, ...assetsToRemove]));
+      // Call actual API
+      const result = await deleteAssets(assetTexts, label);
 
-    // Clear selections
-    setSelectedAssetIds([]);
+      console.log("Delete result:", result);
 
-    // Reset loading state and close modal
-    setIsRemovingHeadlines(false);
-    setRemoveModalOpen(false);
+      // Only hide from UI if actually deleted (don't hide on "not found" errors)
+      if (result.deletedCount > 0) {
+        setRemovedAssetIds((prev) => new Set([...prev, ...assetsToRemove]));
+      }
 
-    // Show success toast after a brief delay
-    setTimeout(() => {
-      toast.success("Headlines removed", {
-        description: `Removed ${assetsToRemove.length} headline${
-          assetsToRemove.length === 1 ? "" : "s"
-        }`,
+      // Clear selections
+      setSelectedAssetIds([]);
+
+      // Reset loading state and close modal
+      setIsRemovingHeadlines(false);
+      setRemoveModalOpen(false);
+
+      // Categorize errors
+      const minHeadlineErrors =
+        result.errors?.filter(
+          (e) =>
+            e.error.includes("minimum 3 required") ||
+            e.error.includes("would leave")
+        ) || [];
+
+      const notFoundErrors =
+        result.errors?.filter((e) => e.error.includes("Ad not found")) || [];
+
+      const otherErrors =
+        result.errors?.filter(
+          (e) =>
+            !e.error.includes("minimum 3 required") &&
+            !e.error.includes("would leave") &&
+            !e.error.includes("Ad not found")
+        ) || [];
+
+      const totalAttempted = assetTexts.length;
+      const totalSucceeded = result.deletedCount;
+      const totalFailed = result.errors?.length || 0;
+
+      // Determine overall outcome
+      const isFullSuccess = totalSucceeded > 0 && totalFailed === 0;
+      const isPartialSuccess = totalSucceeded > 0 && totalFailed > 0;
+      const isFullFailure = totalSucceeded === 0 && totalFailed > 0;
+      const isNoOp = totalSucceeded === 0 && totalFailed === 0;
+
+      // Show appropriate success/warning message
+      if (isFullSuccess) {
+        toast.success("Headlines removed", {
+          description: result.appliedLabel
+            ? `Removed ${totalSucceeded} headline${
+                totalSucceeded !== 1 ? "s" : ""
+              } and applied label "${result.appliedLabel}"`
+            : `Removed ${totalSucceeded} headline${
+                totalSucceeded !== 1 ? "s" : ""
+              }`,
+        });
+      } else if (isPartialSuccess) {
+        toast.success("Partial success", {
+          description: result.appliedLabel
+            ? `Removed ${totalSucceeded} of ${totalAttempted} headline${
+                totalAttempted !== 1 ? "s" : ""
+              } and applied label "${result.appliedLabel}"`
+            : `Removed ${totalSucceeded} of ${totalAttempted} headline${
+                totalAttempted !== 1 ? "s" : ""
+              }`,
+        });
+      } else if (isNoOp) {
+        toast.warning("No headlines removed", {
+          description:
+            "Some selected assets were not associated with any active ads",
+        });
+      }
+
+      // Show specific error messages (these appear alongside success messages)
+      if (minHeadlineErrors.length > 0) {
+        toast.error("Minimum headline requirement", {
+          description: `Unable to remove ${minHeadlineErrors.length} headline${
+            minHeadlineErrors.length !== 1 ? "s" : ""
+          } that would bring ad${
+            minHeadlineErrors.length !== 1 ? "s" : ""
+          } below the 3 headline minimum`,
+          duration: 6000,
+        });
+      }
+
+      if (
+        notFoundErrors.length > 0 ||
+        (isFullFailure && result.errors?.length === 0)
+      ) {
+        toast.warning("Assets not found", {
+          description:
+            "Some selected assets were not associated with any active ads",
+        });
+      }
+
+      if (otherErrors.length > 0) {
+        console.error("Other errors removing headlines:", otherErrors);
+        toast.error(
+          `${otherErrors.length} headline${
+            otherErrors.length !== 1 ? "s" : ""
+          } could not be removed`,
+          {
+            description: otherErrors
+              .map((e) => `Ad ${e.adId}: ${e.error}`)
+              .join(", "),
+          }
+        );
+      }
+    } catch (error) {
+      console.error("Error removing headlines:", error);
+      setIsRemovingHeadlines(false);
+      setRemoveModalOpen(false);
+      toast.error("Failed to remove headlines", {
+        description: error instanceof Error ? error.message : "Unknown error",
       });
-    }, 100);
+    }
   };
 
   // Cancel removal
@@ -207,23 +321,14 @@ export function AssetSelectionPage() {
     setAssetsToRemove([]);
   };
 
-  // Handle ESC key to close remove modal (unless loading)
-  useEffect(() => {
-    if (!removeModalOpen) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !isRemovingHeadlines) {
-        handleRemoveCancel();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [removeModalOpen, isRemovingHeadlines]);
-
   return (
     <div className="flex flex-col h-screen max-w-[100vw] overflow-hidden">
-      {/* Loading Overlay */}
+      {/* Loading Overlay - Assets */}
+      {state.loadingAssets && (
+        <LoadingSpinner fullScreen message="Loading assets..." size="lg" />
+      )}
+
+      {/* Loading Overlay - Suggestions */}
       {isLoadingSuggestions && (
         <LoadingSpinner
           fullScreen
@@ -246,6 +351,18 @@ export function AssetSelectionPage() {
             </p>
           </div>
           <DateRangePicker />
+        </div>
+      </div>
+
+      {/* Data Availability Note */}
+      <div className="px-6 pt-4 shrink-0">
+        <div className="flex items-start gap-2 px-3 py-2 bg-blue-50 border border-blue-200 rounded-md">
+          <Info className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
+          <p className="text-sm text-blue-900">
+            <span className="font-medium">Note:</span> Per Google Ads,
+            Performance metrics (clicks, conversions, CTR, etc.) are only
+            available for dates on or after June 5, 2025.
+          </p>
         </div>
       </div>
 

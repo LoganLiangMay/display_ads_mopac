@@ -7,6 +7,9 @@ interface FilterChipProps {
   onEdit?: (filterId: number) => void;
 }
 
+// Text-based operators (dimensions)
+const TEXT_OPERATORS = ['contains', 'does not contain', 'equals', 'does not equal'];
+
 export default function FilterChip({ filter, onRemove, onEdit }: FilterChipProps) {
   const formatFilterDisplay = (filter: Filter): string => {
     const { metric, operator, value, unit } = filter;
@@ -18,13 +21,24 @@ export default function FilterChip({ filter, onRemove, onEdit }: FilterChipProps
       return `Category: ${value.length} selected`;
     }
 
+    // Check if this is a text-based filter
+    const isTextFilter = TEXT_OPERATORS.includes(operator);
+
     // Convert ROAS from decimal to percentage for display (e.g., 2.5 -> 250%)
     const displayValue = metric === 'ROAS' && typeof value === 'number'
       ? Math.round(value * 100)
       : value;
 
     const unitDisplay = unit || '';
-    return `${metric} ${operator} ${displayValue}${unitDisplay}`;
+
+    // Format display based on filter type
+    if (isTextFilter) {
+      // For text filters: "Campaign contains Brand"
+      return `${metric} ${operator} ${displayValue}`;
+    } else {
+      // For numeric filters: "Impressions > 1000"
+      return `${metric} ${operator} ${displayValue}${unitDisplay}`;
+    }
   };
 
   return (

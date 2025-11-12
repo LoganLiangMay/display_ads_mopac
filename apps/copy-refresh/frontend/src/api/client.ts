@@ -1,54 +1,10 @@
 /**
  * API client functions for communicating with the backend
- * 
- * When embedded in unified client:
- * - Reads auth token from localStorage (set by unified client's auth)
- * - Reads account ID from localStorage (set by unified client's account store)
- * - Uses relative URLs that go through Vite proxy
  */
 
 import type { Variant, AdVariationRequest, AdVariationResponse } from '../types';
 import { handleFetchError } from '../lib/utils';
-
-/**
- * Get auth headers for API requests
- * Shares auth token with unified client via localStorage
- */
-export function getAuthHeaders(): HeadersInit {
-  const headers: HeadersInit = {
-    'Content-Type': 'application/json',
-  };
-
-  // Get auth token from localStorage (set by unified client)
-  const token = localStorage.getItem('auth_token');
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-
-  // Get account ID from localStorage (set by unified client's account store)
-  try {
-    const accountStore = localStorage.getItem('account-store');
-    if (accountStore) {
-      const parsed = JSON.parse(accountStore);
-      const accountId = parsed.state?.currentAccountId || '1';
-      headers['X-Account-Id'] = accountId;
-    } else {
-      headers['X-Account-Id'] = '1'; // Default
-    }
-  } catch {
-    headers['X-Account-Id'] = '1'; // Default on error
-  }
-
-  return headers;
-}
-
-/**
- * Get API base URL
- * Uses relative URL when embedded, or env var when standalone
- */
-export function getApiBase(): string {
-  return import.meta.env.VITE_API_BASE || '/api';
-}
+import { getApiUrl } from '../config';
 
 // Type definitions for API responses
 export interface APIError {
@@ -67,20 +23,25 @@ export async function fetchPerformanceReport(): Promise<unknown> {
 
 /**
  * Delete selected assets/headlines
- * @param assetIds - Array of asset IDs to delete
+ * @param assetTexts - Array of asset texts to delete
+ * @param label - Optional label to apply to modified ads
  * @returns Promise with deletion response
  * @throws Error if request fails
  */
-export async function deleteAssets(assetIds: number[] | string[]): Promise<{
+export async function deleteAssets(assetTexts: string[], label?: string): Promise<{
   success: boolean;
   deletedCount: number;
   message: string;
+  appliedLabel?: string;
+  errors?: Array<{ adId: string; error: string }>;
 }> {
   try {
-    const response = await fetch(`${getApiBase()}/assets`, {
+    const response = await fetch(getApiUrl('/api/assets'), {
       method: 'DELETE',
-      headers: getAuthHeaders(),
-      body: JSON.stringify({ assetIds }),
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ assetTexts, label }),
     });
 
     if (!response.ok) {
@@ -98,12 +59,60 @@ export async function deleteAssets(assetIds: number[] | string[]): Promise<{
 }
 
 /**
+ * Apply headline changes (replacements) to ads
+ * @param updates - Array of updates to apply
+ * @param label - Optional label to apply to modified ads
+ * @returns Promise with update response
+ * @throws Error if request fails
+ */
+export async function applyChanges(updates: Array<{
+  adId: string;
+  adGroupId: string;
+  oldText: string;
+  newText: string;
+}>, label?: string): Promise<{
+  success: boolean;
+  updatedCount: number;
+  message: string;
+  appliedLabel?: string;
+  errors?: Array<{ adId: string; error: string }>;
+}> {
+  try {
+    const response = await fetch(getApiUrl('/api/changes'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ updates, label }),
+    });
+
+    if (!response.ok) {
+      await handleFetchError(response, 'Failed to apply changes');
+    }
+
+    return await response.json();
+
+  } catch (error) {
+    if (error instanceof Error) {
+      throw error;
+    }
+    throw new Error('Unable to apply changes. Please try again.');
+  }
+}
+
+/**
  * Generate variants for selected high-performing assets
  * @param assetIds - Array of asset IDs to generate variants for
+ * @param startDate - Start date in YYYY-MM-DD format (optional, for real data support)
+ * @param endDate - End date in YYYY-MM-DD format (optional, for real data support)
  * @returns Promise with flat array of Variant objects
  * @throws Error if request fails
  */
-export async function generateVariants(assetIds: number[]): Promise<Variant[]> {
+export async function generateVariants(
+  assetIds: number[],
+  startDate?: string,
+  endDate?: string
+): Promise<Variant[]> {
   const controller = new AbortController();
   // Extended timeout for large batches: ~2 seconds per asset (conservative estimate)
   // For 2000 assets, this allows up to ~67 minutes
@@ -113,10 +122,12 @@ export async function generateVariants(assetIds: number[]): Promise<Variant[]> {
   console.log(`🔄 Generating variants for ${assetIds.length} assets (timeout: ${Math.round(timeoutMs / 1000)}s)`);
 
   try {
-    const response = await fetch(`${getApiBase()}/generate-variants`, {
+    const response = await fetch(getApiUrl('/api/generate-variants'), {
       method: 'POST',
-      headers: getAuthHeaders(),
-      body: JSON.stringify({ assetIds, count: 3 }),
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ assetIds, count: 3, startDate, endDate }),
       signal: controller.signal,
     });
 
@@ -184,9 +195,11 @@ export async function createAdVariation(
   };
 
   try {
-    const response = await fetch(`${getApiBase()}/variations`, {
+    const response = await fetch(getApiUrl('/api/variations'), {
       method: 'POST',
-      headers: getAuthHeaders(),
+      headers: {
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify(request),
     });
 
