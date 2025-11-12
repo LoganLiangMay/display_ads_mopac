@@ -1,0 +1,54 @@
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+package-lock.json
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# macOS
+.DS_Store
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+.vercel/
+coverage/
+.nyc_output/
+
+# Playwright / Vitest / Cypress / Jest
+playwright-report/
+test-results/
+playwright/.cache/
+e2e/
+src/test/
+src/utils/__tests__/
+src/common/__tests__/
+src/stores/__tests__/
+
+# Temporary docs / reports
+core/docs/operations/
+core/docs/evidence/
+core/docs/regression/
+core/docs/reflection/
+core/docs/showcase/
+core/docs/testing/
+core/docs/tests/
+core/docs/foundation/.DS_Store
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+Thumbs.db
+Desktop.ini
